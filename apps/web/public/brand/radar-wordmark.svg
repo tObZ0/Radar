@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" fill="none">
+  <!-- RADAR wordmark. Icon + geometric letterforms drawn as strokes (no font dependency). -->
+  <g transform="translate(0 0)">
+    <circle cx="32" cy="32" r="22" stroke="#3e9e63" stroke-width="2.5" opacity=".45"/>
+    <circle cx="32" cy="32" r="14" stroke="#3e9e63" stroke-width="2.5" opacity=".7"/>
+    <circle cx="32" cy="32" r="6" stroke="#3e9e63" stroke-width="2.5"/>
+    <path d="M32 32 L51.05 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="43" cy="18.5" r="3" fill="currentColor"/>
+  </g>
+  <g stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" fill="none" transform="translate(72 18)">
+    <!-- R -->
+    <path d="M2 28 V2 H16 a7 7 0 0 1 0 14 H2 M14 16 L22 28"/>
+    <!-- A -->
+    <path d="M36 28 L45 2 L54 28 M39.5 19 H50.5"/>
+    <!-- D -->
+    <path d="M68 2 V28 H76 a13 13 0 0 0 0 -26 Z"/>
+    <!-- A -->
+    <path d="M100 28 L109 2 L118 28 M103.5 19 H114.5"/>
+    <!-- R -->
+    <path d="M132 28 V2 H146 a7 7 0 0 1 0 14 H132 M144 16 L152 28"/>
+  </g>
+</svg>
