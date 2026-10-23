@@ -60,7 +60,7 @@ function loop(name: string, intervalMs: number, fn: () => Promise<void>) {
     try {
       await fn();
     } catch (e) {
-      log.error({ loop: name, err: (e as Error).message }, "loop iteration failed");
+      log.error({ loop: name, err: (e as Error).message.split("\n")[0] }, "loop iteration failed");
     }
     setTimeout(run, Math.max(1_000, intervalMs - (Date.now() - started)));
   };
