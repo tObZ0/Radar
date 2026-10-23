@@ -1,0 +1,383 @@
+// RADAR database schema. All onchain amounts are stored as raw integer units
+// in NUMERIC(78,0) (fits uint256). Natural keys (chainId, txHash, logIndex)
+// make ingestion idempotent.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Identity & auth
+
+model User {
+  id          String           @id @default(cuid())
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  preferences Json             @default("{}")
+  wallets     WalletIdentity[]
+  sessions    Session[]
+  watchlists  Watchlist[]
+  alertRules  AlertRule[]
+}
+
+model WalletIdentity {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Lowercased 0x address
+  address    String   @unique
+  lastChain  Int?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  /// SHA-256 of the opaque session token; the raw token only lives in the cookie.
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address   String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// SIWE nonces. A nonce is single-use: consumed atomically on verification.
+model AuthNonce {
+  nonce     String    @id
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([expiresAt])
+}
+
+// ───────────────────────────── Chain data
+
+model Network {
+  chainId    Int      @id
+  slug       String   @unique
+  name       String
+  enabled    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+}
+
+model Token {
+  id             String    @id @default(cuid())
+  chainId        Int
+  address        String
+  name           String?
+  symbol         String?
+  decimals       Int
+  totalSupply    Decimal   @db.Decimal(78, 0)
+  verified       Boolean?
+  deployer       String?
+  creationTx     String?
+  firstSeenBlock BigInt?
+  firstSeenAt    DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([chainId, address])
+  @@index([chainId, firstSeenAt])
+}
+
+enum DexKind {
+  UNISWAP_V2
+  UNISWAP_V3
+}
+
+model Pool {
+  id           String      @id @default(cuid())
+  chainId      Int
+  address      String
+  dexId        String
+  kind         DexKind
+  token0       String
+  token1       String
+  fee          Int?
+  createdBlock BigInt?
+  createdTx    String?
+  createdAt    DateTime?
+  reserve0     Decimal?    @db.Decimal(78, 0)
+  reserve1     Decimal?    @db.Decimal(78, 0)
+  lastEventAt  DateTime?
+  discoveredAt DateTime    @default(now())
+  events       PoolEvent[]
+
+  @@unique([chainId, address])
+  @@index([chainId, token0])
+  @@index([chainId, token1])
+  @@index([chainId, discoveredAt])
+}
+
+enum PoolEventType {
+  SWAP
+  MINT
+  BURN
+}
+
+model PoolEvent {
+  id          String        @id @default(cuid())
+  chainId     Int
+  poolId      String
+  pool        Pool          @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  type        PoolEventType
+  txHash      String
+  logIndex    Int
+  blockNumber BigInt
+  blockHash   String
+  timestamp   DateTime
+  sender      String?
+  recipient   String?
+  /// Signed raw amounts from the pool's perspective (positive = into pool).
+  amount0     Decimal       @db.Decimal(78, 0)
+  amount1     Decimal       @db.Decimal(78, 0)
+  /// USD value when a reliable reference price existed at ingestion time.
+  amountUsd   Float?
+
+  @@unique([chainId, txHash, logIndex])
+  @@index([poolId, blockNumber])
+  @@index([chainId, type, timestamp])
+  @@index([chainId, amountUsd])
+}
+
+model IndexedBlock {
+  chainId    Int
+  number     BigInt
+  hash       String
+  parentHash String
+  timestamp  DateTime
+
+  @@id([chainId, number])
+}
+
+model IndexerCheckpoint {
+  chainId   Int
+  stream    String
+  lastBlock BigInt
+  lastHash  String?
+  updatedAt DateTime @updatedAt
+  lastError String?
+
+  @@id([chainId, stream])
+}
+
+model Transaction {
+  chainId     Int
+  hash        String
+  blockNumber BigInt
+  timestamp   DateTime
+  from        String
+  to          String?
+  value       Decimal  @db.Decimal(78, 0)
+  status      Int?
+  valueUsd    Float?
+
+  @@id([chainId, hash])
+  @@index([chainId, from])
+  @@index([chainId, to])
+  @@index([chainId, valueUsd])
+}
+
+model TokenTransfer {
+  id          String   @id @default(cuid())
+  chainId     Int
+  txHash      String
+  logIndex    Int
+  blockNumber BigInt
+  blockHash   String
+  timestamp   DateTime
+  token       String
+  from        String
+  to          String
+  value       Decimal  @db.Decimal(78, 0)
+  valueUsd    Float?
+
+  @@unique([chainId, txHash, logIndex])
+  @@index([chainId, token, blockNumber])
+  @@index([chainId, from])
+  @@index([chainId, to])
+  @@index([chainId, valueUsd])
+}
+
+enum DeploymentRelation {
+  /// Contract creation tx sent directly by the deployer (verified).
+  DIRECT
+  /// Contract created by a factory in a tx from the deployer (internal trace).
+  FACTORY_TRACE
+}
+
+model ContractDeployment {
+  id          String             @id @default(cuid())
+  chainId     Int
+  address     String
+  deployer    String
+  txHash      String
+  blockNumber BigInt?
+  timestamp   DateTime?
+  relation    DeploymentRelation
+  isToken     Boolean?
+  createdAt   DateTime           @default(now())
+
+  @@unique([chainId, address])
+  @@index([chainId, deployer])
+}
+
+model ContractAnalysis {
+  id        String   @id @default(cuid())
+  chainId   Int
+  address   String
+  score     Int
+  report    Json
+  createdAt DateTime @default(now())
+
+  @@index([chainId, address, createdAt])
+}
+
+// ───────────────────────────── User features
+
+model Watchlist {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  position  Int             @default(0)
+  createdAt DateTime        @default(now())
+  items     WatchlistItem[]
+
+  @@unique([userId, name])
+}
+
+enum WatchKind {
+  TOKEN
+  WALLET
+  POOL
+  DEPLOYER
+}
+
+model WatchlistItem {
+  id          String    @id @default(cuid())
+  watchlistId String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  kind        WatchKind
+  chainId     Int
+  address     String
+  label       String?
+  note        String?
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  @@unique([watchlistId, kind, chainId, address])
+  @@index([chainId, address])
+}
+
+enum AlertType {
+  WALLET_TRANSFER
+  LARGE_SWAP
+  LIQUIDITY_REMOVAL
+  NEW_CONTRACT
+  OWNERSHIP_CHANGE
+  PRICE_MOVE
+  HOLDER_CONCENTRATION
+}
+
+model AlertRule {
+  id              String       @id @default(cuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  type            AlertType
+  chainId         Int
+  /// Wallet, token, pool or deployer address the rule watches (lowercase).
+  target          String
+  params          Json         @default("{}")
+  enabled         Boolean      @default(true)
+  cooldownSec     Int          @default(300)
+  lastTriggeredAt DateTime?
+  lastEvaluatedAt DateTime?
+  /// Rule-specific evaluation state (e.g. last observed price).
+  state           Json         @default("{}")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  events          AlertEvent[]
+
+  @@index([userId])
+  @@index([chainId, type, enabled])
+  @@index([chainId, target])
+}
+
+model AlertEvent {
+  id          String                 @id @default(cuid())
+  ruleId      String
+  rule        AlertRule              @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  /// Unique per rule; e.g. "tx:<hash>:<logIndex>" — prevents duplicate alerts.
+  dedupeKey   String
+  title       String
+  body        String
+  payload     Json
+  triggeredAt DateTime               @default(now())
+  deliveries  NotificationDelivery[]
+
+  @@unique([ruleId, dedupeKey])
+  @@index([ruleId, triggeredAt])
+}
+
+enum DeliveryChannel {
+  IN_APP
+  WEBHOOK
+}
+
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+model NotificationDelivery {
+  id           String          @id @default(cuid())
+  alertEventId String
+  alertEvent   AlertEvent      @relation(fields: [alertEventId], references: [id], onDelete: Cascade)
+  userId       String
+  channel      DeliveryChannel
+  status       DeliveryStatus  @default(PENDING)
+  attempts     Int             @default(0)
+  lastError    String?
+  deliveredAt  DateTime?
+  readAt       DateTime?
+  createdAt    DateTime        @default(now())
+
+  @@unique([alertEventId, channel])
+  @@index([userId, channel, status, createdAt])
+}
+
+// ───────────────────────────── Ops
+
+model ProviderHealth {
+  id        String   @id @default(cuid())
+  provider  String
+  chainId   Int?
+  ok        Boolean
+  latencyMs Int
+  detail    String?
+  checkedAt DateTime @default(now())
+
+  @@index([provider, chainId, checkedAt])
+}
+
+model WorkerHeartbeat {
+  name      String   @id
+  lastBeat  DateTime
+  info      Json     @default("{}")
+  startedAt DateTime @default(now())
+}
