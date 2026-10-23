@@ -7,7 +7,7 @@ import { limitsFor } from "@/lib/server/limits";
 
 export const dynamic = "force-dynamic";
 
-export const alertBody = z
+const alertBody = z
   .object({
     name: z.string().trim().min(1).max(80),
     type: z.enum(ALERT_TYPES as [string, ...string[]]),

@@ -3,7 +3,7 @@ import { prisma } from "@radar/db";
 import { ok, parseBody, route } from "@/lib/server/api";
 
 export const dynamic = "force-dynamic";
-export const preferencesSchema = z.object({
+const preferencesSchema = z.object({
   inApp: z.boolean().optional(),
   webhookUrl: z.union([z.string().url().startsWith("https://", "Webhook must use https"), z.literal("")]).optional(),
   defaultChain: z.string().max(40).optional(),
