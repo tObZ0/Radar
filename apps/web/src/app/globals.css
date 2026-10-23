@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* RADAR design tokens. Forest green on charcoal / off-white. */
+:root {
+  --bg: #f5f3ee;
+  --surface: #ffffff;
+  --surface-2: #efece5;
+  --border: #dedad0;
+  --fg: #1a1d1b;
+  --muted: #5d645f;
+  --primary: #1f6b3e;
+  --primary-fg: #f5f3ee;
+  --primary-soft: #dcebe1;
+  --danger: #b4322a;
+  --warn: #9a6a06;
+  --ok: #1f6b3e;
+  --ring: #2f8a52;
+  --chart-grid: #e6e2d8;
+}
+.dark {
+  --bg: #0f1210;
+  --surface: #151916;
+  --surface-2: #1b201c;
+  --border: #272d29;
+  --fg: #ebe8e1;
+  --muted: #8d958f;
+  --primary: #3e9e63;
+  --primary-fg: #0c0f0d;
+  --primary-soft: #17301f;
+  --danger: #e0645a;
+  --warn: #d6a33a;
+  --ok: #4fb876;
+  --ring: #4fb876;
+  --chart-grid: #1f2521;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  --color-ring: var(--ring);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html, body { background: var(--bg); color: var(--fg); }
+body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+::selection { background: var(--primary-soft); }
+*:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

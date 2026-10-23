@@ -20,7 +20,7 @@ const WATCHED = "0x00000000000000000000000000000000000000AA" as Address;
 async function clean() {
   await prisma.alertRule.deleteMany({ where: { chainId: CHAIN } });
   await prisma.user.deleteMany({ where: { wallets: { some: { address: "0xtestuser-worker" } } } });
-  for (const m of ["poolEvent", "tokenTransfer", "indexedBlock", "indexerCheckpoint", "token", "contractDeployment"] as const) await (prisma[m] as unknown as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { chainId: CHAIN } });
+  for (const m of ["poolEvent", "tokenTransfer", "transaction", "indexedBlock", "indexerCheckpoint", "token", "contractDeployment"] as const) await (prisma[m] as unknown as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { chainId: CHAIN } });
   await prisma.pool.deleteMany({ where: { chainId: CHAIN } });
 }
 
@@ -189,5 +189,14 @@ describe("alerts (evaluation, dedupe, delivery)", () => {
     await expect(attemptWebhook(prisma, d2!, true, localFetch)).rejects.toThrow();
     expect((await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d2! } })).status).toBe("FAILED");
     server.close();
+  });
+
+  it("scans native transfers to watched wallets when enabled", async () => {
+    await evm.wallet.sendTransaction({ account, chain: null, to: WATCHED, value: 10n ** 18n });
+    const ix = new ChainIndexer(prisma, evm.client, evm.chain, log, { ...DEFAULT_INDEXER_OPTIONS, scanNative: true });
+    const r = await ix.tick();
+    expect(r.nativeTransfers).toBe(1);
+    const tx = await prisma.transaction.findFirstOrThrow({ where: { chainId: CHAIN, to: WATCHED.toLowerCase() } });
+    expect(tx.value.toFixed()).toBe((10n ** 18n).toString());
   });
 });

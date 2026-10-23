@@ -25,6 +25,11 @@ export interface IndexerOptions {
   maxTrackedPools: number;
   /** How many recent block hashes to keep for reorg detection. */
   reorgDepth: number;
+  /** Scan full blocks for large native transfers (costly: one eth_getBlockByNumber per block). */
+  scanNative: boolean;
+  nativeMinUsd: number;
+  /** Max blocks fetched with full transactions per tick when scanNative is on. */
+  nativeBlocksPerTick: number;
 }
 
 export const DEFAULT_INDEXER_OPTIONS: IndexerOptions = {
@@ -32,6 +37,9 @@ export const DEFAULT_INDEXER_OPTIONS: IndexerOptions = {
   maxBlocksPerTick: 2_000,
   maxTrackedPools: 300,
   reorgDepth: 64,
+  scanNative: false,
+  nativeMinUsd: 100_000,
+  nativeBlocksPerTick: 25,
 };
 
 const STREAM = "main";
@@ -43,6 +51,7 @@ export interface TickResult {
   poolsCreated: number;
   poolEvents: number;
   transfers: number;
+  nativeTransfers?: number;
   reorg?: { detectedAt: bigint; rolledBackTo: bigint };
   skipped?: string;
 }
@@ -91,12 +100,13 @@ export class ChainIndexer {
     const poolsCreated = await this.ingestFactories(from, to);
     const poolEvents = await this.ingestPoolEvents(from, to);
     const transfers = await this.ingestWatchedTransfers(from, to);
+    const nativeTransfers = this.opts.scanNative ? await this.ingestNative(from, to) : 0;
 
     const toBlock = await this.client.getBlock({ blockNumber: to });
     await recordBlocks(this.db, [{ chainId: this.chain.id, number: to, hash: toBlock.hash!, parentHash: toBlock.parentHash, timestamp: new Date(Number(toBlock.timestamp) * 1000) }]);
     await this.db.indexedBlock.deleteMany({ where: { chainId: this.chain.id, number: { lt: to - BigInt(this.opts.reorgDepth) } } });
     await setCheckpoint(this.db, this.chain.id, STREAM, to, toBlock.hash!);
-    return { fromBlock: from, toBlock: to, poolsCreated, poolEvents, transfers };
+    return { fromBlock: from, toBlock: to, poolsCreated, poolEvents, transfers, nativeTransfers };
   }
 
   private async hashOf(n: bigint): Promise<string> {
@@ -368,5 +378,31 @@ export class ChainIndexer {
       };
     });
     return insertTransfers(this.db, rows);
+  }
+
+  /**
+   * Native transfers: scans the newest `nativeBlocksPerTick` blocks of the range
+   * (older blocks in a large catch-up are skipped, not guessed) and stores
+   * transactions ≥ nativeMinUsd or touching watched wallets.
+   */
+  private async ingestNative(from: bigint, to: bigint): Promise<number> {
+    const px = await this.refNativeUsd();
+    const { wallets } = await this.watchedAddresses();
+    const watched = new Set(wallets);
+    if (px == null && !watched.size) return 0;
+    const start = to - BigInt(this.opts.nativeBlocksPerTick) + 1n > from ? to - BigInt(this.opts.nativeBlocksPerTick) + 1n : from;
+    const rows: { chainId: number; hash: string; blockNumber: bigint; timestamp: Date; from: string; to: string | null; value: string; valueUsd: number | null }[] = [];
+    for (let n = start; n <= to; n++) {
+      const b = await this.client.getBlock({ blockNumber: n, includeTransactions: true });
+      for (const tx of b.transactions) {
+        if (tx.value === 0n) continue;
+        const usd = px != null ? (Number(tx.value) / 10 ** this.chain.nativeCurrency.decimals) * px : null;
+        const isWatched = watched.has(lc(tx.from)) || (tx.to != null && watched.has(lc(tx.to)));
+        if (!isWatched && (usd == null || usd < this.opts.nativeMinUsd)) continue;
+        rows.push({ chainId: this.chain.id, hash: lc(tx.hash), blockNumber: n, timestamp: new Date(Number(b.timestamp) * 1000), from: lc(tx.from), to: tx.to ? lc(tx.to) : null, value: tx.value.toString(), valueUsd: usd });
+      }
+    }
+    if (!rows.length) return 0;
+    return (await this.db.transaction.createMany({ data: rows, skipDuplicates: true })).count;
   }
 }

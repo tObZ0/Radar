@@ -21,6 +21,8 @@ const env = z
     INITIAL_LOOKBACK_BLOCKS: z.coerce.number().default(DEFAULT_INDEXER_OPTIONS.initialLookback),
     MAX_BLOCKS_PER_TICK: z.coerce.number().default(DEFAULT_INDEXER_OPTIONS.maxBlocksPerTick),
     LOG_LEVEL: z.string().default("info"),
+    NATIVE_SCAN_CHAINS: z.string().default(""),
+    NATIVE_MIN_USD: z.coerce.number().default(100_000),
   })
   .parse(process.env);
 
@@ -72,6 +74,8 @@ for (const chain of chains) {
     ...DEFAULT_INDEXER_OPTIONS,
     initialLookback: env.INITIAL_LOOKBACK_BLOCKS,
     maxBlocksPerTick: Math.min(env.MAX_BLOCKS_PER_TICK, chain.logBlockRange * 4),
+    scanNative: env.NATIVE_SCAN_CHAINS.split(",").map((s) => s.trim()).includes(chain.slug),
+    nativeMinUsd: env.NATIVE_MIN_USD,
   });
   const evaluator = new AlertEvaluator(prisma, client, chain, log.child({ chain: chain.slug, part: "alerts" }), onFired);
   status[chain.slug] = { ticks: 0 };

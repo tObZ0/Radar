@@ -1,22 +1,12 @@
 import { getAddress, type PublicClient } from "viem";
 import type { ChainConfig } from "@radar/chains";
-import { TOPICS, decodeLogs, getLogsChunked, getTokenMarket, getTokenMetadata, withExplorer, explorerProviders } from "@radar/core";
+import { TOPICS, alertParamSchemas, decodeLogs, getLogsChunked, getTokenMarket, getTokenMetadata, withExplorer, explorerProviders } from "@radar/core";
 import type { AlertRule, PrismaClient, Prisma } from "@radar/db";
 import type { Logger } from "pino";
-import { z } from "zod";
 
 const lc = (a: string) => a.toLowerCase();
 
-/** Per-type parameter schemas. Shared with the API through the same field names. */
-export const alertParamSchemas = {
-  WALLET_TRANSFER: z.object({ minUsd: z.number().nonnegative().optional(), minAmount: z.string().regex(/^\d+(\.\d+)?$/).optional(), token: z.string().optional(), direction: z.enum(["in", "out", "any"]).default("any") }),
-  LARGE_SWAP: z.object({ minUsd: z.number().positive() }),
-  LIQUIDITY_REMOVAL: z.object({ minUsd: z.number().nonnegative().default(0) }),
-  NEW_CONTRACT: z.object({}),
-  OWNERSHIP_CHANGE: z.object({}),
-  PRICE_MOVE: z.object({ pct: z.number().positive().max(10_000), windowMin: z.number().int().min(5).max(10_080).default(60) }),
-  HOLDER_CONCENTRATION: z.object({ top10ChangePct: z.number().positive().max(100) }),
-} as const;
+export { alertParamSchemas };
 
 export interface FiredAlert {
   dedupeKey: string;
