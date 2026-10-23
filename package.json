@@ -1,0 +1,21 @@
+{
+  "name": "radar",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @radar/web dev",
+    "dev:worker": "pnpm --filter @radar/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @radar/web test:e2e",
+    "db:generate": "pnpm --filter @radar/db generate",
+    "db:migrate": "pnpm --filter @radar/db migrate:deploy",
+    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.0",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  }
+}
