@@ -21,6 +21,7 @@ import {
   Wallet,
   Waves,
   Hammer,
+  Zap,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ import { useTheme } from "./theme";
 export const NAV = [
   { href: "/app", label: "Dashboard", icon: Gauge, group: "Overview" },
   { href: "/app/discover", label: "Discover", icon: Compass, group: "Overview" },
+  { href: "/app/pulse", label: "Chain Pulse", icon: Zap, group: "Overview" },
   { href: "/app/tokens", label: "Tokens", icon: Coins, group: "Intelligence" },
   { href: "/app/wallets", label: "Wallets", icon: Wallet, group: "Intelligence" },
   { href: "/app/liquidity", label: "Liquidity", icon: Droplets, group: "Intelligence" },

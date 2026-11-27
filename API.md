@@ -35,6 +35,7 @@ Base path: `/api`. All responses are JSON:
 | `GET /discover?view=new-pools\|new-tokens\|active\|volume\|liquidity-change\|transfers&chain=&hours=&minVolumeUsd=&verified=` | 60 | Rankings from indexed measurements, each with its `metric` |
 | `GET /transactions/:chain/:hash` | 60 | Tx, receipt, fee, RADAR-decoded logs |
 | `GET /transactions/recent?chain=&block=` | 60 | Transactions in the latest (or given) block |
+| `GET /pulse/:chain?blocks=60` | 30 | Chain Pulse: live snapshot of the latest 2–200 blocks over RPC. Block time, tx/s, Mgas/s (with the published target where known), block fullness, base fee and base fee paid, active senders, contract deployments (addresses from receipts), most-called contracts, most active senders and top 4-byte selectors. Figures that need more than one second of timestamps, or a base fee, are `null`. Cached 5 s |
 
 ## Auth (EIP-4361)
 

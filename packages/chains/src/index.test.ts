@@ -27,6 +27,18 @@ describe("chain registry", () => {
     expect(getChain("robinhood", {})!.dexes).toHaveLength(0);
     expect(getChain("robinhood", {})!.features.dex).toBe(false);
   });
+  it("registers Kinetiq's Elysium, not the Vulcan Forged chain", () => {
+    const e = getChain("elysium", {})!;
+    expect(e.id).toBe(99901);
+    expect(e.nativeCurrency.symbol).toBe("HYPE");
+    expect(getChain(1338, {})).toBeUndefined();
+    expect(getChain("elysium-testnet", {})!.testnet).toBe(true);
+    expect(getChain(999, {})!.slug).toBe("hyperevm");
+  });
+  it("ships no Elysium mainnet RPC until one is configured", () => {
+    expect(getChain("elysium", {})!.rpcUrls).toHaveLength(0);
+    expect(getChain("elysium", { RPC_URL_ELYSIUM: "https://p.example/rpc" })!.rpcUrls).toEqual(["https://p.example/rpc"]);
+  });
   it("applies env overrides", () => {
     const base = CHAINS.find((c) => c.slug === "robinhood")!;
     const c = resolveChain(base, {

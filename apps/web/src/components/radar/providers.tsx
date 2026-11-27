@@ -21,7 +21,8 @@ import { ThemeProvider, useTheme } from "./theme";
 import { NetworkProvider } from "./network";
 
 const wcProjectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
-const viemChains = CHAINS.map(toViemChain) as [Chain, ...Chain[]];
+// Chains without a public RPC (e.g. Elysium mainnet until RPC_URL_ELYSIUM is set server-side) are left out of the wallet config.
+const viemChains = CHAINS.filter((c) => c.rpcUrls.length > 0).map(toViemChain) as [Chain, ...Chain[]];
 
 // WalletConnect-based wallets need a project id; without it we offer injected/extension wallets + Coinbase.
 const connectors = connectorsForWallets(

@@ -33,12 +33,34 @@ What works on Robinhood Chain today: token metadata, wallet balance and nonce, t
 
 Sources consulted: [trustswap.com](https://trustswap.com/robinhood/network-details), [tangem.com](https://tangem.com/en/learning-hub/post/how-to-add-robinhood-chain-to-wallet/), [triport.io](https://triport.io/learn/robinhood-chain-testnet), [archliquid.com](https://www.archliquid.com/blog/robinhood-chain-network-configuration), [changenow.io](https://changenow.io/blog/what-is-robinhood-chain), [help.chaingpt.org](https://help.chaingpt.org/article/robinhood-built-a-blockchain-here-s-the-rpc-the-chain-id-and-what-launches-on-it), [weex.com](https://www.weex.com/learn/articles/robinhood-chain-explorer-how-to-find-the-official-one-i6djtunqtdj6qni6i6dtr5st).
 
+## Elysium research (Kinetiq's Layer 2 for Hyperliquid)
+
+Researched on 2026-11-27. As with Robinhood Chain, **the sandbox could not reach Kinetiq's RPCs or `rpc.hyperliquid.xyz`**, so nothing below was confirmed with a live `eth_chainId` call.
+
+| Item | Value used | Confidence / notes |
+| --- | --- | --- |
+| What it is | Kinetiq's L2 that settles to HyperEVM and pays gas in HYPE. Mainnet launched 2026-11-09 | press coverage and provider docs agree |
+| Not to confuse with | Vulcan Forged's "Elysium" chain (ids 1338/1339) | a test asserts 1338 is not registered |
+| Mainnet | Chain ID **99901**, HYPE (18 decimals), ~100 ms blocks, 300 Mgas/s published target | Alchemy and CoinStats listings; some older provider pages predate the launch |
+| Mainnet RPC | **none configured**: only keyed provider endpoints (Alchemy, Chainstack) were found | set `RPC_URL_ELYSIUM`; until then Elysium endpoints return `PROVIDER_NOT_CONFIGURED` (503) |
+| Mainnet explorer | `https://elysium.kinetiq.xyz/explorer` | **unverified**, follows the testnet path. Override with `EXPLORER_URL_ELYSIUM` |
+| Testnet | Chain ID **99801**, RPC `https://testnet-rpc.elysium.kinetiq.xyz`, explorer `https://elysium.kinetiq.xyz/testnet-explorer` | sources agree |
+| HyperEVM (settlement) | Chain ID **999**, RPC `https://rpc.hyperliquid.xyz/evm`, explorer `hyperevmscan.io` | well known; WHYPE and DEX factories deliberately not configured |
+| Wrapped HYPE, Multicall3, DEXes, indexer API | **not configured** | pricing and wallet history stay unavailable until verified |
+
+The **Chain Pulse** page (`/app/pulse`, API `GET /api/pulse/:chain`) works from RPC alone, so it is the main Elysium view today: throughput against the 300 Mgas/s target, base fee in HYPE, new contract deployments and the most-called contracts and methods.
+
+Sources consulted: [Alchemy: Elysium RPC](https://www.alchemy.com/rpc/elysium.md), [Chainstack: Elysium tooling](https://docs.chainstack.com/docs/elysium-tooling), [Chainstack: what is Elysium](https://chainstack.com/what-is-elysium/), [bitrue.com](https://bitrue.com/blog/what-is-elysium-kinetiq), [blocmates.com](https://www.blocmates.com/articles/what-is-elysium-how-does-it-fit-into-the-hyperliquid-economy), [crypto.news](https://crypto.news/elysium-launch-hypesium-creator-rewards/), [The Defiant](https://thedefiant.io/news/defi/kinetiq-opens-elysium-testnet-for-hyperliquid-focused-defi-apps).
+
 ## Registered networks
 
 | Slug | Chain | ID | Gas | Confirmations | DEX adapters (factory) | Indexing providers |
 | --- | --- | --- | --- | --- | --- | --- |
 | `robinhood` | Robinhood Chain | 4663 | ETH | 1 | none (see above) | Blockscout-style (unverified) |
 | `robinhood-testnet` | Robinhood Chain Testnet | 46630 | ETH | 1 | none | Blockscout-style |
+| `elysium` | Elysium (Kinetiq) | 99901 | HYPE | 1 | none | none (RPC via `RPC_URL_ELYSIUM`) |
+| `elysium-testnet` | Elysium Testnet | 99801 | HYPE | 1 | none | none |
+| `hyperevm` | HyperEVM | 999 | HYPE | 1 | none | Etherscan V2 |
 | `bsc` | BNB Smart Chain | 56 | BNB | 15 | PancakeSwap V2 `0xcA143Ce3…0c73`, PancakeSwap V3 `0x0BFbCF9f…1865` | Etherscan V2 |
 | `ethereum` | Ethereum | 1 | ETH | 12 | Uniswap V2 `0x5C69bEe7…aA6f`, Uniswap V3 `0x1F98431c…F984` | Blockscout, Etherscan V2 |
 | `base` | Base | 8453 | ETH | 10 | Uniswap V2 `0x8909Dc15…8eC6`, Uniswap V3 `0x33128a8f…FDfD` | Blockscout, Etherscan V2 |
