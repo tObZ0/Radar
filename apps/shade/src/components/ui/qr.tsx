@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 /** QR code drawn as rounded modules on a light plate (scanners need contrast). */
 export function QRCode({ value, className, label }: { value: string; className?: string; label?: string }) {
   const { size, path } = useMemo(() => {
-    const m = encodeQR(value, "raw", { ecc: "medium", border: 0 });
+    const m = encodeQR(value, "raw", { ecc: "medium", border: 1 });
     let d = "";
     for (let y = 0; y < m.length; y++) {
       const row = m[y]!;
@@ -15,7 +15,7 @@ export function QRCode({ value, className, label }: { value: string; className?:
     }
     return { size: m.length, path: d };
   }, [value]);
-  const pad = 3;
+  const pad = 2;
   return (
     <svg
       viewBox={`${-pad} ${-pad} ${size + pad * 2} ${size + pad * 2}`}
