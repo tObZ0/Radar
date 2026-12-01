@@ -1,0 +1,18 @@
+import { createRequire } from "node:module";
+import { createPublicClient, http, parseAbi } from "viem";
+import { readFileSync } from "node:fs";
+import { installWallet } from "./wallet.mjs";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const dep = JSON.parse(readFileSync(new URL("../../../contracts/deployments/31337.json", import.meta.url), "utf8"));
+const c = createPublicClient({ transport: http("http://127.0.0.1:8545") });
+const abi = parseAbi(["function owner() view returns (address)"]);
+const b = await chromium.launch();
+const p = await b.newPage();
+const { account } = await installWallet(p, "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+await p.goto("http://127.0.0.1:3200/owner.html", { waitUntil: "networkidle" });
+await p.getByRole("button", { name: /accept ownership \(3/i }).click({ timeout: 20000 });
+await p.getByText(/you own all three contracts/i).waitFor({ timeout: 60000 });
+for (const k of ["vault", "settlement", "registry"]) console.log(k, (await c.readContract({ address: dep[k], abi, functionName: "owner" })) === account.address ? "owned by test wallet ✓" : "NOT transferred");
+await p.screenshot({ path: "e2e/screens/owner.png" });
+await b.close();
