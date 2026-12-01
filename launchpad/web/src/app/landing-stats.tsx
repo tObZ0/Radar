@@ -23,7 +23,7 @@ export function LandingStats() {
         <div key={k} className="bg-ink-900/75 px-5 py-4">
           <div className="text-[12px] text-fg-faint">{k}</div>
           <div className="mt-1 text-[20px] font-semibold tabular-nums text-fg">
-            {!config.deployment ? <span className="text-fg-faint">Not deployed</span> : v === undefined ? "—" : <CountUp value={v} format={f} />}
+            {!config.deployment ? <span className="text-fg-faint">Soon</span> : v === undefined ? "—" : <CountUp value={v} format={f} />}
           </div>
         </div>
       ))}

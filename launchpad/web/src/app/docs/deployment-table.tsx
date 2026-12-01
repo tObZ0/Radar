@@ -4,7 +4,7 @@ import { AddressLink, KV, Notice } from "@/components/ui";
 
 export function DeploymentTable() {
   const d = config.deployment;
-  if (!d) return <div className="mt-4"><Notice tone="warn">This build has no deployment configured, so no contract addresses are shown.</Notice></div>;
+  if (!d) return <div className="mt-4"><Notice tone="violet">Contract addresses will be published here once Nocturne is deployed on Elysium mainnet.</Notice></div>;
   return (
     <div className="mt-5 rounded-xl border border-line bg-ink-850 px-4">
       <KV

@@ -176,9 +176,15 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </header>
       {!config.deployment && (
-        <div className="border-b border-warn/20 bg-warn/[0.06]">
-          <div className="mx-auto max-w-6xl px-4 py-2 text-[12.5px] text-warn sm:px-6">
-            Protocol contracts are not configured for this build (NEXT_PUBLIC_DEPLOYMENT is empty). On-chain views are disabled. See Docs → Deployment.
+        <div className="border-b border-violet-500/15 bg-gradient-to-r from-violet-500/[0.07] via-violet-500/[0.03] to-transparent">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] sm:px-6">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-60" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-violet-400" />
+            </span>
+            <span className="font-medium text-violet-200">Launching soon on Elysium mainnet</span>
+            <span className="text-fg-muted">Contracts are being deployed. Explore how it works in the meantime.</span>
+            <Link href="/docs" className="text-violet-300 hover:text-violet-200">Read the docs →</Link>
           </div>
         </div>
       )}

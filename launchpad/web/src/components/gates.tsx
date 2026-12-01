@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { config } from "@/lib/config";
 import { useVault } from "@/lib/providers";
@@ -7,9 +8,22 @@ import { Button, Card, Empty, Field, Input, Notice } from "./ui";
 export function RequireDeployment({ children }: { children: ReactNode }) {
   if (!config.deployment)
     return (
-      <Empty title="Protocol not deployed on this network">
-        This build has no contract addresses configured. Nothing here is simulated: deploy the contracts (see Docs → Deployment) and set NEXT_PUBLIC_DEPLOYMENT.
-      </Empty>
+      <div className="relative overflow-hidden rounded-2xl border border-line bg-ink-850 px-6 py-16 text-center">
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-48 w-[520px] -translate-x-1/2 rounded-full bg-violet-600/15 blur-[90px]" />
+        <div className="relative">
+          <svg viewBox="0 0 24 24" className="mx-auto h-8 w-8 animate-twinkle drop-shadow-[0_0_10px_rgba(164,150,255,0.6)]">
+            <path d="M12 2c.8 6 1.9 7.2 8 8-6.1.8-7.2 2-8 8-.8-6-1.9-7.2-8-8 6.1-.8 7.2-2 8-8z" fill="#A496FF" transform="translate(0 2)" />
+          </svg>
+          <div className="mt-5 text-[18px] font-semibold text-fg">Opening with mainnet launch</div>
+          <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-fg-muted">
+            This part of Nocturne goes live once the contracts are deployed on Elysium. Nothing here is simulated, so it stays closed until then.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link href="/docs" className="inline-flex h-10 items-center rounded-lg border border-line-strong bg-ink-750 px-4 text-sm font-medium text-fg hover:bg-ink-700">How it works</Link>
+            <Link href="/" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-fg-muted hover:text-fg">Back home</Link>
+          </div>
+        </div>
+      </div>
     );
   return <>{children}</>;
 }
