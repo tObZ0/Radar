@@ -1,0 +1,12 @@
+{
+  "name": "project-launchpad",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "contracts:build": "cd contracts && forge build",
+    "contracts:test": "cd contracts && forge test",
+    "relayer": "pnpm --filter @project/relayer start",
+    "web": "pnpm --filter @project/web dev",
+    "test": "pnpm -r test"
+  }
+}

@@ -1,0 +1,8 @@
+packages:
+  - contracts
+  - sdk
+  - relayer
+  - web
+onlyBuiltDependencies:
+  - esbuild
+  - sharp

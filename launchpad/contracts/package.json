@@ -1,0 +1,10 @@
+{
+  "name": "@project/contracts",
+  "private": true,
+  "dependencies": {
+    "@openzeppelin/contracts": "5.4.0",
+    "@semaphore-protocol/contracts": "4.13.0",
+    "@zk-kit/lean-imt.sol": "2.0.1",
+    "poseidon-solidity": "0.0.5"
+  }
+}

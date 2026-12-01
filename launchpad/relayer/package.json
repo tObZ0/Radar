@@ -1,0 +1,24 @@
+{
+  "name": "@project/relayer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@project/sdk": "workspace:*",
+    "pg": "8.16.3",
+    "viem": "2.37.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.0",
+    "@types/pg": "8.15.5",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4",
+    "@zk-kit/semaphore-artifacts": "4.13.0"
+  }
+}
