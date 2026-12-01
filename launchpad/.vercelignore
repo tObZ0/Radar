@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/.env.local
+**/*.tsbuildinfo
+web/public/zk
+contracts/out
+contracts/cache
+contracts/broadcast
+contracts/deployments/*.local.json
+docs/screenshots
