@@ -108,6 +108,17 @@ describe("batch auction: examples", () => {
     expect(r.excluded).toContainEqual({ handle: b.handle, reason: "self-trade prevention" });
   });
 
+  it("keeps a maker's non-crossing two-sided quotes (hidden liquidity) and fills one side", () => {
+    const lp = "0x00000000000000000000000000000000000000aa";
+    const lpAsk = order({ side: "ask", sellAmount: 50n * E18, minBuyAmount: 2050n * E6, maker: lp }); // 41
+    const lpBid = order({ side: "bid", sellAmount: 1950n * E6, minBuyAmount: 50n * E18, maker: lp }); // 39
+    const taker = order({ side: "bid", sellAmount: 420n * E6, minBuyAmount: 10n * E18 }); // 42
+    const r = runBatch(market, [lpAsk, lpBid, taker], { now: NOW, feeBps: 0 });
+    verify([lpAsk, lpBid, taker], r);
+    expect(r.excluded.some((e) => e.reason === "self-trade prevention")).toBe(false);
+    expect(r.fills.map((f) => f.handle).sort()).toEqual([lpAsk.handle, taker.handle].sort());
+  });
+
   it("respects minFillSell, maxFillPerBatch, expiry, interval and balance", () => {
     const a = order({ side: "ask", sellAmount: 100n * E18, minBuyAmount: 3900n * E6, maxFillPerBatch: 10n * E18 });
     const tooBig = order({ side: "bid", sellAmount: 100n * E6, minBuyAmount: 2n * E18, minFillSell: 1000n * E6 });

@@ -27,7 +27,7 @@ const FOUNDRY = `${homedir()}/.foundry/bin`;
 const PORT = 8600 + Math.floor(Math.random() * 300);
 const RPC = `http://127.0.0.1:${PORT}`;
 const CONTRACTS = new URL("../../../contracts/", import.meta.url).pathname;
-const DB_URL = process.env.TEST_DATABASE_URL ?? "postgres://darkpool:darkpool@127.0.0.1:5432/darkpool";
+const DB_URL = process.env.TEST_DATABASE_URL ?? "postgres://darkpool:darkpool@127.0.0.1:5432/darkpool_test";
 
 // Anvil default dev keys (public, test-only).
 const K = [

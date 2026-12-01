@@ -217,6 +217,32 @@ function allocate(sides: Side[], caps: bigint[], total: bigint): bigint[] {
   return out;
 }
 
+function gcd(a: bigint, b: bigint): bigint {
+  while (b) [a, b] = [b, a % b];
+  return a;
+}
+
+/**
+ * Snap `target` to the coarsest power-of-ten tick that (a) lies inside [lo, hi] and (b) moves the price by at most
+ * 1 basis point. Coarser ticks mean coarser exact-fill granularity (g = 1e18 / gcd(p, 1e18)); the 1 bp bound keeps
+ * the clearing price faithful to the reference / midpoint.
+ */
+export function snapToTick(target: bigint, lo: bigint, hi: bigint): bigint {
+  const tol = target / 10_000n;
+  for (let k = 18n; k >= 0n; k--) {
+    const t = 10n ** k;
+    const first = ((lo + t - 1n) / t) * t;
+    const last = (hi / t) * t;
+    if (first > last) continue;
+    let m = ((target + t / 2n) / t) * t;
+    if (m < first) m = first;
+    if (m > last) m = last;
+    const dev = m > target ? m - target : target - m;
+    if (dev <= tol) return m;
+  }
+  return target;
+}
+
 // ───────────────────────── the auction ─────────────────────────
 
 export function runBatch(market: Market, input: EngineOrder[], params: BatchParams): BatchResult {
@@ -262,8 +288,13 @@ export function runBatch(market: Market, input: EngineOrder[], params: BatchPara
     (eqAddr(o.sellToken, market.base) ? e.ask : e.bid).push(o);
     byMaker.set(k, e);
   }
+  // At one uniform price p, a maker's ask (limit <= p) and bid (limit >= p) can both fill only if they cross
+  // each other. Non-crossing two-sided quotes (hidden liquidity) are therefore kept; crossing ones lose the later side.
   for (const { ask, bid } of byMaker.values()) {
     if (ask.length && bid.length) {
+      const minAsk = ask.reduce((m, o) => (askLimit(o, fee) < m ? askLimit(o, fee) : m), MAX_U256);
+      const maxBid = bid.reduce((m, o) => (bidLimit(o, fee) > m ? bidLimit(o, fee) : m), 0n);
+      if (maxBid < minAsk) continue;
       const firstAsk = Math.min(...ask.map((o) => o.receivedAt));
       const firstBid = Math.min(...bid.map((o) => o.receivedAt));
       for (const o of firstAsk <= firstBid ? bid : ask) exclude(o, "self-trade prevention");
@@ -303,55 +334,33 @@ export function runBatch(market: Market, input: EngineOrder[], params: BatchPara
     }
     if (best === 0n) return { priceX18: null, fills: [], baseVolume: 0n, excluded };
 
-    let price = params.referencePriceX18 !== undefined
+    const target = params.referencePriceX18 !== undefined
       ? (params.referencePriceX18 < pLow ? pLow : params.referencePriceX18 > pHigh ? pHigh : params.referencePriceX18)
       : (pLow + pHigh) / 2n;
+    // Snap to the coarsest decimal tick inside [pLow, pHigh]. With price = k * 10^t, fills in multiples of
+    // g = 1e18 / gcd(price, 1e18) base atoms convert to quote EXACTLY, so both sides balance with no rounding.
+    let price = snapToTick(target, pLow, pHigh);
     if (volumeAt(asks, bids, price) === 0n) price = pLow;
+    const g = PRICE_ONE / gcd(price, PRICE_ONE);
 
     const A = asks.filter((a) => a.limit <= price);
     const B = bids.filter((b) => b.limit >= price);
-    const aCaps = A.map((a) => baseCap(a, true, price));
-    const bCaps = B.map((b) => baseCap(b, false, price));
+    const aCaps = A.map((a) => baseCap(a, true, price) / g);
+    const bCaps = B.map((b) => baseCap(b, false, price) / g);
     const sumA = aCaps.reduce((x, y) => x + y, 0n);
     const sumB = bCaps.reduce((x, y) => x + y, 0n);
     const Q = minB(sumA, sumB);
-    const aAlloc = allocate(A, aCaps, Q);
-    const bAlloc = allocate(B, bCaps, Q);
+    if (Q === 0n) return { priceX18: null, fills: [], baseVolume: 0n, excluded };
+    const aAlloc = allocate(A, aCaps, Q).map((u) => u * g);
+    const bAlloc = allocate(B, bCaps, Q).map((u) => u * g);
 
     type Draft = { s: Side; sellsBase: boolean; base: bigint; quote: bigint };
     const drafts: Draft[] = [];
     A.forEach((s, i) => aAlloc[i]! > 0n && drafts.push({ s, sellsBase: true, base: aAlloc[i]!, quote: (aAlloc[i]! * price) / PRICE_ONE }));
     B.forEach((s, i) => bAlloc[i]! > 0n && drafts.push({ s, sellsBase: false, base: bAlloc[i]!, quote: (bAlloc[i]! * price) / PRICE_ONE }));
-
-    // Quote conservation: Σ quote paid by buyers must equal Σ quote received by sellers.
-    // Each fill may carry +1 atom of rounding slack (accepted by the contract's uniform-price check).
-    const askD = drafts.filter((d) => d.sellsBase);
-    const bidD = drafts.filter((d) => !d.sellsBase);
-    let delta = bidD.reduce((x, d) => x + d.quote, 0n) - askD.reduce((x, d) => x + d.quote, 0n);
-    const bump = (list: Draft[], n: bigint, canBump: (d: Draft) => boolean) => {
-      for (const d of list) {
-        if (n === 0n) break;
-        if (canBump(d)) {
-          d.quote += 1n;
-          n--;
-        }
-      }
-      return n;
-    };
-    if (delta > 0n) delta = bump(askD, delta, () => true);
-    else if (delta < 0n) {
-      const left = bump(bidD, -delta, (d) => {
-        if (d.quote + 1n > d.s.qty) return false;
-        return checkFill(d.s.o, d.quote + 1n, d.base, params.now, params.feeBps).ok;
-      });
-      delta = -left;
-    }
-    if (delta !== 0n) {
-      // Cannot balance with the allowed slack: drop the lowest-priority marginal participant and retry.
-      const victim = (bidD.length ? bidD[bidD.length - 1] : askD[askD.length - 1])!;
-      exclude(victim.s.o, "rounding: cannot balance quote");
-      continue;
-    }
+    const quoteIn = drafts.filter((d) => !d.sellsBase).reduce((x, d) => x + d.quote, 0n);
+    const quoteOut = drafts.filter((d) => d.sellsBase).reduce((x, d) => x + d.quote, 0n);
+    if (quoteIn !== quoteOut) throw new Error("invariant: exact-tick allocation must balance"); // unreachable by construction
 
     // Validate every fill exactly as the contract will.
     let failed = false;

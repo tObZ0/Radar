@@ -2,7 +2,7 @@
 
 > **Trade privately. Settle transparently.**
 >
-> Status: **PROPOSAL**. No contract code has been written yet. This document is the design that the smart contracts, matcher and app will implement once it is approved.
+> Status: **APPROVED and implemented** (2026-12-01). Changes made during implementation, with the reasons for each, are listed in [`03-IMPLEMENTATION.md`](03-IMPLEMENTATION.md) §1.
 
 ---
 
