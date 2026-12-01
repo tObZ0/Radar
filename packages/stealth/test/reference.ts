@@ -1,5 +1,4 @@
 /** Thin typed wrapper over the ScopeLift reference implementation, used as a test oracle only. */
-// @ts-expect-error -- the SDK's published types resolve extension-less paths; runtime import is fine under Vite.
 import * as sdk from "@scopelift/stealth-address-sdk";
 import { hexToBytes, type Hex } from "viem";
 

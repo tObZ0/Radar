@@ -7,3 +7,4 @@ export * from "./meta-address";
 export * from "./scheme1";
 export * from "./metadata";
 export * from "./announcement";
+export * from "./links";

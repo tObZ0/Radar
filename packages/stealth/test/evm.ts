@@ -3,7 +3,9 @@
  * ERC-6538 creation bytecode so transaction code paths run against real contract execution.
  */
 import { createRequire } from "node:module";
-import { createPublicClient, createWalletClient, custom, defineChain, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createPublicClient, createWalletClient, custom, defineChain, getAddress, type Abi, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { ERC5564_ANNOUNCER_CREATION_BYTECODE, ERC6538_REGISTRY_CREATION_BYTECODE } from "../src/canonical-bytecode";
 
@@ -19,12 +21,37 @@ export const localChain = defineChain({
   rpcUrls: { default: { http: ["http://local.invalid"] } },
 });
 
+let tokenArtifact: { abi: Abi; bytecode: Hex } | undefined;
+function compileTestToken() {
+  if (tokenArtifact) return tokenArtifact;
+  const solc = require("solc");
+  const src = readFileSync(fileURLToPath(new URL("./contracts/TestToken.sol", import.meta.url)), "utf8");
+  const out = JSON.parse(
+    solc.compile(
+      JSON.stringify({
+        language: "Solidity",
+        sources: { "TestToken.sol": { content: src } },
+        settings: { evmVersion: "shanghai", optimizer: { enabled: true, runs: 200 }, outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } } },
+      }),
+    ),
+  );
+  const errors = (out.errors ?? []).filter((e: { severity: string }) => e.severity === "error");
+  if (errors.length) throw new Error(errors.map((e: { formattedMessage: string }) => e.formattedMessage).join("\n"));
+  const c = out.contracts["TestToken.sol"].TestToken;
+  tokenArtifact = { abi: c.abi, bytecode: `0x${c.evm.bytecode.object}` };
+  return tokenArtifact;
+}
+
 export interface LocalEvm {
   client: PublicClient;
   wallet: WalletClient;
   request: (a: { method: string; params?: unknown[] }) => Promise<unknown>;
   deployCode: (bytecode: Hex) => Promise<Address>;
   deployCanonical: () => Promise<{ announcer: Address; registry: Address }>;
+  /** Deploys TestToken; the whole supply goes to the funded account. */
+  deployToken: (args?: { name?: string; symbol?: string; decimals?: number; supply?: bigint }) => Promise<Address>;
+  /** Credit native balance to any address (ganache evm_setAccountBalance). */
+  setBalance: (address: Address, wei: bigint) => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -44,7 +71,7 @@ export async function startEvm(): Promise<LocalEvm> {
     const hash = await wallet.deployContract({ abi: [], bytecode, account: funded, chain: localChain });
     const receipt = await client.waitForTransactionReceipt({ hash });
     if (!receipt.contractAddress || receipt.status !== "success") throw new Error("deployment failed");
-    return receipt.contractAddress;
+    return getAddress(receipt.contractAddress);
   };
 
   return {
@@ -56,6 +83,16 @@ export async function startEvm(): Promise<LocalEvm> {
       announcer: await deployCode(ERC5564_ANNOUNCER_CREATION_BYTECODE),
       registry: await deployCode(ERC6538_REGISTRY_CREATION_BYTECODE),
     }),
+    deployToken: async ({ name = "Test Dollar", symbol = "TUSD", decimals = 6, supply = 1_000_000n * 10n ** 6n } = {}) => {
+      const { abi, bytecode } = compileTestToken();
+      const hash = await wallet.deployContract({ abi, bytecode, args: [name, symbol, decimals, supply], account: funded, chain: localChain });
+      const receipt = await client.waitForTransactionReceipt({ hash });
+      if (!receipt.contractAddress) throw new Error("token deployment failed");
+      return getAddress(receipt.contractAddress);
+    },
+    setBalance: async (address, wei) => {
+      await provider.request({ method: "evm_setAccountBalance", params: [address, `0x${wei.toString(16)}`] });
+    },
     close: () => provider.disconnect(),
   };
 }
