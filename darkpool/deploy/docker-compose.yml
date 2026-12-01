@@ -21,7 +21,6 @@ services:
     env_file: [env/common.env, env/api.env]
     command: ["src/bin/api.ts"]
     volumes: [../contracts/deployments/99901.json:/app/deployment.json:ro]
-    ports: ["127.0.0.1:8787:8787"]   # expose through your reverse proxy only
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   matcher:
@@ -48,6 +47,14 @@ services:
     volumes: [../contracts/deployments/99901.json:/app/deployment.json:ro]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    env_file: [env/caddy.env]
+    ports: ["80:80", "443:443"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data, caddy_config:/config]
+    depends_on: [api]
+
   # One-off: `docker compose run --rm keygen` prints matcher keys. Never commit the output.
   keygen:
     build: { context: .., dockerfile: deploy/Dockerfile.server }
@@ -56,3 +63,5 @@ services:
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

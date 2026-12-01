@@ -1,0 +1,12 @@
+# Public HTTPS entrypoint for the DARKPOOL API. Caddy obtains a Let's Encrypt certificate automatically.
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy api:8787
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+	log {
+		output discard  # no access logs: avoids recording IPs and request timing
+	}
+}
