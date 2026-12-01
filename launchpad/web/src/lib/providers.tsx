@@ -76,7 +76,7 @@ function WalletProvider({ children }: { children: ReactNode }) {
     if (active) return;
     let last: string | null = null;
     try {
-      last = localStorage.getItem("project.wallet");
+      last = localStorage.getItem("nocturne.wallet");
     } catch {
       /* storage unavailable */
     }
@@ -102,7 +102,7 @@ function WalletProvider({ children }: { children: ReactNode }) {
       setAccount(accts[0] ?? null);
       setChainId(Number(cid));
       try {
-        localStorage.setItem("project.wallet", target.uuid);
+        localStorage.setItem("nocturne.wallet", target.uuid);
       } catch {
         /* storage unavailable */
       }
@@ -146,7 +146,7 @@ function WalletProvider({ children }: { children: ReactNode }) {
     connect,
     disconnect: () => {
       try {
-        localStorage.removeItem("project.wallet");
+        localStorage.removeItem("nocturne.wallet");
       } catch {
         /* storage unavailable */
       }

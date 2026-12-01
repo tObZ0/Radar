@@ -8,7 +8,7 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Project · Private token launches on Elysium", template: "%s · Project" },
+  title: { default: "Nocturne · Private token launches on Elysium", template: "%s · Nocturne" },
   description: "Fund and deploy tokens on Elysium without exposing your primary wallet, with a publicly verifiable developer bond.",
   referrer: "no-referrer",
 };

@@ -23,7 +23,7 @@ DEPLOYMENT_FILE=../contracts/deployments/99901.json
 RPC_URL=https://rpc.elysium.kinetiq.xyz
 DATABASE_URL=postgres://…       # optional; in-memory if unset
 PORT=8787  FEE_MARGIN_BPS=2000  MIN_FEE_WEI=1000000000000000  CORS_ORIGIN=https://your.app
-pnpm --filter @project/relayer start
+pnpm --filter @nocturne/relayer start
 ```
 
 Run it behind a reverse proxy that does **not** log client IPs. Refuses to start on a chain ID mismatch.
@@ -35,7 +35,7 @@ NEXT_PUBLIC_RPC_URL=https://rpc.elysium.kinetiq.xyz
 NEXT_PUBLIC_RELAYER_URL=https://relayer.your.app
 NEXT_PUBLIC_DEPLOYMENT=<contents of deployments/99901.json on one line>
 NEXT_PUBLIC_EXPLORER_URL=        # optional
-pnpm --filter @project/web build && pnpm --filter @project/web start
+pnpm --filter @nocturne/web build && pnpm --filter @nocturne/web start
 ```
 
 `prebuild` copies the Semaphore depth-20 artifacts into `public/zk`, so proving never contacts a third-party CDN. Security headers (no-referrer, nosniff, frame deny) are set in `next.config.mjs`.

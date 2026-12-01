@@ -10,7 +10,7 @@
 import type { Hex } from "viem";
 
 export interface StoredNote {
-  text: string; // encoded note (project-note-v1:...)
+  text: string; // encoded note (nocturne-note-v1:...)
   pool: string;
   denomination: string;
   commitment: string;
@@ -44,7 +44,7 @@ export interface VaultData {
   prefs: { minDepositAgeHours: number; relayerUrl?: string };
 }
 
-const KEY = "project.vault.v1";
+const KEY = "nocturne.vault.v1";
 const ITER = 600_000;
 
 export function emptyVault(): VaultData {

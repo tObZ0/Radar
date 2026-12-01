@@ -1,5 +1,5 @@
 {
-  "name": "@project/sdk",
+  "name": "@nocturne/sdk",
   "version": "0.1.0",
   "private": true,
   "type": "module",

@@ -77,8 +77,8 @@ await page.getByLabel("Confirm passphrase").fill("correct horse battery staple")
 await page.getByRole("button", { name: "Create vault" }).click();
 await page.getByText("1 · Choose a note size").waitFor();
 await page.getByRole("button", { name: /Generate .* note/ }).click();
-const noteText = await page.locator("text=project-note-v1:").first().innerText();
-assert(noteText.startsWith("project-note-v1:99901:"), "note generated in browser");
+const noteText = await page.locator("text=nocturne-note-v1:").first().innerText();
+assert(noteText.startsWith("nocturne-note-v1:99901:"), "note generated in browser");
 await page.getByRole("button", { name: "Copy", exact: true }).click();
 await shot("02-fund");
 await page.getByRole("button", { name: /^Deposit / }).click();

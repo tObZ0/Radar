@@ -37,4 +37,4 @@ packages/db      Prisma schema, migrations, idempotent ingestion helpers
 
 ## Also in this repository
 
-[`launchpad/`](launchpad/README.md) is a separate project: a privacy-first token launchpad on Elysium (working name "Project").
+[`launchpad/`](launchpad/README.md) is a separate project: Nocturne, a privacy-first token launchpad on Elysium.

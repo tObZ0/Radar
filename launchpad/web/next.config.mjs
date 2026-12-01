@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@project/sdk"],
+  transpilePackages: ["@nocturne/sdk"],
   poweredByHeader: false,
   webpack: (config) => {
     // The SDK is TypeScript source using NodeNext-style ".js" import specifiers.

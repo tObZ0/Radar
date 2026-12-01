@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { formatEther, isAddress, parseEther, type Address } from "viem";
-import { decodeNote, fetchPoolLeaves, launchDigest, launchTypedData, launchpadAbi, proveLaunch, type Authorization, type LaunchConfig } from "@project/sdk";
+import { decodeNote, fetchPoolLeaves, launchDigest, launchTypedData, launchpadAbi, proveLaunch, type Authorization, type LaunchConfig } from "@nocturne/sdk";
 import { PageHeader, Card, CardHeader, Button, Field, Input, Notice, Steps, KV, Badge, Segmented, Mono, cx } from "@/components/ui";
 import { RequireDeployment, RequireVault } from "@/components/gates";
 import { useVault, useWallet } from "@/lib/providers";

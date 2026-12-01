@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { earlyExitTypedData, launchpadAbi } from "@project/sdk";
+import { earlyExitTypedData, launchpadAbi } from "@nocturne/sdk";
 import { PageHeader, Card, CardHeader, KV, Button, Notice, Empty, ButtonLink, Input, Copy, Badge, Skeleton } from "@/components/ui";
 import { RequireDeployment, RequireVault } from "@/components/gates";
 import { statusBadge } from "@/components/launch-card";

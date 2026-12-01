@@ -59,7 +59,7 @@ export const EARLY_EXIT_TYPES = {
 } as const;
 
 export function launchpadDomain(chainId: number, launchpad: Address) {
-  return { name: "ProjectLaunchpad", version: "1", chainId, verifyingContract: launchpad } as const;
+  return { name: "NocturneLaunchpad", version: "1", chainId, verifyingContract: launchpad } as const;
 }
 
 export function launchTypedData(chainId: number, launchpad: Address, c: LaunchConfig, a: Authorization) {

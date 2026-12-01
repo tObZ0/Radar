@@ -2,7 +2,7 @@
 import { use, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { erc20Abi, formatEther, parseEther, type Address } from "viem";
-import { launchPairAbi, launchpadAbi } from "@project/sdk";
+import { launchPairAbi, launchpadAbi } from "@nocturne/sdk";
 import { Card, CardHeader, KV, Badge, Button, Input, Notice, Segmented, Skeleton, AddressLink, Mono, Copy, Empty } from "@/components/ui";
 import { RequireDeployment } from "@/components/gates";
 import { statusBadge, price } from "@/components/launch-card";

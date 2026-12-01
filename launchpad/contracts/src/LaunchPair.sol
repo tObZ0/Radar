@@ -34,7 +34,7 @@ contract LaunchPair is ERC20, ReentrancyGuard {
     error ZeroAmount();
     error TransferFailed();
 
-    constructor(IERC20 token_) ERC20("Project Launch LP", "PLP") {
+    constructor(IERC20 token_) ERC20("Nocturne Launch LP", "NLP") {
         token = token_;
     }
 

@@ -12,7 +12,7 @@ import {
   type WalletClient,
 } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { elysiumChain, launchpadAbi, type Authorization, type LaunchConfig, type SpendProof } from "@project/sdk";
+import { elysiumChain, launchpadAbi, type Authorization, type LaunchConfig, type SpendProof } from "@nocturne/sdk";
 import type { RelayerConfig } from "./config.js";
 import { DuplicateJobError, type Job, type JobStore } from "./store.js";
 

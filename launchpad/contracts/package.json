@@ -1,5 +1,5 @@
 {
-  "name": "@project/contracts",
+  "name": "@nocturne/contracts",
   "private": true,
   "dependencies": {
     "@openzeppelin/contracts": "5.4.0",

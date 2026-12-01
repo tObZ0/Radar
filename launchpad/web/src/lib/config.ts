@@ -1,5 +1,5 @@
 import type { Address } from "viem";
-import { ELYSIUM_CHAIN_ID, ELYSIUM_RPC_URL, elysiumChain } from "@project/sdk";
+import { ELYSIUM_CHAIN_ID, ELYSIUM_RPC_URL, elysiumChain } from "@nocturne/sdk";
 
 export interface Deployment {
   chainId: number;
@@ -20,7 +20,7 @@ function parseDeployment(raw: string | undefined): Deployment | null {
   }
 }
 
-export const APP_NAME = "Project"; // working name; branding not final
+export const APP_NAME = "Nocturne";
 
 export const config = {
   rpcUrl: process.env.NEXT_PUBLIC_RPC_URL || ELYSIUM_RPC_URL,

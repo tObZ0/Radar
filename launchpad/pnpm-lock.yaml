@@ -25,7 +25,7 @@ importers:
 
   relayer:
     dependencies:
-      '@project/sdk':
+      '@nocturne/sdk':
         specifier: workspace:*
         version: link:../sdk
       pg:
@@ -84,7 +84,7 @@ importers:
 
   web:
     dependencies:
-      '@project/sdk':
+      '@nocturne/sdk':
         specifier: workspace:*
         version: link:../sdk
       '@semaphore-protocol/core':

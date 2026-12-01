@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { decodeNote, noteNullifier, DEPOSIT_EVENT } from "@project/sdk";
+import { decodeNote, noteNullifier, DEPOSIT_EVENT } from "@nocturne/sdk";
 import { parseAbiItem, type Address } from "viem";
 import { publicClient } from "./client";
 import { config } from "./config";

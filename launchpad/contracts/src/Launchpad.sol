@@ -152,7 +152,7 @@ contract Launchpad is EIP712, ReentrancyGuard {
         uint16 minLiquidityBps_,
         uint64 minLock_,
         uint64 maxLock_
-    ) EIP712("ProjectLaunchpad", "1") {
+    ) EIP712("NocturneLaunchpad", "1") {
         if (minBondBps_ + minLiquidityBps_ > 10_000 || minLock_ == 0 || maxLock_ < minLock_) revert InvalidConfig();
         deployer = deployer_;
         minBondBps = minBondBps_;

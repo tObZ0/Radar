@@ -1,5 +1,5 @@
 {
-  "name": "@project/relayer",
+  "name": "@nocturne/relayer",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@project/sdk": "workspace:*",
+    "@nocturne/sdk": "workspace:*",
     "pg": "8.16.3",
     "viem": "2.37.5"
   },

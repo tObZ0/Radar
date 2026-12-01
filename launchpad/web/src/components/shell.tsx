@@ -23,8 +23,9 @@ export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={cx("h-6 w-6", className)} aria-hidden>
       <rect x="1" y="1" width="22" height="22" rx="7" fill="#16161A" stroke="rgba(255,255,255,0.12)" />
-      <path d="M7 15.5V8.5h5.2a3 3 0 010 6H9.6" fill="none" stroke="#A496FF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="9.6" cy="14.5" r="1.25" fill="#ECECF1" />
+      {/* crescent: an outer circle with an offset circle cut away */}
+      <path d="M14.6 6.4a6 6 0 1 0 3 10.9 5 5 0 1 1-3-10.9z" fill="#A496FF" />
+      <circle cx="16.8" cy="8.2" r="0.9" fill="#ECECF1" />
     </svg>
   );
 }
@@ -182,7 +183,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex gap-5 text-[12px] text-fg-faint">
             <Link href="/privacy" className="hover:text-fg">Privacy settings</Link>
             <Link href="/docs#threat-model" className="hover:text-fg">Threat model</Link>
-            <span>Working name · not final branding</span>
+            <span>Nocturne · Elysium</span>
           </div>
         </div>
       </footer>

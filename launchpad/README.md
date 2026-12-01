@@ -1,6 +1,4 @@
-# Project: private token launches on Elysium
-
-> "Project" is a working name. Branding is not final.
+# Nocturne: private token launches on Elysium
 
 Developers fund a launch through a zero-knowledge **shielded pool**, deploy through an independent **relayer**, and lock a **developer bond** that the contracts enforce because they custody the collateral. Buyers see every commitment. The primary wallet behind a launch never appears as its deployer or payer.
 

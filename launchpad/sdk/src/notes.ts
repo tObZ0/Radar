@@ -17,7 +17,7 @@ export interface Note {
   commitment: string; // decimal
 }
 
-const PREFIX = "project-note-v1";
+const PREFIX = "nocturne-note-v1";
 
 export function createNote(chainId: number, pool: Address, denomination: bigint): Note {
   const identity = new Identity();

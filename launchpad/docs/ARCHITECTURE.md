@@ -31,7 +31,7 @@
 
 ## Launch authorization (no new cryptography)
 
-1. `digest = EIP712("ProjectLaunchpad","1", chainId, launchpad).hash(Launch{name,symbol,totalSupply,devAllocationBps,bondAmount,lockDuration,payout,identity,identityNonce,pool,relayer,relayerFee,deadline})`
+1. `digest = EIP712("NocturneLaunchpad","1", chainId, launchpad).hash(Launch{name,symbol,totalSupply,devAllocationBps,bondAmount,lockDuration,payout,identity,identityNonce,pool,relayer,relayerFee,deadline})`
 2. `signature = ECDSA_sign(identityKey, digest)`
 3. `proof = Semaphore.prove(note, group(pool leaves), message = uint256(digest), scope = uint256(pool))`
 4. `Launchpad.launch(config, auth, proof, signature)` checks, in order: `msg.sender == auth.relayer`, deadline, config bounds, `identityNonce`, the ECDSA signer, then `pool.spend(proof, digest)`. The pool checks that the root is known (current, or replaced < 1 h ago), the nullifier is unspent, and the Groth16 proof is valid against `[root, nullifier, hash(digest), hash(scope)]`.

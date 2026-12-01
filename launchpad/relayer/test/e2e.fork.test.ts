@@ -3,7 +3,7 @@
  *   - the protocol deployed by contracts/script/Deploy.s.sol (linked to the canonical PoseidonT3 on Elysium),
  *   - real Semaphore v4 proofs from the official depth-20 artifacts,
  *   - the real relayer over HTTP with the Postgres job store.
- * Run: anvil --fork-url https://rpc.elysium.kinetiq.xyz & ; deploy (see TESTING.md) ; pnpm --filter @project/relayer test
+ * Run: anvil --fork-url https://rpc.elysium.kinetiq.xyz & ; deploy (see TESTING.md) ; pnpm --filter @nocturne/relayer test
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
@@ -33,7 +33,7 @@ import {
   decodeNote,
   type Authorization,
   type LaunchConfig,
-} from "@project/sdk";
+} from "@nocturne/sdk";
 import { Relayer } from "../src/relayer.js";
 import { createRelayerServer } from "../src/server.js";
 import { MemoryStore, PgStore, type JobStore } from "../src/store.js";

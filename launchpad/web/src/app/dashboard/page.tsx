@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { launchpadAbi } from "@project/sdk";
+import { launchpadAbi } from "@nocturne/sdk";
 import { PageHeader, Card, CardHeader, Stat, Empty, ButtonLink, Mono, Badge, Skeleton } from "@/components/ui";
 import { RequireDeployment, RequireVault } from "@/components/gates";
 import { JobRow } from "@/components/job-row";

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { createNote, encodeNote, decodeNote, shieldedPoolAbi } from "@project/sdk";
+import { createNote, encodeNote, decodeNote, shieldedPoolAbi } from "@nocturne/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader, Card, CardHeader, Button, Badge, Notice, Field, Input, Copy, Skeleton, Empty, cx } from "@/components/ui";
 import { RequireDeployment, RequireVault } from "@/components/gates";
@@ -178,7 +178,7 @@ function FundInner() {
         <Card>
           <CardHeader title="Import a note" subtitle="Restore a note from a backup." />
           <div className="space-y-3">
-            <Input placeholder="project-note-v1:…" value={importText} onChange={(e) => setImportText(e.target.value)} />
+            <Input placeholder="nocturne-note-v1:…" value={importText} onChange={(e) => setImportText(e.target.value)} />
             <Button
               variant="secondary"
               size="sm"

@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { erc20Abi, parseAbiItem, type Address } from "viem";
-import { launchPairAbi, launchpadAbi, shieldedPoolAbi } from "@project/sdk";
+import { launchPairAbi, launchpadAbi, shieldedPoolAbi } from "@nocturne/sdk";
 import { publicClient } from "./client";
 import { config } from "./config";
 

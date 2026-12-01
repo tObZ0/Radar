@@ -14,7 +14,7 @@ describe("notes", () => {
 
   it("rejects malformed notes", () => {
     expect(() => decodeNote("hello")).toThrow();
-    expect(() => decodeNote("project-note-v1:1:0x0:1")).toThrow();
+    expect(() => decodeNote("nocturne-note-v1:1:0x0:1")).toThrow();
   });
 
   it("computes the same nullifier as the Semaphore circuit", async () => {
