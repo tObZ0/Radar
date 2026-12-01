@@ -54,11 +54,23 @@ export function useScanner(session: UnlockedSession | null, { auto = true }: { a
   });
 
   const canScan = !!session && !!protocol?.canAnnounce && !!client;
-  const stale = !state.data || Date.now() - state.data.updatedAt > 60_000;
+  // Scans are incremental (cursor minus a small reorg window), so keeping them fresh is cheap:
+  // rescan on mount when older than 15s, then every 30s while a scanning page is open.
+  const stale = !state.data || Date.now() - state.data.updatedAt > 15_000;
+  const pending = useRef(false);
+  pending.current = scan.isPending;
   useEffect(() => {
     if (auto && canScan && state.isFetched && stale && !scan.isPending && !scan.isError) scan.mutate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, canScan, state.isFetched, stale]);
+  useEffect(() => {
+    if (!auto || !canScan) return;
+    const t = setInterval(() => {
+      if (!pending.current && document.visibilityState === "visible") scan.mutate();
+    }, 30_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, canScan]);
   useEffect(() => () => abort.current?.abort(), []);
 
   const payments: OwnedPayment[] = state.data?.payments ?? [];
