@@ -42,7 +42,21 @@ Don't use anvil's well-known default keys on an Elysium fork. On mainnet those a
 | --- | --- |
 | Contracts | Implemented. 18 Foundry tests pass, using real Semaphore proofs. **Not audited.** |
 | Fork deployment | Deployed and exercised on an anvil fork of Elysium mainnet (real chain state, canonical PoseidonT3) |
-| Mainnet deployment | **Not deployed.** Needs a funded deployer key from the owner. See docs/DEPLOYMENT.md |
+| Mainnet deployment | **Live on Elysium mainnet** (2026-12-01, block 14,740,623). Addresses below. Unaudited: treat as beta |
 | Relayer | Implemented. Fork e2e passes (6 tests) with Postgres |
 | Web app | Implemented. Production build passes. Browser e2e passes the full flow on the fork |
 | Explorer links | Off by default: no official Elysium mainnet explorer URL could be verified |
+
+## Elysium mainnet addresses (chain 99901)
+
+| Contract | Address |
+| --- | --- |
+| Launchpad | `0xfDb02c5B363E07bCa5e920446DFd2872B4e4FD66` |
+| ShieldedPool 1 HYPE | `0xBf981953dA5c10Abb200df74Ae9475717af68fBa` |
+| ShieldedPool 10 HYPE | `0xe8DAE15f1a4113fEF90e9208292737301cBE9C13` |
+| ShieldedPool 100 HYPE | `0x927f88db946Fba994152446B2A65F74fbaf10A92` |
+| LaunchDeployer | `0xfaFc72E7fD3bc9A88Fc73971D8c67A2c9A8CfB5c` |
+| SemaphoreVerifier | `0x9508cc1227E7360924B93b2E640D4BA3e4Df9ebE` |
+| PoseidonT3 (canonical, pre-existing) | `0x3333333C0A88F9BE4fd23ed0536F9B6c427e3B93` |
+
+Machine-readable: [`contracts/deployments/99901.json`](contracts/deployments/99901.json). No contract has an owner or admin; the deployer address has no special rights.

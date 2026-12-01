@@ -175,6 +175,19 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
+      {config.deployment && !config.relayerUrl && (
+        <div className="border-b border-violet-500/15 bg-gradient-to-r from-violet-500/[0.07] via-violet-500/[0.03] to-transparent">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] sm:px-6">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-ok" />
+            </span>
+            <span className="font-medium text-fg">Contracts live on Elysium mainnet</span>
+            <span className="text-fg-muted">Deposits and launches open when the public relayer comes online.</span>
+            <Link href="/docs#contracts" className="text-violet-300 hover:text-violet-200">View contracts →</Link>
+          </div>
+        </div>
+      )}
       {!config.deployment && (
         <div className="border-b border-violet-500/15 bg-gradient-to-r from-violet-500/[0.07] via-violet-500/[0.03] to-transparent">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] sm:px-6">

@@ -145,7 +145,12 @@ function FundInner() {
 
         <Card>
           <CardHeader title="3 · Deposit from any wallet" subtitle="This transaction is public and links your wallet to a deposit, but not to which launch it later funds." />
-          {!wallet.account ? (
+          {!config.relayerUrl ? (
+            <Notice tone="violet" title="Deposits open with the public relayer">
+              The contracts are live on Elysium mainnet, but the relayer that submits launches isn&apos;t running yet. Notes can only be spent on a launch, so
+              deposits stay paused until it is, to keep funds from waiting with nowhere to go.
+            </Notice>
+          ) : !wallet.account ? (
             <Notice>Connect the wallet you want to fund from.</Notice>
           ) : (
             <div className="space-y-4">

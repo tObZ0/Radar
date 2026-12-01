@@ -1,0 +1,12 @@
+{
+  "chainId": 99901,
+  "deployer": "0xfaFc72E7fD3bc9A88Fc73971D8c67A2c9A8CfB5c",
+  "launchpad": "0xfDb02c5B363E07bCa5e920446DFd2872B4e4FD66",
+  "pools": [
+    "0xBf981953dA5c10Abb200df74Ae9475717af68fBa",
+    "0xe8DAE15f1a4113fEF90e9208292737301cBE9C13",
+    "0x927f88db946Fba994152446B2A65F74fbaf10A92"
+  ],
+  "startBlock": 14740623,
+  "verifier": "0x9508cc1227E7360924B93b2E640D4BA3e4Df9ebE"
+}
