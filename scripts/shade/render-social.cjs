@@ -4,6 +4,7 @@
  * app's own self-hosted fonts. Output: apps/shade/public/brand/
  *   x-avatar.png (400×400), x-avatar@2x.png (800×800)
  *   x-banner.png (1500×500), x-banner@2x.png (3000×1000)
+ *   x-article-cover.png (1500×600), x-article-cover@2x.png (3000×1200) — 5:2, "How SHADE works"
  *   shade-mark.svg (vector mark)
  * Usage: node scripts/shade/render-social.cjs   (needs Playwright + Chromium)
  */
@@ -83,6 +84,39 @@ const banner = base(
   `.metal{font-style:italic;background:linear-gradient(100deg,#8d9096 0%,#f6f6f4 24%,#a5a8ae 44%,#ffffff 60%,#8a8d93 80%,#ecebe7 100%);-webkit-background-clip:text;background-clip:text;color:transparent}`,
 );
 
+const steps = [
+  ["01", "Derive", "Sign one message. Your browser creates a private spending key and viewing key.", "sig → (spend, view)"],
+  ["02", "Share", "Post one payment link anywhere. It never changes and reveals nothing.", "st:elysium:0x‹S›‹V›"],
+  ["03", "Get paid", "Each payer sends to a brand-new one-time address only you can open.", "P = S + H(r·V)·G"],
+  ["04", "Collect", "Your viewing key finds your payments. Sweep them to any wallet.", "p = s + H(v·R)"],
+];
+const cover = base(
+  1500,
+  600,
+  `<div style="position:absolute;inset:0;background:radial-gradient(40% 70% at 88% 8%,rgba(255,255,255,.07),transparent 70%),radial-gradient(35% 60% at 5% 100%,rgba(255,255,255,.035),transparent 70%)"></div>
+   <svg viewBox="0 0 40 40" style="position:absolute;right:86px;top:58px;width:118px;height:118px">${mark("c")}</svg>
+   <div style="position:absolute;left:86px;top:70px">
+     <div style="font:500 13px GM;letter-spacing:.32em;color:#74767d;display:flex;align-items:center;gap:14px"><span style="width:34px;height:1px;background:#74767d"></span>SHADE · STEALTH PAYMENTS ON ELYSIUM</div>
+     <div style="margin-top:20px;font:400 78px/1 IS;letter-spacing:-.015em;color:#ededee">How <em class="metal">SHADE</em> works</div>
+   </div>
+   <div style="position:absolute;left:86px;right:86px;top:262px;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(235,235,240,.08);border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px rgba(235,235,240,.07),0 40px 80px -40px #000">
+     ${steps
+       .map(
+         ([n, t, b, c]) => `<div style="background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 45%),#0f0f12;padding:28px 28px 26px">
+           <div style="font:12px GM;color:#74767d">${n}</div>
+           <div style="margin-top:22px;font:400 40px/1 IS;color:#ededee">${t}</div>
+           <div style="margin-top:12px;font:400 15px/1.5 GS;color:#a9abb2;min-height:68px">${b}</div>
+           <div style="margin-top:18px;display:inline-block;font:12px GM;color:#c9cbd0;background:#0a0a0c;padding:8px 11px;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(235,235,240,.06)">${c}</div>
+         </div>`,
+       )
+       .join("")}
+   </div>
+   <div style="position:absolute;left:86px;bottom:34px;font:12px GM;letter-spacing:.18em;color:#4d4f55">ERC-5564 · NON-CUSTODIAL · KEYS NEVER LEAVE YOUR BROWSER</div>
+   <div style="position:absolute;right:86px;bottom:30px;font:500 15px GS;color:#a9abb2">shadeapp.xyz</div>
+   <div class="grain"></div>`,
+  `.metal{font-style:italic;background:linear-gradient(100deg,#8d9096 0%,#f6f6f4 24%,#a5a8ae 44%,#ffffff 60%,#8a8d93 80%,#ecebe7 100%);-webkit-background-clip:text;background-clip:text;color:transparent}`,
+);
+
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {});
@@ -91,6 +125,8 @@ const banner = base(
     ["x-avatar@2x.png", avatar, 400, 400, 2],
     ["x-banner.png", banner, 1500, 500, 1],
     ["x-banner@2x.png", banner, 1500, 500, 2],
+    ["x-article-cover.png", cover, 1500, 600, 1],
+    ["x-article-cover@2x.png", cover, 1500, 600, 2],
   ];
   for (const [name, html, width, height, scale] of shots) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
