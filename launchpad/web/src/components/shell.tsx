@@ -20,12 +20,10 @@ const NAV = [
 ];
 
 export function Mark({ className }: { className?: string }) {
+  // Night star: a four-point star, minimal and sharp.
   return (
     <svg viewBox="0 0 24 24" className={cx("h-6 w-6", className)} aria-hidden>
-      <rect x="1" y="1" width="22" height="22" rx="7" fill="#16161A" stroke="rgba(255,255,255,0.12)" />
-      {/* crescent: an outer circle with an offset circle cut away */}
-      <path d="M14.6 6.4a6 6 0 1 0 3 10.9 5 5 0 1 1-3-10.9z" fill="#A496FF" />
-      <circle cx="16.8" cy="8.2" r="0.9" fill="#ECECF1" />
+      <path d="M12 2c.8 6 1.9 7.2 8 8-6.1.8-7.2 2-8 8-.8-6-1.9-7.2-8-8 6.1-.8 7.2-2 8-8z" fill="#A496FF" transform="translate(0 2)" />
     </svg>
   );
 }
