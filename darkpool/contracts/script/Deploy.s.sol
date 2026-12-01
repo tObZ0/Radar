@@ -12,8 +12,8 @@ import {MockERC20, MockWHYPE} from "../test/mocks/Mocks.sol";
 /// @notice Deploys DARKPOOL and writes deployments/<chainId>.json.
 ///
 /// Env:
-///   MATCHER_SIGNER      address that signs batches (from the matcher keygen command)
-///   MATCHER_ENC_KEY     bytes32 X25519 public key of the matcher
+///   MATCHER_SIGNER      (optional) address that signs batches (from the matcher keygen command)
+///   MATCHER_ENC_KEY     (optional) bytes32 X25519 public key of the matcher
 ///   FINAL_OWNER         (optional) owner to hand over to (Ownable2Step: must call acceptOwnership)
 ///   GUARDIAN            (optional) pause/revoke key, defaults to deployer
 ///   ROTATION_DELAY      (optional) seconds; defaults to 172800 (48h) on 99901, 0 elsewhere
@@ -36,8 +36,9 @@ contract Deploy is Script {
         address deployer = msg.sender;
         address guardian = vm.envOr("GUARDIAN", deployer);
         address finalOwner = vm.envOr("FINAL_OWNER", address(0));
-        address matcherSigner = vm.envAddress("MATCHER_SIGNER");
-        bytes32 matcherEncKey = vm.envBytes32("MATCHER_ENC_KEY");
+        // Optional: when unset, no matcher is proposed and the owner proposes one later.
+        address matcherSigner = vm.envOr("MATCHER_SIGNER", address(0));
+        bytes32 matcherEncKey = vm.envOr("MATCHER_ENC_KEY", bytes32(0));
         uint64 delay = uint64(vm.envOr("ROTATION_DELAY", block.chainid == 99901 ? uint256(172_800) : uint256(0)));
 
         vm.startBroadcast();
@@ -55,8 +56,10 @@ contract Deploy is Script {
         if (capW != 0) vault.setDepositCap(whype, capW);
         if (capU != 0) vault.setDepositCap(usdc, capU);
         settlement.setMarket(whype, usdc, true);
-        registry.proposeMatcher(matcherSigner, matcherEncKey, bytes32(0), IMatcherRegistry.TrustMode.OperatorTrusted);
-        if (delay == 0) registry.activateMatcher();
+        if (matcherSigner != address(0)) {
+            registry.proposeMatcher(matcherSigner, matcherEncKey, bytes32(0), IMatcherRegistry.TrustMode.OperatorTrusted);
+            if (delay == 0) registry.activateMatcher();
+        }
 
         if (finalOwner != address(0)) {
             registry.transferOwnership(finalOwner);

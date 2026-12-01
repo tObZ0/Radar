@@ -1,13 +1,13 @@
 {
-  "31337": {
-    "chainId": 31337,
-    "deployedAtBlock": 0,
-    "marketWhypeUsdc": "0x9a7f2391d65db6a93760246c4ae45f31cc1539e2a53fc27edc370e02825aa49f",
-    "mockTokens": true,
-    "registry": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-    "settlement": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    "usdc": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-    "vault": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-    "whype": "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+  "99901": {
+    "chainId": 99901,
+    "deployedAtBlock": 14879899,
+    "marketWhypeUsdc": "0x8b8257585ecb52179ea676b2093d2e66b8b6867afaad119476f37ddc2e4e7e8a",
+    "mockTokens": false,
+    "registry": "0xA95853fbe3Ee2a1Fe0aE0F511Ce673B3a6b8BC7D",
+    "settlement": "0xc0E4CF9e44D2C8B84b4562F9eD22b3be24d9ac66",
+    "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+    "vault": "0x82Dd6E4a4F88DD5D4a67F79ceB00f063a3848f5e",
+    "whype": "0xbA876237B0F021A6c6D852d6c26E107997cC5E81"
   }
 }

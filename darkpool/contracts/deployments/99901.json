@@ -1,0 +1,11 @@
+{
+  "chainId": 99901,
+  "deployedAtBlock": 14879899,
+  "marketWhypeUsdc": "0x8b8257585ecb52179ea676b2093d2e66b8b6867afaad119476f37ddc2e4e7e8a",
+  "mockTokens": false,
+  "registry": "0xA95853fbe3Ee2a1Fe0aE0F511Ce673B3a6b8BC7D",
+  "settlement": "0xc0E4CF9e44D2C8B84b4562F9eD22b3be24d9ac66",
+  "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+  "vault": "0x82Dd6E4a4F88DD5D4a67F79ceB00f063a3848f5e",
+  "whype": "0xbA876237B0F021A6c6D852d6c26E107997cC5E81"
+}

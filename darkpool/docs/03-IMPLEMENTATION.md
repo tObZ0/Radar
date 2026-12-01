@@ -7,7 +7,7 @@ Status as of 2026-12-01. It covers what is built, how it was verified, and what 
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Vault, batch settlement, OTC settlement, matcher registry (Solidity) | **Implemented, tested locally** | 63 Foundry tests: unit, adversarial, fuzz, invariant, and Elysium mainnet fork |
-| Contracts on Elysium **mainnet (99901)** | **Not deployed** | Needs an audit, a funded deployer and an owner Safe (§5). The app shows "not deployed" on 99901 |
+| Contracts on Elysium **mainnet (99901)** | **Deployed 2026-12-01 (guarded launch, unaudited)**: block 14,879,899. Vault `0x82Dd6E4a4F88DD5D4a67F79ceB00f063a3848f5e`, Settlement `0xc0E4CF9e44D2C8B84b4562F9eD22b3be24d9ac66`, Registry `0xA95853fbe3Ee2a1Fe0aE0F511Ce673B3a6b8BC7D`. Source verified on the explorer. Caps 1,000 WHYPE / 50,000 USDC; fee 0. **No matcher registered yet**, so trading is not live; deposits and withdrawals work | `contracts/deployments/99901.json`, `contracts/broadcast/Deploy.s.sol/99901/` |
 | Contracts on Elysium **testnet (99801)** | **Not deployed** | Needs testnet HYPE for deployer and relayer. The deploy script is ready |
 | Canonical WHYPE/USDC integration | **Verified on a mainnet fork** | `test/fork/ElysiumFork.t.sol` deposits real HYPE into the vault through the canonical WHYPE |
 | HPKE order encryption, padding, deployment binding | **Implemented** | RFC 9180 official test vector passes; tamper, wrong-key and wrong-deployment tests |
