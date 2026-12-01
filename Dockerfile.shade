@@ -1,0 +1,29 @@
+# SHADE (Next.js, no backend). Vercel is the primary target; this image is for self-hosting.
+# NEXT_PUBLIC_* values are inlined at build time, so pass them as build args.
+FROM node:22-slim AS base
+RUN corepack enable
+WORKDIR /app
+
+FROM base AS build
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY packages/stealth packages/stealth
+COPY apps/shade apps/shade
+RUN pnpm install --frozen-lockfile --filter @shade/app...
+ARG NEXT_PUBLIC_APP_URL=
+ARG NEXT_PUBLIC_DEFAULT_CHAIN_ID=
+ARG NEXT_PUBLIC_ELYSIUM_RPC_URL=
+ARG NEXT_PUBLIC_ELYSIUM_EXPLORER_URL=
+ARG NEXT_PUBLIC_ENABLE_TESTNET=
+ARG NEXT_PUBLIC_ELYSIUM_TESTNET_RPC_URL=
+ARG NEXT_PUBLIC_ELYSIUM_TESTNET_ANNOUNCER_ADDRESS=
+ARG NEXT_PUBLIC_ELYSIUM_TESTNET_ANNOUNCER_START_BLOCK=
+ARG NEXT_PUBLIC_ELYSIUM_TESTNET_REGISTRY_ADDRESS=
+ARG NEXT_PUBLIC_ELYSIUM_TESTNET_REGISTRY_START_BLOCK=
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm --filter @shade/app build
+
+FROM build AS run
+ENV NODE_ENV=production
+EXPOSE 3100
+USER node
+CMD ["pnpm", "--filter", "@shade/app", "start"]

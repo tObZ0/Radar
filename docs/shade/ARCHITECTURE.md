@@ -30,15 +30,21 @@ apps/shade/                  @shade/app — Next.js 16 (App Router, Turbopack)
 scripts/shade/verify-elysium.mjs   dependency-free live verifier
 ```
 
-The remaining milestones add these modules:
+Implemented modules:
 
-| Module | Milestone | Responsibility |
-| --- | --- | --- |
-| `stealth/src/keys.ts`, `scheme1.ts`, `meta-address.ts`, `metadata.ts` | 4 | key derivation from signature, generate/check/compute stealth keys, codecs |
-| `app/src/lib/vault/` | 4 | in-memory key session, WebCrypto AES-GCM local store, auto-lock |
-| `app/src/lib/send/` | 5 | native and ERC-20 private send, announce, gas stipend |
-| `app/src/lib/scan/`, `lib/sweep/` | 6 | incremental announcement scanner, view-tag filter, sweeping |
-| `stealth/src/links.ts`, `app/src/lib/merchant/` | 7 | payment request and invoice codecs, invoice tracking |
+| Module | Responsibility |
+| --- | --- |
+| `stealth/src/keys.ts`, `scheme1.ts`, `meta-address.ts`, `metadata.ts`, `announcement.ts` | key derivation from a signature; generate, match and spend stealth addresses; codecs; announcement parsing |
+| `stealth/src/links.ts`, `requests.ts` | pay links, receipts, signed payment requests and invoices, private invoice tags |
+| `app/src/lib/vault/` | in-memory key session (auto-lock), AES-GCM encrypted IndexedDB store, watch-only viewing keys |
+| `app/src/lib/send/` | recipient resolution (incl. ERC-6538), payment planning, fees, execution (EIP-5792 batch or sequential) |
+| `app/src/lib/scan/`, `lib/sweep/` | incremental announcement scanner, holdings, receipt import, local-key sweeping |
+| `app/src/lib/merchant.ts`, `lib/history.ts` | request and invoice tracking; sent and swept ledger |
+| `app/e2e/` | Playwright suite, local chain (`local-chain.mjs`), EIP-6963 test wallet |
+
+Routes: `/` (landing), `/pay` (public: pay links, requests, invoices), `/app` (overview), `/app/receive`, `/app/send`, `/app/collect`, `/app/requests`, `/app/invoices`, `/app/history`, `/app/identity`, `/app/security`.
+
+See also [DEPLOYMENT.md](DEPLOYMENT.md), [TESTING.md](TESTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Principles
 

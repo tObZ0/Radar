@@ -35,6 +35,27 @@ packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, expl
 packages/db      Prisma schema, migrations, idempotent ingestion helpers
 ```
 
-## SHADE (in development)
+## SHADE
 
-This workspace also hosts **SHADE**, a non-custodial ERC-5564 stealth-payment app for Kinetiq Elysium (chain 99901). It is built alongside RADAR and does not modify it. Research and feasibility: [docs/shade/RESEARCH.md](docs/shade/RESEARCH.md). Architecture: [docs/shade/ARCHITECTURE.md](docs/shade/ARCHITECTURE.md). Run it with `pnpm shade:dev` (port 3100). Live chain verification: `node scripts/shade/verify-elysium.mjs`.
+This workspace also hosts **SHADE**, a non-custodial ERC-5564 stealth-payment app for Kinetiq Elysium (chain 99901). It lives alongside RADAR and does not modify it.
+
+- **Payments:** reusable pay links, private HYPE and ERC-20 sends, discovery and collection.
+- **Merchant tools:** signed payment requests and invoices.
+- **Records:** an encrypted history.
+- **Identity:** ERC-6538 registry publishing.
+
+| Doc | Contents |
+| --- | --- |
+| [docs/shade/RESEARCH.md](docs/shade/RESEARCH.md) | Elysium research and on-chain verification |
+| [docs/shade/ARCHITECTURE.md](docs/shade/ARCHITECTURE.md) | Packages, modules, routes, configuration |
+| [docs/shade/SECURITY.md](docs/shade/SECURITY.md) | Key handling, threat model, limitations |
+| [docs/shade/TESTING.md](docs/shade/TESTING.md) | Test suites and how to run them |
+| [docs/shade/DEPLOYMENT.md](docs/shade/DEPLOYMENT.md) | Vercel, Docker, launch checklist, testnet |
+
+```bash
+pnpm install
+pnpm shade:dev            # http://localhost:3100 (Elysium mainnet by default)
+pnpm shade:test           # unit + local-EVM integration tests
+pnpm --filter @shade/app test:e2e
+pnpm shade:verify-chain   # live Elysium checks
+```

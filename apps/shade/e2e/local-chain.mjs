@@ -17,10 +17,14 @@ const require = createRequire(import.meta.url);
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 export const DEPLOYER_PK = "0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318";
-/** Funded accounts for browser tests: [payer, merchant]. */
+/** Funded accounts for browser tests (well-known public development keys, worthless anywhere else). */
 export const TEST_ACCOUNTS = [
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
   "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
+  "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6",
+  "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a",
+  "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba",
+  "0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e",
 ];
 const PORT = Number(process.env.LOCAL_CHAIN_PORT ?? 8545);
 const chain = defineChain({ id: 31337, name: "Local", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [`http://127.0.0.1:${PORT}`] } } });
@@ -62,11 +66,13 @@ export async function startLocalChain() {
   const token = compileToken();
   for (const bytecode of [announcer, registry]) await client.waitForTransactionReceipt({ hash: await wallet.deployContract({ abi: [], bytecode }) });
   await client.waitForTransactionReceipt({ hash: await wallet.deployContract({ abi: token.abi, bytecode: token.bytecode, args: ["Test Dollar", "TUSD", 6, 10_000_000n * 10n ** 6n] }) });
-  // Give the payer test tokens.
+  // Give every test account test tokens.
   const { encodeFunctionData } = await import("viem");
-  await client.waitForTransactionReceipt({
-    hash: await wallet.sendTransaction({ to: ADDRESSES.token, data: encodeFunctionData({ abi: token.abi, functionName: "transfer", args: [privateKeyToAccount(TEST_ACCOUNTS[0]).address, 1_000_000n * 10n ** 6n] }) }),
-  });
+  for (const pk of TEST_ACCOUNTS) {
+    await client.waitForTransactionReceipt({
+      hash: await wallet.sendTransaction({ to: ADDRESSES.token, data: encodeFunctionData({ abi: token.abi, functionName: "transfer", args: [privateKeyToAccount(pk).address, 1_000_000n * 10n ** 6n] }) }),
+    });
+  }
   for (const [k, a] of Object.entries(ADDRESSES)) if ((await client.getCode({ address: a })) === undefined) throw new Error(`${k} missing`);
   return { server, client, addresses: ADDRESSES, rpcUrl: `http://127.0.0.1:${PORT}` };
 }
