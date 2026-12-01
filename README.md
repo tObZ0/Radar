@@ -37,4 +37,4 @@ packages/db      Prisma schema, migrations, idempotent ingestion helpers
 
 ## SHADE (in development)
 
-This workspace also hosts **SHADE**, a non-custodial ERC-5564 stealth-payment app for Kinetiq Elysium (chain 99901). It is built alongside RADAR and does not modify it. Research and feasibility: [docs/shade/RESEARCH.md](docs/shade/RESEARCH.md). Live chain verification: `node scripts/shade/verify-elysium.mjs`.
+This workspace also hosts **SHADE**, a non-custodial ERC-5564 stealth-payment app for Kinetiq Elysium (chain 99901). It is built alongside RADAR and does not modify it. Research and feasibility: [docs/shade/RESEARCH.md](docs/shade/RESEARCH.md). Architecture: [docs/shade/ARCHITECTURE.md](docs/shade/ARCHITECTURE.md). Run it with `pnpm shade:dev` (port 3100). Live chain verification: `node scripts/shade/verify-elysium.mjs`.

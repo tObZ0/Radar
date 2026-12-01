@@ -11,7 +11,11 @@
     "test:e2e": "pnpm --filter @radar/web test:e2e",
     "db:generate": "pnpm --filter @radar/db generate",
     "db:migrate": "pnpm --filter @radar/db migrate:deploy",
-    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev"
+    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev",
+    "shade:dev": "pnpm --filter @shade/app dev",
+    "shade:build": "pnpm --filter @shade/app build",
+    "shade:test": "pnpm --filter @shade/stealth --filter @shade/app test",
+    "shade:verify-chain": "node scripts/shade/verify-elysium.mjs"
   },
   "devDependencies": {
     "@types/node": "22.18.0",

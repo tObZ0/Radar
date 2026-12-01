@@ -6,7 +6,9 @@
 //   * presence of the canonical ERC-5564 Announcer, ERC-6538 Registry and Multicall3
 //   * that deployed runtime bytecode matches the canonical implementation
 //     (fingerprint = sha256 of runtime code with PUSH32 immediates zeroed, because
-//      the ERC-6538 registry embeds chain-specific immutables)
+//      the ERC-6538 registry embeds chain-specific immutables; pinned values are
+//      cross-checked in packages/stealth/test/bytecode.test.ts by deploying the
+//      canonical creation bytecode to a local EVM)
 //   * deployment blocks (used as the scan start block)
 //   * eth_getLogs range support and the Announcement events already on chain
 //
@@ -35,12 +37,12 @@ const CONTRACTS = [
   {
     name: 'ERC5564Announcer',
     address: '0x55649E01B5Df198D18D95b5cc5051630cfD45564',
-    fingerprint: 'b26e6ed283f1f3aeb2fa793aae221ecda5b52ed2d18026b4a51207011e2177b6',
+    fingerprint: 'a0fdc774599c4a211395a8e51c376268a8c13c46e7cb81c5269d5c29269d6196',
   },
   {
     name: 'ERC6538Registry',
     address: '0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538',
-    fingerprint: '8203b1e90d678cac1ad517f62cc8562b4d85ceddce3b387c490dfa2787ad3b73',
+    fingerprint: '81c5a18fbb0ad226f880d8259e0bfec87fedb63895165cdb70a004d77f3c1def',
   },
   { name: 'Multicall3', address: '0xcA11bde05977b3631167028862bE2a173976CA11' },
 ]
@@ -63,9 +65,19 @@ async function rpc(url, method, params) {
 
 const hex = (n) => `0x${n.toString(16)}`
 
+// Same algorithm as bytecodeFingerprint() in packages/stealth/src/bytecode.ts: walk opcodes,
+// zero PUSH32 immediates (where immutables live), sha256 the result.
 function fingerprint(code) {
-  const masked = code.slice(2).toLowerCase().replace(/7f[0-9a-f]{64}/g, `7f${'0'.repeat(64)}`)
-  return createHash('sha256').update(Buffer.from(masked, 'hex')).digest('hex')
+  const b = Buffer.from(code.slice(2), 'hex')
+  for (let i = 0; i < b.length; i++) {
+    const op = b[i]
+    if (op >= 0x60 && op <= 0x7f) {
+      const n = op - 0x5f
+      if (op === 0x7f) b.fill(0, i + 1, Math.min(b.length, i + 1 + n))
+      i += n
+    }
+  }
+  return createHash('sha256').update(b).digest('hex')
 }
 
 async function deploymentBlock(url, address, head) {

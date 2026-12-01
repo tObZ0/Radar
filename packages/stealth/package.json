@@ -1,0 +1,28 @@
+{
+  "name": "@shade/stealth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SHADE protocol core: ERC-5564 scheme 1 stealth cryptography, ERC-6538 registry, codecs. No React, no network I/O.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./test/evm.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "viem": "2.57.19"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "3.2.4",
+    "ganache": "7.9.2"
+  }
+}

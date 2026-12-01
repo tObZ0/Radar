@@ -58,7 +58,7 @@ Canonical addresses come from `@scopelift/stealth-address-sdk@1.0.0-beta.5` (`di
 | ERC5564Announcer | `0x55649E01B5Df198D18D95b5cc5051630cfD45564` | ✅ deployed at block **781319**; runtime is byte-identical to canonical | ❌ no code |
 | ERC6538Registry | `0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538` | ✅ deployed at block **781450**; matches canonical apart from chain-specific immutables | ❌ no code |
 
-Bytecode was checked by comparing the deployed runtime against the SDK's canonical creation bytecode. The verifier pins a fingerprint: sha256 of the runtime with PUSH32 immediates zeroed.
+Bytecode was checked by comparing the deployed runtime against the SDK's canonical creation bytecode. The verifier pins a fingerprint: sha256 of the runtime with PUSH32 immediates zeroed, found by walking opcodes. `packages/stealth/test/bytecode.test.ts` deploys the canonical creation bytecode to a local EVM and confirms the same fingerprint.
 
 **Live usage on mainnet:** 2 `Announcement` events exist, both scheme 1 with native HYPE and 0.0199 HYPE each, plus 1 `StealthMetaAddressSet` registration. The metadata follows the spec layout exactly:
 

@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* SHADE base tokens. Milestone 3 expands these into the full design system. */
+@theme {
+  --color-void: #050506;
+  --color-ink: #0b0b0d;
+  --color-graphite: #141417;
+  --color-charcoal: #1c1c20;
+  --color-line: rgb(232 232 236 / 0.08);
+  --color-line-strong: rgb(232 232 236 / 0.16);
+  --color-bone: #ededee;
+  --color-silver: #a7a9b0;
+  --color-mist: #6f7178;
+  --color-signal: #e8e6df;
+  --color-ok: #c9e4cf;
+  --color-warn: #ecd9a8;
+  --color-bad: #e8b4b4;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-void);
+}
+
+body {
+  background: var(--color-void);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-bone);
+  color: var(--color-void);
+}

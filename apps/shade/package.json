@@ -1,0 +1,40 @@
+{
+  "name": "@shade/app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@shade/stealth": "workspace:*",
+    "@tanstack/react-query": "5.107.1",
+    "clsx": "2.1.1",
+    "framer-motion": "14.14.0",
+    "geist": "1.9.2",
+    "@fontsource/instrument-serif": "5.3.0",
+    "lucide-react": "0.544.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.3.1",
+    "viem": "2.57.19",
+    "wagmi": "3.7.11",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.18.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "ganache": "7.9.2",
+    "postcss": "8.5.31",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

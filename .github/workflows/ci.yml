@@ -26,6 +26,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @radar/web build
+      - run: pnpm --filter @shade/app build
+      - name: SHADE live chain verification (Elysium RPC)
+        run: node scripts/shade/verify-elysium.mjs && pnpm --filter @shade/app exec vitest run -t live
+        env: { LIVE_RPC: "1" }
+        continue-on-error: true
       - run: pnpm --filter @radar/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
         env: { LIVE_RPC: "1" }
