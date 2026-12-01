@@ -20,6 +20,7 @@ export const elysiumTestnet = defineChain({
   nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
   rpcUrls: { default: { http: ["https://testnet-rpc.elysium.kinetiq.xyz"] } },
   blockExplorers: { default: { name: "Elysium Testnet Explorer", url: "https://elysium.kinetiq.xyz/testnet-explorer" } },
+  contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } }, // code verified on 99801
   testnet: true,
 });
 
@@ -46,4 +47,10 @@ export function networkStatus(chainId: number): NetworkStatus {
 export const ELYSIUM_TOKENS = {
   WHYPE: { address: "0xbA876237B0F021A6c6D852d6c26E107997cC5E81" as Address, symbol: "WHYPE", decimals: 18 },
   USDC: { address: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65" as Address, symbol: "USDC", decimals: 6 },
+} as const;
+
+/** Elysium testnet tokens, resolved on-chain through the official testnet gateway router (2026-12-01). */
+export const ELYSIUM_TESTNET_TOKENS = {
+  WHYPE: { address: "0xCD57F65c2B0e5881CFC2E609F7CD53b746E1F234" as Address, symbol: "WHYPE", decimals: 18 },
+  USDC: { address: "0x7D29d8047B905000459c0E80c34a26CeedcB47b2" as Address, symbol: "USDC", decimals: 6 },
 } as const;

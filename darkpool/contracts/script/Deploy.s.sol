@@ -20,11 +20,16 @@ import {MockERC20, MockWHYPE} from "../test/mocks/Mocks.sol";
 ///
 /// Chains:
 ///   99901 Elysium mainnet  → canonical WHYPE/USDC (docs/contract-addresses)
+///   99801 Elysium testnet  → bridged WHYPE/USDC resolved through the official testnet gateway router
 ///   31337 local anvil      → deploys mock WHYPE/USDC (DEV-MOCK, never on a public chain)
 ///   other                  → requires WHYPE and USDC env vars
 contract Deploy is Script {
     address constant ELYSIUM_WHYPE = 0xbA876237B0F021A6c6D852d6c26E107997cC5E81;
     address constant ELYSIUM_USDC = 0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65;
+    // Elysium testnet: resolved via the official testnet gateway router 0x89659883…ac718
+    // (calculateL2TokenAddress for HyperEVM WHYPE; USDC's l2Gateway is the router's default gateway).
+    address constant TESTNET_WHYPE = 0xCD57F65c2B0e5881CFC2E609F7CD53b746E1F234;
+    address constant TESTNET_USDC = 0x7D29d8047B905000459c0E80c34a26CeedcB47b2;
 
     function run() external {
         address deployer = msg.sender;
@@ -72,6 +77,7 @@ contract Deploy is Script {
 
     function _tokens() internal returns (address whype, address usdc, bool mock) {
         if (block.chainid == 99901) return (ELYSIUM_WHYPE, ELYSIUM_USDC, false);
+        if (block.chainid == 99801) return (TESTNET_WHYPE, TESTNET_USDC, false);
         if (block.chainid == 31337) {
             return (address(new MockWHYPE()), address(new MockERC20("USD Coin (DEV-MOCK)", "USDC", 6)), true);
         }
