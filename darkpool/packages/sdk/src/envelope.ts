@@ -16,6 +16,7 @@ export interface OrderEnvelope {
 /** Plaintext inside an order envelope (padded to ORDER_PAD before encryption). */
 export interface OrderPlaintext {
   v: 1;
+  kind: "order";
   chainId: number;
   settlement: Address;
   order: WireOrder;
@@ -41,11 +42,71 @@ export async function sealOrder(args: {
 }): Promise<OrderEnvelope> {
   const handle = args.handle ?? newHandle();
   const pt: OrderPlaintext = {
-    v: 1, chainId: args.chainId, settlement: args.settlement, order: orderToWire(args.order),
+    v: 1, kind: "order", chainId: args.chainId, settlement: args.settlement, order: orderToWire(args.order),
     signature: args.signature, viewKey: toHex(args.viewKey), submittedAt: Date.now(),
   };
   const s = await sealJson(args.matcherKey, pt, { info: orderInfo(args.chainId, args.settlement), aad: handleAad(handle), padTo: ORDER_PAD });
   return { v: 1, handle, enc: toB64(s.enc), ct: toB64(s.ct) };
+}
+
+/**
+ * Off-chain cancel request, sealed to the matcher exactly like an order (same size, same endpoint),
+ * so an observer of the intake API cannot distinguish cancels from new orders.
+ * The on-chain `cancel(bytes32[])` remains the authoritative, trustless path.
+ */
+export interface CancelPlaintext {
+  v: 1;
+  kind: "cancel";
+  chainId: number;
+  settlement: Address;
+  maker: Address;
+  orderHash: Hex;
+  signature: Hex; // EIP-712 CancelRequest signed by maker
+  submittedAt: number;
+}
+
+export const CANCEL_TYPES = { CancelRequest: [{ name: "orderHash", type: "bytes32" }] } as const;
+
+export function cancelTypedData(orderHash: Hex, chainId: number, settlement: Address) {
+  return {
+    domain: { name: "DARKPOOL", version: "1", chainId, verifyingContract: settlement },
+    types: CANCEL_TYPES,
+    primaryType: "CancelRequest" as const,
+    message: { orderHash },
+  };
+}
+
+export async function sealCancel(args: {
+  matcherKey: Uint8Array; chainId: number; settlement: Address; maker: Address; orderHash: Hex; signature: Hex;
+}): Promise<OrderEnvelope> {
+  const handle = newHandle();
+  const pt: CancelPlaintext = {
+    v: 1, kind: "cancel", chainId: args.chainId, settlement: args.settlement, maker: args.maker,
+    orderHash: args.orderHash, signature: args.signature, submittedAt: Date.now(),
+  };
+  const s = await sealJson(args.matcherKey, pt, { info: orderInfo(args.chainId, args.settlement), aad: handleAad(handle), padTo: ORDER_PAD });
+  return { v: 1, handle, enc: toB64(s.enc), ct: toB64(s.ct) };
+}
+
+export type OpenedEnvelope =
+  | { kind: "order"; plaintext: OrderPlaintext; order: Order; viewKey: Uint8Array }
+  | { kind: "cancel"; plaintext: CancelPlaintext };
+
+/** Matcher-side: decrypt any envelope and validate its structure. */
+export async function openEnvelope(matcher: RawKeyPair, env: OrderEnvelope, chainId: number, settlement: Address): Promise<OpenedEnvelope> {
+  const pt = await openJson<OrderPlaintext | CancelPlaintext>(matcher, { enc: fromB64(env.enc), ct: fromB64(env.ct) }, {
+    info: orderInfo(chainId, settlement),
+    aad: handleAad(env.handle),
+  });
+  if (pt.v !== 1 || pt.chainId !== chainId || String(pt.settlement).toLowerCase() !== settlement.toLowerCase()) {
+    throw new Error("envelope bound to a different deployment");
+  }
+  if (pt.kind === "cancel") {
+    if (!/^0x[0-9a-fA-F]{64}$/.test(pt.orderHash) || !/^0x[0-9a-fA-F]{40}$/.test(pt.maker)) throw new Error("invalid cancel");
+    return { kind: "cancel", plaintext: pt };
+  }
+  if (pt.kind !== "order") throw new Error("unknown envelope kind");
+  return { kind: "order", ...(await decodeOrderPlaintext(pt)) };
 }
 
 export async function openOrder(
@@ -54,13 +115,12 @@ export async function openOrder(
   chainId: number,
   settlement: Address,
 ): Promise<{ plaintext: OrderPlaintext; order: Order; viewKey: Uint8Array }> {
-  const pt = await openJson<OrderPlaintext>(matcher, { enc: fromB64(env.enc), ct: fromB64(env.ct) }, {
-    info: orderInfo(chainId, settlement),
-    aad: handleAad(env.handle),
-  });
-  if (pt.v !== 1 || pt.chainId !== chainId || pt.settlement.toLowerCase() !== settlement.toLowerCase()) {
-    throw new Error("envelope bound to a different deployment");
-  }
+  const o = await openEnvelope(matcher, env, chainId, settlement);
+  if (o.kind !== "order") throw new Error("not an order envelope");
+  return o;
+}
+
+async function decodeOrderPlaintext(pt: OrderPlaintext): Promise<{ plaintext: OrderPlaintext; order: Order; viewKey: Uint8Array }> {
   const viewKey = fromHex(pt.viewKey);
   if (viewKey.length !== 32) throw new Error("invalid view key");
   if (typeof pt.signature !== "string" || !/^0x([0-9a-fA-F]{2}){1,1024}$/.test(pt.signature)) throw new Error("invalid signature encoding");

@@ -30,7 +30,7 @@ contract SettlementTest is Base {
         assertEq(_bal(bob, address(whype)), bH + 10 * ONE);
         assertEq(_bal(bob, address(usdc)), bU - 400 * USD);
         assertEq(settlement.lastBatchId(marketId), batch.batchId);
-        (uint128 sold,,) = settlement.orderState(_hashOrder(s));
+        (uint128 sold,,,) = settlement.orderState(_hashOrder(s));
         assertEq(sold, 10 * ONE);
     }
 
@@ -367,5 +367,33 @@ contract SettlementTest is Base {
         vm.prank(bob);
         vm.expectRevert(DarkPoolSettlement.OtcMismatch.selector);
         settlement.settleOtc(fa, fb);
+    }
+
+    // ── exact-size buys (maxBuyAmount) ──
+
+    function test_maxBuyAmount_capsBaseReceived_evenWithBudgetLeft() public {
+        OrderLib.Order memory s1 = _sellBase(alice, 20 * ONE, 600 * USD);
+        OrderLib.Order memory b = _buyBase(bob, 410 * USD, 10 * ONE); // buy exactly 10, budget 410
+        b.maxBuyAmount = uint128(10 * ONE);
+        _settle(_batch(PRICE, _two(_fill(alicePk, s1, 10 * ONE, 400 * USD), _fill(bobPk, b, 400 * USD, 10 * ONE))));
+        assertEq(settlement.remaining(b), 0, "order complete once 10 bought");
+
+        // Further fills are rejected even though 10 USDC of budget remains.
+        OrderLib.Batch memory more =
+            _batch(PRICE, _two(_fill(alicePk, s1, ONE / 4, 10 * USD), _fill(bobPk, b, 10 * USD, ONE / 4)));
+        bytes memory sig = _signBatch(matcherPk, more);
+        vm.expectRevert(abi.encodeWithSelector(DarkPoolSettlement.Overfill.selector, _hashOrder(b)));
+        settlement.settleBatch(more, sig);
+    }
+
+    function test_maxBuyAmount_completingFill_bypassesMinFill() public {
+        OrderLib.Order memory s1 = _sellBase(alice, 20 * ONE, 600 * USD);
+        OrderLib.Order memory b = _buyBase(bob, 400 * USD, 10 * ONE);
+        b.maxBuyAmount = uint128(10 * ONE);
+        b.minFillSell = uint128(300 * USD);
+        _settle(_batch(PRICE, _two(_fill(alicePk, s1, 9 * ONE, 360 * USD), _fill(bobPk, b, 360 * USD, 9 * ONE))));
+        // Last 1 WHYPE costs 40 USDC (< minFillSell) but completes the buy, so it is allowed.
+        _settle(_batch(PRICE, _two(_fill(alicePk, s1, ONE, 40 * USD), _fill(bobPk, b, 40 * USD, ONE))));
+        assertEq(settlement.remaining(b), 0);
     }
 }

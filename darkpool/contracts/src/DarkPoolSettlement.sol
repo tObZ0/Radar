@@ -39,6 +39,7 @@ contract DarkPoolSettlement is EIP712, Ownable2Step, Pausable, ReentrancyGuardTr
         uint128 sold; // cumulative sellFilled
         uint64 lastFillAt; // timestamp of last fill (0 = never)
         uint64 lastBatchId; // last batch this order was filled in
+        uint128 bought; // cumulative gross buyFilled
     }
 
     // ───────────────────────────── errors ─────────────────────────────
@@ -284,7 +285,9 @@ contract DarkPoolSettlement is EIP712, Ownable2Step, Pausable, ReentrancyGuardTr
     }
 
     function remaining(OrderLib.Order calldata o) external view returns (uint128) {
-        return o.sellAmount - orderState[o.hashOrder()].sold;
+        OrderState storage st = orderState[o.hashOrder()];
+        if (o.maxBuyAmount != 0 && st.bought >= o.maxBuyAmount) return 0;
+        return o.sellAmount - st.sold;
     }
 
     // ───────────────────────────── internals ─────────────────────────────
@@ -316,8 +319,11 @@ contract DarkPoolSettlement is EIP712, Ownable2Step, Pausable, ReentrancyGuardTr
         uint128 sold = s.sold;
         uint128 rem = o.sellAmount - sold; // o.sellAmount >= sold by construction
         if (f.sellFilled > rem) revert Overfill(h);
-        // Partial fills must respect the minimum, except a fill that completes the order.
-        if (f.sellFilled < o.minFillSell && f.sellFilled != rem) revert FillBelowMinimum(h);
+        uint256 boughtAfter = uint256(s.bought) + f.buyFilled;
+        if (o.maxBuyAmount != 0 && boughtAfter > o.maxBuyAmount) revert Overfill(h);
+        // Partial fills must respect the minimum, except a fill that completes the order (either cap).
+        bool completes = f.sellFilled == rem || (o.maxBuyAmount != 0 && boughtAfter == o.maxBuyAmount);
+        if (f.sellFilled < o.minFillSell && !completes) revert FillBelowMinimum(h);
         if (o.maxFillPerBatch != 0 && f.sellFilled > o.maxFillPerBatch) revert FillAboveBatchCap(h);
         if (s.lastFillAt != 0 && block.timestamp < uint256(s.lastFillAt) + o.minFillInterval) revert FillTooSoon(h);
 
@@ -328,6 +334,7 @@ contract DarkPoolSettlement is EIP712, Ownable2Step, Pausable, ReentrancyGuardTr
         }
 
         s.sold = sold + f.sellFilled;
+        s.bought = uint128(boughtAfter);
         s.lastFillAt = uint64(block.timestamp);
         emit OrderFilled(h, f.sellFilled, f.buyFilled, fee);
     }

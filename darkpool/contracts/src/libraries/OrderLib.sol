@@ -13,6 +13,7 @@ library OrderLib {
         address buyToken;
         uint128 sellAmount; // total amount the maker is willing to sell
         uint128 minBuyAmount; // limit: net proceeds for the full sellAmount (pro-rata for partial fills)
+        uint128 maxBuyAmount; // 0 = unlimited; cap on cumulative gross buyFilled ("buy exactly N" orders)
         uint128 minFillSell; // smallest acceptable partial fill (anti-dust / anti-probing)
         uint128 maxFillPerBatch; // 0 = unlimited; large-order slicing cap
         uint32 minFillInterval; // seconds between fills; TWAP pacing
@@ -41,7 +42,7 @@ library OrderLib {
     }
 
     bytes32 internal constant ORDER_TYPEHASH = keccak256(
-        "Order(address maker,address sellToken,address buyToken,uint128 sellAmount,uint128 minBuyAmount,uint128 minFillSell,uint128 maxFillPerBatch,uint32 minFillInterval,uint64 validAfter,uint64 expiry,uint64 epoch,address counterparty,bytes32 salt)"
+        "Order(address maker,address sellToken,address buyToken,uint128 sellAmount,uint128 minBuyAmount,uint128 maxBuyAmount,uint128 minFillSell,uint128 maxFillPerBatch,uint32 minFillInterval,uint64 validAfter,uint64 expiry,uint64 epoch,address counterparty,bytes32 salt)"
     );
 
     bytes32 internal constant FILL_COMMIT_TYPEHASH =
@@ -54,10 +55,10 @@ library OrderLib {
     function hashOrder(Order calldata o) internal pure returns (bytes32) {
         // Encoded in two halves to stay within the legacy-codegen stack limit.
         bytes memory head = abi.encode(
-            ORDER_TYPEHASH, o.maker, o.sellToken, o.buyToken, o.sellAmount, o.minBuyAmount, o.minFillSell
+            ORDER_TYPEHASH, o.maker, o.sellToken, o.buyToken, o.sellAmount, o.minBuyAmount, o.maxBuyAmount
         );
         bytes memory tail = abi.encode(
-            o.maxFillPerBatch, o.minFillInterval, o.validAfter, o.expiry, o.epoch, o.counterparty, o.salt
+            o.minFillSell, o.maxFillPerBatch, o.minFillInterval, o.validAfter, o.expiry, o.epoch, o.counterparty, o.salt
         );
         return keccak256(bytes.concat(head, tail));
     }

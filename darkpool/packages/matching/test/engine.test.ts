@@ -20,6 +20,7 @@ function order(p: Partial<EngineOrder> & { side: "ask" | "bid"; sellAmount: bigi
     maker: p.maker ?? `0x${(1000 + n).toString(16).padStart(40, "0")}`,
     sellToken: side === "ask" ? BASE : QUOTE,
     buyToken: side === "ask" ? QUOTE : BASE,
+    maxBuyAmount: 0n,
     minFillSell: 0n,
     maxFillPerBatch: 0n,
     minFillInterval: 0,
@@ -27,6 +28,7 @@ function order(p: Partial<EngineOrder> & { side: "ask" | "bid"; sellAmount: bigi
     expiry: BigInt(NOW + 3600),
     counterparty: ZERO,
     sold: 0n,
+    bought: 0n,
     lastFillAt: 0,
     receivedAt: n,
     available: p.sellAmount,
@@ -119,6 +121,16 @@ describe("batch auction: examples", () => {
     expect(r.fills.some((f) => f.handle === tooBig.handle)).toBe(false);
   });
 
+  it("buy-exactly-N orders never receive more than N, even with budget left", () => {
+    const a = order({ side: "ask", sellAmount: 100n * E18, minBuyAmount: 3900n * E6 }); // 39
+    const b = order({ side: "bid", sellAmount: 410n * E6, minBuyAmount: 10n * E18, maxBuyAmount: 10n * E18 }); // buy 10 @ <=41
+    const r = runBatch(market, [a, b], { now: NOW, feeBps: 0 });
+    verify([a, b], r);
+    expect(r.fills.find((f) => f.handle === b.handle)!.buyFilled).toBe(10n * E18);
+    const done = runBatch(market, [a, { ...b, sold: 400n * E6, bought: 10n * E18 }], { now: NOW, feeBps: 0 });
+    expect(done.fills).toHaveLength(0);
+  });
+
   it("accounts for the fee in limits (net-of-fee semantics)", () => {
     const a = order({ side: "ask", sellAmount: 10n * E18, minBuyAmount: 400n * E6 }); // needs net 40
     const b = order({ side: "bid", sellAmount: 400n * E6, minBuyAmount: 10n * E18 }); // pays at most 40
@@ -140,14 +152,16 @@ const arbOrder = fc.record({
   dust: fc.bigInt({ min: 0n, max: 999_999n }),
 });
 
-function build(specs: fc.RecordValue<typeof arbOrder>[] extends never ? never : any[]): EngineOrder[] {
-  return specs.map((s: any) => {
+type Spec = typeof arbOrder extends fc.Arbitrary<infer T> ? T : never;
+function build(specs: Spec[]): EngineOrder[] {
+  return specs.map((s) => {
     const base = s.baseUnits * E18 / 10n + s.dust;
     const quote = (base * s.priceCents * E6) / (100n * E18) + 1n;
     const sellAmount = s.side === "ask" ? base : quote;
     const minBuyAmount = s.side === "ask" ? quote : base;
     return order({
       side: s.side,
+      maxBuyAmount: s.side === "bid" && s.dust % 2n === 0n ? minBuyAmount : 0n,
       maker: `0x${s.maker.toString(16).padStart(40, "0")}`,
       sellAmount,
       minBuyAmount,

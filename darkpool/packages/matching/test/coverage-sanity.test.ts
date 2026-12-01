@@ -17,7 +17,7 @@ it("random books trade in a meaningful fraction of runs", () => {
         return {
           handle: `x${i}`, orderHash: `0x${(i + 1).toString(16).padStart(64, "0")}` as `0x${string}`, maker: `0x${(i + 1).toString(16).padStart(40, "0")}`,
           sellToken: ask ? BASE : QUOTE, buyToken: ask ? QUOTE : BASE,
-          sellAmount: ask ? base : quote, minBuyAmount: ask ? quote : base,
+          sellAmount: ask ? base : quote, minBuyAmount: ask ? quote : base, maxBuyAmount: 0n, bought: 0n,
           minFillSell: 0n, maxFillPerBatch: 0n, minFillInterval: 0, validAfter: 0n, expiry: 10n ** 12n, counterparty: Z,
           sold: 0n, lastFillAt: 0, receivedAt: i, available: ask ? base : quote,
         };

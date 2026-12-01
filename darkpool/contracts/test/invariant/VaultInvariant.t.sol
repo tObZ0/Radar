@@ -24,6 +24,8 @@ contract Handler is Test {
     bytes32[] public orderHashes;
     mapping(bytes32 => uint256) public sellAmountOf;
     uint256 public settledBatches;
+    uint256 public honestEligible; // honest batches whose makers had sufficient vault balance
+    uint256 public honestSettled;
 
     constructor(DarkPoolVault v, DarkPoolSettlement s, MockWHYPE w, MockERC20 u) {
         vault = v;
@@ -86,8 +88,12 @@ contract Handler is Test {
         batch.deadline = uint64(block.timestamp + 60);
         batch.fills = f;
         bytes memory sig = _signBatch(batch);
+        bool funded = vault.balanceOf(s.maker, address(whype)) >= baseAmt && vault.balanceOf(b.maker, address(usdc)) >= quote;
+        if (skew == 0 && funded) honestEligible++;
         (bool ok,) = address(settlement).call(abi.encodeCall(settlement.settleBatch, (batch, sig)));
+        if (ok && skew != 0) revert("adversarial (unbalanced) batch settled");
         if (ok) {
+            if (skew == 0) honestSettled++;
             settledBatches++;
             for (uint256 i; i < 2; ++i) {
                 bytes32 h = _hash(f[i].order);
@@ -119,9 +125,9 @@ contract Handler is Test {
 
     function _hash(OrderLib.Order memory o) internal pure returns (bytes32) {
         bytes memory head =
-            abi.encode(OrderLib.ORDER_TYPEHASH, o.maker, o.sellToken, o.buyToken, o.sellAmount, o.minBuyAmount, o.minFillSell);
+            abi.encode(OrderLib.ORDER_TYPEHASH, o.maker, o.sellToken, o.buyToken, o.sellAmount, o.minBuyAmount, o.maxBuyAmount);
         bytes memory tail =
-            abi.encode(o.maxFillPerBatch, o.minFillInterval, o.validAfter, o.expiry, o.epoch, o.counterparty, o.salt);
+            abi.encode(o.minFillSell, o.maxFillPerBatch, o.minFillInterval, o.validAfter, o.expiry, o.epoch, o.counterparty, o.salt);
         return keccak256(bytes.concat(head, tail));
     }
 
@@ -176,9 +182,9 @@ contract VaultInvariantTest is Base {
         assertEq(sH, vault.totalInternal(address(whype)));
     }
 
-    /// Guard against a vacuous run: honest trades must actually settle.
+    /// Liveness + non-vacuity: every honest, funded batch settles; no unbalanced batch ever does (checked in handler).
     function afterInvariant() public view {
-        assertGt(handler.settledBatches(), 0, "no batch settled during the run");
+        assertEq(handler.honestSettled(), handler.honestEligible(), "honest funded batch failed to settle");
     }
 
     /// No order is ever filled beyond its signed size.
@@ -186,7 +192,7 @@ contract VaultInvariantTest is Base {
         uint256 n = handler.orderCount();
         for (uint256 i; i < n; ++i) {
             bytes32 h = handler.orderHashes(i);
-            (uint128 sold,,) = settlement.orderState(h);
+            (uint128 sold,,,) = settlement.orderState(h);
             assertLe(sold, handler.sellAmountOf(h));
         }
     }

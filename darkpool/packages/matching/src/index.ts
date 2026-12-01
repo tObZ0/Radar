@@ -22,6 +22,7 @@ export interface EngineOrder {
   buyToken: string;
   sellAmount: bigint;
   minBuyAmount: bigint;
+  maxBuyAmount: bigint; // 0 = unlimited cap on cumulative gross buy-token received
   minFillSell: bigint;
   maxFillPerBatch: bigint; // 0 = unlimited
   minFillInterval: number; // seconds
@@ -30,6 +31,7 @@ export interface EngineOrder {
   counterparty: string; // must be zero address for batch matching
   /** On-chain state for this order. */
   sold: bigint;
+  bought: bigint;
   lastFillAt: number;
   /** Matcher receipt time (ms). Earlier = higher priority at equal price. */
   receivedAt: number;
@@ -81,7 +83,8 @@ export type FillCheck = { ok: true; fee: bigint } | { ok: false; reason: string 
 export function checkFill(
   o: Pick<
     EngineOrder,
-    "sellAmount" | "minBuyAmount" | "minFillSell" | "maxFillPerBatch" | "minFillInterval" | "validAfter" | "expiry" | "sold" | "lastFillAt"
+    | "sellAmount" | "minBuyAmount" | "maxBuyAmount" | "minFillSell" | "maxFillPerBatch" | "minFillInterval" | "validAfter" | "expiry"
+    | "sold" | "bought" | "lastFillAt"
   >,
   sellFilled: bigint,
   buyFilled: bigint,
@@ -94,7 +97,10 @@ export function checkFill(
   if (sellFilled <= 0n || buyFilled <= 0n) return { ok: false, reason: "zero fill" };
   const rem = o.sellAmount - o.sold;
   if (sellFilled > rem) return { ok: false, reason: "overfill" };
-  if (sellFilled < o.minFillSell && sellFilled !== rem) return { ok: false, reason: "below min fill" };
+  const boughtAfter = o.bought + buyFilled;
+  if (o.maxBuyAmount !== 0n && boughtAfter > o.maxBuyAmount) return { ok: false, reason: "overfill (buy cap)" };
+  const completes = sellFilled === rem || (o.maxBuyAmount !== 0n && boughtAfter === o.maxBuyAmount);
+  if (sellFilled < o.minFillSell && !completes) return { ok: false, reason: "below min fill" };
   if (o.maxFillPerBatch !== 0n && sellFilled > o.maxFillPerBatch) return { ok: false, reason: "above batch cap" };
   if (o.lastFillAt !== 0 && now < o.lastFillAt + o.minFillInterval) return { ok: false, reason: "fill interval" };
   const fee = (buyFilled * BigInt(feeBps)) / BPS;
@@ -117,6 +123,7 @@ interface Side {
   o: EngineOrder;
   limit: bigint; // ask: min price; bid: max price (X18)
   qty: bigint; // ask: base atoms available; bid: quote atoms available
+  buyCap: bigint | null; // remaining maxBuyAmount (ask: quote atoms; bid: base atoms), null = unlimited
 }
 
 function remainingCap(o: EngineOrder): bigint {
@@ -153,11 +160,23 @@ function bidBaseAt(qQuote: bigint, p: bigint) {
   return (qQuote * PRICE_ONE) / p;
 }
 
+/** Base atoms this side can trade at price p, honouring both the sell budget and the buy cap. */
+function baseCap(s: Side, isAsk: boolean, p: bigint): bigint {
+  if (isAsk) {
+    if (s.buyCap === null) return s.qty;
+    // quote received = floor(b*p/1e18) (+1 slack) must stay <= cap → b <= (cap-1)*1e18/p, conservatively
+    const capBase = s.buyCap > 0n ? ((s.buyCap - 1n) * PRICE_ONE) / p : 0n;
+    return minB(s.qty, capBase);
+  }
+  const b = bidBaseAt(s.qty, p);
+  return s.buyCap === null ? b : minB(b, s.buyCap);
+}
+
 function volumeAt(asks: Side[], bids: Side[], p: bigint): bigint {
   let s = 0n;
-  for (const a of asks) if (a.limit <= p) s += a.qty;
+  for (const a of asks) if (a.limit <= p) s += baseCap(a, true, p);
   let d = 0n;
-  for (const b of bids) if (b.limit >= p) d += bidBaseAt(b.qty, p);
+  for (const b of bids) if (b.limit >= p) d += baseCap(b, false, p);
   return minB(s, d);
 }
 
@@ -229,7 +248,7 @@ export function runBatch(market: Market, input: EngineOrder[], params: BatchPara
     else if (!eqAddr(o.counterparty, ZERO)) exclude(o, "OTC-only order");
     else if (now < o.validAfter) exclude(o, "not yet valid");
     else if (now > o.expiry) exclude(o, "expired");
-    else if (o.sold >= o.sellAmount) exclude(o, "filled");
+    else if (o.sold >= o.sellAmount || (o.maxBuyAmount !== 0n && o.bought >= o.maxBuyAmount)) exclude(o, "filled");
     else if (o.lastFillAt !== 0 && params.now < o.lastFillAt + o.minFillInterval) exclude(o, "fill interval");
     else if (remainingCap(o) <= 0n) exclude(o, "insufficient balance");
   }
@@ -257,8 +276,9 @@ export function runBatch(market: Market, input: EngineOrder[], params: BatchPara
     const asks: Side[] = [];
     const bids: Side[] = [];
     for (const o of live) {
-      if (eqAddr(o.sellToken, market.base)) asks.push({ o, limit: askLimit(o, fee), qty: remainingCap(o) });
-      else bids.push({ o, limit: bidLimit(o, fee), qty: remainingCap(o) });
+      const buyCap = o.maxBuyAmount === 0n ? null : o.maxBuyAmount - o.bought;
+      if (eqAddr(o.sellToken, market.base)) asks.push({ o, limit: askLimit(o, fee), qty: remainingCap(o), buyCap });
+      else bids.push({ o, limit: bidLimit(o, fee), qty: remainingCap(o), buyCap });
     }
     if (!asks.length || !bids.length) return { priceX18: null, fills: [], baseVolume: 0n, excluded };
     prioritySort(asks, true);
@@ -290,8 +310,8 @@ export function runBatch(market: Market, input: EngineOrder[], params: BatchPara
 
     const A = asks.filter((a) => a.limit <= price);
     const B = bids.filter((b) => b.limit >= price);
-    const aCaps = A.map((a) => a.qty);
-    const bCaps = B.map((b) => bidBaseAt(b.qty, price));
+    const aCaps = A.map((a) => baseCap(a, true, price));
+    const bCaps = B.map((b) => baseCap(b, false, price));
     const sumA = aCaps.reduce((x, y) => x + y, 0n);
     const sumB = bCaps.reduce((x, y) => x + y, 0n);
     const Q = minB(sumA, sumB);

@@ -1,0 +1,32 @@
+{
+  "name": "@darkpool/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "api": "tsx src/bin/api.ts",
+    "matcher": "tsx src/bin/matcher.ts",
+    "relayer": "tsx src/bin/relayer.ts",
+    "indexer": "tsx src/bin/indexer.ts",
+    "keygen": "tsx src/bin/keygen.ts",
+    "migrate": "tsx src/bin/migrate.ts",
+    "dev": "tsx src/bin/all.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@darkpool/chain": "workspace:*",
+    "@darkpool/crypto": "workspace:*",
+    "@darkpool/matching": "workspace:*",
+    "@darkpool/sdk": "workspace:*",
+    "@hono/node-server": "1.19.5",
+    "hono": "4.9.8",
+    "pg": "8.16.3",
+    "viem": "2.37.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/pg": "8.15.5",
+    "tsx": "4.20.5"
+  }
+}

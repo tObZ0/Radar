@@ -958,6 +958,11 @@ export const settlementAbi = [
             "internalType": "uint128"
           },
           {
+            "name": "maxBuyAmount",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
             "name": "minFillSell",
             "type": "uint128",
             "internalType": "uint128"
@@ -1034,6 +1039,11 @@ export const settlementAbi = [
         "name": "lastBatchId",
         "type": "uint64",
         "internalType": "uint64"
+      },
+      {
+        "name": "bought",
+        "type": "uint128",
+        "internalType": "uint128"
       }
     ],
     "stateMutability": "view"
@@ -1115,6 +1125,11 @@ export const settlementAbi = [
           },
           {
             "name": "minBuyAmount",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "maxBuyAmount",
             "type": "uint128",
             "internalType": "uint128"
           },
@@ -1296,6 +1311,11 @@ export const settlementAbi = [
                     "internalType": "uint128"
                   },
                   {
+                    "name": "maxBuyAmount",
+                    "type": "uint128",
+                    "internalType": "uint128"
+                  },
+                  {
                     "name": "minFillSell",
                     "type": "uint128",
                     "internalType": "uint128"
@@ -1405,6 +1425,11 @@ export const settlementAbi = [
                 "internalType": "uint128"
               },
               {
+                "name": "maxBuyAmount",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
                 "name": "minFillSell",
                 "type": "uint128",
                 "internalType": "uint128"
@@ -1495,6 +1520,11 @@ export const settlementAbi = [
               },
               {
                 "name": "minBuyAmount",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "maxBuyAmount",
                 "type": "uint128",
                 "internalType": "uint128"
               },

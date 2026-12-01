@@ -106,9 +106,9 @@ abstract contract Base is Test {
 
     function _hashOrder(OrderLib.Order memory o) internal pure returns (bytes32) {
         bytes memory head =
-            abi.encode(OrderLib.ORDER_TYPEHASH, o.maker, o.sellToken, o.buyToken, o.sellAmount, o.minBuyAmount, o.minFillSell);
+            abi.encode(OrderLib.ORDER_TYPEHASH, o.maker, o.sellToken, o.buyToken, o.sellAmount, o.minBuyAmount, o.maxBuyAmount);
         bytes memory tail =
-            abi.encode(o.maxFillPerBatch, o.minFillInterval, o.validAfter, o.expiry, o.epoch, o.counterparty, o.salt);
+            abi.encode(o.minFillSell, o.maxFillPerBatch, o.minFillInterval, o.validAfter, o.expiry, o.epoch, o.counterparty, o.salt);
         return keccak256(bytes.concat(head, tail));
     }
 

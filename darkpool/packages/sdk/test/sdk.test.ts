@@ -14,7 +14,7 @@ const sol = readFileSync(new URL("../../../contracts/src/libraries/OrderLib.sol"
 const acct = privateKeyToAccount("0x00000000000000000000000000000000000000000000000000000000000000a1");
 const order: Order = {
   maker: acct.address, sellToken: "0x00000000000000000000000000000000000000b1", buyToken: "0x00000000000000000000000000000000000000c2",
-  sellAmount: 10n ** 19n, minBuyAmount: 400_000_000n, minFillSell: 0n, maxFillPerBatch: 0n, minFillInterval: 0,
+  sellAmount: 10n ** 19n, minBuyAmount: 400_000_000n, maxBuyAmount: 0n, minFillSell: 0n, maxFillPerBatch: 0n, minFillInterval: 0,
   validAfter: 0n, expiry: 1_900_000_000n, epoch: 0n, counterparty: ZERO_ADDRESS,
   salt: "0x1111111111111111111111111111111111111111111111111111111111111111",
 };
@@ -88,8 +88,8 @@ describe("pricing", () => {
   });
   it("limit orders round in the maker's favour", () => {
     const s = limitAmounts({ side: "sell", size: "1.5", limitPrice: "40.000001", baseDecimals: 18, quoteDecimals: 6 });
-    expect(s).toEqual({ sellAmount: 1_500_000_000_000_000_000n, minBuyAmount: 60_000_002n });
+    expect(s).toEqual({ sellAmount: 1_500_000_000_000_000_000n, minBuyAmount: 60_000_002n, maxBuyAmount: 0n });
     const b = limitAmounts({ side: "buy", size: "1.5", limitPrice: "40.000001", baseDecimals: 18, quoteDecimals: 6 });
-    expect(b).toEqual({ sellAmount: 60_000_001n, minBuyAmount: 1_500_000_000_000_000_000n });
+    expect(b).toEqual({ sellAmount: 60_000_001n, minBuyAmount: 1_500_000_000_000_000_000n, maxBuyAmount: 1_500_000_000_000_000_000n });
   });
 });

@@ -7,6 +7,8 @@ export interface Order {
   buyToken: Address;
   sellAmount: bigint;
   minBuyAmount: bigint;
+  /** 0 = unlimited. Caps cumulative gross buy-token received ("buy exactly N"). */
+  maxBuyAmount: bigint;
   minFillSell: bigint;
   maxFillPerBatch: bigint;
   minFillInterval: number;
@@ -26,6 +28,7 @@ export const ORDER_TYPES = {
     { name: "buyToken", type: "address" },
     { name: "sellAmount", type: "uint128" },
     { name: "minBuyAmount", type: "uint128" },
+    { name: "maxBuyAmount", type: "uint128" },
     { name: "minFillSell", type: "uint128" },
     { name: "maxFillPerBatch", type: "uint128" },
     { name: "minFillInterval", type: "uint32" },
@@ -97,7 +100,7 @@ export type WireOrder = { [K in keyof Order]: string | number };
 export function orderToWire(o: Order): WireOrder {
   return {
     maker: o.maker, sellToken: o.sellToken, buyToken: o.buyToken,
-    sellAmount: o.sellAmount.toString(), minBuyAmount: o.minBuyAmount.toString(), minFillSell: o.minFillSell.toString(),
+    sellAmount: o.sellAmount.toString(), minBuyAmount: o.minBuyAmount.toString(), maxBuyAmount: o.maxBuyAmount.toString(), minFillSell: o.minFillSell.toString(),
     maxFillPerBatch: o.maxFillPerBatch.toString(), minFillInterval: o.minFillInterval,
     validAfter: o.validAfter.toString(), expiry: o.expiry.toString(), epoch: o.epoch.toString(),
     counterparty: o.counterparty, salt: o.salt,
@@ -121,13 +124,13 @@ export function orderFromWire(w: Record<string, unknown>): Order {
   if (!Number.isInteger(mfi) || mfi < 0 || mfi > 0xffffffff) throw new Error("order.minFillInterval: expected uint32");
   const o: Order = {
     maker: addr("maker"), sellToken: addr("sellToken"), buyToken: addr("buyToken"),
-    sellAmount: big("sellAmount"), minBuyAmount: big("minBuyAmount"), minFillSell: big("minFillSell"),
+    sellAmount: big("sellAmount"), minBuyAmount: big("minBuyAmount"), maxBuyAmount: big("maxBuyAmount"), minFillSell: big("minFillSell"),
     maxFillPerBatch: big("maxFillPerBatch"), minFillInterval: mfi,
     validAfter: big("validAfter"), expiry: big("expiry"), epoch: big("epoch"),
     counterparty: addr("counterparty"), salt: salt as Hex,
   };
   const U128 = (1n << 128n) - 1n, U64 = (1n << 64n) - 1n;
-  for (const k of ["sellAmount", "minBuyAmount", "minFillSell", "maxFillPerBatch"] as const) if (o[k] > U128) throw new Error(`order.${k}: exceeds uint128`);
+  for (const k of ["sellAmount", "minBuyAmount", "maxBuyAmount", "minFillSell", "maxFillPerBatch"] as const) if (o[k] > U128) throw new Error(`order.${k}: exceeds uint128`);
   for (const k of ["validAfter", "expiry", "epoch"] as const) if (o[k] > U64) throw new Error(`order.${k}: exceeds uint64`);
   if (o.sellAmount === 0n) throw new Error("order.sellAmount: must be > 0");
   return o;

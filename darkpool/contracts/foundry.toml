@@ -30,3 +30,6 @@ runs = 10000
 [rpc_endpoints]
 elysium = "${ELYSIUM_RPC_URL}"
 elysium_testnet = "${ELYSIUM_TESTNET_RPC_URL}"
+
+[lint]
+lint_on_build = false

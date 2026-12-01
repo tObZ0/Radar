@@ -61,7 +61,7 @@ export function randomBytes(n: number): Uint8Array {
 
 /** Envelope plaintext sizes. Every order envelope is exactly ORDER_PAD bytes before encryption. */
 export const ORDER_PAD = 2048;
-export const STATUS_PAD = 512;
+export const STATUS_PAD = 1024;
 
 /** [u16 big-endian length | data | zero padding] to exactly `size` bytes. */
 export function pad(data: Uint8Array, size: number): Uint8Array {
@@ -239,6 +239,11 @@ export async function aesDecrypt(key: Uint8Array, data: Uint8Array, aad = new Ui
       ab(data.slice(12)),
     ),
   );
+}
+
+/** HKDF-SHA256 subkey for local use (e.g. the matcher's at-rest state key). */
+export function deriveSubkey(secret: Uint8Array, salt: string, info: string, length = 32): Uint8Array {
+  return hkdf(sha256, secret, te.encode(salt), te.encode(info), length);
 }
 
 export { sha256 };

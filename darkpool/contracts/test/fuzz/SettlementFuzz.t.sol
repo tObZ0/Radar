@@ -68,7 +68,7 @@ contract SettlementFuzzTest is Base {
         bytes memory sig = _signBatch(matcherPk, b2);
         (bool ok,) = address(settlement).call(abi.encodeCall(settlement.settleBatch, (b2, sig)));
         assertEq(ok, f1 + f2 <= total);
-        (uint128 sold,,) = settlement.orderState(_hashOrder(s));
+        (uint128 sold,,,) = settlement.orderState(_hashOrder(s));
         assertLe(sold, total);
     }
 }

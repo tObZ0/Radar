@@ -19,15 +19,16 @@ export interface LimitOrderInput {
 }
 
 /** sellAmount / minBuyAmount for a limit order. Buy: spend size*limit quote for >= size base. */
-export function limitAmounts(i: LimitOrderInput): { sellAmount: bigint; minBuyAmount: bigint } {
+export function limitAmounts(i: LimitOrderInput): { sellAmount: bigint; minBuyAmount: bigint; maxBuyAmount: bigint } {
   const base = parseUnits(i.size, i.baseDecimals);
   const px = priceToX18(i.limitPrice, i.baseDecimals, i.quoteDecimals);
   if (base <= 0n || px <= 0n) throw new Error("size and price must be positive");
   if (i.side === "sell") {
     const quoteMin = (base * px + 10n ** 18n - 1n) / 10n ** 18n; // round up: never sell below the limit
-    return { sellAmount: base, minBuyAmount: quoteMin };
+    return { sellAmount: base, minBuyAmount: quoteMin, maxBuyAmount: 0n };
   }
   const quoteMax = (base * px) / 10n ** 18n; // round down: never pay above the limit
   if (quoteMax === 0n) throw new Error("order too small");
-  return { sellAmount: quoteMax, minBuyAmount: base };
+  // Buy exactly `size`: price improvement leaves unspent budget instead of buying more than asked.
+  return { sellAmount: quoteMax, minBuyAmount: base, maxBuyAmount: base };
 }
