@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:1500px;height:860px;overflow:hidden;background:#06060B;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{position:relative;width:1500px;height:860px;background:radial-gradient(900px 420px at 70% 0%,rgba(114,98,222,.16),transparent 70%),#08080F}
+h2{position:absolute;left:80px;top:56px;margin:0;font-size:36px;font-weight:600;letter-spacing:-.025em;color:#ECECF1}
+h2 span{color:#6B6B76}
+.box{position:absolute;border:1.5px solid rgba(255,255,255,.12);border-radius:20px;background:#0F0F19;padding:26px 28px;box-sizing:border-box}
+.box .n{font-family:'JetBrains Mono',monospace;font-size:15px;color:#A496FF}
+.box .t{margin-top:8px;font-size:25px;font-weight:600;color:#ECECF1;letter-spacing:-.01em}
+.box .d{margin-top:8px;font-size:18px;line-height:1.45;color:#9A9AA6}
+.main{border-color:rgba(164,150,255,.6);background:linear-gradient(180deg,rgba(139,122,245,.16),rgba(139,122,245,.05));box-shadow:0 0 60px -10px rgba(139,122,245,.45)}
+.main .d{color:#DCD5FF}
+.main ul{margin:14px 0 0;padding:0;list-style:none}
+.main li{font-size:19px;line-height:1.9;color:#ECECF1}
+.main li:before{content:"✦ ";color:#A496FF;font-size:14px}
+svg.lines{position:absolute;inset:0}
+.cut{position:absolute;font-family:'JetBrains Mono',monospace;font-size:15px;color:#F0B27A}
+</style></head><body><div class="wrap">
+<h2>Your money moves. <span>Your identity doesn't.</span></h2>
+<svg class="lines" width="1500" height="860"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6B6B76"/></marker></defs>
+<g stroke="#6B6B76" stroke-width="2" fill="none">
+<path d="M440 255H520" marker-end="url(#a)"/><path d="M440 505H520" marker-end="url(#a)"/>
+<path d="M880 255H960" marker-end="url(#a)"/><path d="M880 505H960" marker-end="url(#a)"/>
+<path d="M1190 610V672" marker-end="url(#a)"/></g>
+<path d="M260 340V420" stroke="#F0B27A" stroke-opacity=".7" stroke-width="2" stroke-dasharray="5 7"/>
+<g transform="translate(260 380)"><circle r="16" fill="#08080F"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#F0B27A" stroke-width="2.4" stroke-linecap="round"/></g>
+</svg>
+<div class="cut" style="left:290px;top:369px">no link between these</div>
+<div class="box" style="left:80px;top:160px;width:360px;height:190px"><div class="n">01</div><div class="t">Funding wallet</div><div class="d">Deposits a fixed-size HYPE note into the shielded pool.</div></div>
+<div class="box" style="left:520px;top:160px;width:360px;height:190px"><div class="t" style="margin-top:0">Shielded pool</div><div class="d">Holds commitments only. Hides which deposit funds which launch.</div></div>
+<div class="box" style="left:80px;top:410px;width:360px;height:190px"><div class="n">02</div><div class="t">Launch identity</div><div class="d">Signs and proves in the browser. Never holds gas.</div></div>
+<div class="box" style="left:520px;top:410px;width:360px;height:190px"><div class="n">03</div><div class="t">Relayer</div><div class="d">Submits the launch and pays gas, reimbursed from the note.</div></div>
+<div class="box main" style="left:960px;top:160px;width:460px;height:450px"><div class="t" style="margin-top:0">Nocturne contract</div><div class="d">Enforced by code, no admin key</div>
+<ul><li>Verifies the zero-knowledge proof</li><li>Spends the note exactly once</li><li>Deploys the token and its pool</li><li>Holds the bond and 100% of LP</li></ul></div>
+<div class="box" style="left:960px;top:680px;width:460px;height:150px;padding-top:22px"><div class="n">04</div><div class="t" style="margin-top:4px">Your token goes live</div><div class="d" style="margin-top:4px">Bond and liquidity locked until unlock.</div></div>
+</div></body></html>
