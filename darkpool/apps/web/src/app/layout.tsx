@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { StatusBanner } from "@/components/layout/status-banner";
 
 export const metadata: Metadata = {
   title: { default: "DARKPOOL: Private trading on Elysium", template: "%s · DARKPOOL" },
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh font-sans">
         <Providers>
           <Header />
+          <StatusBanner />
           <main>{children}</main>
           <Footer />
         </Providers>

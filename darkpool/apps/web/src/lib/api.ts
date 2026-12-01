@@ -6,7 +6,10 @@ export class ApiError extends Error {
   }
 }
 
+export const apiConfigured = () => env.apiUrl.length > 0;
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!apiConfigured()) throw new ApiError(0, "DARKPOOL services are not online yet");
   let r: Response;
   try {
     r = await fetch(`${env.apiUrl}${path}`, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) }, referrerPolicy: "no-referrer" });

@@ -13,7 +13,7 @@ Status as of 2026-12-01. It covers what is built, how it was verified, and what 
 | HPKE order encryption, padding, deployment binding | **Implemented** | RFC 9180 official test vector passes; tamper, wrong-key and wrong-deployment tests |
 | Batch-auction matching engine | **Implemented** | Example and property tests (600 random books) check every fill against the contract rules |
 | Intake API, Sealed Matcher (S1), relayer, indexer | **Implemented, tested on local chain** | `services/server/test/e2e.test.ts`: 7 tests on anvil + Postgres |
-| Web app: 10 pages, wallet connection, real transactions | **Implemented, tested on local chain** | `apps/web/e2e/trade.mjs`: two browsers connect, deposit, sign, encrypt, match and settle |
+| Web app: 10 pages, wallet connection, real transactions | **Live (static, mainnet)** at https://darkpool-gules.vercel.app with a "trading not live" banner driven by on-chain state; deposits and withdrawals work. Tested end to end on the local chain | `apps/web/e2e/trade.mjs`: two browsers connect, deposit, sign, encrypt, match and settle |
 | Attested matcher (S2, TEE) | **Needs external infrastructure** | Registry supports the `Attested` mode and measurement; no enclave host yet |
 | HyperCore reference price | **Needs external infrastructure** | API proxy implemented; the precompile has not shipped and the sandbox could not reach `api.hyperliquid.xyz`. The UI shows "Reference unavailable" |
 | WalletConnect | **Needs configuration** | Enabled when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set; MetaMask and other injected wallets work without it |

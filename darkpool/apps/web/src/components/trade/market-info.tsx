@@ -31,14 +31,16 @@ export function MarketInfo({ className }: { className?: string }) {
       <div className="mx-4 mb-4 rounded-lg border border-line bg-bg/60 p-3 text-xs leading-relaxed">
         <div className="mb-1 flex items-center gap-2 font-medium text-fg">
           {mode === "Attested" ? <ShieldCheck className="size-3.5 text-buy" /> : <ShieldAlert className="size-3.5 text-warn" />}
-          Matcher: {mode ?? "—"}
+          Matcher: {mode === "None" ? "not registered" : mode ?? "—"}
         </div>
         <p className="text-muted">
-          {mode === "Attested"
+          {mode === "None"
+            ? "No matcher is registered on-chain yet, so orders cannot be matched. Deposits and withdrawals work."
+            : mode === "Attested"
             ? "The matcher key was generated inside an attested enclave whose code measurement is recorded on-chain."
             : "The matcher runs as an isolated process. Its operator can technically read submitted orders. Settlement limits, expiry and uniform pricing are still enforced on-chain."}
         </p>
-        {matcher.data && <p className="num mt-1 text-faint">signer {short(matcher.data.signer)}</p>}
+        {matcher.data && mode !== "None" && <p className="num mt-1 text-faint">signer {short(matcher.data.signer)}</p>}
       </div>
     </Panel>
   );

@@ -8,12 +8,14 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // Static export: every page is client-rendered against the chain and the API, so no server is needed.
+  // Security headers for the static host live in vercel.json.
+  output: process.env.STATIC_EXPORT === "1" ? "export" : undefined,
+  images: { unoptimized: true },
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ["@darkpool/chain", "@darkpool/crypto", "@darkpool/sdk"],
-  async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
-  },
+  ...(process.env.STATIC_EXPORT === "1" ? {} : { async headers() { return [{ source: "/(.*)", headers: securityHeaders }]; } }),
   webpack: (cfg) => {
     cfg.externals.push("pino-pretty", "lokijs", "encoding");
     return cfg;
