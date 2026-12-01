@@ -10,3 +10,4 @@ playwright-report
 
 # SHADE e2e
 apps/shade/test-results
+.vercel
