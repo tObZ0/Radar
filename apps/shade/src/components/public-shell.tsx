@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { NetworkPill } from "@/components/shell/network-pill";
 import { WalletButton } from "@/components/shell/wallet-button";
+import { XLink } from "@/components/brand/x-link";
 
 /** Minimal chrome for public pages (pay links, requests, invoices) opened by payers. */
 export function PublicShell({ children }: { children: ReactNode }) {
@@ -23,8 +24,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="relative mx-auto max-w-5xl px-5 pt-12 pb-24 md:pt-16">{children}</main>
-      <footer className="relative mx-auto max-w-5xl px-5 pb-10 text-xs text-fog">
-        Paid through SHADE · ERC-5564 stealth payments · Nothing about this link is sent to a server.
+      <footer className="relative mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 pb-10 text-xs text-fog">
+        <span>Paid through SHADE · ERC-5564 stealth payments · Nothing about this link is sent to a server.</span>
+        <XLink label className="text-mist" />
       </footer>
     </div>
   );

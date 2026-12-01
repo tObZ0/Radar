@@ -7,6 +7,7 @@ import { Faq } from "@/components/landing/faq";
 import { LiveProtocol } from "@/components/landing/live-protocol";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { XLink } from "@/components/brand/x-link";
 
 const steps = [
   {
@@ -245,6 +246,9 @@ export default function Landing() {
             Step into the <em className="text-metal">shade.</em>
           </h2>
           <p className="mx-auto mt-6 max-w-md text-mist">Beta software. Unaudited. Non-custodial. Start with small amounts.</p>
+          <p className="mt-3 text-sm text-mist">
+            Follow updates on <XLink label className="text-silver" />
+          </p>
           <Link href="/app" className="mt-10 inline-block">
             <Button size="lg">
               Open SHADE <ArrowRight className="size-4" />
@@ -256,6 +260,7 @@ export default function Landing() {
       <footer className="relative border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-10 text-xs text-mist md:px-8">
           <Logo />
+          <XLink label className="text-silver" />
           <p>Non-custodial stealth payments on Elysium · ERC-5564 / ERC-6538 · No backend, no tracking.</p>
         </div>
       </footer>

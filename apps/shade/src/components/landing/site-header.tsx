@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { XLink } from "@/components/brand/x-link";
 
 export function SiteHeader() {
   const { scrollY } = useScroll();
@@ -21,9 +22,12 @@ export function SiteHeader() {
           <a href="#protocol" className="transition hover:text-bone">Protocol</a>
           <a href="#faq" className="transition hover:text-bone">FAQ</a>
         </nav>
-        <Link href="/app">
-          <Button size="sm">Open app</Button>
-        </Link>
+        <div className="flex items-center gap-4">
+          <XLink className="p-1 text-mist" />
+          <Link href="/app">
+            <Button size="sm">Open app</Button>
+          </Link>
+        </div>
       </div>
     </motion.header>
   );

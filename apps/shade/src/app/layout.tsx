@@ -11,6 +11,21 @@ export const metadata: Metadata = {
   description:
     "Non-custodial stealth payments on Elysium. Reusable payment links, private invoices and ERC-5564 stealth addresses, computed entirely in your browser.",
   applicationName: "SHADE",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://shadeapp.xyz"),
+  openGraph: {
+    title: "SHADE — Be paid. Stay unseen.",
+    description: "Private payments on Elysium. One link, a fresh address for every payment. Non-custodial, ERC-5564.",
+    images: [{ url: "/brand/x-banner@2x.png", width: 3000, height: 1000, alt: "SHADE — Be paid. Stay unseen." }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@shadeapp_",
+    creator: "@shadeapp_",
+    title: "SHADE — Be paid. Stay unseen.",
+    description: "Private payments on Elysium. One link, a fresh address for every payment.",
+    images: ["/brand/x-banner@2x.png"],
+  },
   referrer: "no-referrer",
 };
 

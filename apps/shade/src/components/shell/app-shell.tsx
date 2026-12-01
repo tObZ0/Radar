@@ -11,6 +11,7 @@ import { navGroups } from "./nav";
 import { NetworkPill } from "./network-pill";
 import { WalletButton } from "./wallet-button";
 import { IdentityChip } from "./identity-chip";
+import { XLink } from "@/components/brand/x-link";
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -69,10 +70,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo />
         </Link>
         <NavList />
-        <div className="mt-auto px-3 text-[11px] leading-relaxed text-fog">
-          Non-custodial · ERC-5564
-          <br />
-          Keys never leave this tab.
+        <div className="mt-auto grid gap-4 px-3 text-[11px] leading-relaxed text-fog">
+          <XLink label className="text-[12px] text-mist" />
+          <div>
+            Non-custodial · ERC-5564
+            <br />
+            Keys never leave this tab.
+          </div>
         </div>
       </aside>
 
