@@ -64,8 +64,8 @@ export async function startEvm(): Promise<LocalEvm> {
     miner: { instamine: "eager" },
   });
   const transport = custom({ request: (a: { method: string; params?: unknown[] }) => provider.request(a) });
-  const client = createPublicClient({ chain: localChain, transport }) as PublicClient;
-  const wallet = createWalletClient({ chain: localChain, transport, account: funded });
+  const client = createPublicClient({ chain: localChain, transport, pollingInterval: 50 }) as PublicClient;
+  const wallet = createWalletClient({ chain: localChain, transport, account: funded, pollingInterval: 50 });
 
   const deployCode = async (bytecode: Hex) => {
     const hash = await wallet.deployContract({ abi: [], bytecode, account: funded, chain: localChain });
