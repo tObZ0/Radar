@@ -11,6 +11,16 @@ SHADE is a Next.js app with **no backend, no database and no secrets**. All conf
    - Leave `NEXT_PUBLIC_ENABLE_TESTNET` unset unless you have deployed the contracts on the testnet and set its contract variables (see below).
 3. Deploy. The build fails early with a readable message if any variable is malformed.
 
+## Fly.io
+
+`fly.shade.toml` and `.github/workflows/deploy-shade-fly.yml` deploy from GitHub Actions, so you need no local Docker or flyctl.
+
+1. Create a token on your machine with `fly tokens create org`, or in the Fly dashboard under Tokens. Fly requires a payment method on the account.
+2. In GitHub, go to **Settings → Secrets and variables → Actions** and add the secret `FLY_API_TOKEN`. Optionally add the variables `FLY_APP_NAME` (default `shade-elysium`; it must be globally unique on Fly) and `FLY_ORG` (default `personal`).
+3. Push to `main`, or to the SHADE branch, or re-run the workflow. It creates the app if needed, builds `Dockerfile.shade` on Fly's remote builder with `NEXT_PUBLIC_APP_URL=https://<app>.fly.dev`, deploys, and smoke-tests the URL.
+
+For a custom domain, run `fly certs add shade.example --app <app>` and set the `NEXT_PUBLIC_APP_URL` build arg to that domain in the workflow.
+
 ## Docker / self-hosting
 
 ```bash

@@ -1,0 +1,51 @@
+name: Deploy SHADE to Fly.io
+
+# Needs one repository secret: FLY_API_TOKEN (create with `fly tokens create org`).
+# Optional repository variables: FLY_APP_NAME (default shade-elysium), FLY_ORG (default personal).
+on:
+  push:
+    branches: [main, claude/funny-fermat-s6gqoy]
+    paths:
+      - apps/shade/**
+      - packages/stealth/**
+      - Dockerfile.shade
+      - fly.shade.toml
+      - pnpm-lock.yaml
+      - .github/workflows/deploy-shade-fly.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-shade-fly
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: ${{ vars.FLY_APP_NAME || 'shade-elysium' }}
+      ORG: ${{ vars.FLY_ORG || 'personal' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Fly token
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Add a FLY_API_TOKEN repository secret (Settings → Secrets and variables → Actions), then re-run this workflow."
+            exit 1
+          fi
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Create the app if it does not exist
+        run: flyctl status --app "$APP" >/dev/null 2>&1 || flyctl apps create "$APP" --org "$ORG"
+      - name: Deploy
+        run: |
+          flyctl deploy --config fly.shade.toml --app "$APP" --remote-only --ha=false \
+            --build-arg NEXT_PUBLIC_APP_URL="https://$APP.fly.dev"
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "https://$APP.fly.dev/" -o /dev/null; then echo "Live: https://$APP.fly.dev"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::https://$APP.fly.dev did not respond"; exit 1
+      - name: Summary
+        run: echo "### SHADE is live at https://$APP.fly.dev" >> "$GITHUB_STEP_SUMMARY"

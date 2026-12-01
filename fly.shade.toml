@@ -1,0 +1,29 @@
+# Fly.io config for SHADE. Deployed by .github/workflows/deploy-shade-fly.yml
+# (`flyctl deploy --config fly.shade.toml` from the repository root, so the whole monorepo is the build context).
+# The app name is supplied at deploy time (--app), from the FLY_APP_NAME repository variable.
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.shade"
+
+[env]
+  NODE_ENV = "production"
+
+[http_service]
+  internal_port = 3100
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/"
+    timeout = "5s"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
