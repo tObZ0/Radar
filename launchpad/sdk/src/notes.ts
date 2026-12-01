@@ -1,5 +1,6 @@
 import { Identity } from "@semaphore-protocol/core";
-import type { Address } from "viem";
+import { poseidon2 } from "poseidon-lite";
+import { encodePacked, keccak256, type Address } from "viem";
 
 /**
  * A note is the secret that controls one deposit in a ShieldedPool. It is a Semaphore v4 identity
@@ -53,4 +54,14 @@ export function decodeNote(text: string): Note {
     privateKey,
     commitment: identity.commitment.toString(),
   };
+}
+
+/**
+ * The nullifier a note reveals when spent: Poseidon(scope, secretScalar), exactly as the Semaphore v4
+ * circuit computes it. Lets the app check `pool.nullifierSpent` locally without revealing anything.
+ */
+export function noteNullifier(note: Note): bigint {
+  // The proof library feeds the circuit hash(scope) = keccak256(uint256 scope) >> 8.
+  const scopeHash = BigInt(keccak256(encodePacked(["uint256"], [BigInt(note.pool)]))) >> 8n;
+  return poseidon2([scopeHash, noteIdentity(note).secretScalar]);
 }

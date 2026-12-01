@@ -34,3 +34,7 @@ packages/chains  EVM chain registry and env overrides
 packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, explorer adapters
 packages/db      Prisma schema, migrations, idempotent ingestion helpers
 ```
+
+## Also in this repository
+
+[`launchpad/`](launchpad/README.md) is a separate project: a privacy-first token launchpad on Elysium (working name "Project").

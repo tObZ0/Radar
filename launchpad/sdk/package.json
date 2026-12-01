@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@semaphore-protocol/core": "4.13.0",
+    "poseidon-lite": "0.3.0",
     "viem": "2.37.5"
   },
   "devDependencies": {
