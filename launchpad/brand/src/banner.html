@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;width:1500px;height:500px;overflow:hidden;background:#06060B;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{position:relative;width:1500px;height:500px;overflow:hidden;background:linear-gradient(180deg,#0a0a14 0%,#06060B 100%)}
+canvas{position:absolute;inset:0;width:1500px;height:500px}
+.a1{position:absolute;left:280px;top:-160px;width:760px;height:420px;border-radius:50%;background:rgba(114,98,222,.22);filter:blur(110px)}
+.a2{position:absolute;right:-120px;top:160px;width:620px;height:360px;border-radius:50%;background:rgba(240,178,122,.07);filter:blur(120px)}
+.bigstar{position:absolute;right:70px;top:50%;width:340px;height:340px;transform:translateY(-50%) rotate(12deg);opacity:.9}
+.meteor{position:absolute;right:430px;top:96px;width:180px;height:1.4px;transform:rotate(-22deg);background:linear-gradient(90deg,rgba(237,233,255,.85),rgba(237,233,255,0))}
+.content{position:absolute;left:330px;top:50%;transform:translateY(-50%)}
+.brand{display:flex;align-items:center;gap:12px;color:#ECECF1;font-weight:600;font-size:22px;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px;filter:drop-shadow(0 0 8px rgba(164,150,255,.7))}
+h1{margin:22px 0 0;font-size:52px;line-height:1.04;font-weight:600;letter-spacing:-.035em;color:#ECECF1}
+h1 span{background:linear-gradient(100deg,#C4BBFF 0%,#EDE9FF 40%,#A496FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.meta{margin-top:24px;display:flex;gap:14px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:14px;color:#9A9AA6}
+.pill{border:1px solid rgba(164,150,255,.3);background:rgba(139,122,245,.09);color:#DCD5FF;border-radius:999px;padding:5px 12px}
+.dot{width:4px;height:4px;border-radius:50%;background:#6B6B76}
+</style></head><body><div class="wrap"><canvas id="c"></canvas><div class="a1"></div><div class="a2"></div><div class="meteor"></div>
+<svg class="bigstar" viewBox="0 0 24 24"><defs><linearGradient id="bs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A496FF" stop-opacity=".30"/><stop offset="1" stop-color="#A496FF" stop-opacity=".03"/></linearGradient></defs><path d="M12 0c1 9 3 11 12 12-9 1-11 3-12 12-1-9-3-11-12-12 9-1 11-3 12-12z" fill="url(#bs)" stroke="#C4BBFF" stroke-opacity=".22" stroke-width=".06"/></svg>
+<div class="content">
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M12 2c.8 6 1.9 7.2 8 8-6.1.8-7.2 2-8 8-.8-6-1.9-7.2-8-8 6.1-.8 7.2-2 8-8z" fill="#A496FF" transform="translate(0 2)"/></svg>Nocturne</div>
+<h1>Launch a token without<br><span>signing it with your wallet.</span></h1>
+<div class="meta"><span class="pill">Private token launches on Elysium</span><span class="dot"></span><span>nocturnelaunch.xyz</span></div>
+</div></div><script src="common.js"></script><script>stars(document.getElementById('c'),1500,500,0.00042,42)</script></body></html>
