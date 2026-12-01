@@ -8,6 +8,7 @@ import { APP_NAME, config } from "@/lib/config";
 import { useVault, useWallet } from "@/lib/providers";
 import { short } from "@/lib/format";
 import { Button, cx } from "./ui";
+import { SpotlightTracker } from "./motion";
 
 const NAV = [
   { href: "/launches", label: "Discover" },
@@ -125,11 +126,12 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => setMenu(false), [path]);
   return (
     <div className="flex min-h-screen flex-col">
+      <SpotlightTracker />
       <header className="sticky top-0 z-40 border-b border-line bg-ink-950/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-8">
-            <Link href="/" className="flex items-center gap-2.5">
-              <Mark />
+            <Link href="/" className="group flex items-center gap-2.5">
+              <Mark className="transition-transform duration-700 ease-soft group-hover:rotate-90 group-hover:scale-110 drop-shadow-[0_0_8px_rgba(164,150,255,0.55)]" />
               <span className="text-[15px] font-semibold tracking-tightish text-fg">{APP_NAME}</span>
             </Link>
             <nav className="hidden items-center gap-1 lg:flex">
@@ -138,11 +140,17 @@ export function Shell({ children }: { children: ReactNode }) {
                   key={n.href}
                   href={n.href}
                   className={cx(
-                    "rounded-md px-3 py-1.5 text-[13.5px] transition-colors duration-150",
+                    "relative rounded-md px-3 py-1.5 text-[13.5px] transition-colors duration-200",
                     path?.startsWith(n.href) ? "text-fg" : "text-fg-muted hover:text-fg",
                   )}
                 >
                   {n.label}
+                  <span
+                    className={cx(
+                      "absolute inset-x-3 -bottom-[17px] h-px bg-gradient-to-r from-transparent via-violet-400 to-transparent transition-all duration-500 ease-soft",
+                      path?.startsWith(n.href) ? "opacity-100" : "scale-x-0 opacity-0",
+                    )}
+                  />
                 </Link>
               ))}
             </nav>
@@ -174,7 +182,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">{children}</main>
+      <main key={path} className="fade-in mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">{children}</main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <NetworkStatus />

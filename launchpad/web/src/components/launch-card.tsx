@@ -18,10 +18,10 @@ export function price(l: Pick<LaunchView, "reserveNative" | "reserveToken">) {
 export function LaunchCard({ l }: { l: LaunchView }) {
   const p = price(l);
   return (
-    <Link href={`/launches/${l.id}`} className="group block rounded-2xl border border-line bg-ink-850 p-5 shadow-card transition-all duration-200 ease-soft hover:-translate-y-px hover:border-white/15 hover:shadow-lift">
+    <Link href={`/launches/${l.id}`} className="spot group block rounded-2xl border border-line bg-ink-850 p-5 shadow-card transition-all duration-300 ease-soft hover:-translate-y-1 hover:border-violet-500/30 hover:shadow-lift">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-ink-750 font-mono text-[13px] font-semibold text-violet-300">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line-strong bg-gradient-to-br from-violet-500/25 to-ink-750 font-mono text-[13px] font-semibold text-violet-200 transition-transform duration-500 group-hover:scale-105">
             {l.symbol.slice(0, 2)}
           </div>
           <div className="min-w-0">

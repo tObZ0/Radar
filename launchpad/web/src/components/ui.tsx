@@ -10,7 +10,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
   primary:
-    "bg-violet-500 text-white hover:bg-violet-400 shadow-[0_1px_0_0_rgba(255,255,255,0.18)_inset,0_8px_24px_-10px_rgba(139,122,245,0.6)]",
+    "relative overflow-hidden bg-gradient-to-b from-violet-400 to-violet-600 text-white shadow-[0_1px_0_0_rgba(255,255,255,0.25)_inset,0_10px_30px_-10px_rgba(139,122,245,0.75)] hover:shadow-[0_1px_0_0_rgba(255,255,255,0.3)_inset,0_14px_40px_-10px_rgba(139,122,245,0.95)] hover:-translate-y-px before:absolute before:inset-0 before:-translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700 hover:before:translate-x-full",
   secondary: "bg-ink-750 text-fg border border-line-strong hover:bg-ink-700",
   ghost: "text-fg-muted hover:text-fg hover:bg-white/[0.04]",
   danger: "bg-bad/10 text-bad border border-bad/30 hover:bg-bad/15",
@@ -63,7 +63,11 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Card({ children, className, pad = true }: { children: ReactNode; className?: string; pad?: boolean }) {
-  return <div className={cx("rounded-2xl border border-line bg-ink-850 shadow-card", pad && "p-5 sm:p-6", className)}>{children}</div>;
+  return (
+    <div className={cx("spot rounded-2xl border border-line bg-ink-850/90 shadow-card backdrop-blur-sm transition-colors duration-300 hover:border-white/[0.1]", pad && "p-5 sm:p-6", className)}>
+      {children}
+    </div>
+  );
 }
 
 export function CardHeader({ title, subtitle, action }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode }) {
@@ -80,9 +84,15 @@ export function CardHeader({ title, subtitle, action }: { title: ReactNode; subt
 
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
-      <div className="max-w-2xl">
-        {eyebrow && <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-violet-400">{eyebrow}</div>}
+    <div className="relative mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-56 w-96 rounded-full bg-violet-600/[0.08] blur-[90px]" />
+      <div className="relative max-w-2xl animate-rise">
+        {eyebrow && (
+          <div className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-violet-400">
+            <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 animate-twinkle"><path d="M12 2c.8 6 1.9 7.2 8 8-6.1.8-7.2 2-8 8-.8-6-1.9-7.2-8-8 6.1-.8 7.2-2 8-8z" fill="currentColor" transform="translate(0 2)" /></svg>
+            {eyebrow}
+          </div>
+        )}
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[34px]">{title}</h1>
         {description && <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">{description}</p>}
       </div>
