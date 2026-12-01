@@ -200,7 +200,7 @@ contract DarkPoolSettlement is EIP712, Ownable2Step, Pausable, ReentrancyGuardTr
 
         IDarkPoolVault.Move[] memory debits = new IDarkPoolVault.Move[](n);
         IDarkPoolVault.Move[] memory credits = new IDarkPoolVault.Move[](2 * n);
-        uint256 baseVolume;
+        uint256 baseVolume = 0;
         for (uint256 i; i < n; ++i) {
             OrderLib.Fill calldata f = b.fills[i];
             bytes32 h = orderHashes[i];

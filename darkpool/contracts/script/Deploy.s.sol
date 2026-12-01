@@ -17,6 +17,7 @@ import {MockERC20, MockWHYPE} from "../test/mocks/Mocks.sol";
 ///   FINAL_OWNER         (optional) owner to hand over to (Ownable2Step: must call acceptOwnership)
 ///   GUARDIAN            (optional) pause/revoke key, defaults to deployer
 ///   ROTATION_DELAY      (optional) seconds; defaults to 172800 (48h) on 99901, 0 elsewhere
+///   CAP_WHYPE / CAP_USDC (optional) guarded-launch vault caps in atoms; default on 99901: 1,000 WHYPE / 50,000 USDC
 ///
 /// Chains:
 ///   99901 Elysium mainnet  → canonical WHYPE/USDC (docs/contract-addresses)
@@ -49,6 +50,10 @@ contract Deploy is Script {
         vault.setSettlement(address(settlement));
         vault.setTokenAllowed(whype, true);
         vault.setTokenAllowed(usdc, true);
+        uint256 capW = vm.envOr("CAP_WHYPE", block.chainid == 99901 ? uint256(1_000e18) : uint256(0));
+        uint256 capU = vm.envOr("CAP_USDC", block.chainid == 99901 ? uint256(50_000e6) : uint256(0));
+        if (capW != 0) vault.setDepositCap(whype, capW);
+        if (capU != 0) vault.setDepositCap(usdc, capU);
         settlement.setMarket(whype, usdc, true);
         registry.proposeMatcher(matcherSigner, matcherEncKey, bytes32(0), IMatcherRegistry.TrustMode.OperatorTrusted);
         if (delay == 0) registry.activateMatcher();

@@ -1,0 +1,58 @@
+# DARKPOOL production services. Secrets are split per role: only the matcher receives the
+# matcher keys, only the relayer receives the relayer key. Run behind a TLS reverse proxy.
+name: darkpool
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: env/postgres.env
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U darkpool"], interval: 5s, retries: 20 }
+
+  migrate:
+    build: { context: .., dockerfile: deploy/Dockerfile.server }
+    env_file: [env/common.env]
+    command: ["src/bin/migrate.ts"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile.server }
+    restart: unless-stopped
+    env_file: [env/common.env, env/api.env]
+    command: ["src/bin/api.ts"]
+    volumes: [../contracts/deployments/99901.json:/app/deployment.json:ro]
+    ports: ["127.0.0.1:8787:8787"]   # expose through your reverse proxy only
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  matcher:
+    build: { context: .., dockerfile: deploy/Dockerfile.server }
+    restart: unless-stopped
+    env_file: [env/common.env, env/matcher.env]
+    command: ["src/bin/matcher.ts"]
+    volumes: [../contracts/deployments/99901.json:/app/deployment.json:ro]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  relayer:
+    build: { context: .., dockerfile: deploy/Dockerfile.server }
+    restart: unless-stopped
+    env_file: [env/common.env, env/relayer.env]
+    command: ["src/bin/relayer.ts"]
+    volumes: [../contracts/deployments/99901.json:/app/deployment.json:ro]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  indexer:
+    build: { context: .., dockerfile: deploy/Dockerfile.server }
+    restart: unless-stopped
+    env_file: [env/common.env]
+    command: ["src/bin/indexer.ts"]
+    volumes: [../contracts/deployments/99901.json:/app/deployment.json:ro]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  # One-off: `docker compose run --rm keygen` prints matcher keys. Never commit the output.
+  keygen:
+    build: { context: .., dockerfile: deploy/Dockerfile.server }
+    command: ["src/bin/keygen.ts"]
+    profiles: ["tools"]
+
+volumes:
+  pgdata:

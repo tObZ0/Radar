@@ -55,7 +55,11 @@ export function VaultActions({ onDone }: { onDone?: () => void }) {
     address: token?.address, abi: erc20Abi, functionName: "allowance",
     args: address && dep ? [address, dep.vault] : undefined, query: { enabled: Boolean(address && dep && token && asset !== "HYPE") },
   });
+  const capRead = useReadContract({ address: dep?.vault, abi: vaultAbi, functionName: "depositCap", args: token ? [token.address] : undefined, query: { enabled: Boolean(dep && token) } });
+  const totalRead = useReadContract({ address: dep?.vault, abi: vaultAbi, functionName: "totalInternal", args: token ? [token.address] : undefined, query: { enabled: Boolean(dep && token), refetchInterval: 15_000 } });
   if (!dep || !tokens || !token) return null;
+  const cap = capRead.data as bigint | undefined;
+  const capRoom = cap && cap > 0n && totalRead.data !== undefined ? (cap > (totalRead.data as bigint) ? cap - (totalRead.data as bigint) : 0n) : undefined;
 
   let parsed: bigint | null = null;
   try { parsed = amount ? parseUnits(amount, token.decimals) : null; } catch { parsed = null; }
@@ -64,6 +68,7 @@ export function VaultActions({ onDone }: { onDone?: () => void }) {
     : asset === "USDC" ? b.vaultQuote : b.vaultBase;
   const needsApproval = mode === "deposit" && asset !== "HYPE" && parsed !== null && (allowance.data ?? 0n) < parsed;
   const over = parsed !== null && max !== undefined && parsed > max;
+  const overCap = mode === "deposit" && parsed !== null && capRoom !== undefined && parsed > capRoom;
 
   const run = async () => {
     if (!parsed || parsed <= 0n || !address) return;
@@ -109,7 +114,7 @@ export function VaultActions({ onDone }: { onDone?: () => void }) {
           placeholder="0.00"
           inputMode="decimal"
           suffix={<button type="button" className="text-accent hover:text-accent-strong" onClick={() => max !== undefined && setAmount(fmtAmount(max, token.decimals, token.decimals).replace(/,/g, ""))}>Max</button>}
-          error={over ? "Exceeds available balance" : null}
+          error={over ? "Exceeds available balance" : overCap ? "Exceeds the remaining guarded-launch deposit cap" : null}
         />
       </div>
       <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -117,11 +122,14 @@ export function VaultActions({ onDone }: { onDone?: () => void }) {
           ? mode === "deposit" ? "Native HYPE is wrapped to WHYPE inside the vault." : "Withdraws your vault WHYPE as native HYPE."
           : "Deposits and withdrawals are public on-chain. Do them at a different time from your trades to weaken timing links."}
       </p>
-      <Button className="mt-3 w-full" variant="primary" disabled={!parsed || parsed <= 0n || over} loading={isPending} onClick={run}>
+      {mode === "deposit" && capRoom !== undefined && (
+        <p className="mt-2 text-xs text-warn">Guarded launch: vault cap {fmtAmount(cap, token.decimals, 0)} {token.symbol}, {fmtAmount(capRoom, token.decimals, 2)} remaining. Withdrawals are never capped.</p>
+      )}
+      <Button className="mt-3 w-full" variant="primary" disabled={!parsed || parsed <= 0n || over || overCap} loading={isPending} onClick={run}>
         {needsApproval ? `Approve ${asset}` : mode === "deposit" ? `Deposit ${asset}` : `Withdraw ${asset}`}
       </Button>
       {err && <p className="mt-2 text-xs text-sell">{err}</p>}
-      <TxStatus hash={hash} onDone={() => { void allowance.refetch(); onDone?.(); }} />
+      <TxStatus hash={hash} onDone={() => { void allowance.refetch(); void totalRead.refetch(); onDone?.(); }} />
       <p className="mt-3 text-xs text-muted">Withdrawals: <span className="text-buy">always available, cannot be paused.</span></p>
     </div>
   );

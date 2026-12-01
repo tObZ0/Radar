@@ -314,4 +314,43 @@ contract AdversarialTest is Base {
         vm.expectRevert(MatcherRegistry.NotGuardian.selector);
         registry.revokeMatcher();
     }
+
+    // ── guarded launch: deposit caps ──
+
+    function test_depositCap_blocksExcess_butNotWithdrawOrSettlement() public {
+        uint256 total = vault.totalInternal(address(usdc)); // read before prank
+        vm.prank(owner);
+        vault.setDepositCap(address(usdc), total + 100 * USD);
+        usdc.mint(alice, 1_000 * USD);
+        vm.startPrank(alice);
+        usdc.approve(address(vault), type(uint256).max);
+        vault.deposit(address(usdc), 100 * USD); // exactly at the cap
+        vm.expectRevert(abi.encodeWithSelector(IDarkPoolVault.DepositCapExceeded.selector, address(usdc), total + 100 * USD));
+        vault.deposit(address(usdc), 1);
+        vault.withdraw(address(usdc), 50 * USD, alice); // withdrawals unaffected
+        vault.deposit(address(usdc), 50 * USD); // room freed by the withdrawal
+        vm.stopPrank();
+        // Settlement still works at the cap (it does not change totals).
+        OrderLib.Order memory s = _sellBase(alice, 10 * ONE, 400 * USD);
+        OrderLib.Order memory b = _buyBase(bob, 400 * USD, 10 * ONE);
+        _settle(_batch(PRICE, _two(_fill(alicePk, s, 10 * ONE, 400 * USD), _fill(bobPk, b, 400 * USD, 10 * ONE))));
+    }
+
+    function test_depositCap_appliesToNativeDeposits() public {
+        uint256 cap = vault.totalInternal(address(whype)) + 1 ether;
+        vm.prank(owner);
+        vault.setDepositCap(address(whype), cap);
+        vm.deal(alice, 2 ether);
+        vm.startPrank(alice);
+        vm.expectRevert();
+        vault.depositNative{value: 2 ether}();
+        vault.depositNative{value: 1 ether}();
+        vm.stopPrank();
+    }
+
+    function test_depositCap_onlyOwner() public {
+        vm.prank(carol);
+        vm.expectRevert();
+        vault.setDepositCap(address(usdc), 1);
+    }
 }

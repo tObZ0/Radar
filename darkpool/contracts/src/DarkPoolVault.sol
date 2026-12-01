@@ -29,6 +29,9 @@ contract DarkPoolVault is IDarkPoolVault, Ownable2Step, ReentrancyGuardTransient
     mapping(address user => mapping(address token => uint256)) private _balances;
     mapping(address token => uint256) public totalInternal;
     mapping(address token => bool) public isTokenAllowed;
+    /// @notice Guarded launch: max total internal balance per token (0 = uncapped). Applies to deposits only;
+    ///         withdrawals and settlement are never limited by it.
+    mapping(address token => uint256) public depositCap;
 
     modifier onlySettlement() {
         if (msg.sender != settlement) revert NotSettlement();
@@ -54,11 +57,18 @@ contract DarkPoolVault is IDarkPoolVault, Ownable2Step, ReentrancyGuardTransient
         emit TokenAllowed(token, allowed);
     }
 
+    function setDepositCap(address token, uint256 cap) external onlyOwner {
+        if (token == address(0)) revert ZeroAddress();
+        depositCap[token] = cap;
+        emit DepositCapSet(token, cap);
+    }
+
     // ───────────────────────────── deposits ─────────────────────────────
 
     function deposit(address token, uint256 amount) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
         if (!isTokenAllowed[token]) revert TokenNotAllowed(token);
+        _checkCap(token, amount);
         uint256 before = IERC20(token).balanceOf(address(this));
         IERC20(token).safeTransferFrom(msg.sender, address(this), amount);
         uint256 received = IERC20(token).balanceOf(address(this)) - before;
@@ -72,6 +82,7 @@ contract DarkPoolVault is IDarkPoolVault, Ownable2Step, ReentrancyGuardTransient
         if (msg.value == 0) revert ZeroAmount();
         address token = address(WHYPE);
         if (!isTokenAllowed[token]) revert TokenNotAllowed(token);
+        _checkCap(token, msg.value);
         uint256 before = WHYPE.balanceOf(address(this));
         WHYPE.deposit{value: msg.value}();
         uint256 received = WHYPE.balanceOf(address(this)) - before;
@@ -141,6 +152,11 @@ contract DarkPoolVault is IDarkPoolVault, Ownable2Step, ReentrancyGuardTransient
     }
 
     // ───────────────────────────── internals ─────────────────────────────
+
+    function _checkCap(address token, uint256 amount) private view {
+        uint256 cap = depositCap[token];
+        if (cap != 0 && totalInternal[token] + amount > cap) revert DepositCapExceeded(token, cap);
+    }
 
     function _credit(address user, address token, uint256 amount) private {
         if (user == address(0)) revert ZeroAddress();

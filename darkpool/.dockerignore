@@ -1,0 +1,7 @@
+**/node_modules
+**/.next
+apps
+contracts
+.dev
+**/test-results
+**/e2e/screens

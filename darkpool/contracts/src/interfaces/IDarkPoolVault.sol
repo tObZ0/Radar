@@ -12,6 +12,7 @@ interface IDarkPoolVault {
     event Withdrawn(address indexed user, address indexed token, uint256 amount, address to);
     event TokenAllowed(address indexed token, bool allowed);
     event SettlementSet(address indexed settlement);
+    event DepositCapSet(address indexed token, uint256 cap);
 
     error NotSettlement();
     error TokenNotAllowed(address token);
@@ -23,6 +24,7 @@ interface IDarkPoolVault {
     error UnbalancedMoves(address token);
     error UnknownToken(address token);
     error NativeTransferFailed();
+    error DepositCapExceeded(address token, uint256 cap);
 
     function deposit(address token, uint256 amount) external;
     function depositNative() external payable;

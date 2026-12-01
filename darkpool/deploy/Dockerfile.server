@@ -1,0 +1,16 @@
+# DARKPOOL services image. One image, four roles: api | matcher | relayer | indexer (pass as the command).
+FROM node:22.20-bookworm-slim
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NODE_ENV=production
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
+COPY packages ./packages
+COPY services ./services
+RUN pnpm install --frozen-lockfile --filter @darkpool/server... --prod=false \
+ && rm -rf services/server/test packages/*/test
+USER node
+WORKDIR /app/services/server
+# Deployment addresses are mounted at /app/deployment.json (written by contracts/script/Deploy.s.sol).
+ENV DEPLOYMENT_FILE=/app/deployment.json
+ENTRYPOINT ["node", "--import", "tsx"]
+CMD ["src/bin/api.ts"]
