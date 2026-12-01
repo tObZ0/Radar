@@ -8,10 +8,12 @@ export function LogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
       <path d={MASK} fill="var(--fg)" />
-      <ellipse cx="10" cy="15" rx="3.4" ry="2.2" fill="var(--bg)" />
-      <ellipse cx="22" cy="15" rx="3.4" ry="2.2" fill="var(--bg)" />
-      <circle cx="10" cy="15" r="0.95" fill="var(--accent-strong)" />
-      <circle cx="22" cy="15" r="0.95" fill="var(--accent-strong)" />
+      <g className="mask-eye">
+        <ellipse cx="10" cy="15" rx="3.4" ry="2.2" fill="var(--bg)" />
+        <ellipse cx="22" cy="15" rx="3.4" ry="2.2" fill="var(--bg)" />
+        <circle className="mask-glint" cx="10" cy="15" r="0.95" fill="var(--accent-strong)" />
+        <circle className="mask-glint" cx="22" cy="15" r="0.95" fill="var(--accent-strong)" />
+      </g>
     </svg>
   );
 }

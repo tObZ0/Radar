@@ -73,3 +73,24 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
 @keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .fade-up { animation: fade-up 0.35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .fade-up { animation: none; } }
+
+/* ── motion ─────────────────────────────────────────── */
+@keyframes mask-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes mask-glint { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.mask-eye { transform-box: fill-box; transform-origin: center; animation: mask-blink 6s infinite; }
+.mask-glint { animation: mask-glint 2.4s ease-in-out infinite; }
+@keyframes travel { 0% { left: 0%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.signal { animation: travel 4s cubic-bezier(.6,.05,.4,.95) infinite; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee 38s linear infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.caret::after { content: "▍"; margin-left: 2px; color: var(--accent); animation: caret 1s steps(1) infinite; }
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.float { animation: float-y 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mask-eye, .mask-glint, .signal, .marquee, .caret::after, .float { animation: none !important; }
+}
+main > div { animation: fade-up 0.45s ease-out both; }
+section.rounded-xl { transition: border-color .25s ease, box-shadow .25s ease; }
+section.rounded-xl:hover { border-color: var(--line-2); }
+@media (prefers-reduced-motion: reduce) { main > div { animation: none; } }
