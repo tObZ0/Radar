@@ -1,20 +1,17 @@
-import { useId } from "react";
-
 /**
- * DARKPOOL mark: a "D" that is also a pool. The violet line is the surface. What sits below it is filled
- * and hidden (private orders); what rises above is open (transparent settlement).
+ * DARKPOOL mark: a domino mask. Identity concealed; a faint violet glint behind the eyes.
  */
-export function LogoMark({ className = "size-6" }: { className?: string }) {
-  const clip = `dp-below-${useId().replace(/:/g, "")}`;
-  const d = "M8.5 5.5H15a10.5 10.5 0 0 1 0 21H8.5Z";
+const MASK =
+  "M3 13c0-2 2-3.2 4.5-3.2 3.2 0 5.4 1.8 8.5 1.8s5.3-1.8 8.5-1.8C27 9.8 29 11 29 13c0 5.6-3 9.2-6.8 9.2-3 0-4.4-2.8-6.2-2.8s-3.2 2.8-6.2 2.8C6 22.2 3 18.6 3 13Z";
+
+export function LogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <defs>
-        <clipPath id={clip}><rect x="0" y="17" width="32" height="15" /></clipPath>
-      </defs>
-      <path d={d} fill="var(--accent)" clipPath={`url(#${clip})`} />
-      <path d={d} fill="none" stroke="var(--fg)" strokeWidth="1.8" strokeLinejoin="round" />
-      <line x1="5" y1="17" x2="28.5" y2="17" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" />
+      <path d={MASK} fill="var(--fg)" />
+      <ellipse cx="10" cy="15" rx="3.4" ry="2.2" fill="var(--bg)" />
+      <ellipse cx="22" cy="15" rx="3.4" ry="2.2" fill="var(--bg)" />
+      <circle cx="10" cy="15" r="0.95" fill="var(--accent-strong)" />
+      <circle cx="22" cy="15" r="0.95" fill="var(--accent-strong)" />
     </svg>
   );
 }
@@ -22,7 +19,7 @@ export function LogoMark({ className = "size-6" }: { className?: string }) {
 export function Wordmark() {
   return (
     <span className="flex items-center gap-2">
-      <LogoMark className="size-7" />
+      <LogoMark className="size-8" />
       <span className="text-[13px] font-semibold tracking-[0.28em] text-fg">DARKPOOL</span>
     </span>
   );
