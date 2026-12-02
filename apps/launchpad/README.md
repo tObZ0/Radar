@@ -36,6 +36,14 @@ After contract changes, run `pnpm --filter @elysium-launchpad/web abi` to regene
 
 Use a dedicated RPC provider (`NEXT_PUBLIC_ELYSIUM_RPC`) for production traffic.
 
+## Mainnet rehearsal (replaces testnet)
+
+```bash
+pnpm --filter @elysium-launchpad/contracts rehearse:mainnet
+```
+
+Forks Elysium mainnet locally and runs the whole lifecycle against real state: deploy, KNTQ re-verified via the canonical gateway, ownership to a multisig, HYPE- and KNTQ-quoted launches, a real KNTQ holder contributing, guardian pause, finalize, claims, creator/fee withdrawals, liquidity lock, a failed sale refund, and KNTQ staking. Nothing is broadcast.
+
 ## Mainnet deployment
 
 The app targets mainnet with `NEXT_PUBLIC_LAUNCH_NETWORK=mainnet`. The deploy script refuses mainnet unless all of these hold:

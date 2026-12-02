@@ -16,6 +16,14 @@ const pk = process.env.DEPLOYER_PRIVATE_KEY;
 const config: HardhatUserConfig = {
   solidity: { version: "0.8.24", settings: { optimizer: { enabled: true, runs: 200 }, viaIR: true, evmVersion: "cancun" } },
   networks: {
+    // FORK=elysium runs the in-process network as a fork of Elysium mainnet (no transactions are broadcast).
+    hardhat: process.env.FORK === "elysium"
+      ? {
+          chainId: 99901,
+          forking: { url: process.env.ELYSIUM_RPC ?? "https://rpc.elysium.kinetiq.xyz" },
+          chains: { 99901: { hardforkHistory: { cancun: 0 } } },
+        }
+      : {},
     // Kinetiq Elysium testnet (HYPE gas, settles to HyperEVM testnet 998). Verify before use.
     elysiumTestnet: {
       url: process.env.ELYSIUM_TESTNET_RPC ?? "https://testnet-rpc.elysium.kinetiq.xyz",
