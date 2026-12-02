@@ -2,8 +2,11 @@ import { ethers, network } from "hardhat";
 
 /**
  * Deploys the launchpad core.
- * Mainnet (`--network elysium`) requires an independent audit of this exact code:
- *   AUDIT_REPORT_URL=<link to report>  AUDITED_COMMIT=<git sha the audit covers>  CONFIRM_MAINNET=99901
+ * Mainnet (`--network elysium`) requires either an audit of this exact code:
+ *   AUDIT_REPORT_URL=<link to report>  AUDITED_COMMIT=<git sha the audit covers>
+ * or a guarded (unaudited) launch with mandatory per-asset hard-cap ceilings:
+ *   UNAUDITED_ACK="I accept the risk of deploying unaudited contracts"  MAX_HARDCAP_HYPE=<amount> [MAX_HARDCAP_KNTQ=...]
+ * plus CONFIRM_MAINNET=99901
  *   OWNER=<multisig address that will own the factory + registry>
  * After deploy, set NEXT_PUBLIC_LAUNCH_FACTORY / NEXT_PUBLIC_ASSET_REGISTRY in apps/launchpad.
  */
@@ -15,6 +18,18 @@ const BRIDGED: Record<string, { l1: string; l2: string; decimals: number }> = {
   USDC: { l1: "0xb88339CB7199b77E23DB6E890353E22632Ba630f", l2: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", decimals: 6 },
 };
 
+const UNAUDITED_PHRASE = "I accept the risk of deploying unaudited contracts";
+
+/** MAX_HARDCAP_<SYMBOL>=<human amount>, e.g. MAX_HARDCAP_HYPE=250 */
+function capFor(sym: string, decimals: number, required: boolean) {
+  const v = process.env[`MAX_HARDCAP_${sym.toUpperCase()}`];
+  if (!v) {
+    if (required) throw new Error(`Guarded launch: set MAX_HARDCAP_${sym.toUpperCase()}`);
+    return 0n;
+  }
+  return ethers.parseUnits(v, decimals);
+}
+
 async function main() {
   const allowed = ["hardhat", "localhost", "elysiumTestnet", "elysium"];
   if (!allowed.includes(network.name)) throw new Error(`Unknown network ${network.name}`);
@@ -22,12 +37,22 @@ async function main() {
   if (!deployer) throw new Error("No deployer: set DEPLOYER_PRIVATE_KEY");
 
   let owner = process.env.OWNER ?? deployer.address;
-  if (network.name === "elysium") {
+  let guarded = false;
+  // Gate on the chain itself, so a FORK=elysium dry run exercises exactly the mainnet path.
+  const isMainnet = (await ethers.provider.getNetwork()).chainId === 99901n;
+  if (isMainnet) {
     const { execSync } = await import("node:child_process");
     const head = execSync("git rev-parse HEAD").toString().trim();
     const dirty = execSync("git status --porcelain -- contracts").toString().trim();
-    if (!process.env.AUDIT_REPORT_URL) throw new Error("Mainnet deploy blocked: set AUDIT_REPORT_URL to the independent audit report.");
-    if (process.env.AUDITED_COMMIT !== head || dirty) throw new Error(`Mainnet deploy blocked: AUDITED_COMMIT must equal HEAD (${head}) with no uncommitted contract changes.`);
+    if (dirty) throw new Error("Mainnet deploy blocked: uncommitted contract changes.");
+    if (process.env.AUDIT_REPORT_URL) {
+      if (process.env.AUDITED_COMMIT !== head) throw new Error(`Mainnet deploy blocked: AUDITED_COMMIT must equal HEAD (${head}).`);
+    } else if (process.env.UNAUDITED_ACK === UNAUDITED_PHRASE) {
+      guarded = true;
+      console.error(`WARNING: deploying UNAUDITED contracts at ${head}. Hard-cap limits are mandatory.`);
+    } else {
+      throw new Error(`Mainnet deploy blocked: provide AUDIT_REPORT_URL + AUDITED_COMMIT, or UNAUDITED_ACK="${UNAUDITED_PHRASE}" for a guarded launch.`);
+    }
     if (process.env.CONFIRM_MAINNET !== "99901") throw new Error("Mainnet deploy blocked: set CONFIRM_MAINNET=99901.");
     if (!process.env.OWNER || process.env.OWNER.toLowerCase() === deployer.address.toLowerCase()) {
       throw new Error("Mainnet deploy blocked: set OWNER to a multisig, not the deployer EOA.");
@@ -45,7 +70,7 @@ async function main() {
   ]);
   // Native HYPE is the only quote asset enabled by default; others need verification first.
   await (await registry.setAsset(ethers.ZeroAddress, true, 18, "HYPE")).wait();
-  if (network.name === "elysium") {
+  if (isMainnet) {
     // Optional: ENABLE_QUOTES=KNTQ,kHYPE,USDC — each is re-verified against the canonical gateway first.
     const wanted = (process.env.ENABLE_QUOTES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const gw = await ethers.getContractAt(["function calculateL2TokenAddress(address) view returns (address)"], GATEWAY_ROUTER);
@@ -60,6 +85,19 @@ async function main() {
       console.error(`enabled quote asset ${sym} ${a.l2}`);
     }
   }
+  // Hard-cap ceilings (mandatory for unaudited mainnet launches, optional otherwise).
+  const enabled: [string, string, number][] = [["HYPE", ethers.ZeroAddress, 18]];
+  for (const sym of (process.env.ENABLE_QUOTES ?? "").split(",").map((x) => x.trim()).filter(Boolean)) {
+    const a = BRIDGED[sym];
+    if (a && isMainnet) enabled.push([sym, a.l2, a.decimals]);
+  }
+  for (const [sym, addr, dec] of enabled) {
+    const cap = capFor(sym, dec, guarded);
+    if (cap > 0n) {
+      await (await factory.setMaxHardCap(addr, cap)).wait();
+      console.error(`max hard cap ${sym}: ${ethers.formatUnits(cap, dec)}`);
+    }
+  }
   if (owner.toLowerCase() !== deployer.address.toLowerCase()) {
     await (await registry.transferOwnership(owner)).wait();
     await (await factory.transferOwnership(owner)).wait();
@@ -67,6 +105,7 @@ async function main() {
   console.log(JSON.stringify({
     network: network.name,
     owner,
+    mode: !isMainnet ? "dev" : guarded ? "GUARDED-UNAUDITED" : "audited",
     NEXT_PUBLIC_ASSET_REGISTRY: await registry.getAddress(),
     NEXT_PUBLIC_LAUNCH_FACTORY: await factory.getAddress(),
     vesting: await vesting.getAddress(),

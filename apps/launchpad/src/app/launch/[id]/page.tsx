@@ -12,8 +12,8 @@ import { StatusBadge } from "@/components/launches";
 import { useToast } from "@/components/toast";
 import { DEMO_NOW, DEMO_PROJECTS, demoRaiseCurve, demoTrades } from "@/lib/demo";
 import { readSale } from "@/lib/live";
-import { LAUNCH_FACTORY, LIVE } from "@/lib/contracts";
-import { IS_MAINNET, LAUNCH_CHAIN, explorerAddr } from "@/lib/chains";
+import { AUDITED, AUDIT_REPORT_URL, LAUNCH_FACTORY, LIVE } from "@/lib/contracts";
+import { LAUNCH_CHAIN, explorerAddr } from "@/lib/chains";
 import { dateTime, fmt, short } from "@/lib/format";
 import type { Project } from "@/lib/types";
 
@@ -211,7 +211,7 @@ export default function LaunchPage({ params }: { params: Promise<{ id: string }>
             <CardHeader title="Risk disclosures" />
             <ul className="list-disc space-y-1.5 py-4 pl-9 pr-5 text-sm leading-relaxed text-muted">
               <li>Token sales are high risk. You may lose the entire amount you contribute.</li>
-              <li>{IS_MAINNET ? "Smart contracts carry residual risk even after audit." : "Launchpad contracts have not been independently audited and are deployed to testnet only."}</li>
+              <li>{AUDITED ? <>Contracts were independently audited (<a className="text-fg underline" href={AUDIT_REPORT_URL} target="_blank" rel="noreferrer">report</a>); smart contracts still carry residual risk.</> : "Launchpad contracts have NOT been independently audited. Platform hard-cap limits reduce, but do not remove, the risk of loss."}</li>
               <li>Listing on the launchpad is not an endorsement. Do your own research on the team and token.</li>
               <li>Liquidity locks protect the seeded pool but do not prevent price declines or creator sell pressure after vesting.</li>
               <li>Quote assets bridged from other networks carry additional bridge and depeg risk.</li>

@@ -2,13 +2,13 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAccount, useEstimateGas, useGasPrice, useReadContract, useWriteContract } from "wagmi";
-import { encodeFunctionData, formatEther, getAddress, isAddress, parseEventLogs, parseUnits, zeroAddress, type Address } from "viem";
+import { encodeFunctionData, formatEther, formatUnits, getAddress, isAddress, parseEventLogs, parseUnits, zeroAddress, type Address } from "viem";
 import { Check, ChevronLeft, ChevronRight, ImagePlus, Download, AlertTriangle, Rocket } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Field, Input, Segmented, Stat, TokenMark } from "@/components/ui";
 import { Donut } from "@/components/charts";
 import { GateButton } from "@/components/wallet";
 import { launchFactoryAbi } from "@/lib/abi";
-import { LAUNCH_FACTORY } from "@/lib/contracts";
+import { AUDITED, LAUNCH_FACTORY } from "@/lib/contracts";
 import { IS_MAINNET, LAUNCH_CHAIN } from "@/lib/chains";
 import { QUOTE_ASSETS, addressOf, selectable } from "@/lib/assets";
 import { buildTree } from "@/lib/merkle";
@@ -104,6 +104,10 @@ export default function CreatePage() {
     return e;
   }, [f, c, wl, treasury, community]);
 
+  const capQuote = QUOTE_ASSETS.find((a) => a.symbol === f.quote)!;
+  const { data: capRaw } = useReadContract({ address: LAUNCH_FACTORY, abi: launchFactoryAbi, functionName: "maxHardCap", args: [(addressOf(capQuote) ?? zeroAddress) as Address], chainId: LAUNCH_CHAIN.id, query: { enabled: Boolean(LAUNCH_FACTORY) } });
+  const platformCap = capRaw ? Number(formatUnits(capRaw as bigint, capQuote.decimals)) : 0;
+  const capError = platformCap > 0 && num(f.hardCap) > platformCap ? `Platform limit is ${fmt(platformCap)} ${f.quote} per sale` : undefined;
   const STEP_FIELDS: string[][] = [
     ["projectName", "tokenName", "symbol", "description", "website", "twitter", "telegram"],
     ["totalSupply", "decimals", "creatorPct", "treasuryPct", "treasury", "community", "creatorVestDays", "creatorCliffDays", "allocation"],
@@ -111,7 +115,7 @@ export default function CreatePage() {
     ["liquidityPct", "lockDays", "quote", "allocation"],
     [],
   ];
-  const stepValid = (i: number) => STEP_FIELDS[i]!.every((k) => !errors[k]);
+  const stepValid = (i: number) => STEP_FIELDS[i]!.every((k) => !errors[k]) && !(i === 2 && capError);
   const err = (k: string) => (touched[step] ? errors[k] : undefined);
   const next = () => { setTouched((t) => ({ ...t, [step]: true })); if (stepValid(step)) setStep((s) => s + 1); };
 
@@ -266,7 +270,7 @@ export default function CreatePage() {
                 )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Token price" error={err("price")}><Input inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} suffix={`${f.quote} / ${f.symbol || "token"}`} /></Field>
-                  <Field label="Hard cap" error={err("hardCap")}><Input inputMode="decimal" value={f.hardCap} onChange={(e) => set("hardCap", e.target.value)} suffix={f.quote} /></Field>
+                  <Field label="Hard cap" error={err("hardCap") ?? (touched[2] ? capError : undefined)} hint={platformCap > 0 ? `Platform limit: ${fmt(platformCap)} ${f.quote}` : undefined}><Input inputMode="decimal" value={f.hardCap} onChange={(e) => set("hardCap", e.target.value)} suffix={f.quote} /></Field>
                   <Field label="Soft cap" error={err("softCap")} hint="Refunds are enabled if not reached"><Input inputMode="decimal" value={f.softCap} onChange={(e) => set("softCap", e.target.value)} suffix={f.quote} /></Field>
                   <Field label="Minimum contribution" error={err("minC")}><Input inputMode="decimal" value={f.minC} onChange={(e) => set("minC", e.target.value)} suffix={f.quote} /></Field>
                   <Field label="Maximum per wallet" error={err("maxC")}><Input inputMode="decimal" value={f.maxC} onChange={(e) => set("maxC", e.target.value)} suffix={f.quote} /></Field>
@@ -332,13 +336,14 @@ export default function CreatePage() {
                   {gasErr && <p className="mt-3 text-xs text-danger">Simulation failed: {(gasErr as { shortMessage?: string }).shortMessage ?? gasErr.message}</p>}
                 </div>
 
+                {!AUDITED && <Warn>The launchpad contracts are not independently audited. Your sale&apos;s hard cap is limited by the platform.</Warn>}
                 {!LAUNCH_FACTORY ? (
                   <Warn>Launch contracts are not deployed on this environment yet (NEXT_PUBLIC_LAUNCH_FACTORY is unset). Deploy them with <code className="text-fg">pnpm --filter @elysium-launchpad/contracts {IS_MAINNET ? "deploy:elysium" : "deploy:elysium-testnet"}</code>, then configure the address.</Warn>
                 ) : (
                   <>
                     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 text-sm">
                       <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-0.5 size-4 accent-[#c5f04a]" />
-                      <span className="text-muted">I confirm these parameters are final. Token supply, sale terms and allocations cannot be changed after deployment, and I understand the risks of deploying {IS_MAINNET ? "with real funds on Elysium mainnet" : "unaudited testnet software"}.</span>
+                      <span className="text-muted">I confirm these parameters are final. Token supply, sale terms and allocations cannot be changed after deployment, and I understand the risks of deploying {IS_MAINNET ? "with real funds on Elysium mainnet" : "on testnet"}{AUDITED ? "" : " using contracts that have not been independently audited"}.</span>
                     </label>
                     <GateButton>
                       <Button variant="primary" size="lg" className="w-full" disabled={!confirm || !args} loading={busy} onClick={deploy}><Rocket className="size-4" />Deploy launch</Button>

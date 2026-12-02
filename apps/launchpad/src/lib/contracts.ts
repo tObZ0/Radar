@@ -7,6 +7,10 @@ export const ASSET_REGISTRY = addr(process.env.NEXT_PUBLIC_ASSET_REGISTRY);
 export const STAKING_POOLS: Address[] = (process.env.NEXT_PUBLIC_STAKING_POOLS ?? "")
   .split(",").map((s) => s.trim()).filter((s): s is Address => isAddress(s));
 
+/** Link to an independent audit report. Unset = contracts are UNAUDITED and the UI says so everywhere. */
+export const AUDIT_REPORT_URL = process.env.NEXT_PUBLIC_AUDIT_REPORT_URL || undefined;
+export const AUDITED = Boolean(AUDIT_REPORT_URL);
+
 /** True when launchpad contracts are configured — otherwise the UI runs in labelled demo mode. */
 export const LIVE = Boolean(LAUNCH_FACTORY);
 

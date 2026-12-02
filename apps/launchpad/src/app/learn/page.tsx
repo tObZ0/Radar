@@ -3,7 +3,7 @@ import { useBlockNumber, useChainId } from "wagmi";
 import { Badge, Card, CardHeader, TokenMark } from "@/components/ui";
 import { QUOTE_ASSETS } from "@/lib/assets";
 import { IS_MAINNET, LAUNCH_CHAIN } from "@/lib/chains";
-import { ASSET_REGISTRY, LAUNCH_FACTORY, STAKING_POOLS } from "@/lib/contracts";
+import { ASSET_REGISTRY, AUDITED, AUDIT_REPORT_URL, LAUNCH_FACTORY, STAKING_POOLS } from "@/lib/contracts";
 import { cn } from "@/lib/format";
 
 const INTEGRATIONS = [
@@ -40,7 +40,7 @@ export default function Learn() {
       </Card>
 
       <Card id="contracts">
-        <CardHeader title="Smart contracts" sub={`Solidity 0.8.24 · OpenZeppelin 5 · ${IS_MAINNET ? "mainnet" : "unaudited, testnet only"}`} />
+        <CardHeader title="Smart contracts" sub={`Solidity 0.8.24 · OpenZeppelin 5 · ${AUDITED ? "independently audited" : "NOT independently audited"}`} />
         <div className="divide-y divide-line text-sm">
           {[
             ["LaunchFactory", "Token + launch factory, fee config, global pause", LAUNCH_FACTORY],
@@ -108,7 +108,7 @@ export default function Learn() {
       <Card id="risks" className="border-warn/20">
         <CardHeader title="Risk disclosures" />
         <ul className="list-disc space-y-1.5 py-4 pl-9 pr-5 text-sm leading-relaxed text-muted">
-          <li>{IS_MAINNET ? "Contracts run on Elysium mainnet with real funds. Review the audit report before participating." : "Contracts are unaudited and intended for testnet use only. They must not be deployed to mainnet before an independent audit."}</li>
+          <li>{AUDITED ? <>Contracts were independently audited — <a className="text-fg underline" href={AUDIT_REPORT_URL} target="_blank" rel="noreferrer">read the report</a>. Audits reduce but never eliminate risk.</> : <>The contracts have <span className="text-danger">not been independently audited</span>. They passed an internal review, automated static analysis (Slither), randomized invariant testing and a full mainnet-fork rehearsal, but undiscovered bugs could cause loss of funds. {IS_MAINNET && "Each sale\u2019s hard cap is limited by the platform during this guarded launch."}</>}</li>
           <li>Participating in token sales can result in total loss. Listings are not endorsements.</li>
           <li>Demo mode displays sample data that does not represent real projects, tokens or market activity.</li>
           <li>Bridged and tokenized assets carry issuer, custody, bridge and regulatory risk.</li>

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, List, Search, Rocket, Lock } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, List, Search, Rocket, Lock, ShieldAlert } from "lucide-react";
+import { AUDITED } from "@/lib/contracts";
 import { Badge, Button, Card, Empty, Input, Progress, Segmented, Skeleton, TokenMark } from "./ui";
 import { STATUS_META, isCompleted } from "@/lib/projects";
 import { cn, date, duration, fmt, pct } from "@/lib/format";
@@ -249,6 +250,20 @@ export function LaunchBrowser({ projects, now, loading, defaultView = "grid", ti
         ) : view === "table" ? <LaunchTable items={items} now={now} /> : <CalendarView items={items} now={now} />}
       </div>
     </section>
+  );
+}
+
+export function AuditNotice({ compact }: { compact?: boolean }) {
+  if (AUDITED) return null;
+  return (
+    <div className={cn("flex gap-2.5 rounded-xl border border-danger/30 bg-danger/[0.06] text-sm", compact ? "p-3 text-xs" : "px-4 py-3")}>
+      <ShieldAlert className={cn("mt-0.5 shrink-0 text-danger", compact ? "size-3.5" : "size-4")} />
+      <div className="text-muted">
+        <span className="font-medium text-danger">Unaudited contracts.</span>{" "}
+        The launchpad smart contracts have not been independently audited. Each sale's hard cap is capped by the platform to limit exposure. Only contribute what you can afford to lose.
+        {!compact && <> <Link href="/learn#risks" className="text-fg underline-offset-2 hover:underline">Read the risks</Link>.</>}
+      </div>
+    </div>
   );
 }
 

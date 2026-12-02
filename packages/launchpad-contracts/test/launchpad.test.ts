@@ -261,4 +261,13 @@ describe("Elysium Launchpad", () => {
       await expect(impl.initialize(ethers.ZeroAddress, ethers.ZeroAddress, p, 0, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress)).to.be.revertedWith("init");
     });
   });
+
+  it("enforces the per-asset hard-cap ceiling for guarded launches", async () => {
+    const ctx = await setup();
+    await expect(ctx.factory.connect(ctx.alice).setMaxHardCap(NATIVE, E(50))).to.be.revertedWithCustomError(ctx.factory, "OwnableUnauthorizedAccount");
+    await ctx.factory.setMaxHardCap(NATIVE, E(50));
+    await expect(create(ctx, await params(NATIVE))).to.be.revertedWith("hard cap above platform limit"); // hardCap 100
+    await ctx.factory.setMaxHardCap(NATIVE, E(100));
+    await create(ctx, await params(NATIVE));
+  });
 });

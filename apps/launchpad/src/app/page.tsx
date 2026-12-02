@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { ArrowRight, Plus, ShieldCheck, Layers, Lock } from "lucide-react";
 import { Button, Card, DemoTag, Stat } from "@/components/ui";
-import { DemoBanner, LaunchBrowser, ProjectCard } from "@/components/launches";
+import { AuditNotice, DemoBanner, LaunchBrowser, ProjectCard } from "@/components/launches";
 import { useProjects } from "@/lib/projects";
 import { QUOTE_ASSETS } from "@/lib/assets";
 import { fmt } from "@/lib/format";
+import { AUDITED } from "@/lib/contracts";
 
 export default function Home() {
   const { projects, demo, loading, now, error } = useProjects();
@@ -32,7 +33,7 @@ export default function Home() {
               <Link href="/explore"><Button size="lg">Explore launches<ArrowRight className="size-4" /></Button></Link>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted">
-              <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-lime" />Non-custodial sale contracts</span>
+              <span className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-lime" />Non-custodial sale contracts{AUDITED ? "" : " (unaudited)"}</span>
               <span className="flex items-center gap-1.5"><Lock className="size-3.5 text-lime" />Enforced liquidity locks</span>
               <span className="flex items-center gap-1.5"><Layers className="size-3.5 text-lime" />Multi-asset quote pairs</span>
             </div>
@@ -65,6 +66,7 @@ export default function Home() {
       </section>
 
       {demo && <DemoBanner />}
+      <AuditNotice />
       {error && <Card className="border-danger/30 p-4 text-sm text-danger">Could not read launches from chain: {error}</Card>}
 
       {featured.length > 0 && (
@@ -84,7 +86,7 @@ export default function Home() {
       <section className="grid gap-3 md:grid-cols-3">
         {[
           ["01", "Configure", "Define token supply, allocations, sale terms, vesting and the quote asset your pool will pair against."],
-          ["02", "Raise", "Contributors join through an audited-pattern sale contract. Soft cap missed? Everyone is refunded automatically."],
+          ["02", "Raise", "Contributors join through a non-custodial sale contract built on OpenZeppelin primitives. Soft cap missed? Everyone is refunded automatically."],
           ["03", "List & lock", "On finalize, liquidity is seeded and LP is time-locked on-chain. Buyers claim per the vesting schedule."],
         ].map(([n, t, b]) => (
           <Card key={n} className="p-5">

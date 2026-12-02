@@ -2,7 +2,7 @@
 import { useBlockNumber } from "wagmi";
 import Link from "next/link";
 import { LAUNCH_CHAIN } from "@/lib/chains";
-import { LIVE } from "@/lib/contracts";
+import { AUDITED, AUDIT_REPORT_URL, LIVE } from "@/lib/contracts";
 import { cn } from "@/lib/format";
 
 export function Footer() {
@@ -16,6 +16,7 @@ export function Footer() {
             {LAUNCH_CHAIN.name} RPC {isError ? "unreachable" : block ? <span className="num text-muted">#{block.toString()}</span> : "connecting…"}
           </span>
           <span>Contracts: {LIVE ? <span className="text-muted">configured</span> : <span className="text-warn">not deployed — demo mode</span>}</span>
+          <span>{AUDITED ? <a href={AUDIT_REPORT_URL} target="_blank" rel="noreferrer" className="text-muted hover:text-fg">Audit report</a> : <span className="text-danger">Unaudited</span>}</span>
         </div>
         <div className="flex gap-5">
           <Link href="/learn#risks" className="hover:text-fg">Risk disclosures</Link>

@@ -52,15 +52,23 @@ contract LaunchFactory is Ownable, Pausable {
     address public feeRecipient;
     uint16 public feeBps;
     uint256 public creationFee; // native, flat
+    /// @notice Per-quote-asset ceiling on a sale's hard cap (guarded launch). 0 = quote asset not capped.
+    mapping(address => uint256) public maxHardCap;
 
     Launch[] public launches;
 
     event LaunchCreated(uint256 indexed id, address indexed token, address indexed sale, address creator, address quote);
     event ConfigUpdated(address router, address feeRecipient, uint16 feeBps, uint256 creationFee);
+    event MaxHardCapSet(address indexed quote, uint256 cap);
 
     constructor(address owner_, AssetRegistry registry_, TokenVesting vesting_, address locker_, address feeRecipient_)
         Ownable(owner_)
     {
+        require(
+            address(registry_) != address(0) && address(vesting_) != address(0) && locker_ != address(0)
+                && feeRecipient_ != address(0),
+            "zero address"
+        );
         saleImplementation = address(new LaunchSale());
         registry = registry_;
         vesting = vesting_;
@@ -79,6 +87,11 @@ contract LaunchFactory is Ownable, Pausable {
         emit ConfigUpdated(router_, feeRecipient_, feeBps_, creationFee_);
     }
 
+    function setMaxHardCap(address quote, uint256 cap) external onlyOwner {
+        maxHardCap[quote] = cap;
+        emit MaxHardCapSet(quote, cap);
+    }
+
     function pause() external onlyOwner {
         _pause();
     }
@@ -95,6 +108,8 @@ contract LaunchFactory is Ownable, Pausable {
     {
         require(msg.value == creationFee, "creation fee");
         require(registry.isEnabled(p.quote), "quote asset not enabled");
+        uint256 cap = maxHardCap[p.quote];
+        require(cap == 0 || p.hardCap <= cap, "hard cap above platform limit");
         require(bytes(t.name).length > 0 && bytes(t.symbol).length > 0 && t.decimals <= 18, "token");
         require(p.price > 0 && p.softCap > 0 && p.softCap <= p.hardCap, "caps");
         require(p.minContribution <= p.maxContribution && p.maxContribution > 0, "contribution");

@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 import { Button, Card, Field, Input, Progress, Stat, Badge } from "./ui";
 import { GateButton } from "./wallet";
-import { StatusBadge, timing } from "./launches";
+import { AuditNotice, StatusBadge, timing } from "./launches";
 import { launchSaleAbi } from "@/lib/abi";
 import { erc20Abi } from "@/lib/contracts";
 import { addressOf, assetBySymbol } from "@/lib/assets";
@@ -37,7 +37,8 @@ export function ParticipatePanel({ p, now }: { p: Project; now: number }) {
           <Stat label="TGE unlock" value={`${p.tgeBps / 100}%`} sub={p.vestDays ? `then ${p.vestDays}d linear` : "fully unlocked"} />
         </div>
       </div>
-      <div className="border-t border-line bg-bg/40 p-5">
+      <div className="space-y-3 border-t border-line bg-bg/40 p-5">
+        <AuditNotice compact />
         {p.source === "demo" ? <DemoAction /> : <LiveActions p={p} />}
       </div>
     </Card>
