@@ -150,9 +150,12 @@ export default function Landing() {
           <div className="relative">
             <h2 className="mx-auto max-w-xl text-[28px] font-semibold leading-tight tracking-[-0.025em] text-fg sm:text-[36px]">Launch after dark.</h2>
             <p className="mx-auto mt-4 max-w-md text-[15px] text-fg-muted">Fund a note today. Let the pool grow. Launch when the set is large enough to hide in.</p>
-            <div className="mt-8 flex justify-center gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/fund">Fund a note</ButtonLink>
               <ButtonLink href="/docs" variant="secondary">Read the docs</ButtonLink>
+              <a href="https://x.com/launch_nocturne" target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-medium text-fg-muted transition-colors hover:bg-white/[0.04] hover:text-fg">
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> Follow on X
+              </a>
             </div>
           </div>
         </section>

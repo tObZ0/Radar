@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { publicClient } from "@/lib/client";
-import { APP_NAME, config } from "@/lib/config";
+import { APP_NAME, X_URL, config } from "@/lib/config";
 import { useVault, useWallet } from "@/lib/providers";
 import { short } from "@/lib/format";
 import { Button, cx } from "./ui";
@@ -156,6 +156,9 @@ export function Shell({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-1.5">
+            <a href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Nocturne on X" title="Follow @launch_nocturne" className="grid h-9 w-9 place-items-center rounded-lg text-fg-muted transition-colors hover:bg-white/[0.05] hover:text-fg">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
             <VaultIndicator />
             <WalletButton />
             <button className="ml-1 grid h-9 w-9 place-items-center rounded-lg text-fg-muted hover:bg-white/[0.05] lg:hidden" onClick={() => setMenu(!menu)} aria-label="Menu">
@@ -208,7 +211,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex gap-5 text-[12px] text-fg-faint">
             <Link href="/privacy" className="hover:text-fg">Privacy settings</Link>
             <Link href="/docs#threat-model" className="hover:text-fg">Threat model</Link>
-            <span>Nocturne · Elysium</span>
+            <a href={X_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-fg">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> @launch_nocturne
+            </a>
           </div>
         </div>
       </footer>

@@ -21,6 +21,7 @@ function parseDeployment(raw: string | undefined): Deployment | null {
 }
 
 export const APP_NAME = "Nocturne";
+export const X_URL = "https://x.com/launch_nocturne";
 
 export const config = {
   rpcUrl: process.env.NEXT_PUBLIC_RPC_URL || ELYSIUM_RPC_URL,
