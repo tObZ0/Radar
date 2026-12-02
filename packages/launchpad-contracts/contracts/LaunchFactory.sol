@@ -107,8 +107,9 @@ contract LaunchFactory is Ownable, Pausable {
         LaunchSale(sale).initialize(token, msg.sender, p, feeBps, feeRecipient, router, locker);
 
         uint256 unit = 10 ** t.decimals;
+        // Same rounding as LaunchSale.finalize so the reserve always covers the liquidity leg.
         uint256 saleTokens = (p.hardCap * unit) / p.price;
-        uint256 lpReserve = (saleTokens * p.liquidityBps) / 10_000;
+        uint256 lpReserve = (((p.hardCap * p.liquidityBps) / 10_000) * unit) / p.price;
         uint256 creatorAmt = (t.totalSupply * a.creatorBps) / 10_000;
         uint256 treasuryAmt = (t.totalSupply * a.treasuryBps) / 10_000;
         // reverts on underflow if allocations exceed supply

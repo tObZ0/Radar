@@ -9,8 +9,8 @@ import { cn } from "@/lib/format";
 const INTEGRATIONS = [
   { name: "Elysium RPC", kind: "Infrastructure", status: "Connected", detail: "Public Elysium RPC (mainnet 99901 / testnet 99801). Used for all reads and transaction submission." },
   { name: "Injected / WalletConnect wallets", kind: "Wallets", status: "Connected", detail: "EIP-6963 wallet discovery via wagmi; WalletConnect when a project id is configured." },
-  { name: "Kinetiq (kHYPE / KNTQ)", kind: "Staking & assets", status: "Integration target", detail: "Adapter planned for kHYPE and KNTQ as quote/staking assets once Elysium addresses and liquidity are confirmed." },
-  { name: "DEX / AMM router", kind: "Liquidity", status: "Integration target", detail: "Sale contracts support any UniswapV2-compatible router. Disabled until a router on Elysium is verified." },
+  { name: "Kinetiq (kHYPE / KNTQ)", kind: "Quote assets", status: "Connected", detail: "Canonical bridged kHYPE and KNTQ on Elysium mainnet, verified on-chain through the L2 gateway router. Usable as quote assets; no partnership implied." },
+  { name: "DEX / AMM router", kind: "Liquidity", status: "Integration target", detail: "Sale contracts support any UniswapV2-compatible router and fall back to locking both liquidity legs if the pool is pre-seeded or the router fails. No V2 router on Elysium is verified yet." },
   { name: "Montra", kind: "Launch / trading venue", status: "Researching", detail: "Evaluated as a possible secondary-market venue. Not used as a backend and no partnership is implied." },
   { name: "Tokenized asset providers", kind: "RWA", status: "Researching", detail: "Requires issuer permission and jurisdiction checks before any tokenized equity exposure is enabled." },
 ];
@@ -68,7 +68,7 @@ export default function Learn() {
             <tbody>
               {QUOTE_ASSETS.map((a) => (
                 <tr key={a.symbol} className="border-b border-line/70 last:border-0">
-                  <td className="px-5 py-3"><div className="flex items-center gap-3"><TokenMark symbol={a.symbol} hue={a.hue} size={26} /><div><div>{a.symbol}</div><div className="text-xs text-faint">{a.source}</div></div></div></td>
+                  <td className="px-5 py-3"><div className="flex items-center gap-3"><TokenMark symbol={a.symbol} hue={a.hue} size={26} /><div><div>{a.symbol}</div><div className="text-xs text-faint">{a.source}</div>{a.addresses[99901] && a.addresses[99901] !== "0x0000000000000000000000000000000000000000" && <div className="num text-[11px] text-faint">{a.addresses[99901]}</div>}</div></div></td>
                   <td className="px-5 py-3"><Badge tone={a.status === "verified" ? "lime" : a.status === "pending" ? "warn" : "muted"}>{a.status}</Badge></td>
                   {(["deployment", "liquidity", "bridge", "permission"] as const).map((k) => (
                     <td key={k} className="px-5 py-3"><span className={cn("inline-block size-2 rounded-full", a.checks[k] ? "bg-lime" : "bg-line-strong")} /></td>

@@ -65,17 +65,18 @@ describe("Elysium Launchpad", () => {
     await expect(sale.finalize()).to.be.revertedWith("not ready");
     await time.increaseTo(p.end + 1);
 
-    const before = await ethers.provider.getBalance(ctx.creator.address);
     await sale.finalize();
-    // raised 50, fee 2% = 1, net 49, LP 60% = 29.4 locked, creator 19.6
-    expect(await ethers.provider.getBalance(ctx.fees.address)).to.be.greaterThan(E(10000));
-    expect((await ethers.provider.getBalance(ctx.creator.address)) - before).to.equal(E("19.6"));
+    // raised 50, fee 2% = 1, net 49, LP 60% = 29.4 locked, creator 19.6 (pull-based)
+    expect(await sale.creatorProceeds()).to.equal(E("19.6"));
+    await expect(sale.connect(ctx.alice).withdrawProceeds()).to.be.revertedWith("auth");
+    await expect(sale.connect(ctx.creator).withdrawProceeds()).to.changeEtherBalance(ctx.creator, E("19.6"));
+    await expect(sale.withdrawFee()).to.changeEtherBalance(ctx.fees, E(1));
     expect(await ethers.provider.getBalance(await ctx.locker.getAddress())).to.equal(E("29.4"));
     // sale keeps only buyer tokens (5,000); rest burned
     expect(await token.balanceOf(await sale.getAddress())).to.equal(E(5_000));
 
     // TGE 25% of alice's 3,000
-    expect(await sale.claimable(ctx.alice.address)).to.equal(E(750));
+    expect(await sale.claimable(ctx.alice.address)).to.be.closeTo(E(750), E("0.01")); // TGE + a few seconds of vesting
     await sale.connect(ctx.alice).claim();
     await time.increase(30 * DAY);
     await sale.connect(ctx.alice).claim();
@@ -149,5 +150,115 @@ describe("Elysium Launchpad", () => {
     expect(await ctx.usd.balanceOf(ctx.alice.address)).to.be.closeTo(E(3000), E("0.01"));
     await pool.connect(ctx.alice).withdraw(E(10));
     expect(await stk.balanceOf(ctx.alice.address)).to.equal(E(10));
+  });
+
+  describe("hardening", () => {
+    async function withRouter() {
+      const ctx = await setup();
+      const f = await ethers.deployContract("MockV2Factory");
+      const weth = await ethers.deployContract("MockWETH");
+      const router = await ethers.deployContract("MockV2Router", [await f.getAddress(), await weth.getAddress()]);
+      await f.setRouter(await router.getAddress());
+      await ctx.factory.setConfig(await router.getAddress(), ctx.fees.address, 200, 0);
+      return { ...ctx, dexFactory: f, weth, router };
+    }
+
+    it("seeds a fresh DEX pool and locks the LP tokens", async () => {
+      const ctx = await withRouter();
+      const p = await params(NATIVE);
+      const { token, sale } = await create(ctx, p);
+      await time.increaseTo(p.start);
+      await sale.connect(ctx.alice).contribute(E(50), [], { value: E(50) });
+      await time.increaseTo(p.end + 1);
+      await sale.finalize();
+      expect(await sale.liquidityPooled()).to.equal(true);
+      const pair = await ctx.dexFactory.getPair(await token.getAddress(), await ctx.weth.getAddress());
+      expect(await ctx.weth.balanceOf(pair)).to.equal(E("29.4"));
+      const lp = await ethers.getContractAt("MockPair", pair);
+      expect(await lp.balanceOf(await ctx.locker.getAddress())).to.be.greaterThan(0n);
+      expect(await token.balanceOf(await sale.getAddress())).to.equal(E(5_000));
+    });
+
+    it("falls back to locking both legs if the pair was pre-seeded", async () => {
+      const ctx = await withRouter();
+      const p = await params(NATIVE);
+      const { token, sale } = await create(ctx, p);
+      // treasury pre-creates the pair and donates tokens to skew the listing price
+      await ctx.dexFactory.createPair(await token.getAddress(), await ctx.weth.getAddress());
+      const pair = await ctx.dexFactory.getPair(await token.getAddress(), await ctx.weth.getAddress());
+      await token.connect(ctx.treasury).transfer(pair, E(1));
+      await time.increaseTo(p.start);
+      await sale.connect(ctx.alice).contribute(E(50), [], { value: E(50) });
+      await time.increaseTo(p.end + 1);
+      await expect(sale.finalize()).to.emit(sale, "LiquidityFallback");
+      expect(await sale.liquidityPooled()).to.equal(false);
+      expect(await ethers.provider.getBalance(await ctx.locker.getAddress())).to.equal(E("29.4"));
+    });
+
+    it("falls back if the router reverts, so finalize can never be blocked", async () => {
+      const ctx = await withRouter();
+      await ctx.router.setBroken(true);
+      const p = await params(NATIVE);
+      const { sale } = await create(ctx, p);
+      await time.increaseTo(p.start);
+      await sale.connect(ctx.alice).contribute(E(50), [], { value: E(50) });
+      await time.increaseTo(p.end + 1);
+      await expect(sale.finalize()).to.emit(sale, "LiquidityFallback");
+      expect(await sale.finalized()).to.equal(true);
+    });
+
+    it("rejects fee-on-transfer quote tokens", async () => {
+      const ctx = await setup();
+      const fee = await ethers.deployContract("MockFeeToken");
+      await ctx.registry.setAsset(await fee.getAddress(), true, 18, "FEE");
+      const p = await params(await fee.getAddress());
+      const { sale } = await create(ctx, p);
+      await fee.mint(ctx.alice.address, E(100));
+      await fee.connect(ctx.alice).approve(await sale.getAddress(), E(100));
+      await time.increaseTo(p.start);
+      await expect(sale.connect(ctx.alice).contribute(E(10), [])).to.be.revertedWith("fee-on-transfer");
+    });
+
+    it("finalizes even when the creator cannot receive native currency", async () => {
+      const ctx = await setup();
+      const bad = await ethers.deployContract("RejectingCreator");
+      const p = await params(NATIVE);
+      const alloc = { creatorBps: 0, treasuryBps: 0, treasury: ctx.treasury.address, community: ctx.community.address, creatorCliff: 0, creatorVesting: 1 };
+      const data = ctx.factory.interface.encodeFunctionData("createLaunch", [{ name: "X", symbol: "X", decimals: 18, totalSupply: E(1_000_000) }, p, alloc]);
+      await bad.create(await ctx.factory.getAddress(), data);
+      const sale = await ethers.getContractAt("LaunchSale", (await ctx.factory.launches(0)).sale);
+      await time.increaseTo(p.start);
+      await sale.connect(ctx.alice).contribute(E(50), [], { value: E(50) });
+      await time.increaseTo(p.end + 1);
+      await sale.finalize();
+      await sale.connect(ctx.alice).claim(); // buyers are never blocked by the creator
+      expect(await sale.creatorProceeds()).to.equal(E("19.6"));
+    });
+
+    it("never runs short of tokens at hard cap across awkward prices and 0% fee", async () => {
+      const ctx = await setup();
+      await ctx.factory.setConfig(ethers.ZeroAddress, ctx.fees.address, 0, 0);
+      for (const [price, hard, liq] of [["0.0000003", "7.777777777777777777", 9999], ["3.000000000000000001", "100.000000000000000007", 5001], ["0.123456789", "33.333333333333333333", 10000]] as const) {
+        const now = await time.latest();
+        const p = { ...(await params(NATIVE)), price: E(price), hardCap: E(hard), softCap: 1n, minContribution: 1n, maxContribution: E(hard), liquidityBps: liq, start: now + 60, end: now + 3600 };
+        const alloc = { creatorBps: 0, treasuryBps: 0, treasury: ctx.treasury.address, community: ctx.community.address, creatorCliff: 0, creatorVesting: 1 };
+        await ctx.factory.connect(ctx.creator).createLaunch({ name: "R", symbol: "R", decimals: 18, totalSupply: 10n ** 40n }, p, alloc);
+        const sale = await ethers.getContractAt("LaunchSale", (await ctx.factory.launches((await ctx.factory.launchCount()) - 1n)).sale);
+        await time.increaseTo(p.start);
+        await sale.connect(ctx.alice).contribute(p.hardCap, [], { value: p.hardCap });
+        await sale.finalize();
+        await sale.connect(ctx.alice).claim();
+      }
+    });
+
+    it("rejects dust contributions and locks the implementation", async () => {
+      const ctx = await setup();
+      const p = await params(NATIVE, { minContribution: 0n, price: E(1000) });
+      const { sale } = await create(ctx, p);
+      await time.increaseTo(p.start);
+      await expect(sale.connect(ctx.alice).contribute(1n, [], { value: 1n })).to.be.revertedWith("dust");
+      const impl = await ethers.getContractAt("LaunchSale", await ctx.factory.saleImplementation());
+      await expect(impl.initialize(ethers.ZeroAddress, ethers.ZeroAddress, p, 0, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress)).to.be.revertedWith("init");
+    });
   });
 });

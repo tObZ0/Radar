@@ -10,7 +10,7 @@ import { GateButton } from "@/components/wallet";
 import { launchFactoryAbi } from "@/lib/abi";
 import { LAUNCH_FACTORY } from "@/lib/contracts";
 import { IS_MAINNET, LAUNCH_CHAIN } from "@/lib/chains";
-import { QUOTE_ASSETS, selectable } from "@/lib/assets";
+import { QUOTE_ASSETS, addressOf, selectable } from "@/lib/assets";
 import { buildTree } from "@/lib/merkle";
 import { useTx } from "@/lib/tx";
 import { cn, fmt } from "@/lib/format";
@@ -125,7 +125,7 @@ export default function CreatePage() {
       return [
         { name: f.tokenName.trim(), symbol: f.symbol, decimals: td, totalSupply: parseUnits(f.totalSupply, td) },
         {
-          quote: (quoteAsset.address ?? zeroAddress) as Address, price: parseUnits(f.price, qd), softCap: parseUnits(f.softCap, qd), hardCap: parseUnits(f.hardCap, qd),
+          quote: (addressOf(quoteAsset) ?? zeroAddress) as Address, price: parseUnits(f.price, qd), softCap: parseUnits(f.softCap, qd), hardCap: parseUnits(f.hardCap, qd),
           minContribution: parseUnits(f.minC, qd), maxContribution: parseUnits(f.maxC, qd), start, end: start + BigInt(Math.round(num(f.durationDays) * 86400)),
           merkleRoot: f.saleType === "private" && wl.tree ? wl.tree.root : (`0x${"0".repeat(64)}` as `0x${string}`),
           liquidityBps: Math.round(num(f.liquidityPct) * 100), lpLockDuration: BigInt(Math.round(num(f.lockDays) * 86400)),

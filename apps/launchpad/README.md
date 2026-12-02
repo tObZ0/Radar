@@ -11,7 +11,7 @@ packages/launchpad-contracts    Solidity 0.8.24 · OpenZeppelin 5 · Hardhat
 
 ```bash
 pnpm install
-pnpm --filter @elysium-launchpad/contracts test      # 8 contract tests
+pnpm --filter @elysium-launchpad/contracts test      # 15 contract tests
 pnpm --filter @elysium-launchpad/web dev             # http://localhost:3100
 ```
 
@@ -52,6 +52,26 @@ pnpm deploy:elysium
 
 Checklist before flipping the app to mainnet: audit fixes merged, testnet deploy exercised end-to-end, multisig owner (not an EOA), fee recipient set via `setConfig`, DEX router verified (or accept locked-legs mode), monitoring on `LaunchCreated` / `Finalized`.
 
+## Verified Elysium mainnet addresses
+
+Checked on-chain via the L2GatewayRouter `0x61EbbC3A29f1970aF2Ce862bA9c5364832E14d17` (`calculateL2TokenAddress` + token `l1Address()`):
+
+| Asset | Elysium | HyperEVM origin |
+|---|---|---|
+| WHYPE | `0xbA876237B0F021A6c6D852d6c26E107997cC5E81` | — |
+| KNTQ | `0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0` | `0x000000000000780555bD0BCA3791f89f9542c2d6` |
+| kHYPE | `0x248888D396A546A69A188f3Deb476964e581E9d0` | `0xfD739d4e423301CE9385c1fb8850539D657C296D` |
+| USDC (bridged) | `0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65` | `0xb88339CB7199b77E23DB6E890353E22632Ba630f` |
+
+No UniswapV2-compatible router is verified on Elysium; sales lock both liquidity legs until one is configured.
+All contracts were executed against both Elysium RPCs via `eth_estimateGas` (no transactions sent) — every deployment succeeds.
+
+## Internal security review (not a substitute for an independent audit)
+
+Fixed: finalize DoS from LP-reserve rounding; push-payment DoS (creator / fee now pull-based); pre-seeded or donated pair manipulation and router failure (fallback to locked legs); fee-on-transfer quote tokens; zero-token dust contributions; implementation initialization. Each has a regression test.
+
+Trust assumptions to review in audit: factory owner (multisig) can pause sales and the factory, set fees ≤5% and the router for *future* sales (existing sales snapshot router/fee); creator can cancel before finalize (everyone refunds).
+
 ## Contracts
 
 | Contract | Role |
@@ -77,4 +97,6 @@ Checklist before flipping the app to mainnet: audit fixes merged, testnet deploy
 - [ ] Verify kHYPE / KNTQ addresses on Elysium → enable in registry
 - [ ] Metadata service (logo, description, socials) + indexer for historical analytics
 - [x] Mainnet network support (chain 99901) in app + gated deploy script
+- [x] Verified bridged KNTQ / kHYPE / USDC addresses; internal security review + fixes
+- [x] Frontend deployed to Vercel (project `aetherpad-launchpad`, mainnet mode)
 - [ ] Independent audit → mainnet deploy to multisig owner

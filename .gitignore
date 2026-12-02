@@ -10,3 +10,4 @@ playwright-report
 packages/launchpad-contracts/cache
 packages/launchpad-contracts/artifacts
 packages/launchpad-contracts/typechain-types
+.vercel

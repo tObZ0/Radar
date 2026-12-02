@@ -34,6 +34,9 @@ contract LaunchSale is ReentrancyGuard {
     bool public cancelled;
     bool public paused;
     uint256 public lpLockId;
+    bool public liquidityPooled; // true if a DEX pool was seeded, false if both legs were locked
+    uint256 public creatorProceeds; // pull-based: creator withdraws
+    uint256 public feeOwed; // pull-based: anyone can push to feeRecipient
 
     mapping(address => uint256) public contributed;
     mapping(address => uint256) public claimed;
@@ -44,6 +47,14 @@ contract LaunchSale is ReentrancyGuard {
     event Refunded(address indexed user, uint256 amount);
     event Cancelled();
     event PausedSet(bool paused);
+    event ProceedsWithdrawn(address indexed to, uint256 amount);
+    event FeeWithdrawn(address indexed to, uint256 amount);
+    event LiquidityFallback();
+
+    /// @dev Locks the implementation contract; clones start with factory == address(0).
+    constructor() {
+        factory = address(1);
+    }
 
     function initialize(
         address token_,
@@ -114,11 +125,16 @@ contract LaunchSale is ReentrancyGuard {
         require(contributed[msg.sender] + amount <= params.maxContribution, "max");
         require(raised + amount <= params.hardCap, "hardcap");
 
+        require(tokensFor(amount) > 0, "dust");
+
         if (params.quote == address(0)) {
             require(msg.value == amount, "value");
         } else {
             require(msg.value == 0, "value");
-            IERC20(params.quote).safeTransferFrom(msg.sender, address(this), amount);
+            IERC20 q = IERC20(params.quote);
+            uint256 before = q.balanceOf(address(this));
+            q.safeTransferFrom(msg.sender, address(this), amount);
+            require(q.balanceOf(address(this)) - before == amount, "fee-on-transfer");
         }
         if (contributed[msg.sender] == 0) contributors++;
         contributed[msg.sender] += amount;
@@ -136,16 +152,18 @@ contract LaunchSale is ReentrancyGuard {
         uint256 fee = (raised * feeBps) / 10_000;
         uint256 net = raised - fee;
         uint256 lpQuote = (net * params.liquidityBps) / 10_000;
+        uint256 keep = tokensFor(raised); // owed to buyers
+        uint256 bal = IERC20(token).balanceOf(address(this));
         uint256 lpTokens = tokensFor(lpQuote);
+        if (lpTokens > bal - keep) lpTokens = bal - keep; // defensive: never touch buyer tokens
         uint64 unlockAt = uint64(block.timestamp) + params.lpLockDuration;
 
-        if (fee > 0) _sendQuote(feeRecipient, fee);
+        feeOwed = fee;
+        creatorProceeds = net - lpQuote;
         if (lpQuote > 0) _provideLiquidity(lpQuote, lpTokens, unlockAt);
-        _sendQuote(creator, net - lpQuote);
 
         // burn unsold sale tokens and unused liquidity reserve
-        uint256 keep = tokensFor(raised);
-        uint256 bal = IERC20(token).balanceOf(address(this));
+        bal = IERC20(token).balanceOf(address(this));
         if (bal > keep) IERC20(token).safeTransfer(DEAD, bal - keep);
 
         emit Finalized(raised, fee, lpQuote, lpTokens);
@@ -167,6 +185,23 @@ contract LaunchSale is ReentrancyGuard {
         contributed[msg.sender] = 0;
         _sendQuote(msg.sender, amount);
         emit Refunded(msg.sender, amount);
+    }
+
+    function withdrawProceeds() external nonReentrant {
+        require(msg.sender == creator, "auth");
+        uint256 amount = creatorProceeds;
+        require(amount > 0, "nothing");
+        creatorProceeds = 0;
+        _sendQuote(creator, amount);
+        emit ProceedsWithdrawn(creator, amount);
+    }
+
+    function withdrawFee() external nonReentrant {
+        uint256 amount = feeOwed;
+        require(amount > 0, "nothing");
+        feeOwed = 0;
+        _sendQuote(feeRecipient, amount);
+        emit FeeWithdrawn(feeRecipient, amount);
     }
 
     function cancel() external nonReentrant {
@@ -194,33 +229,73 @@ contract LaunchSale is ReentrancyGuard {
     }
 
     function _provideLiquidity(uint256 lpQuote, uint256 lpTokens, uint64 unlockAt) internal {
-        LiquidityLocker lk = LiquidityLocker(locker);
-        if (router == address(0)) {
-            // No verified DEX on this network yet: lock both legs for the creator to seed a pool after unlock.
-            IERC20(token).forceApprove(locker, lpTokens);
-            lpLockId = lk.lock(token, lpTokens, unlockAt, creator);
-            if (params.quote == address(0)) {
-                lk.lock{value: lpQuote}(address(0), lpQuote, unlockAt, creator);
-            } else {
-                IERC20(params.quote).forceApprove(locker, lpQuote);
-                lk.lock(params.quote, lpQuote, unlockAt, creator);
-            }
+        if (router != address(0) && _tryPool(lpQuote, lpTokens, unlockAt)) {
+            liquidityPooled = true;
             return;
         }
-        IUniswapV2Router02Like r = IUniswapV2Router02Like(router);
-        IERC20(token).forceApprove(router, lpTokens);
-        address pairQuote;
+        if (router != address(0)) emit LiquidityFallback();
+        // No verified DEX, pool pre-seeded by someone else, or router failure:
+        // lock both legs for the creator so finalize can never be blocked.
+        LiquidityLocker lk = LiquidityLocker(locker);
+        IERC20(token).forceApprove(locker, lpTokens);
+        lpLockId = lk.lock(token, lpTokens, unlockAt, creator);
         if (params.quote == address(0)) {
-            r.addLiquidityETH{value: lpQuote}(token, lpTokens, 0, 0, address(this), block.timestamp);
-            pairQuote = r.WETH();
+            lk.lock{value: lpQuote}(address(0), lpQuote, unlockAt, creator);
+        } else {
+            IERC20(params.quote).forceApprove(locker, lpQuote);
+            lk.lock(params.quote, lpQuote, unlockAt, creator);
+        }
+    }
+
+    /// @dev Seeds a fresh UniswapV2-style pool at the sale price. Returns false (no state change
+    /// besides cleared approvals) if the pair already holds liquidity or the router call fails.
+    function _tryPool(uint256 lpQuote, uint256 lpTokens, uint64 unlockAt) internal returns (bool) {
+        IUniswapV2Router02Like r = IUniswapV2Router02Like(router);
+        address pairQuote;
+        try r.WETH() returns (address w) {
+            pairQuote = params.quote == address(0) ? w : params.quote;
+        } catch {
+            return false;
+        }
+        address existing;
+        try r.factory() returns (address f) {
+            try IUniswapV2FactoryLike(f).getPair(token, pairQuote) returns (address pr) {
+                existing = pr;
+            } catch {
+                return false;
+            }
+        } catch {
+            return false;
+        }
+        // A pre-existing pair with supply could be priced adversarially; refuse to add to it.
+        if (
+            existing != address(0)
+                && (
+                    IERC20(existing).totalSupply() > 0 || IERC20(token).balanceOf(existing) > 0
+                        || IERC20(pairQuote).balanceOf(existing) > 0
+                )
+        ) return false;
+
+        IERC20(token).forceApprove(router, lpTokens);
+        bool ok;
+        if (params.quote == address(0)) {
+            try r.addLiquidityETH{value: lpQuote}(token, lpTokens, lpTokens, lpQuote, address(this), block.timestamp) {
+                ok = true;
+            } catch {}
         } else {
             IERC20(params.quote).forceApprove(router, lpQuote);
-            r.addLiquidity(token, params.quote, lpTokens, lpQuote, 0, 0, address(this), block.timestamp);
-            pairQuote = params.quote;
+            try r.addLiquidity(token, params.quote, lpTokens, lpQuote, lpTokens, lpQuote, address(this), block.timestamp) {
+                ok = true;
+            } catch {}
+            IERC20(params.quote).forceApprove(router, 0);
         }
+        IERC20(token).forceApprove(router, 0);
+        if (!ok) return false;
+
         address pair = IUniswapV2FactoryLike(r.factory()).getPair(token, pairQuote);
         uint256 lp = IERC20(pair).balanceOf(address(this));
         IERC20(pair).forceApprove(locker, lp);
-        lpLockId = lk.lock(pair, lp, unlockAt, creator);
+        lpLockId = LiquidityLocker(locker).lock(pair, lp, unlockAt, creator);
+        return true;
     }
 }

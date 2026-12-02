@@ -9,7 +9,7 @@ import { GateButton } from "./wallet";
 import { StatusBadge, timing } from "./launches";
 import { launchSaleAbi } from "@/lib/abi";
 import { erc20Abi } from "@/lib/contracts";
-import { assetBySymbol } from "@/lib/assets";
+import { addressOf, assetBySymbol } from "@/lib/assets";
 import { LAUNCH_CHAIN } from "@/lib/chains";
 import { useTx } from "@/lib/tx";
 import { fmt, pct } from "@/lib/format";
@@ -65,18 +65,21 @@ function LiveActions({ p }: { p: Project }) {
   const [amount, setAmount] = useState("");
   const [proof, setProof] = useState("");
   const asset = assetBySymbol(p.quote);
-  const native = !asset?.address || asset.address === zeroAddress;
-  const quoteAddr = asset?.address as Address | undefined;
+  const qa = asset ? addressOf(asset) : undefined;
+  const native = !qa || qa === zeroAddress;
+  const quoteAddr = qa as Address | undefined;
   const { data: bal } = useBalance({ address, chainId: LAUNCH_CHAIN.id, token: native ? undefined : quoteAddr, query: { enabled: Boolean(address) } });
 
   const q = { enabled: Boolean(address), refetchInterval: 15_000 };
   const rMine = useReadContract({ address: sale, abi: launchSaleAbi, functionName: "contributed", args: [address ?? zeroAddress], chainId: LAUNCH_CHAIN.id, query: q });
   const rClaim = useReadContract({ address: sale, abi: launchSaleAbi, functionName: "claimable", args: [address ?? zeroAddress], chainId: LAUNCH_CHAIN.id, query: q });
   const rAllow = useReadContract({ address: quoteAddr, abi: erc20Abi, functionName: "allowance", args: [address ?? zeroAddress, sale], chainId: LAUNCH_CHAIN.id, query: { ...q, enabled: Boolean(address) && !native } });
+  const rProceeds = useReadContract({ address: sale, abi: launchSaleAbi, functionName: "creatorProceeds", chainId: LAUNCH_CHAIN.id, query: { ...q, enabled: Boolean(address) && address?.toLowerCase() === p.creator?.toLowerCase() } });
+  const proceeds = (rProceeds.data as bigint | undefined) ?? 0n;
   const mine = (rMine.data as bigint | undefined) ?? 0n;
   const claimable = (rClaim.data as bigint | undefined) ?? 0n;
   const allowance = (rAllow.data as bigint | undefined) ?? 0n;
-  const reads = { refetch: () => { rMine.refetch(); rClaim.refetch(); rAllow.refetch(); } };
+  const reads = { refetch: () => { rMine.refetch(); rClaim.refetch(); rAllow.refetch(); rProceeds.refetch(); } };
   const refresh = () => { reads.refetch(); qc.invalidateQueries({ queryKey: ["live-launches"] }); qc.invalidateQueries({ queryKey: ["sale", sale] }); };
 
   let wei = 0n, err = "";
@@ -102,7 +105,7 @@ function LiveActions({ p }: { p: Project }) {
     }));
     if (rc) { setAmount(""); refresh(); }
   };
-  const simple = (fn: "claim" | "refund" | "finalize", label: string) => async () => {
+  const simple = (fn: "claim" | "refund" | "finalize" | "withdrawProceeds", label: string) => async () => {
     const rc = await run(label, () => writeContractAsync({ address: sale, abi: launchSaleAbi, functionName: fn, chainId: LAUNCH_CHAIN.id }));
     if (rc) refresh();
   };
@@ -141,6 +144,11 @@ function LiveActions({ p }: { p: Project }) {
         {(p.status === "failed" || p.status === "cancelled") && (
           <Button variant="danger" size="lg" className="w-full" disabled={mine === 0n} loading={busy} onClick={simple("refund", "Refund contribution")}>
             {mine > 0n ? `Refund ${fmt(mineN)} ${p.quote}` : "No contribution to refund"}
+          </Button>
+        )}
+        {proceeds > 0n && (
+          <Button size="lg" className="w-full" loading={busy} onClick={simple("withdrawProceeds", "Withdraw raise proceeds")}>
+            Withdraw {fmt(Number(formatUnits(proceeds, p.quoteDecimals)))} {p.quote} proceeds
           </Button>
         )}
         <div className="flex items-center gap-1.5 text-[11px] text-faint"><Badge tone="lime">LIVE</Badge>Reading directly from sale contract</div>
