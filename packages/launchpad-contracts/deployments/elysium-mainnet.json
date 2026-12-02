@@ -1,0 +1,23 @@
+{
+  "network": "Elysium mainnet",
+  "chainId": 99901,
+  "mode": "GUARDED-UNAUDITED",
+  "deployedFromCommit": "a1d5b9c5d3e3aa1671e9fa60ac36549ad69bcf4b",
+  "owner": "0x7da7A775B626E719870e0cb16d53aeaE8497e24a",
+  "feeRecipient": "0x7da7A775B626E719870e0cb16d53aeaE8497e24a",
+  "contracts": {
+    "LaunchFactory": "0xb5Fcf300b96B688fd04209De94e82d240828530D",
+    "LaunchSaleImplementation": "0xbF7685B1F08da98B6A9885870760611a04B50fA3",
+    "AssetRegistry": "0x415603C0411Adb2af5909972AD6CD4265EdE6B25",
+    "TokenVesting": "0xf621A8259C530A5f6292730eE43331d11a456672",
+    "LiquidityLocker": "0x22091BD01c1E7f80951B3271a97003b3AE000b46"
+  },
+  "config": { "feeBps": 200, "creationFee": "0", "router": "0x0000000000000000000000000000000000000000" },
+  "quoteAssets": {
+    "HYPE": { "address": "0x0000000000000000000000000000000000000000", "maxHardCap": "250" },
+    "KNTQ": { "address": "0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0", "maxHardCap": "50000" },
+    "kHYPE": { "address": "0x248888D396A546A69A188f3Deb476964e581E9d0", "maxHardCap": "250" },
+    "USDC": { "address": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65", "maxHardCap": "10000" }
+  },
+  "deployer": "0x8481de84528EE4987325Bb4E7307Bc476c1F599A (single-use; holds no roles; leftover HYPE returned in 0x2fd1b5724baa835efc378fb7ff96e8b290861fc12ca353fef77160ce6a73beeb)"
+}

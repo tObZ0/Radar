@@ -7,6 +7,19 @@ apps/launchpad                  Next.js 15 · TypeScript · Tailwind 4 · wagmi/
 packages/launchpad-contracts    Solidity 0.8.24 · OpenZeppelin 5 · Hardhat
 ```
 
+## Live deployment — Elysium mainnet (guarded, UNAUDITED)
+
+| | |
+|---|---|
+| Website | https://aetherpad-launchpad.vercel.app |
+| LaunchFactory | `0xb5Fcf300b96B688fd04209De94e82d240828530D` |
+| AssetRegistry | `0x415603C0411Adb2af5909972AD6CD4265EdE6B25` |
+| TokenVesting | `0xf621A8259C530A5f6292730eE43331d11a456672` |
+| LiquidityLocker | `0x22091BD01c1E7f80951B3271a97003b3AE000b46` |
+| Owner / fee recipient | `0x7da7A775B626E719870e0cb16d53aeaE8497e24a` |
+
+Full record: `packages/launchpad-contracts/deployments/elysium-mainnet.json`. Per-sale hard-cap limits: 250 HYPE · 50,000 KNTQ · 250 kHYPE · 10,000 USDC. Fee 2%, no creation fee, no DEX router (liquidity legs are locked).
+
 ## Run
 
 ```bash
