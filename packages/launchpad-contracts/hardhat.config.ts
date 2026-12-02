@@ -22,7 +22,12 @@ const config: HardhatUserConfig = {
       chainId: 99801,
       accounts: pk ? [pk] : [],
     },
-    // Mainnet intentionally omitted: chain id / RPC unconfirmed and contracts are unaudited.
+    // Kinetiq Elysium mainnet (chain 99901, verified via eth_chainId). deploy.ts gates this behind an audit.
+    elysium: {
+      url: process.env.ELYSIUM_RPC ?? "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
+      accounts: pk ? [pk] : [],
+    },
   },
 };
 export default config;

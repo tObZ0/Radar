@@ -9,7 +9,7 @@ import { Donut } from "@/components/charts";
 import { GateButton } from "@/components/wallet";
 import { launchFactoryAbi } from "@/lib/abi";
 import { LAUNCH_FACTORY } from "@/lib/contracts";
-import { LAUNCH_CHAIN } from "@/lib/chains";
+import { IS_MAINNET, LAUNCH_CHAIN } from "@/lib/chains";
 import { QUOTE_ASSETS, selectable } from "@/lib/assets";
 import { buildTree } from "@/lib/merkle";
 import { useTx } from "@/lib/tx";
@@ -333,12 +333,12 @@ export default function CreatePage() {
                 </div>
 
                 {!LAUNCH_FACTORY ? (
-                  <Warn>Launch contracts are not deployed on this environment yet (NEXT_PUBLIC_LAUNCH_FACTORY is unset). Deploy them with <code className="text-fg">pnpm --filter @elysium-launchpad/contracts deploy:elysium-testnet</code>, then configure the address.</Warn>
+                  <Warn>Launch contracts are not deployed on this environment yet (NEXT_PUBLIC_LAUNCH_FACTORY is unset). Deploy them with <code className="text-fg">pnpm --filter @elysium-launchpad/contracts {IS_MAINNET ? "deploy:elysium" : "deploy:elysium-testnet"}</code>, then configure the address.</Warn>
                 ) : (
                   <>
                     <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 text-sm">
                       <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-0.5 size-4 accent-[#c5f04a]" />
-                      <span className="text-muted">I confirm these parameters are final. Token supply, sale terms and allocations cannot be changed after deployment, and I understand the contracts are unaudited testnet software.</span>
+                      <span className="text-muted">I confirm these parameters are final. Token supply, sale terms and allocations cannot be changed after deployment, and I understand the risks of deploying {IS_MAINNET ? "with real funds on Elysium mainnet" : "unaudited testnet software"}.</span>
                     </label>
                     <GateButton>
                       <Button variant="primary" size="lg" className="w-full" disabled={!confirm || !args} loading={busy} onClick={deploy}><Rocket className="size-4" />Deploy launch</Button>

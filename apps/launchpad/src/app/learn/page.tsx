@@ -2,12 +2,12 @@
 import { useBlockNumber, useChainId } from "wagmi";
 import { Badge, Card, CardHeader, TokenMark } from "@/components/ui";
 import { QUOTE_ASSETS } from "@/lib/assets";
-import { LAUNCH_CHAIN } from "@/lib/chains";
+import { IS_MAINNET, LAUNCH_CHAIN } from "@/lib/chains";
 import { ASSET_REGISTRY, LAUNCH_FACTORY, STAKING_POOLS } from "@/lib/contracts";
 import { cn } from "@/lib/format";
 
 const INTEGRATIONS = [
-  { name: "Elysium RPC", kind: "Infrastructure", status: "Connected", detail: "Public testnet RPC (chain 99801). Used for all reads and transaction submission." },
+  { name: "Elysium RPC", kind: "Infrastructure", status: "Connected", detail: "Public Elysium RPC (mainnet 99901 / testnet 99801). Used for all reads and transaction submission." },
   { name: "Injected / WalletConnect wallets", kind: "Wallets", status: "Connected", detail: "EIP-6963 wallet discovery via wagmi; WalletConnect when a project id is configured." },
   { name: "Kinetiq (kHYPE / KNTQ)", kind: "Staking & assets", status: "Integration target", detail: "Adapter planned for kHYPE and KNTQ as quote/staking assets once Elysium addresses and liquidity are confirmed." },
   { name: "DEX / AMM router", kind: "Liquidity", status: "Integration target", detail: "Sale contracts support any UniswapV2-compatible router. Disabled until a router on Elysium is verified." },
@@ -40,7 +40,7 @@ export default function Learn() {
       </Card>
 
       <Card id="contracts">
-        <CardHeader title="Smart contracts" sub="Solidity 0.8.24 · OpenZeppelin 5 · unaudited, testnet only" />
+        <CardHeader title="Smart contracts" sub={`Solidity 0.8.24 · OpenZeppelin 5 · ${IS_MAINNET ? "mainnet" : "unaudited, testnet only"}`} />
         <div className="divide-y divide-line text-sm">
           {[
             ["LaunchFactory", "Token + launch factory, fee config, global pause", LAUNCH_FACTORY],
@@ -102,13 +102,13 @@ export default function Learn() {
           <div><dt className="text-xs text-faint">Gas token</dt><dd className="mt-1">HYPE</dd></div>
           <div><dt className="text-xs text-faint">Latest block</dt><dd className="num mt-1">{block ? `#${block}` : "—"}</dd></div>
         </dl>
-        <p className="border-t border-line px-5 py-3 text-xs text-faint">Elysium is Kinetiq's HyperEVM-settled network. Mainnet chain parameters are not yet published, so mainnet is disabled in this app.</p>
+        <p className="border-t border-line px-5 py-3 text-xs text-faint">Elysium is Kinetiq's HyperEVM-settled network. Mainnet is chain 99901; testnet is chain 99801. The launch network is selected at deploy time via NEXT_PUBLIC_LAUNCH_NETWORK.</p>
       </Card>
 
       <Card id="risks" className="border-warn/20">
         <CardHeader title="Risk disclosures" />
         <ul className="list-disc space-y-1.5 py-4 pl-9 pr-5 text-sm leading-relaxed text-muted">
-          <li>Contracts are unaudited and intended for testnet use only. They must not be deployed to mainnet before an independent audit.</li>
+          <li>{IS_MAINNET ? "Contracts run on Elysium mainnet with real funds. Review the audit report before participating." : "Contracts are unaudited and intended for testnet use only. They must not be deployed to mainnet before an independent audit."}</li>
           <li>Participating in token sales can result in total loss. Listings are not endorsements.</li>
           <li>Demo mode displays sample data that does not represent real projects, tokens or market activity.</li>
           <li>Bridged and tokenized assets carry issuer, custody, bridge and regulatory risk.</li>

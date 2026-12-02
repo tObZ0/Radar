@@ -12,6 +12,15 @@ export const elysiumTestnet = defineChain({
   testnet: true,
 });
 
+/** Kinetiq Elysium mainnet — chain 99901, HYPE gas, settles to HyperEVM (999). Verified via eth_chainId. */
+export const elysiumMainnet = defineChain({
+  id: 99901,
+  name: "Elysium",
+  nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+  rpcUrls: { default: { http: [process.env.NEXT_PUBLIC_ELYSIUM_RPC || "https://rpc.elysium.kinetiq.xyz"] } },
+  blockExplorers: { default: { name: "Elysium Explorer", url: process.env.NEXT_PUBLIC_ELYSIUM_EXPLORER || "https://elysium.kinetiq.xyz/explorer" } },
+});
+
 export const hyperEvmTestnet = defineChain({
   id: 998,
   name: "HyperEVM Testnet",
@@ -28,24 +37,25 @@ export const hyperEvm = defineChain({
   blockExplorers: { default: { name: "HyperEVMScan", url: "https://hyperevmscan.io" } },
 });
 
-export const SUPPORTED_CHAINS = [elysiumTestnet, hyperEvmTestnet, hyperEvm] as const satisfies readonly [Chain, ...Chain[]];
+export const SUPPORTED_CHAINS = [elysiumMainnet, elysiumTestnet, hyperEvmTestnet, hyperEvm] as const satisfies readonly [Chain, ...Chain[]];
 
-/** The chain launchpad contracts target. Mainnet stays off until audited and chain params are confirmed. */
-export const LAUNCH_CHAIN = elysiumTestnet;
+/** The chain launchpad contracts target: NEXT_PUBLIC_LAUNCH_NETWORK=mainnet | testnet (default testnet). */
+export const IS_MAINNET = process.env.NEXT_PUBLIC_LAUNCH_NETWORK === "mainnet";
+export const LAUNCH_CHAIN = IS_MAINNET ? elysiumMainnet : elysiumTestnet;
 
 export type NetworkOption = { id: number; name: string; note: string; enabled: boolean };
 export const NETWORK_OPTIONS: NetworkOption[] = [
-  { id: elysiumTestnet.id, name: "Elysium Testnet", note: "Launch network", enabled: true },
-  { id: hyperEvmTestnet.id, name: "HyperEVM Testnet", note: "Settlement layer", enabled: true },
-  { id: hyperEvm.id, name: "HyperEVM", note: "Read-only", enabled: true },
-  { id: 0, name: "Elysium Mainnet", note: "Not yet published", enabled: false },
+  { id: elysiumMainnet.id, name: "Elysium", note: IS_MAINNET ? "Launch network" : "Mainnet", enabled: true },
+  { id: elysiumTestnet.id, name: "Elysium Testnet", note: IS_MAINNET ? "Testnet" : "Launch network", enabled: true },
+  { id: hyperEvm.id, name: "HyperEVM", note: "Settlement layer", enabled: true },
+  { id: hyperEvmTestnet.id, name: "HyperEVM Testnet", note: "Testnet settlement", enabled: true },
 ];
 
 export function explorerTx(hash: string) {
-  const u = elysiumTestnet.blockExplorers?.default.url;
+  const u = LAUNCH_CHAIN.blockExplorers?.default.url;
   return u ? `${u}/tx/${hash}` : undefined;
 }
 export function explorerAddr(addr: string) {
-  const u = elysiumTestnet.blockExplorers?.default.url;
+  const u = LAUNCH_CHAIN.blockExplorers?.default.url;
   return u ? `${u}/address/${addr}` : undefined;
 }

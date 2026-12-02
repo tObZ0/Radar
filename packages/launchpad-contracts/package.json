@@ -6,7 +6,8 @@
     "build": "hardhat compile",
     "test": "hardhat test",
     "deploy:local": "hardhat run scripts/deploy.ts",
-    "deploy:elysium-testnet": "hardhat run scripts/deploy.ts --network elysiumTestnet"
+    "deploy:elysium-testnet": "hardhat run scripts/deploy.ts --network elysiumTestnet",
+    "deploy:elysium": "hardhat run scripts/deploy.ts --network elysium"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.0",

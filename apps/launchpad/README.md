@@ -21,18 +21,36 @@ Without contract addresses the app runs in **demo mode**: every sample figure is
 
 ```bash
 cd packages/launchpad-contracts
-DEPLOYER_PRIVATE_KEY=0x... pnpm deploy:elysium-testnet   # refuses any other network
+DEPLOYER_PRIVATE_KEY=0x... pnpm deploy:elysium-testnet
 ```
 
 Copy the printed `NEXT_PUBLIC_LAUNCH_FACTORY` / `NEXT_PUBLIC_ASSET_REGISTRY` into `apps/launchpad/.env.local` (see `.env.example`).
 After contract changes, run `pnpm --filter @elysium-launchpad/web abi` to regenerate `src/lib/abi.ts`.
 
-## Network facts (verify before relying on them)
+## Network facts
 
 | | |
 |---|---|
-| Elysium testnet | chain id 99801, RPC `https://testnet-rpc.elysium.kinetiq.xyz`, HYPE gas, settles to HyperEVM testnet (998) |
-| Elysium mainnet | chain id / RPC not officially published → disabled in the app and deploy script |
+| Elysium mainnet | chain id 99901 (verified via `eth_chainId`), RPC `https://rpc.elysium.kinetiq.xyz`, explorer `elysium.kinetiq.xyz/explorer`, HYPE gas, settles to HyperEVM (999) |
+| Elysium testnet | chain id 99801, RPC `https://testnet-rpc.elysium.kinetiq.xyz`, settles to HyperEVM testnet (998) |
+
+Use a dedicated RPC provider (`NEXT_PUBLIC_ELYSIUM_RPC`) for production traffic.
+
+## Mainnet deployment
+
+The app targets mainnet with `NEXT_PUBLIC_LAUNCH_NETWORK=mainnet`. The deploy script refuses mainnet unless all of these hold:
+
+```bash
+cd packages/launchpad-contracts
+DEPLOYER_PRIVATE_KEY=0x...            \
+OWNER=0xYourMultisig                  \  # factory + registry ownership moves here
+AUDIT_REPORT_URL=https://...          \  # independent audit of these contracts
+AUDITED_COMMIT=$(git rev-parse HEAD)  \  # must equal HEAD, contracts dir clean
+CONFIRM_MAINNET=99901                 \
+pnpm deploy:elysium
+```
+
+Checklist before flipping the app to mainnet: audit fixes merged, testnet deploy exercised end-to-end, multisig owner (not an EOA), fee recipient set via `setConfig`, DEX router verified (or accept locked-legs mode), monitoring on `LaunchCreated` / `Finalized`.
 
 ## Contracts
 
@@ -58,4 +76,5 @@ After contract changes, run `pnpm --filter @elysium-launchpad/web abi` to regene
 - [ ] Verify a UniswapV2-compatible router on Elysium → `LaunchFactory.setConfig`
 - [ ] Verify kHYPE / KNTQ addresses on Elysium → enable in registry
 - [ ] Metadata service (logo, description, socials) + indexer for historical analytics
-- [ ] Independent audit → mainnet once chain params are published
+- [x] Mainnet network support (chain 99901) in app + gated deploy script
+- [ ] Independent audit → mainnet deploy to multisig owner
