@@ -44,7 +44,23 @@ pnpm --filter @elysium-launchpad/contracts rehearse:mainnet
 
 Forks Elysium mainnet locally and runs the whole lifecycle against real state: deploy, KNTQ re-verified via the canonical gateway, ownership to a multisig, HYPE- and KNTQ-quoted launches, a real KNTQ holder contributing, guardian pause, finalize, claims, creator/fee withdrawals, liquidity lock, a failed sale refund, and KNTQ staking. Nothing is broadcast.
 
-## Mainnet deployment
+## Guarded launch (no audit yet)
+
+Mainnet deploy accepts an explicit unaudited acknowledgement instead of an audit, but then **requires per-asset hard-cap ceilings** (enforced on-chain by `LaunchFactory.maxHardCap`). The UI shows "Unaudited" on the home page, every participate panel, the create review, the footer and the risk disclosures until `NEXT_PUBLIC_AUDIT_REPORT_URL` is set. Never claim an audit that did not happen.
+
+```bash
+cd packages/launchpad-contracts
+# 1. Dry run on a mainnet fork (free, nothing broadcast). Same env as step 2, no key needed:
+OWNER=0xYourMultisig CONFIRM_MAINNET=99901 UNAUDITED_ACK="I accept the risk of deploying unaudited contracts" \
+ENABLE_QUOTES=KNTQ,kHYPE,USDC MAX_HARDCAP_HYPE=250 MAX_HARDCAP_KNTQ=50000 MAX_HARDCAP_KHYPE=250 MAX_HARDCAP_USDC=10000 \
+pnpm dryrun:mainnet
+# 2. Real deploy: identical, plus your funded key, and deploy:elysium instead of dryrun:mainnet
+DEPLOYER_PRIVATE_KEY=0x... <same vars> pnpm deploy:elysium
+```
+
+Additional assurance done in lieu of an audit: internal review + fixes, Slither static analysis (triaged), 200-scenario randomized invariant tests, and a full mainnet-fork rehearsal.
+
+## Mainnet deployment (audited)
 
 The app targets mainnet with `NEXT_PUBLIC_LAUNCH_NETWORK=mainnet`. The deploy script refuses mainnet unless all of these hold:
 
