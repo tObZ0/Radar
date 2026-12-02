@@ -1,0 +1,64 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
+import { Menu, X } from "lucide-react";
+import { NetworkSelect, WalletButton } from "./wallet";
+import { cn } from "@/lib/format";
+
+const LINKS = [
+  { href: "/", label: "Launchpad" },
+  { href: "/explore", label: "Explore" },
+  { href: "/create", label: "Create Launch" },
+  { href: "/staking", label: "Staking" },
+  { href: "/analytics", label: "Analytics" },
+  { href: "/learn", label: "Learn" },
+];
+
+export function Logo() {
+  return (
+    <Link href="/" className="flex items-center gap-2.5">
+      <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
+        <rect width="28" height="28" rx="7" fill="#c5f04a" />
+        <path d="M8 19.5 14 7l6 12.5M10.6 14.5h6.8" stroke="#0a0b0c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </svg>
+      <span className="hidden text-[15px] font-semibold tracking-tight min-[400px]:inline">Aether<span className="text-muted">pad</span></span>
+    </Link>
+  );
+}
+
+export function Nav() {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+  const active = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <Logo />
+        <nav className="hidden items-center gap-1 lg:flex">
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href}
+              className={cn("rounded-md px-3 py-1.5 text-sm transition-colors", active(l.href) ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <NetworkSelect />
+          <WalletButton />
+          <button className="rounded-lg border border-line p-2 lg:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
+            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav className="animate-fade border-t border-line px-4 py-2 lg:hidden">
+          {LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className={cn("block rounded-md px-3 py-2.5 text-sm", active(l.href) ? "bg-surface-2 text-fg" : "text-muted")}>{l.label}</Link>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}

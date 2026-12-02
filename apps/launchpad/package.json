@@ -1,0 +1,33 @@
+{
+  "name": "@elysium-launchpad/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "abi": "node scripts/export-abi.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.87.4",
+    "clsx": "2.1.1",
+    "geist": "1.5.1",
+    "lucide-react": "0.544.0",
+    "next": "15.5.28",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "recharts": "3.2.1",
+    "viem": "2.37.0",
+    "wagmi": "2.16.9"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.13",
+    "@types/react": "19.1.13",
+    "@types/react-dom": "19.1.9",
+    "postcss": "8.5.31",
+    "tailwindcss": "4.1.13",
+    "typescript": "5.9.2"
+  }
+}
