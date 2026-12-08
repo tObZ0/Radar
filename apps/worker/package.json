@@ -7,7 +7,9 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:dna": "tsx watch src/dna-main.ts",
+    "start:dna": "tsx src/dna-main.ts"
   },
   "dependencies": {
     "@radar/chains": "workspace:*",
@@ -18,7 +20,8 @@
     "pino": "9.9.5",
     "tsx": "4.20.5",
     "viem": "2.37.0",
-    "zod": "3.25.76"
+    "zod": "3.25.76",
+    "@radar/dna": "workspace:*"
   },
   "devDependencies": {
     "ganache": "7.9.2",

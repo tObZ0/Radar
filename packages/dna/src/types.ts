@@ -270,6 +270,8 @@ export interface LabelCriterion {
   threshold: number | [number, number];
   passed: boolean;
   display: string;
+  /** Human-readable requirement, e.g. "≥ 55%". */
+  thresholdDisplay?: string;
 }
 
 export interface Classification {

@@ -58,7 +58,7 @@ export function evidencePack(p: DnaProfile) {
       network: p.network.name,
       dataMode: p.dataMode,
       metrics,
-      classifications: p.classifications.map((c) => ({ label: c.label, confidence: c.confidence, rationale: c.rationale, criteria: c.criteria.map((x) => x.metric + ": " + x.display), evidence: c.evidence.slice(0, 4).map(ref) })),
+      classifications: p.classifications.map((c) => ({ label: c.label, confidence: c.confidence, rationale: c.rationale, criteria: c.criteria.map((x) => `${x.metric}: ${x.display} (requires ${x.thresholdDisplay ?? x.threshold}; ${x.passed ? "met" : "not met"})`), evidence: c.evidence.slice(0, 4).map(ref) })),
       behavior: p.behavior.map((b) => ({ dimension: b.title, verdict: b.verdict, confidence: b.confidence, summary: b.summary, evidence: b.evidence.slice(0, 4).map(ref) })),
       scoreEvidence: Object.fromEntries(Object.values(p.scores).map((s) => [s.key, s.evidence.slice(0, 4).map(ref)])),
       relationships: {

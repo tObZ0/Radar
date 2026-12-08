@@ -1,0 +1,61 @@
+import type { Classification, DnaProfile, EvidenceRef, LabelKey, Score, Trade, AssetRef } from "@radar/dna";
+
+export type { Classification, DnaProfile, EvidenceRef, LabelKey, Score, Trade, AssetRef };
+
+export interface NetworkInfo {
+  slug: string;
+  chainId: number;
+  name: string;
+  shortName: string;
+  color: string;
+  demo: boolean;
+  status: "live" | "unconfigured" | "demo";
+  historyProviders: string[];
+  priceProvider: string | null;
+  explorerUrl: string;
+  notes: string[];
+}
+
+export type ProfileDto = Omit<DnaProfile, "trades"> & {
+  tradeCount: number;
+  recentTrades: Trade[];
+  gated: { relationshipGraph: boolean; advancedBehavior: boolean };
+  updatedAt: string;
+};
+
+export interface JobRef {
+  id: string;
+  status: "QUEUED" | "RUNNING" | "COMPLETE" | "FAILED";
+  error: string | null;
+  errorCode: string | null;
+  createdAt: string;
+}
+
+export interface ProfileResponse {
+  profile: ProfileDto | null;
+  latestJob: JobRef | null;
+  watchId: string | null;
+}
+
+export interface AnalysisStatus {
+  id: string;
+  status: JobRef["status"];
+  stage: string | null;
+  progress: number;
+  detail: string | null;
+  error: string | null;
+  errorCode: string | null;
+  stages: { key: string; progress: number; label: string }[];
+}
+
+export interface WorkspaceInfo {
+  id: string;
+  plan: "FREE" | "PRO";
+  limits: { dailyInvestigations: number | null; maxPages: number; watchlist: number; dailyAiReports: number; features: Record<string, boolean> };
+  usage: { investigations: number; aiReports: number };
+  settings: Record<string, unknown>;
+  recent: { network: string; address: string; query: string; at: string }[];
+  unreadAlerts: number;
+  billing: { configured: boolean };
+  system: { ai: boolean; jobMode: string; demo: boolean; historyProvider: string; alchemy: boolean; etherscan: boolean; priceProvider: string; watchIntervalMin: number };
+}

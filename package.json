@@ -11,7 +11,10 @@
     "test:e2e": "pnpm --filter @radar/web test:e2e",
     "db:generate": "pnpm --filter @radar/db generate",
     "db:migrate": "pnpm --filter @radar/db migrate:deploy",
-    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev"
+    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev",
+    "dev:dna": "pnpm --filter @radar/dna-web dev",
+    "dev:dna-worker": "pnpm --filter @radar/worker dev:dna",
+    "test:e2e:dna": "pnpm --filter @radar/dna-web test:e2e"
   },
   "devDependencies": {
     "@types/node": "22.18.0",

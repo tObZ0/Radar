@@ -1,9 +1,9 @@
 import type { Classification, Confidence, EarlyEntryReport, EvidenceRef, LabelCriterion, LabelKey, Position, Score, ScoreKey, Trade, WalletMetrics } from "./types";
 import { DAY, fmtDuration, median, pct } from "./util";
 
-const ge = (metric: string, value: number | null, threshold: number, display: (v: number | null) => string): LabelCriterion => ({ metric, value, op: ">=", threshold, passed: value !== null && value >= threshold, display: display(value) });
-const le = (metric: string, value: number | null, threshold: number, display: (v: number | null) => string): LabelCriterion => ({ metric, value, op: "<=", threshold, passed: value !== null && value <= threshold, display: display(value) });
-const between = (metric: string, value: number | null, lo: number, hi: number, display: (v: number | null) => string): LabelCriterion => ({ metric, value, op: "between", threshold: [lo, hi], passed: value !== null && value >= lo && value <= hi, display: display(value) });
+const ge = (metric: string, value: number | null, threshold: number, display: (v: number | null) => string): LabelCriterion => ({ metric, value, op: ">=", threshold, passed: value !== null && value >= threshold, display: display(value), thresholdDisplay: `≥ ${display(threshold)}` });
+const le = (metric: string, value: number | null, threshold: number, display: (v: number | null) => string): LabelCriterion => ({ metric, value, op: "<=", threshold, passed: value !== null && value <= threshold, display: display(value), thresholdDisplay: `≤ ${display(threshold)}` });
+const between = (metric: string, value: number | null, lo: number, hi: number, display: (v: number | null) => string): LabelCriterion => ({ metric, value, op: "between", threshold: [lo, hi], passed: value !== null && value >= lo && value <= hi, display: display(value), thresholdDisplay: `${display(lo)} – ${display(hi)}` });
 const n = (v: number | null) => (v === null ? "n/a" : v.toFixed(v % 1 ? 1 : 0));
 const days = (v: number | null) => (v === null ? "n/a" : fmtDuration(v * DAY));
 

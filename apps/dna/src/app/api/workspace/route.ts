@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { prisma, type Prisma } from "@radar/db";
+import { aiConfigured, billingProvider, dnaConfig, networkSlug, usageToday } from "@radar/dna/server";
+import { ok, parseBody, route } from "@/lib/server/api";
+
+const Settings = z.object({ defaultNetwork: z.string().max(40).optional(), compactNumbers: z.boolean().optional(), showDemoInOverview: z.boolean().optional() });
+
+export const GET = route({ rpm: 240 }, async ({ ws }) => {
+  const [usage, searches, unread] = await Promise.all([
+    usageToday(ws.workspace.id),
+    prisma.dnaSearch.findMany({ where: { workspaceId: ws.workspace.id }, orderBy: { createdAt: "desc" }, take: 40 }),
+    prisma.dnaAlert.count({ where: { workspaceId: ws.workspace.id, readAt: null } }),
+  ]);
+  const seen = new Set<string>();
+  const recent = searches
+    .filter((s) => {
+      const k = `${s.chainId}:${s.address}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .slice(0, 10)
+    .map((s) => ({ network: networkSlug(s.chainId), address: s.address, query: s.query, at: s.createdAt }));
+  const cfg = dnaConfig();
+  return ok({
+    id: ws.workspace.id,
+    plan: ws.workspace.plan,
+    limits: ws.limits,
+    usage,
+    settings: ws.workspace.settings,
+    recent,
+    unreadAlerts: unread,
+    billing: { configured: Boolean(billingProvider()) },
+    system: { ai: aiConfigured(), jobMode: cfg.DNA_JOB_MODE, demo: cfg.DNA_DEMO_ENABLED, historyProvider: cfg.DNA_HISTORY_PROVIDER, alchemy: Boolean(cfg.ALCHEMY_API_KEY), etherscan: Boolean(cfg.ETHERSCAN_API_KEY), priceProvider: cfg.DNA_PRICE_PROVIDER, watchIntervalMin: cfg.DNA_WATCH_INTERVAL_MIN },
+  });
+});
+
+export const PATCH = route({ rpm: 30 }, async ({ req, ws }) => {
+  const b = await parseBody(req, Settings);
+  await prisma.dnaWorkspace.update({ where: { id: ws.workspace.id }, data: { settings: { ...(ws.workspace.settings as object), ...b } as Prisma.InputJsonValue } });
+  return ok({ saved: true });
+});
+
+/** Clear recent searches. */
+export const DELETE = route({ rpm: 30 }, async ({ ws }) => {
+  await prisma.dnaSearch.deleteMany({ where: { workspaceId: ws.workspace.id } });
+  return ok({ cleared: true });
+});
