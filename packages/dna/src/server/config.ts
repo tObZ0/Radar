@@ -3,13 +3,22 @@ import { z } from "zod";
 const bool = (d: boolean) => z.enum(["true", "false", "1", "0"]).optional().transform((v) => (v === undefined ? d : v === "true" || v === "1"));
 
 const schema = z.object({
-  /** auto: Alchemy when ALCHEMY_API_KEY is set and the network is supported, else explorers. */
-  DNA_HISTORY_PROVIDER: z.enum(["auto", "alchemy", "explorer"]).default("auto"),
+  /** auto: first configured provider supporting the network, in order alchemy, goldrush, moralis, explorer. */
+  DNA_HISTORY_PROVIDER: z.enum(["auto", "alchemy", "explorer", "goldrush", "moralis"]).default("auto"),
   ALCHEMY_API_KEY: z.string().optional(),
+  /** GoldRush (Covalent) key for transactions_v3 history. */
+  GOLDRUSH_API_KEY: z.string().optional(),
+  /** Moralis key for the wallet history endpoint. */
+  MORALIS_API_KEY: z.string().optional(),
   ETHERSCAN_API_KEY: z.string().optional(),
   /** none disables USD pricing entirely (metrics depending on prices become unavailable). */
   DNA_PRICE_PROVIDER: z.enum(["defillama", "none"]).default("defillama"),
   DEFILLAMA_COINS_URL: z.string().url().default("https://coins.llama.fi"),
+  /** Post-entry DEX volume change. geckoterminal: public API, no key. none: reported unavailable. */
+  DNA_VOLUME_PROVIDER: z.enum(["geckoterminal", "none"]).default("geckoterminal"),
+  GECKOTERMINAL_API_URL: z.string().url().default("https://api.geckoterminal.com/api/v2"),
+  /** Tokens looked up per analysis (2 requests each at ~28 requests/minute). */
+  DNA_VOLUME_MAX_TOKENS: z.coerce.number().int().min(0).max(100).default(15),
   DNA_DEMO_ENABLED: bool(true),
   /** inline: run analyses in the web process. queue: enqueue to BullMQ for the DNA worker. */
   DNA_JOB_MODE: z.enum(["inline", "queue"]).default("inline"),

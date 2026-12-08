@@ -31,7 +31,7 @@ export const GET = route({ rpm: 240 }, async ({ ws }) => {
     recent,
     unreadAlerts: unread,
     billing: { configured: Boolean(billingProvider()) },
-    system: { ai: aiConfigured(), jobMode: cfg.DNA_JOB_MODE, demo: cfg.DNA_DEMO_ENABLED, historyProvider: cfg.DNA_HISTORY_PROVIDER, alchemy: Boolean(cfg.ALCHEMY_API_KEY), etherscan: Boolean(cfg.ETHERSCAN_API_KEY), priceProvider: cfg.DNA_PRICE_PROVIDER, watchIntervalMin: cfg.DNA_WATCH_INTERVAL_MIN },
+    system: { ai: aiConfigured(), jobMode: cfg.DNA_JOB_MODE, demo: cfg.DNA_DEMO_ENABLED, historyProvider: cfg.DNA_HISTORY_PROVIDER, alchemy: Boolean(cfg.ALCHEMY_API_KEY), etherscan: Boolean(cfg.ETHERSCAN_API_KEY), goldrush: Boolean(cfg.GOLDRUSH_API_KEY), moralis: Boolean(cfg.MORALIS_API_KEY), priceProvider: cfg.DNA_PRICE_PROVIDER, volumeProvider: cfg.DNA_PRICE_PROVIDER === "none" ? "none" : cfg.DNA_VOLUME_PROVIDER, watchIntervalMin: cfg.DNA_WATCH_INTERVAL_MIN },
   });
 });
 

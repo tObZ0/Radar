@@ -1,6 +1,7 @@
 import { prisma } from "@radar/db";
 import { DefiLlamaPriceSource, NullPriceSource } from "../sources/defillama";
 import { DEMO_CHAIN_ID, DemoPriceSource } from "../sources/demo";
+import { CompositePriceSource, GeckoTerminalVolumeSource, volumeKey, type VolumeSource } from "../sources/geckoterminal";
 import type { NetworkContext, PricePoint, PriceRequest, PriceSource } from "../types";
 import { hourBucket, priceKey } from "../util";
 import { dnaConfig } from "./config";
@@ -74,12 +75,67 @@ export class CachedPriceSource implements PriceSource {
   firstRecorded = async (assets: string[], n: NetworkContext) => (this.inner.firstRecorded ? this.inner.firstRecorded(assets, n) : new Map<string, number>());
 }
 
-let live: CachedPriceSource | undefined;
+const VOLUME_PREFIX = "vol:";
 
+/**
+ * Persistent cache in front of a volume source, stored in DnaPriceCache under
+ * `vol:{chainId}:{asset}@{entryTs}` (the `usd` column holds the ratio). Values
+ * are only produced once the 7-day "after" window has elapsed, so they are
+ * immutable and kept indefinitely. Confirmed misses (no pool, no candles, no
+ * volume before entry) are retried after 24h; requests skipped because of
+ * errors or rate limits are not stored.
+ */
+export class CachedVolumeSource implements VolumeSource {
+  readonly name: string;
+  constructor(private readonly inner: VolumeSource) {
+    this.name = inner.name;
+  }
+
+  async volumeChange(reqs: PriceRequest[], n: NetworkContext): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    const keyOf = (r: PriceRequest) => volumeKey(r.asset, r.timestamp);
+    const dbKey = (k: string) => `${VOLUME_PREFIX}${n.chainId}:${k}`;
+    const keys = [...new Set(reqs.map((r) => dbKey(keyOf(r))))];
+    const rows = keys.length ? await prisma.dnaPriceCache.findMany({ where: { key: { in: keys } } }) : [];
+    const hit = new Map(rows.map((r) => [r.key, r]));
+    const need: PriceRequest[] = [];
+    for (const r of reqs) {
+      const row = hit.get(dbKey(keyOf(r)));
+      if (row && row.usd !== null) out.set(keyOf(r), row.usd);
+      else if (!row || Date.now() - row.createdAt.getTime() > MISS_TTL_MS) need.push(r);
+    }
+    if (!need.length) return out;
+    const got = this.inner.measure ? await this.inner.measure(need, n) : { values: await this.inner.volumeChange(need, n), missing: new Set<string>() };
+    for (const [k, v] of got.values) out.set(k, v);
+    const data = [
+      ...[...got.values].map(([k, v]) => ({ key: dbKey(k), usd: v, source: this.inner.name })),
+      ...[...got.missing].filter((k) => !got.values.has(k)).map((k) => ({ key: dbKey(k), usd: null, source: this.inner.name })),
+    ];
+    if (data.length) {
+      await prisma.dnaPriceCache.deleteMany({ where: { key: { in: data.filter((d) => hit.has(d.key)).map((d) => d.key) } } });
+      await prisma.dnaPriceCache.createMany({ data, skipDuplicates: true });
+    }
+    return out;
+  }
+}
+
+let live: PriceSource | undefined;
+
+/**
+ * DefiLlama prices (cached) composed with an optional volume source
+ * (GeckoTerminal by default, cached) that supplies only `volumeChange`.
+ */
 export function priceSourceFor(n: NetworkContext): PriceSource {
   if (n.chainId === DEMO_CHAIN_ID) return new DemoPriceSource();
   const cfg = dnaConfig();
   if (cfg.DNA_PRICE_PROVIDER === "none") return new NullPriceSource();
-  live ??= new CachedPriceSource(new DefiLlamaPriceSource(cfg.DEFILLAMA_COINS_URL));
+  live ??= new CompositePriceSource(
+    new CachedPriceSource(new DefiLlamaPriceSource(cfg.DEFILLAMA_COINS_URL)),
+    cfg.DNA_VOLUME_PROVIDER === "geckoterminal" ? new CachedVolumeSource(new GeckoTerminalVolumeSource({ base: cfg.GECKOTERMINAL_API_URL, maxTokens: cfg.DNA_VOLUME_MAX_TOKENS })) : null,
+  );
   return live;
 }
+
+export const resetPriceSource = () => {
+  live = undefined;
+};

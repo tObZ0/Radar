@@ -93,7 +93,7 @@ export default function MethodologyPage() {
           <li>History depth is capped by plan (pages per stream). Very active wallets may be analysed over their most recent window only; this is flagged as partial history.</li>
           <li>Aggregator and multi-hop swaps are reduced to net deltas, so intermediate hops are not visible. Bridging, lending, LP positions and NFTs are not modelled as trades.</li>
           <li>Historical prices come from DefiLlama at hourly resolution and cover listed tokens only; long-tail tokens are often unpriced. Token &ldquo;age&rdquo; is measured from the first recorded price, not the deployment block.</li>
-          <li>Volume change after entry is not available from the current price source.</li>
+          <li>Volume change after entry comes from GeckoTerminal daily candles of the token&rsquo;s current top pool on the network (7 days from the entry day versus the 7 days before). Volume on other pools is not counted, and the metric is unavailable when the token has no pool, no volume before entry, or the entry is less than 7 days old.</li>
           <li>Internal transfers are unavailable on some explorers; native received from contracts may then be missing.</li>
           <li>Robinhood Chain has explorer support only; no historical price source covers it yet, so USD metrics there are unavailable.</li>
         </ul>
