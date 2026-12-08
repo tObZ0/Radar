@@ -1,11 +1,12 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Minus, ShieldCheck } from "lucide-react";
-import { api, useApi } from "@/lib/client/api";
+import { Check, CreditCard, ExternalLink, Minus, ShieldCheck } from "lucide-react";
+import { api, useApi, type ApiError } from "@/lib/client/api";
 import type { NetworkInfo, WorkspaceInfo } from "@/lib/client/types";
 import { PageHeader } from "@/components/shell/page-header";
 import { NetworkTag } from "@/components/dna/bits";
-import { Badge, Button, Panel, PanelHeader, Skeleton, Table } from "@/components/ui/primitives";
+import { Badge, Button, ErrorNote, Panel, PanelHeader, Skeleton, Table } from "@/components/ui/primitives";
 
 const FEATURES: [string, string][] = [
   ["relationshipGraph", "Relationship graph"],
@@ -57,15 +58,7 @@ export default function SettingsPage() {
               </tbody>
             </Table>
             <p className="text-muted">Every Pro feature is unlocked on the Demo network for evaluation. Cached profiles and demo analyses never count toward the daily limit.</p>
-            {ws.plan !== "PRO" ? (
-              ws.billing.configured ? (
-                <Button variant="primary" size="sm">Upgrade to Pro</Button>
-              ) : (
-                <p className="rounded-md border border-line bg-panel-2 px-3 py-2 text-muted">
-                  Billing is not configured on this instance, so no payment flow is shown. The subscription model and plan enforcement are implemented; an operator can grant Pro by creating an active subscription row, or connect a billing provider (see docs).
-                </p>
-              )
-            ) : null}
+            <Billing ws={ws} />
           </div>
         </Panel>
         <Panel>
@@ -150,6 +143,111 @@ export default function SettingsPage() {
           </div>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+const STATUS: Record<string, { label: string; tone: "up" | "accent" | "warn" | "down" | "neutral" }> = {
+  active: { label: "Active", tone: "up" },
+  trialing: { label: "Trial", tone: "accent" },
+  past_due: { label: "Payment failed", tone: "warn" },
+  unpaid: { label: "Unpaid", tone: "down" },
+  paused: { label: "Paused", tone: "neutral" },
+  incomplete: { label: "Awaiting payment", tone: "warn" },
+  incomplete_expired: { label: "Expired", tone: "neutral" },
+  canceled: { label: "Canceled", tone: "neutral" },
+};
+const ENDED = new Set(["canceled", "incomplete_expired"]);
+const fmtDate = (d: string) => new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+
+/** Subscription status plus Upgrade (Stripe Checkout) or Manage billing (Stripe Billing Portal). */
+function Billing({ ws }: { ws: WorkspaceInfo }) {
+  const qc = useQueryClient();
+  const [returned, setReturned] = useState<"success" | "cancel" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const sub = ws.billing.subscription;
+
+  // Return from Checkout: show the outcome once and drop the query parameter.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const b = url.searchParams.get("billing");
+    if (b === "success" || b === "cancel") {
+      setReturned(b);
+      url.searchParams.delete("billing");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  // The plan changes when Stripe's webhook arrives, usually within seconds: refresh until it does.
+  useEffect(() => {
+    if (returned !== "success" || ws.plan === "PRO") return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (++n > 15) clearInterval(t);
+      void qc.invalidateQueries({ queryKey: ["workspace"] });
+    }, 2000);
+    return () => clearInterval(t);
+  }, [returned, ws.plan, qc]);
+
+  const go = async (path: "/api/billing/checkout" | "/api/billing/portal") => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { url } = await api<{ url: string }>(path, { method: "POST" });
+      window.location.assign(url);
+    } catch (e) {
+      setError(e as ApiError);
+      setBusy(false);
+    }
+  };
+
+  const st = sub ? STATUS[sub.status] ?? { label: sub.status, tone: "neutral" as const } : null;
+  const canUpgrade = ws.billing.configured && ws.plan !== "PRO" && (!sub || ENDED.has(sub.status));
+
+  return (
+    <div className="space-y-2">
+      {returned === "success" ? (
+        <div role="status" className="rounded-md border border-up/25 bg-up-soft px-3 py-2 text-up">
+          {ws.plan === "PRO" ? "Payment received. Pro is active for this workspace." : "Checkout completed. Waiting for Stripe to confirm the subscription…"}
+        </div>
+      ) : returned === "cancel" ? (
+        <div role="status" className="rounded-md border border-line bg-panel-2 px-3 py-2 text-muted">
+          Checkout was canceled. You have not been charged.
+        </div>
+      ) : null}
+      {sub && st ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-panel-2 px-3 py-2">
+          <span className="label-caps">Subscription</span>
+          <Badge tone={st.tone}>{st.label}</Badge>
+          {sub.currentPeriodEnd ? (
+            <span className="text-muted">
+              {ENDED.has(sub.status) ? "Ended" : sub.cancelAtPeriodEnd ? "Ends" : sub.status === "trialing" ? "Trial ends" : "Renews"} <span className="num text-fg-2">{fmtDate(sub.currentPeriodEnd)}</span>
+            </span>
+          ) : null}
+          {sub.status === "past_due" || sub.status === "unpaid" ? <span className="text-warn">Update your payment method to keep Pro.</span> : null}
+        </div>
+      ) : null}
+      {ws.billing.configured ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {canUpgrade ? (
+            <Button variant="primary" size="sm" disabled={busy} onClick={() => void go("/api/billing/checkout")}>
+              <CreditCard /> Upgrade to Pro
+            </Button>
+          ) : null}
+          {ws.billing.canManage ? (
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => void go("/api/billing/portal")}>
+              <ExternalLink /> Manage billing
+            </Button>
+          ) : null}
+          <span className="text-[11.5px] text-faint">Payments are handled by Stripe. Card details never reach this server.</span>
+        </div>
+      ) : ws.plan !== "PRO" ? (
+        <p className="rounded-md border border-line bg-panel-2 px-3 py-2 text-muted">
+          Billing is not configured on this instance, so no payment flow is shown. The subscription model and plan enforcement are implemented; an operator can grant Pro by creating an active subscription row, or connect Stripe (see docs).
+        </p>
+      ) : null}
+      <ErrorNote error={error} />
     </div>
   );
 }

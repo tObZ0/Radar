@@ -105,7 +105,35 @@ The full description is in the app at `/methodology`. In summary:
 
 The free investigation limit is consumed only when a new live analysis actually runs; cached profiles and the demo network do not count. Usage is counted atomically per workspace per day. A workspace is an anonymous httpOnly cookie, and only its SHA-256 hash is stored.
 
-**Billing.** No payment provider is bundled and no fake checkout is shown. `DnaSubscription` drives the plan: only `active` or `trialing` Pro subscriptions within their period grant Pro. Otherwise the workspace's own plan applies, which defaults to `DNA_DEFAULT_PLAN`; set it to `PRO` for a private instance. The `BillingProvider` interface (`plans.ts`) is the integration point, and `billingProvider()` returns `null` until one is wired in. An operator can grant Pro by inserting an active subscription row.
+**Billing.** `DnaSubscription` drives the plan: only a Pro subscription that is `active` or `trialing` and within its period grants Pro. Otherwise the workspace's own plan applies, which defaults to `DNA_DEFAULT_PLAN`; set it to `PRO` for a private instance. An operator can also grant Pro by inserting an active subscription row. Without Stripe configured, `billingProvider()` returns `null`, Settings says billing is not configured, and no payment flow is shown.
+
+### Stripe billing
+
+Stripe is the bundled `BillingProvider` (`packages/dna/src/server/stripe.ts`). It calls Stripe's REST API with `fetch`, without the Stripe SDK. **No card data ever touches this server.** Customers pay on Stripe-hosted Checkout and manage their subscription in the Stripe-hosted Billing Portal. The database stores only the Stripe customer and subscription ids, the plan, the status, the period end and processed event ids.
+
+Setup:
+
+1. In Stripe, create a product with a recurring price for Pro, and copy the price id (`price_…`) into `STRIPE_PRICE_PRO`.
+2. Set `STRIPE_SECRET_KEY` (`sk_…`, or a restricted `rk_…` key with write access to Checkout Sessions and Billing Portal sessions and read access to Subscriptions).
+3. Set `DNA_APP_URL` to the app's public origin. Checkout returns to `/settings?billing=success|cancel`, and the portal returns to `/settings`.
+4. Configure the Customer Portal in the Stripe dashboard (Settings → Billing → Customer portal): allow cancellation and payment-method updates.
+5. Add a webhook endpoint at `<DNA_APP_URL>/api/billing/webhook` and put its signing secret (`whsec_…`) in `STRIPE_WEBHOOK_SECRET`. Enable these events:
+   - `checkout.session.completed`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_failed`
+
+   For local testing: `stripe listen --forward-to localhost:3001/api/billing/webhook`, using the `whsec_…` it prints.
+
+Billing is enabled only when all four variables are set. Settings then shows **Upgrade to Pro** (POST `/api/billing/checkout` creates a subscription-mode Checkout Session with `client_reference_id` set to the workspace id, and reuses the workspace's Stripe customer when known) or **Manage billing** (POST `/api/billing/portal`). It also shows the subscription status and period end, and a message after returning from Checkout.
+
+Webhook handling:
+
+- The route reads the raw body and verifies `Stripe-Signature`: HMAC-SHA256 over `${t}.${rawBody}` with the signing secret, a constant-time comparison against every `v1` value, and a 5-minute timestamp tolerance. The route is not wrapped in `route()`, so it has no same-origin check and no workspace cookie; the signature is its only authentication. Invalid signatures get `400`, and processing errors get `500` so that Stripe retries.
+- **Idempotency.** Each event id is inserted into `DnaBillingEvent` in the same transaction as its effect (`ON CONFLICT DO NOTHING`). Replays and concurrent duplicate deliveries change nothing.
+- **Ordering.** The subscription row keeps the `created` time of the newest applied event (`providerEventAt`), and older events are ignored. Events created in the same second are applied only if they do not move the subscription back to an earlier lifecycle stage. A canceled subscription id is never revived. A late cancellation of a replaced subscription does not affect the workspace's newer subscription. `checkout.session.completed` fetches the subscription from Stripe so that the state is current. `invoice.payment_failed` marks an active subscription `past_due`, which removes Pro until a later `customer.subscription.updated` reports it `active` again.
+- The plan is `PRO` only when a subscription item uses `STRIPE_PRICE_PRO`. Both subscription shapes are supported: period end on the subscription (older API versions) or on its items (newer API versions).
 
 ## Security
 
@@ -123,6 +151,7 @@ The free investigation limit is consumed only when a new live analysis actually 
 | 2 | Provider layer (explorer, Alchemy, GoldRush, Moralis, DefiLlama, GeckoTerminal, demo), caching, retries, pagination | Done; live providers tested with mocked HTTP only, GeckoTerminal also smoke-checked live (see Limitations) |
 | 3 | Engine: classification, ledger, metrics, scores, behaviour, labels, early entry | Done; 16 engine tests |
 | 4 | Pipeline, jobs, plans, watchlist alerts, AI layer | Done; 9 integration tests against PostgreSQL |
+| 9 | Stripe billing (Checkout, Billing Portal, signed idempotent webhooks) | Done; 18 tests (signature, config, mocked Stripe HTTP, event transitions against PostgreSQL) |
 | 5 | API routes | Done |
 | 6 | UI: all ten sections plus Methodology | Done |
 | 7 | E2E (Playwright, demo network) | Done; 8 tests |
@@ -131,7 +160,7 @@ The free investigation limit is consumed only when a new live analysis actually 
 ## Tests
 
 ```bash
-pnpm --filter @radar/dna test          # engine, sources (mocked HTTP), server integration (needs PostgreSQL)
+pnpm --filter @radar/dna test          # engine, sources (mocked HTTP), server and billing integration (needs PostgreSQL; Stripe HTTP is mocked)
 pnpm --filter @radar/dna-web build && pnpm test:e2e:dna
 ```
 

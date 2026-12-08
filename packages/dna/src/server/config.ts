@@ -37,6 +37,12 @@ const schema = z.object({
   DNA_AI_ENABLED: bool(true),
   DNA_AI_MODEL: z.string().default("claude-opus-5-5"),
   DNA_WATCH_INTERVAL_MIN: z.coerce.number().int().min(5).default(30),
+  /** Public origin of the app; used for the same-origin write check and billing return URLs. */
+  DNA_APP_URL: z.string().url().optional(),
+  /** Stripe billing is enabled only when all three are set together with DNA_APP_URL. */
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_\w+$/, "must be a Stripe secret or restricted key (sk_… / rk_…)").optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_\w+$/, "must be a webhook signing secret (whsec_…)").optional(),
+  STRIPE_PRICE_PRO: z.string().regex(/^price_\w+$/, "must be a Stripe price id (price_…)").optional(),
 });
 
 export type DnaConfig = z.infer<typeof schema>;

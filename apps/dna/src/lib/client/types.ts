@@ -56,6 +56,10 @@ export interface WorkspaceInfo {
   settings: Record<string, unknown>;
   recent: { network: string; address: string; query: string; at: string }[];
   unreadAlerts: number;
-  billing: { configured: boolean };
+  billing: {
+    configured: boolean;
+    subscription: { plan: "FREE" | "PRO"; status: string; currentPeriodEnd: string | null; cancelAtPeriodEnd: boolean } | null;
+    canManage: boolean;
+  };
   system: { ai: boolean; jobMode: string; demo: boolean; historyProvider: string; alchemy: boolean; etherscan: boolean; goldrush: boolean; moralis: boolean; priceProvider: string; volumeProvider: string; watchIntervalMin: number };
 }
