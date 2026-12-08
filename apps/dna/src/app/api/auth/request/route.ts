@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dnaConfig, EmailSchema, issueLoginToken, loginEmail } from "@radar/dna/server";
+import { dnaConfig, EmailSchema, isProduction, issueLoginToken, loginEmail } from "@radar/dna/server";
 import { appOrigin, clientIp, fail, ok, parseBody, route } from "@/lib/server/api";
 import { rateLimit } from "@/lib/server/ratelimit";
 import { getEmailSender, requireAuthEnabled } from "@/lib/server/auth";
@@ -16,7 +16,7 @@ export const POST = route({ rpm: 20 }, async ({ req, ws }) => {
   const cfg = dnaConfig();
   const { email } = await parseBody(req, Body);
   // In production a log-only sender would put working sign-in links into server logs: refuse instead.
-  if (!getEmailSender().delivers && process.env.NODE_ENV === "production") return fail(503, "EMAIL_NOT_CONFIGURED", "Email sign-in is unavailable: email delivery is not configured on this instance.");
+  if (!getEmailSender().delivers && isProduction()) return fail(503, "EMAIL_NOT_CONFIGURED", "Email sign-in is unavailable: email delivery is not configured on this instance.");
   const windowMs = cfg.DNA_AUTH_TOKEN_TTL_MIN * 60_000;
   const rl = await rateLimit(`dna:auth-request:${clientIp(req)}`, cfg.DNA_AUTH_MAX_PER_IP, windowMs);
   if (!rl.allowed) return fail(429, "RATE_LIMITED", `Too many sign-in requests from this network. Retry in ${Math.ceil(rl.resetMs / 60_000)} min.`);

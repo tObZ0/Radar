@@ -4,7 +4,7 @@ import { getChain } from "@radar/chains";
 import { prisma, Prisma, type DnaAlert, type DnaChannel, type DnaChannelKind, type DnaPlan } from "@radar/db";
 import type { AlertKind } from "../alerts";
 import { DEMO_CHAIN_ID, DEMO_NETWORK } from "../sources/demo";
-import { dnaConfig } from "./config";
+import { dnaConfig, isProduction } from "./config";
 import { EmailNotConfiguredError, emailSender } from "./email";
 import { networkSlug } from "./networks";
 import { can, effectivePlan, limitsFor } from "./plans";
@@ -195,7 +195,7 @@ async function sendToChannel(channel: DnaChannel, alert: AlertWithWatch, deliver
   if (!channel.verifiedAt) throw new DeliveryError("Email address is not verified", true);
   const sender = emailSender(dnaConfig());
   if (!sender.delivers) {
-    if (process.env.NODE_ENV !== "production") await sender.send({ to: cfg.to, subject, text }); // dev: log only
+    if (!isProduction()) await sender.send({ to: cfg.to, subject, text }); // dev: log only
     throw new DeliveryError(new EmailNotConfiguredError().message, true);
   }
   try {
@@ -306,7 +306,7 @@ export async function sendEmailVerification(channel: DnaChannel): Promise<void> 
   if (cfg.verify && Date.now() - Date.parse(cfg.verify.sentAt) < VERIFY_RESEND_MS) throw new ChannelInputError("TOO_SOON", "A code was sent less than a minute ago.", 429);
   const sender = emailSender(dnaConfig());
   // Never write a usable code to production logs.
-  if (!sender.delivers && process.env.NODE_ENV === "production") throw new ChannelInputError("NOT_CONFIGURED", new EmailNotConfiguredError().message, 503);
+  if (!sender.delivers && isProduction()) throw new ChannelInputError("NOT_CONFIGURED", new EmailNotConfiguredError().message, 503);
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const now = Date.now();
   await prisma.dnaChannel.update({ where: { id: channel.id }, data: { config: { ...cfg, verify: { hash: sha256(`${channel.id}:${code}`), expiresAt: new Date(now + VERIFY_TTL_MS).toISOString(), sentAt: new Date(now).toISOString(), attempts: 0 } } as unknown as Prisma.InputJsonValue } });
@@ -407,5 +407,5 @@ export async function listChannels(workspaceId: string) {
 export function deliveryStatus() {
   const cfg = dnaConfig();
   const sender = emailSender(dnaConfig());
-  return { telegram: Boolean(cfg.DNA_TELEGRAM_BOT_TOKEN), email: sender.delivers, emailDevLog: !sender.delivers && process.env.NODE_ENV !== "production", webhookHttpsOnly: process.env.NODE_ENV === "production" };
+  return { telegram: Boolean(cfg.DNA_TELEGRAM_BOT_TOKEN), email: sender.delivers, emailDevLog: !sender.delivers && !isProduction(), webhookHttpsOnly: process.env.NODE_ENV === "production" };
 }

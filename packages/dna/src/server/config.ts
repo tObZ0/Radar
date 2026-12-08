@@ -68,6 +68,12 @@ const schema = z.object({
 });
 
 export type DnaConfig = z.infer<typeof schema>;
+
+/**
+ * NODE_ENV read at runtime from the validated config. Bundlers inline
+ * `process.env.NODE_ENV`, so guards that must agree with config validation use this.
+ */
+export const isProduction = () => dnaConfig().NODE_ENV === "production";
 let cached: DnaConfig | undefined;
 
 export function dnaConfig(env: Record<string, string | undefined> = process.env): DnaConfig {
