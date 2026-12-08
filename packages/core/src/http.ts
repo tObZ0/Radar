@@ -25,6 +25,8 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions): Promise
       const res = await fetch(url, { signal: ctrl.signal, headers: { accept: "application/json", ...opts.headers } });
       if (res.status === 429) throw new Retryable(new ProviderError("RATE_LIMITED", `${p} rate limited`, p));
       if (res.status >= 500) throw new Retryable(new ProviderError("PROVIDER_ERROR", `${p} returned ${res.status}`, p));
+      if (res.status === 403 && (res.headers.get("cf-mitigated") === "challenge" || (res.headers.get("server") ?? "").includes("cloudflare")))
+        throw new ProviderError("PROVIDER_ERROR", `${p} refused the request with a bot challenge (HTTP 403 from Cloudflare). Server IPs are often blocked; configure an API key for this provider or another history provider for this network.`, p);
       if (!res.ok) throw new ProviderError("PROVIDER_ERROR", `${p} returned ${res.status}`, p);
       return (await res.json()) as T;
     } catch (e) {

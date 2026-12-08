@@ -94,6 +94,8 @@ export async function buildProfile(history: WalletHistory, prices: PriceSource, 
   const classifications = classify({ metrics, scores, early, positions: ledger.positions, trades: ledger.trades, now });
   const relationships = buildGraph(history, cls.txs, ledger.trades, lookup, opts.neighbors);
 
+  if (metrics.totalTxs >= 200 && metrics.swaps / metrics.totalTxs < 0.02)
+    warnings.push(`Only ${metrics.swaps} of ${metrics.totalTxs} transactions are swaps. This looks like a payment, exchange, bridge or contract-operator wallet rather than a trader, so trading scores and labels describe very little of its behaviour.`);
   if (!history.coverage.complete) warnings.push("Only the most recent part of this wallet's history was retrieved; first-seen date is a lower bound and older trades are not included.");
   if (history.coverage.internalUnavailable) warnings.push("Internal transactions were unavailable; native ETH received from contracts (e.g. sells paid in ETH) may be missing.");
   if (ledger.unmatchedSells) warnings.push(`${ledger.unmatchedSells} sells exceeded the reconstructed holdings (tokens acquired outside the retrieved history); their PnL is unavailable.`);

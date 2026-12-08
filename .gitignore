@@ -9,3 +9,4 @@ playwright-report
 *.tsbuildinfo
 apps/dna/test-results/
 dump.rdb
+.claude/worktrees/

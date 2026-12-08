@@ -68,14 +68,15 @@ export class ExplorerHistorySource implements HistorySource {
       return { items: [] as T[], truncated: false, ok: false as const };
     };
 
-    const txs = await run("txs", (p) => (c) => p.txList(address, c, opts.pageSize ?? 100));
-    const tts = await run("tokenTransfers", (p) => (c) => p.tokenTransfers(address, { cursor: c, limit: opts.pageSize ?? 100 }));
-    let internal: { items: HistInternal[]; truncated: boolean; ok: boolean } = { items: [], truncated: false, ok: false };
-    try {
-      internal = await run("internal", (p) => (p.internalTransfers ? (c) => p.internalTransfers!(address, c, opts.pageSize ?? 100) : null));
-    } catch (e) {
-      notes.push(`Internal transactions unavailable: ${(e as Error).message}`);
-    }
+    // The three streams are independent: fetch them concurrently.
+    const [txs, tts, internal] = await Promise.all([
+      run("txs", (p) => (c) => p.txList(address, c, opts.pageSize ?? 100)),
+      run("tokenTransfers", (p) => (c) => p.tokenTransfers(address, { cursor: c, limit: opts.pageSize ?? 100 })),
+      run("internal", (p) => (p.internalTransfers ? (c) => p.internalTransfers!(address, c, opts.pageSize ?? 100) : null)).catch((e: Error) => {
+        notes.push(`Internal transactions unavailable: ${e.message}`);
+        return { items: [] as HistInternal[], truncated: false, ok: false as const };
+      }),
+    ]);
     if (!internal.ok) notes.push("No configured provider returned internal transactions.");
 
     const txItems: HistTx[] = txs.items.map((t) => ({ hash: lc(t.hash), blockNumber: t.blockNumber, timestamp: t.timestamp, from: lc(t.from), to: t.to ? lc(t.to) : null, value: t.value, status: t.status, method: t.method, fee: t.fee }));

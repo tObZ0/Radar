@@ -21,25 +21,36 @@ const sample = Number(opt("sample", "0"));
 const out = opt("out", "");
 if (!network) throw new Error("unknown network");
 
-// Popular tokens per network to sample active traders from (recent transfers via Blockscout).
-const SAMPLE_TOKENS: Record<string, string[]> = {
-  ethereum: ["0x6982508145454ce325ddbe47a25d4ec3d2311933", "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce", "0x514910771af9ca656af840dff83e8264ecf986ca", "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984"],
-  base: ["0x532f27101965dd16442e59d40670faf5ebb142e4", "0x4ed4e862860bed51a9570b96d89af5e1b0efefed"],
+// DEX routers per network: senders of recent router transactions are active traders.
+const ROUTERS: Record<string, string[]> = {
+  ethereum: ["0x66a9893cc07d91d95644aedd05d03f95e1dba8af", "0x3fc91a3afd70395cd496c647d5a6cc9d4b2b7fad", "0x111111125421ca6dc452d289314280a0f8842a65"],
+  base: ["0x6ff5693b99212da76ad316178a184ab56d299b43", "0x3fc91a3afd70395cd496c647d5a6cc9d4b2b7fad"],
+  arbitrum: ["0xa51afafe0263b40edaef0df8781ea9aa03e381a3", "0x111111125421ca6dc452d289314280a0f8842a65"],
 };
+const BLOCKSCOUT: Record<string, string> = { ethereum: "https://eth.blockscout.com", base: "https://base.blockscout.com", arbitrum: "https://arbitrum.blockscout.com", optimism: "https://optimism.blockscout.com", polygon: "https://polygon.blockscout.com" };
 
 async function sampleWallets(n: number): Promise<string[]> {
-  const host = network!.explorerUrl.replace(/\/$/, "");
-  const found = new Map<string, number>();
-  for (const t of SAMPLE_TOKENS[network!.slug] ?? []) {
-    const r = await fetch(`${host}/api/v2/tokens/${t}/transfers`);
-    if (!r.ok) {
-      console.warn(`sample ${t}: HTTP ${r.status}`);
-      continue;
+  const host = BLOCKSCOUT[network!.slug];
+  if (!host) throw new Error(`no sampling host for ${network!.slug}`);
+  const found = new Set<string>();
+  for (const router of ROUTERS[network!.slug] ?? []) {
+    let next = "";
+    for (let page = 0; page < 4 && found.size < n * 3; page++) {
+      const r = await fetch(`${host}/api/v2/addresses/${router}/transactions?filter=to${next}`);
+      if (!r.ok) {
+        console.warn(`sample ${router}: HTTP ${r.status}`);
+        break;
+      }
+      const j = (await r.json()) as { items: { from: { hash: string; is_contract: boolean } }[]; next_page_params: Record<string, string | number> | null };
+      for (const it of j.items) if (!it.from.is_contract) found.add(it.from.hash.toLowerCase());
+      if (!j.next_page_params) break;
+      next = "&" + new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
     }
-    const j = (await r.json()) as { items: { to: { hash: string; is_contract: boolean }; from: { hash: string; is_contract: boolean } }[] };
-    for (const it of j.items) for (const s of [it.to, it.from]) if (s && !s.is_contract) found.set(s.hash.toLowerCase(), (found.get(s.hash.toLowerCase()) ?? 0) + 1);
   }
-  return [...found.keys()].slice(0, n);
+  // Deterministic spread: sort, then take every k-th address.
+  const all = [...found].sort();
+  const step = Math.max(1, Math.floor(all.length / n));
+  return all.filter((_, i) => i % step === 0).slice(0, n);
 }
 
 const wallets = sample ? await sampleWallets(sample) : args.map((a) => a.toLowerCase());

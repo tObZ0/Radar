@@ -51,7 +51,8 @@ export class AlchemyHistorySource implements HistorySource {
   private url(n: NetworkContext) {
     const sub = ALCHEMY_NETWORKS[n.chainId];
     if (!sub) throw new ProviderError("UNSUPPORTED", `Alchemy does not support ${n.name}`);
-    return this.baseUrl ? this.baseUrl(sub) : `https://${sub}.g.alchemy.com/v2/${this.apiKey}`;
+    // The key is sent in the Authorization header, never in the URL (URLs end up in logs).
+    return this.baseUrl ? this.baseUrl(sub) : `https://${sub}.g.alchemy.com/v2`;
   }
 
   private async page(n: NetworkContext, params: Record<string, unknown>): Promise<AlchemyResult> {
@@ -63,7 +64,7 @@ export class AlchemyHistorySource implements HistorySource {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 15_000);
       try {
-        const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
+        const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` }, body: JSON.stringify(body), signal: ctrl.signal });
         if (res.status === 429 || res.status >= 500) throw new ProviderError(res.status === 429 ? "RATE_LIMITED" : "PROVIDER_ERROR", `alchemy returned ${res.status}`, "alchemy");
         if (!res.ok) throw new ProviderError("PROVIDER_ERROR", `alchemy returned ${res.status}`, "alchemy");
         const j = (await res.json()) as { result?: AlchemyResult; error?: { message: string } };

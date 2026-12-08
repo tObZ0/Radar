@@ -36,6 +36,10 @@ export function classify(i: { metrics: WalletMetrics; scores: Record<ScoreKey, S
   const chaseRate = chaseEntries.length >= 5 ? chaseEntries.filter((e) => e.preEntryChange7d! >= 0.2).length / chaseEntries.length : null;
   const heldOpenDays = median(positions.filter((p) => p.status === "open").map((p) => (now - p.openedAt) / DAY));
   const recent180 = trades.filter((t) => t.timestamp >= now - 180 * DAY).length;
+  // Wallet activity of any kind (not only trades): a payment or exchange wallet with
+  // thousands of transfers and no swaps is not "low activity".
+  const lastActiveDaysAgo = m.lastActive === null ? null : (now - m.lastActive) / DAY;
+  const txsPerActiveDay = m.activeDays ? m.totalTxs / m.activeDays : null;
   const earlyHits = early.entries.filter((e) => e.early && e.hit).length;
 
   const rules: { key: LabelKey; criteria: LabelCriterion[]; rationale: string; evidence: EvidenceRef[]; sample: number }[] = [
@@ -105,8 +109,8 @@ export function classify(i: { metrics: WalletMetrics; scores: Record<ScoreKey, S
     },
     {
       key: "low-activity",
-      criteria: [le("Trades, last 180 days", recent180, 5, n)],
-      rationale: "Five or fewer trades in the last 180 days of retrieved history.",
+      criteria: [le("Trades, last 180 days", recent180, 5, n), le("Transactions per active day", txsPerActiveDay, 10, (v) => (v === null ? "n/a" : v.toFixed(1)))],
+      rationale: lastActiveDaysAgo !== null && lastActiveDaysAgo > 180 ? "Five or fewer trades in the last 180 days of retrieved history, and no recent activity." : "Five or fewer trades in the last 180 days of retrieved history, with light overall transaction activity.",
       evidence: [],
       sample: trades.length,
     },
