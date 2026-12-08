@@ -18,9 +18,9 @@ const SCORES = [
   ["Profitability", "Win rate (20%→0, 80%→100) 30%, median realised ROI (−50%→0, +100%→100) 25%, profit factor (0.5→0, 3→100) 25%, realised PnL ÷ capital deployed (−30%→0, +50%→100) 20%. Sample: closed positions with known cost."],
   ["Early Entry", "Share of entries within 14 days of the token's first recorded price 25%, share followed by ≥ +50% within 30 days 30%, early entries that were hits 25%, median 30-day change after entry 20%. Sample: evaluated entries."],
   ["Trading Discipline", "Buy-size stability 25%, holding losers shorter than winners 25%, gradual exits 15%, worst realised loss 20%, trade pacing 15%."],
-  ["Wallet Consistency", "Per-quarter stability of holding time 30% and position size 25%, repetition of the same exit style 25%, regular cadence 20%."],
+  ["Wallet Consistency", "Stability of holding time 30% and position size 25% across windows (quarter, month, week or day, fitted to the observed span), repetition of the same exit style 25%, regular cadence 20%."],
   ["Accumulation", "Positions built with ≥ 3 buys over ≥ 24h 45%, average buys per position 35%, positions accumulated in the last 30 days 20%."],
-  ["Activity", "Trades per week 30%, active-day ratio 20%, recency 30%, last-30-day trade rate vs prior 90 days 20%."],
+  ["Activity", "Trades per week 30%, active-day ratio 20%, recency 30%, last-30-day trade rate vs prior 90 days 20% (only when the observed history is at least 120 days long)."],
 ];
 
 export default function MethodologyPage() {

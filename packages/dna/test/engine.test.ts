@@ -252,6 +252,25 @@ describe("profile", () => {
     expect(smc.confidence === "insufficient" || smc.sampleSize < 10).toBe(true);
   });
 
+  it("does not score an activity trend or claim reactivation without a 120-day baseline", async () => {
+    const b = new Builder();
+    for (let d = 0; d < 12; d++) {
+      b.buyUsdc(T0 + d * DAY, 100, 100);
+      b.sellUsdc(T0 + d * DAY + 3600, 100, 110);
+    }
+    const truncated = await buildProfile(b.history(false), new FixedPrices(), { now: T0 + 14 * DAY });
+    expect(truncated.scores.activity.components.find((c) => c.key === "trend")!.value).toBeNull();
+    expect(truncated.behavior.find((f) => f.key === "activityChange")!.verdict).toBe("Baseline unavailable");
+    // complete but only 14 days old: still no baseline
+    const young = await buildProfile(b.history(true), new FixedPrices(), { now: T0 + 14 * DAY });
+    expect(young.scores.activity.components.find((c) => c.key === "trend")!.value).toBeNull();
+    // complete and observed for 130 days: the trend is scored
+    const complete = await buildProfile(b.history(true), new FixedPrices(), { now: T0 + 130 * DAY });
+    expect(complete.scores.activity.components.find((c) => c.key === "trend")!.value).not.toBeNull();
+    // 12 days of trading: consistency windows are days, not quarters
+    expect(complete.scores.consistency.components.find((c) => c.key === "holdingStability")!.label).toMatch(/days$/);
+  });
+
   it("marks first-seen as a lower bound when history is truncated", async () => {
     const b = new Builder();
     b.buyUsdc(T0, 100, 100);

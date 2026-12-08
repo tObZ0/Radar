@@ -90,7 +90,7 @@ export async function buildProfile(history: WalletHistory, prices: PriceSource, 
   const metrics = computeMetrics(cls.txs, ledger.trades, ledger.positions, history.coverage);
   const early = analyzeEarlyEntries(ledger.positions, ledger.trades, { historical: lookup, firstRecorded, volumeChange, now });
   const scores = computeScores({ metrics, positions: ledger.positions, trades: ledger.trades, early, coverage: history.coverage, now });
-  const behavior = analyzeBehavior({ metrics, positions: ledger.positions, trades: ledger.trades, early, scores, historical: lookup, now });
+  const behavior = analyzeBehavior({ metrics, positions: ledger.positions, trades: ledger.trades, early, scores, historical: lookup, now, historyStart: history.coverage.complete ? metrics.firstSeen : history.coverage.oldestTimestamp });
   const classifications = classify({ metrics, scores, early, positions: ledger.positions, trades: ledger.trades, now });
   const relationships = buildGraph(history, cls.txs, ledger.trades, lookup, opts.neighbors);
 

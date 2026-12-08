@@ -4,6 +4,7 @@
  *
  *   pnpm --filter @radar/dna live-check --network ethereum --plan PRO 0xabc… 0xdef…
  *   pnpm --filter @radar/dna live-check --network ethereum --sample 20      # sample active traders from recent token transfers
+ *   DNA_RAW_TTL_MIN=100000 pnpm --filter @radar/dna live-check --cached 0xabc…   # re-score stored histories without refetching
  *
  * Requires DATABASE_URL (profiles and caches are stored) and network access to the providers.
  */
@@ -19,6 +20,9 @@ const network = resolveNetwork(opt("network", "ethereum"));
 const plan = opt("plan", "PRO") as "FREE" | "PRO";
 const sample = Number(opt("sample", "0"));
 const out = opt("out", "");
+// --cached: re-score from stored raw histories (set DNA_RAW_TTL_MIN high enough to reuse them).
+const cachedIdx = args.indexOf("--cached");
+const cached = cachedIdx >= 0 && Boolean(args.splice(cachedIdx, 1));
 if (!network) throw new Error("unknown network");
 
 // DEX routers per network: senders of recent router transactions are active traders.
@@ -58,7 +62,7 @@ const rows: Record<string, unknown>[] = [];
 for (const w of wallets) {
   const t0 = Date.now();
   try {
-    const p = await analyzeWallet(network, w, { plan, force: true });
+    const p = await analyzeWallet(network, w, { plan, force: !cached });
     const m = p.metrics;
     const row = {
       wallet: w,

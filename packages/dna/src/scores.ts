@@ -135,14 +135,14 @@ export function computeScores(i: ScoreInputs): Record<ScoreKey, Score> {
     [
       comp("sizing", "Position-size stability", sizeCv === null ? null : scale(sizeCv, 2, 0.3), 0.25, sizeCv === null ? "n/a" : `CV ${sizeCv.toFixed(2)}`),
       comp("lossCutting", "Cuts losers faster than winners", holdRatio === null ? null : scale(holdRatio, 2, 0.5), 0.25, holdRatio === null ? "needs ≥2 winners and ≥2 losers" : `loser/winner hold ratio ${holdRatio.toFixed(2)}`),
-      comp("scaledExits", "Planned (gradual) exits", gradualShare === null ? null : scale(gradualShare, 0, 0.6), 0.15, pct(gradualShare)),
+      comp("scaledExits", "Planned (gradual) exits", gradualShare === null ? null : scale(gradualShare, 0, 0.4), 0.15, pct(gradualShare)),
       comp("drawdown", "Worst realized loss", worst === null ? null : scale(worst, -0.9, -0.2), 0.2, pct(worst)),
       comp("overtrading", "Trade pacing", tradesPerActiveDay === null ? null : scale(tradesPerActiveDay, 20, 3), 0.15, tradesPerActiveDay === null ? "n/a" : `${tradesPerActiveDay.toFixed(1)} trades / active day`),
     ],
     closed.length,
     3,
     coverage,
-    "Weighted mean of: coefficient of variation of buy sizes (2.0→0, 0.3→100); median holding of losing ÷ winning positions (2.0→0, 0.5→100); share of closed positions exited gradually over ≥6h (0→0, 60%→100); worst realized ROI (−90%→0, −20%→100); trades per active day (20→0, 3→100). Shrunk toward 50 by closed positions: n/(n+10).",
+    "Weighted mean of: coefficient of variation of buy sizes (2.0→0, 0.3→100); median holding of losing ÷ winning positions (2.0→0, 0.5→100); share of closed positions exited gradually over ≥6h (0→0, 40%→100); worst realized ROI (−90%→0, −20%→100); trades per active day (20→0, 3→100). Shrunk toward 50 by closed positions: n/(n+10).",
     (v) => `${band(v, "Disciplined", "Moderately disciplined", "Undisciplined")} execution${holdRatio !== null ? `; losing positions are held ${holdRatio.toFixed(1)}× as long as winners` : ""}${sizeCv !== null ? `; buy-size variation CV ${sizeCv.toFixed(2)}` : ""}.`,
     worstPos ? [sellOf(worstPos)].filter((t): t is Trade => Boolean(t)).map((t) => ev(t, `Worst exit: ${t.token.symbol} ${pct(worst)}`, t.token.address)) : [],
   );
@@ -179,7 +179,11 @@ export function computeScores(i: ScoreInputs): Record<ScoreKey, Score> {
   const observedDays = m.firstSeen && m.lastActive ? Math.max(1, (m.lastActive - m.firstSeen) / DAY) : null;
   const last30 = trades.filter((t) => t.timestamp >= now - 30 * DAY).length;
   const prior90 = trades.filter((t) => t.timestamp < now - 30 * DAY && t.timestamp >= now - 120 * DAY).length;
-  const trend = prior90 > 0 ? last30 / (prior90 / 3) : last30 > 0 ? 2 : null;
+  // The prior-90-day rate is only known if the observed history reaches back 120 days
+  // (complete history: since first seen; truncated: since the oldest retrieved record).
+  const observedFrom = coverage.complete ? m.firstSeen : coverage.oldestTimestamp;
+  const reaches120 = observedFrom !== null && observedFrom <= now - 120 * DAY;
+  const trend = !reaches120 ? null : prior90 > 0 ? last30 / (prior90 / 3) : last30 > 0 ? 2 : null;
   const recent = [...trades].sort((a, b) => b.timestamp - a.timestamp).slice(0, 3);
   const activity = combine(
     "activity",
@@ -188,22 +192,33 @@ export function computeScores(i: ScoreInputs): Record<ScoreKey, Score> {
       comp("tradesPerWeek", "Trades per week", m.tradesPerWeek.value === null ? null : scale(m.tradesPerWeek.value, 0, 15), 0.3, m.tradesPerWeek.value === null ? "n/a" : m.tradesPerWeek.value.toFixed(1)),
       comp("activeRatio", "Active days / observed days", observedDays ? scale(m.activeDays / observedDays, 0, 0.3) : null, 0.2, observedDays ? pct(m.activeDays / observedDays, 1) : "n/a"),
       comp("recency", "Days since last activity", lastActiveDays === null ? null : scale(lastActiveDays, 90, 0), 0.3, lastActiveDays === null ? "n/a" : `${lastActiveDays.toFixed(0)}d`),
-      comp("trend", "Last 30d vs prior 90d trade rate", trend === null ? null : scale(trend, 0.25, 2), 0.2, trend === null ? "no trades in the last 120d" : `${trend.toFixed(2)}×`),
+      comp("trend", "Last 30d vs prior 90d trade rate", trend === null ? null : scale(trend, 0.25, 2), 0.2, trend === null ? (reaches120 ? "no trades in the last 120d" : "observed history shorter than 120d") : `${trend.toFixed(2)}×`),
     ],
     m.activeDays,
     1,
     coverage,
-    "Weighted mean of: trades per week over the trading span (0→0, 15→100); active days ÷ observed days (0→0, 30%→100); days since last activity (90→0, 0→100); trade rate in the last 30 days vs the monthly average of the prior 90 days (0.25×→0, 2×→100). Not shrunk: it describes observed activity directly.",
+    "Weighted mean of: trades per week over the trading span (0→0, 15→100); active days ÷ observed days (0→0, 30%→100); days since last activity (90→0, 0→100); trade rate in the last 30 days vs the monthly average of the prior 90 days (0.25×→0, 2×→100; not scored when the observed history is shorter than 120 days). Not shrunk: it describes observed activity directly.",
     (v) => `${band(v, "Highly active", "Moderately active", "Low activity")}: ${m.activeDays} active days, last activity ${lastActiveDays === null ? "unknown" : `${lastActiveDays.toFixed(0)} days ago`}${trend !== null ? `, recent trade rate ${trend.toFixed(1)}× its prior average` : ""}.`,
     recent.map((t) => ev(t, `${t.side === "buy" ? "Bought" : "Sold"} ${t.token.symbol}`, t.token.address)),
     null,
   );
 
   /* Consistency */
-  const windows = new Map<string, Trade[]>();
+  // Window length adapts to the observed trading span: the longest of quarter, month,
+  // week or day that still gives at least three windows (retrieved histories of
+  // active wallets often cover only weeks).
+  const tTimes = trades.map((t) => t.timestamp);
+  const span = tTimes.length ? Math.max(...tTimes) - Math.min(...tTimes) : 0;
+  const WINDOWS = [
+    { name: "quarter", len: 91 * DAY },
+    { name: "month", len: 30 * DAY },
+    { name: "week", len: 7 * DAY },
+    { name: "day", len: DAY },
+  ];
+  const win = WINDOWS.find((w) => span >= 3 * w.len) ?? WINDOWS[WINDOWS.length - 1]!;
+  const windows = new Map<number, Trade[]>();
   for (const t of trades) {
-    const d = new Date(t.timestamp * 1000);
-    const k = `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
+    const k = Math.floor(t.timestamp / win.len);
     windows.set(k, [...(windows.get(k) ?? []), t]);
   }
   const wins = [...windows.values()].filter((w) => w.length >= 3);
@@ -220,16 +235,16 @@ export function computeScores(i: ScoreInputs): Record<ScoreKey, Score> {
     "consistency",
     "Wallet Consistency",
     [
-      comp("holdingStability", "Holding style stable across quarters", holdStd === null ? null : scale(holdStd, 1, 0.1), 0.3, holdStd === null ? "needs ≥2 quarters with sells" : `σ(log₁₀ hold) ${holdStd.toFixed(2)}`),
-      comp("sizeStability", "Position size stable across quarters", sizeCvW === null ? null : scale(sizeCvW, 1.5, 0.2), 0.25, sizeCvW === null ? "needs ≥2 quarters with priced buys" : `CV ${sizeCvW.toFixed(2)}`),
+      comp("holdingStability", `Holding style stable across ${win.name}s`, holdStd === null ? null : scale(holdStd, 1, 0.1), 0.3, holdStd === null ? `needs ≥2 ${win.name}s with sells` : `σ(log₁₀ hold) ${holdStd.toFixed(2)}`),
+      comp("sizeStability", `Position size stable across ${win.name}s`, sizeCvW === null ? null : scale(sizeCvW, 1.5, 0.2), 0.25, sizeCvW === null ? `needs ≥2 ${win.name}s with priced buys` : `CV ${sizeCvW.toFixed(2)}`),
       comp("exitRepetition", "Repeats the same exit style", dominant === null ? null : scale(dominant, 0.34, 0.9), 0.25, pct(dominant)),
       comp("cadence", "Regular trading cadence", gapCv === null ? null : scale(gapCv, 3, 0.5), 0.2, gapCv === null ? "n/a" : `gap CV ${gapCv.toFixed(2)}`),
     ],
     closed.length,
     5,
     coverage,
-    "Trades are grouped by calendar quarter (quarters with ≥3 trades). Weighted mean of: std-dev of each quarter's median log₁₀ holding time (1.0→0, 0.1→100); CV of each quarter's median buy size (1.5→0, 0.2→100); share of closed positions using the most common exit style (34%→0, 90%→100); CV of gaps between trading days (3→0, 0.5→100). Shrunk toward 50 by closed positions: n/(n+10).",
-    (v) => `${band(v, "Highly consistent", "Somewhat consistent", "Inconsistent")} strategy across ${wins.length} active quarters${dominant !== null ? `; ${pct(dominant)} of exits follow the same style` : ""}.`,
+    "Trades are grouped into windows of a quarter, month, week or day: the longest that gives at least three windows over the trading span (windows with ≥3 trades count). Weighted mean of: std-dev of each window's median log₁₀ holding time (1.0→0, 0.1→100); CV of each window's median buy size (1.5→0, 0.2→100); share of closed positions using the most common exit style (34%→0, 90%→100); CV of gaps between trading days (3→0, 0.5→100). Shrunk toward 50 by closed positions: n/(n+10).",
+    (v) => `${band(v, "Highly consistent", "Somewhat consistent", "Inconsistent")} strategy across ${wins.length} active ${win.name}s${dominant !== null ? `; ${pct(dominant)} of exits follow the same style` : ""}.`,
     [],
   );
 

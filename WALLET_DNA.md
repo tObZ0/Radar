@@ -101,6 +101,30 @@ The full description is in the app at `/methodology`. In summary:
 - **Relationships.** Observed links are direct transfers (excluding swap and wrap legs), the funding source, and wallets this wallet funded. Inferred links come from bounded neighbour expansion: a shared funder, common counterparties (Jaccard similarity), same-token buys within an hour on two or more occasions, and shared tokens. The UI draws them differently (solid grey versus dashed violet) and states that no link proves common ownership.
 - **AI explanations** are optional. Claude receives only an evidence pack of computed metrics and evidence ids, and must answer as a JSON schema. Paragraphs that cite nothing, or cite ids that are not in the pack, are removed before display, and reports are cached per profile version. Without `ANTHROPIC_API_KEY` the feature is off and nothing else changes.
 
+## Calibration
+
+Score thresholds are checked against live profiles. `live-check` analyses real wallets: either sampled senders of DEX router transactions, or given addresses. With `--cached` and a high `DNA_RAW_TTL_MIN`, it re-scores stored histories without refetching. `calibrate-report` prints, for each score component, how often it is computable, its percentiles, and how often it sits at 0 or 100.
+
+```bash
+pnpm --filter @radar/dna live-check --network ethereum --sample 25 --out sample.json
+DNA_RAW_TTL_MIN=100000 pnpm --filter @radar/dna live-check --network ethereum --cached 0xabc… 0xdef…
+pnpm --filter @radar/dna calibrate-report --network ethereum
+```
+
+Ethereum, 53 wallets (December 2026; 25 sampled router traders plus earlier test wallets):
+
+| Change | Why (observed) | Effect |
+| --- | --- | --- |
+| Activity trend and the *Activity change* finding need an observed history of at least 120 days | Most active wallets have only weeks of retrieved history. "No trades in the prior 90 days" made the trend 2× (score 100) for 37 of 41 wallets and labelled them "Recently reactivated" | Trend computable for 8 of 53. The others show "observed history shorter than 120 days" and the verdict "Baseline unavailable" |
+| Consistency windows adapt to the trading span (quarter, month, week or day; at least three windows) | With calendar quarters, holding and size stability could be computed for only 7 of 53 wallets | Computable for 24 and 25 of 53 |
+| Gradual-exit anchor 60% → 40% | The maximum observed share of gradual exits was 33%, so the component never rose above 56 | Spread p90 26 → 38 |
+| Routed sells and look-alike tokens (see Methodology) | Sells were invisible for 13 of 16 wallets with closed positions; forged transfers from poisoning tokens | Realised PnL and win rate now available for those wallets |
+
+Unchanged, and why:
+- **Saturated components:** trades per active day, active-day ratio and recency sit at 100 for bots and very active wallets. That describes them correctly, so the anchors stay.
+- **Early Entry:** computable for only 7 of 53 wallets, because most traded tokens have no DefiLlama price history and recent entries lack 30 days of forward data. Its thresholds are not calibrated yet. The score shows "not scored" rather than a guess.
+- **Sample size:** a sample this small, dominated by two bot clusters, is not enough to move the other anchors. Re-run the report on larger and more varied samples, and on other networks, before changing them.
+
 ## Alert delivery
 
 Watchlist alerts (`DnaAlert`) are always shown under **Alerts** in the app. A workspace can also add **notification channels** (`DnaChannel`) in the *Notification channels* panel on that page:

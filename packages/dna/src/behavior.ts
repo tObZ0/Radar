@@ -13,6 +13,8 @@ export interface BehaviorInputs {
   scores: Record<ScoreKey, Score>;
   historical: (asset: string, ts: number) => PricePoint | undefined;
   now: number;
+  /** Start of the observed history (first seen, or the oldest retrieved record when truncated). Absent = unknown, treated as long enough. */
+  historyStart?: number | null;
 }
 
 /**
@@ -217,14 +219,18 @@ export function analyzeBehavior(i: BehaviorInputs): BehaviorFinding[] {
   {
     const last30 = trades.filter((t) => t.timestamp >= now - 30 * DAY);
     const prior90 = trades.filter((t) => t.timestamp < now - 30 * DAY && t.timestamp >= now - 120 * DAY);
-    const ratio = prior90.length ? last30.length / (prior90.length / 3) : null;
+    // Without history reaching back 120 days, the prior period is unknown, not empty.
+    const baselineKnown = i.historyStart === undefined || (i.historyStart !== null && i.historyStart <= now - 120 * DAY);
+    const ratio = baselineKnown && prior90.length ? last30.length / (prior90.length / 3) : null;
     const lastActiveDays = mt.lastActive ? (now - mt.lastActive) / DAY : null;
     const verdict =
       trades.length < 3
         ? "Insufficient data"
         : lastActiveDays !== null && lastActiveDays > 90
           ? "Dormant"
-          : ratio === null
+          : !baselineKnown
+            ? "Baseline unavailable"
+            : ratio === null
             ? last30.length
               ? "Recently reactivated"
               : "Inactive recently"
@@ -237,8 +243,8 @@ export function analyzeBehavior(i: BehaviorInputs): BehaviorFinding[] {
       key: "activityChange",
       title: "Activity change",
       verdict,
-      summary: `${last30.length} trades in the last 30 days vs ${prior90.length} in the 90 days before (${ratio === null ? "no baseline" : `${ratio.toFixed(1)}× the prior monthly rate`}). Last activity ${lastActiveDays === null ? "unknown" : `${lastActiveDays.toFixed(0)} days ago`}.`,
-      metrics: [m("last30", "Trades, last 30d", last30.length, "count"), m("prior90", "Trades, prior 90d", prior90.length, "count"), m("ratio", "Rate change", ratio, "ratio", "No trades in the prior 90 days")],
+      summary: `${last30.length} trades in the last 30 days vs ${baselineKnown ? prior90.length : "an unknown number"} in the 90 days before (${!baselineKnown ? "the observed history is shorter than 120 days" : ratio === null ? "no baseline" : `${ratio.toFixed(1)}× the prior monthly rate`}). Last activity ${lastActiveDays === null ? "unknown" : `${lastActiveDays.toFixed(0)} days ago`}.`,
+      metrics: [m("last30", "Trades, last 30d", last30.length, "count"), m("prior90", "Trades, prior 90d", baselineKnown ? prior90.length : null, "count", "Observed history is shorter than 120 days"), m("ratio", "Rate change", ratio, "ratio", baselineKnown ? "No trades in the prior 90 days" : "Observed history is shorter than 120 days")],
       evidence: last30.slice(-3).map((t) => ev(t, `${t.side === "buy" ? "Bought" : "Sold"} ${t.token.symbol}`, t.token.address)),
       confidence: conf(trades.length),
     });
