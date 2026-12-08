@@ -104,3 +104,21 @@ describe("routed sells", () => {
     expect(r).toMatchObject({ looked: 1, candidates: 2, failed: 1, payouts: [] });
   });
 });
+
+describe("address-poisoning look-alike tokens", () => {
+  it("flags non-ASCII imitations of native, wrapped and stablecoin symbols only", async () => {
+    const { isSpoofSymbol } = await import("../src/index");
+    for (const s of ["UСDT", "ΈTH", "ЕТĤ", "UЅDC", "WΕTH", "ETҢ", "ETH", "eth"]) expect(isSpoofSymbol(s, { ...NET, stablecoins: [...NET.stablecoins, { address: "0xdac17f958d2ee523a2206206994597c13d831ec7", symbol: "USDT", decimals: 6 }] })).toBe(true);
+    for (const s of ["USDC", "WETH", "PEPE", "日本円", "Ꮪ", "ETHX", undefined]) expect(isSpoofSymbol(s, NET)).toBe(false);
+  });
+
+  it("ignores their forged transfers and reports them", () => {
+    const h = history();
+    const FAKE = "0x9999999999999999999999999999999999999999";
+    h.txs.push({ hash: H(7), blockNumber: 7, timestamp: T0 + 300, from: "0xabababababababababababababababababababab", to: FAKE, value: "0", status: "success" });
+    h.tokenTransfers.push({ hash: H(7), blockNumber: 7, timestamp: T0 + 300, token: FAKE, symbol: "UЅDC", decimals: 6, from: W, to: "0x1111111111111111111111111111111111111112", value: tok(94, 6) });
+    const cls = classifyHistory(h);
+    expect(cls.spoofTokens).toEqual([FAKE]);
+    expect(cls.txs.find((t) => t.hash === H(7))!.deltas).toEqual([]);
+  });
+});

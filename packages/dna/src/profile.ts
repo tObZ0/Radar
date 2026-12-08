@@ -107,6 +107,7 @@ export async function buildProfile(history: WalletHistory, prices: PriceSource, 
   }
   if (ledger.unmatchedSells) warnings.push(`${ledger.unmatchedSells} sells exceeded the reconstructed holdings (tokens acquired outside the retrieved history); their PnL is unavailable.`);
   if (ledger.skippedSwaps) warnings.push(`${ledger.skippedSwaps} multi-token swaps could not be attributed to single trades and were excluded.`);
+  if (cls.spoofTokens.length) warnings.push(`Transfers of ${cls.spoofTokens.length} look-alike token${cls.spoofTokens.length === 1 ? "" : "s"} imitating ${history.network.nativeSymbol} or stablecoin symbols were ignored. These are address-poisoning scams: never copy an address from this wallet's history without checking every character.`);
   if (cls.unknownDecimalsTokens.length) warnings.push(`${cls.unknownDecimalsTokens.length} tokens without decimals metadata were excluded.`);
   if (metrics.pricedTradeShare < 0.8 && ledger.trades.length) warnings.push(`${Math.round((1 - metrics.pricedTradeShare) * 100)}% of trades could not be priced in USD.`);
 

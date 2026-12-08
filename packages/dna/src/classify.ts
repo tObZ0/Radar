@@ -13,6 +13,41 @@ export interface ClassifyResult {
   txs: ClassifiedTx[];
   swaps: Swap[];
   unknownDecimalsTokens: string[];
+  /** Look-alike tokens (address poisoning) whose transfers were ignored. */
+  spoofTokens: string[];
+}
+
+// Latin look-alikes used by address-poisoning tokens (Cyrillic and Greek capitals and lower case).
+const HOMOGLYPHS: Record<string, string> = {
+  "А": "A", "В": "B", "С": "C", "Е": "E", "Н": "H", "І": "I", "Ј": "J", "К": "K", "М": "M", "О": "O", "Р": "P", "Ѕ": "S", "Т": "T", "Х": "X", "У": "Y",
+  "а": "A", "с": "C", "е": "E", "і": "I", "о": "O", "р": "P", "ѕ": "S", "т": "T", "х": "X", "у": "Y",
+  "Α": "A", "Β": "B", "Ε": "E", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X", "Ζ": "Z",
+  "ο": "O", "τ": "T", "υ": "Y", "ν": "V",
+};
+
+/**
+ * True for a token whose symbol uses non-ASCII look-alike characters to imitate
+ * the network's native, wrapped-native or stablecoin symbol (e.g. "UСDT" with a
+ * Cyrillic С), allowing one substituted letter, or an ERC-20 named exactly like the
+ * native coin. Such tokens emit forged transfers to poison address books; they
+ * are never real holdings or counterparties.
+ */
+export function isSpoofSymbol(symbol: string | undefined, n: NetworkContext): boolean {
+  if (!symbol) return false;
+  const norm = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // An ERC-20 named exactly like the native coin is never the native coin.
+  if (/^[\x20-\x7e]*$/.test(symbol)) return norm(symbol) === norm(n.nativeSymbol);
+  // Unmapped non-ASCII letters become "?" so they count as one substituted letter.
+  const folded = [...symbol.normalize("NFKD").replace(/\p{M}/gu, "")]
+    .map((c) => HOMOGLYPHS[c] ?? c)
+    .join("")
+    .toUpperCase()
+    .replace(/[^A-Z0-9\p{L}]/gu, "")
+    .replace(/[^A-Z0-9]/g, "?");
+  const protectedSyms = new Set([n.nativeSymbol, `W${n.nativeSymbol}`, ...n.stablecoins.map((s) => s.symbol)].map(norm));
+  // Non-ASCII is already suspicious, so one substituted letter still counts (Cyrillic С is pronounced S: "UСDT").
+  const near = (a: string, b: string) => a.length === b.length && [...a].filter((c, i) => c !== b[i]).length <= 1;
+  return [...protectedSyms].some((p) => p.length >= 3 && near(folded, p));
 }
 
 interface Leg {
@@ -38,6 +73,7 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
   const wrapped = n.wrappedNative ? lc(n.wrappedNative) : undefined;
   const stables = new Map(n.stablecoins.map((s) => [lc(s.address), s]));
   const unknownDecimals = new Set<string>();
+  const spoof = new Set<string>();
 
   const groups = new Map<string, { ts: number; block: number; legs: Leg[]; tx?: (typeof h.txs)[number] }>();
   const group = (hash: string, ts: number, block: number) => {
@@ -75,6 +111,10 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
   for (const t of h.tokenTransfers) {
     const token = lc(t.token);
     const st = stables.get(token);
+    if (!st && token !== wrapped && isSpoofSymbol(t.symbol, n)) {
+      spoof.add(token);
+      continue;
+    }
     const decimals = t.decimals ?? st?.decimals;
     if (decimals === undefined || decimals === null || Number.isNaN(decimals)) {
       unknownDecimals.add(token);
@@ -187,5 +227,5 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
 
   txs.sort((a, b) => a.timestamp - b.timestamp || a.blockNumber - b.blockNumber);
   swaps.sort((a, b) => a.timestamp - b.timestamp || a.blockNumber - b.blockNumber);
-  return { txs, swaps, unknownDecimalsTokens: [...unknownDecimals] };
+  return { txs, swaps, unknownDecimalsTokens: [...unknownDecimals], spoofTokens: [...spoof] };
 }
