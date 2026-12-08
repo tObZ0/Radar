@@ -381,3 +381,224 @@ model WorkerHeartbeat {
   info      Json     @default("{}")
   startedAt DateTime @default(now())
 }
+
+// ═════════════════════════════════════════════ Wallet DNA
+// Raw provider history (DnaRawHistory) is stored separately from derived
+// analytics (DnaProfile, DnaSnapshot). Workspaces are anonymous by default
+// (opaque cookie token, only its SHA-256 is stored); no keys are ever requested.
+
+enum DnaPlan {
+  FREE
+  PRO
+}
+
+enum DnaJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETE
+  FAILED
+}
+
+enum DnaDataMode {
+  LIVE
+  DEMO
+}
+
+model DnaWorkspace {
+  id           String           @id @default(cuid())
+  tokenHash    String           @unique
+  plan         DnaPlan          @default(FREE)
+  settings     Json             @default("{}")
+  createdAt    DateTime         @default(now())
+  lastSeenAt   DateTime         @default(now())
+  subscription DnaSubscription?
+  searches     DnaSearch[]
+  watches      DnaWatch[]
+  alerts       DnaAlert[]
+  usage        DnaUsage[]
+}
+
+/// Subscription state written only by a billing provider integration (none is
+/// configured by default). No payment data is stored here.
+model DnaSubscription {
+  id               String       @id @default(cuid())
+  workspaceId      String       @unique
+  workspace        DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  plan             DnaPlan      @default(FREE)
+  /// inactive | trialing | active | past_due | canceled
+  status           String       @default("inactive")
+  provider         String?
+  externalId       String?
+  currentPeriodEnd DateTime?
+  updatedAt        DateTime     @updatedAt
+}
+
+model DnaUsage {
+  workspaceId    String
+  workspace      DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// UTC day, YYYY-MM-DD
+  day            String
+  investigations Int          @default(0)
+  aiReports      Int          @default(0)
+
+  @@id([workspaceId, day])
+}
+
+/// Raw normalised provider output, cached per wallet and network.
+model DnaRawHistory {
+  chainId           Int
+  address           String
+  provider          String
+  fetchedAt         DateTime @default(now())
+  coverage          Json
+  txs               Json
+  tokenTransfers    Json
+  internalTransfers Json
+  sizeBytes         Int      @default(0)
+
+  @@id([chainId, address])
+}
+
+model DnaAnalysis {
+  id          String       @id @default(cuid())
+  chainId     Int
+  address     String
+  status      DnaJobStatus @default(QUEUED)
+  stage       String?
+  progress    Int          @default(0)
+  detail      String?
+  error       String?
+  errorCode   String?
+  dataMode    DnaDataMode  @default(LIVE)
+  workspaceId String?
+  force       Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([chainId, address, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Latest derived profile per wallet/network. Denormalised columns support listing and ranking.
+model DnaProfile {
+  id                 String      @id @default(cuid())
+  chainId            Int
+  address            String
+  dataMode           DnaDataMode
+  engineVersion      String
+  generatedAt        DateTime
+  totalTxs           Int
+  swaps              Int
+  tokensTraded       Int
+  closedPositions    Int
+  realizedPnlUsd     Float?
+  winRate            Float?
+  medianHoldSeconds  Float?
+  earlyHits          Int         @default(0)
+  earlyEvaluated     Int         @default(0)
+  labels             String[]
+  scoreProfitability Int?
+  scoreEarlyEntry    Int?
+  scoreDiscipline    Int?
+  scoreConsistency   Int?
+  scoreAccumulation  Int?
+  scoreActivity      Int?
+  lastActiveAt       DateTime?
+  firstSeenAt        DateTime?
+  coverageComplete   Boolean
+  data               Json
+  updatedAt          DateTime    @updatedAt
+
+  @@unique([chainId, address])
+  @@index([dataMode, scoreEarlyEntry])
+  @@index([generatedAt])
+}
+
+/// Compact history of profile snapshots (used for behaviour-change alerts).
+model DnaSnapshot {
+  id        String   @id @default(cuid())
+  chainId   Int
+  address   String
+  createdAt DateTime @default(now())
+  snapshot  Json
+
+  @@index([chainId, address, createdAt])
+}
+
+/// Historical price cache. usd = null records a confirmed miss (re-checked after expiry).
+model DnaPriceCache {
+  key       String   @id
+  usd       Float?
+  source    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model DnaSearch {
+  id          String       @id @default(cuid())
+  workspaceId String
+  workspace   DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  chainId     Int
+  address     String
+  query       String
+  createdAt   DateTime     @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+model DnaWatch {
+  id            String       @id @default(cuid())
+  workspaceId   String
+  workspace     DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  chainId       Int
+  address       String
+  label         String?
+  note          String?
+  thresholds    Json         @default("{}")
+  enabled       Boolean      @default(true)
+  lastCheckedAt DateTime?
+  lastSnapshot  Json?
+  lastError     String?
+  createdAt     DateTime     @default(now())
+  alerts        DnaAlert[]
+
+  @@unique([workspaceId, chainId, address])
+  @@index([enabled, lastCheckedAt])
+}
+
+model DnaAlert {
+  id          String       @id @default(cuid())
+  workspaceId String
+  workspace   DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  watchId     String
+  watch       DnaWatch     @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  chainId     Int
+  address     String
+  kind        String
+  dedupeKey   String
+  title       String
+  body        String
+  severity    String
+  txHash      String?
+  token       String?
+  occurredAt  DateTime
+  createdAt   DateTime     @default(now())
+  readAt      DateTime?
+
+  @@unique([watchId, dedupeKey])
+  @@index([workspaceId, createdAt])
+}
+
+model DnaAiReport {
+  id                 String   @id @default(cuid())
+  chainId            Int
+  address            String
+  profileGeneratedAt DateTime
+  model              String
+  content            Json
+  createdAt          DateTime @default(now())
+
+  @@unique([chainId, address, profileGeneratedAt])
+}

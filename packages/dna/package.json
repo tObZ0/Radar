@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "@radar/chains": "workspace:*",
     "@radar/core": "workspace:*",
     "@radar/db": "workspace:*",
