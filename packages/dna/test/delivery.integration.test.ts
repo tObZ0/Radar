@@ -42,13 +42,13 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  await prisma.dnaWorkspace.deleteMany({ where: { tokenHash: { startsWith: "test-dlv-" } } });
+  await prisma.dnaWorkspace.deleteMany({ where: { tokenHash: { startsWith: "dlvtest-" } } });
 });
 
 afterAll(async () => {
   server.closeAllConnections();
   server.close();
-  await prisma.dnaWorkspace.deleteMany({ where: { tokenHash: { startsWith: "test-dlv-" } } });
+  await prisma.dnaWorkspace.deleteMany({ where: { tokenHash: { startsWith: "dlvtest-" } } });
 });
 
 beforeEach(() => {
@@ -59,9 +59,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Prefix must not start with "test-": server.integration.test.ts deletes those workspaces while running in parallel.
 let seq = 0;
 async function workspace(plan: "FREE" | "PRO") {
-  return prisma.dnaWorkspace.create({ data: { tokenHash: `test-dlv-${Date.now()}-${seq++}`, plan } });
+  return prisma.dnaWorkspace.create({ data: { tokenHash: `dlvtest-${Date.now()}-${seq++}`, plan } });
 }
 async function alertFor(workspaceId: string, chainId: number, over: Partial<{ severity: string; kind: string }> = {}) {
   const watch = await prisma.dnaWatch.upsert({ where: { workspaceId_chainId_address: { workspaceId, chainId, address: lead } }, create: { workspaceId, chainId, address: lead, label: "Lead" }, update: {} });
