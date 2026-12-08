@@ -2,6 +2,9 @@ import { getChain, getChains, type ChainConfig } from "@radar/chains";
 import { explorerProviders } from "@radar/core";
 import { DEMO_CHAIN_ID, DEMO_NETWORK } from "../sources/demo";
 import { ALCHEMY_NETWORKS } from "../sources/alchemy";
+import { GECKO_NETWORKS } from "../sources/geckoterminal";
+import { GOLDRUSH_CHAINS } from "../sources/goldrush";
+import { MORALIS_CHAINS } from "../sources/moralis";
 import { LLAMA_CHAINS } from "../sources/defillama";
 import type { NetworkContext } from "../types";
 import { dnaConfig } from "./config";
@@ -44,9 +47,17 @@ export function listNetworks(env: Record<string, string | undefined> = process.e
     const c = chains.find((x) => x.slug === slug);
     if (!c || !c.features.walletHistory) continue;
     const explorers = explorerProviders(c, env).map((p) => p.name);
-    const alchemy = cfg.ALCHEMY_API_KEY && ALCHEMY_NETWORKS[c.id] ? ["alchemy"] : [];
-    const providers = cfg.DNA_HISTORY_PROVIDER === "alchemy" ? alchemy : cfg.DNA_HISTORY_PROVIDER === "explorer" ? explorers : [...alchemy, ...explorers];
+    // Auto-mode preference order; the first entry is the one used.
+    const byProvider: Record<"alchemy" | "goldrush" | "moralis" | "explorer", string[]> = {
+      alchemy: cfg.ALCHEMY_API_KEY && ALCHEMY_NETWORKS[c.id] ? ["alchemy"] : [],
+      goldrush: cfg.GOLDRUSH_API_KEY && GOLDRUSH_CHAINS[c.id] ? ["goldrush"] : [],
+      moralis: cfg.MORALIS_API_KEY && MORALIS_CHAINS[c.id] ? ["moralis"] : [],
+      explorer: explorers,
+    };
+    const providers = cfg.DNA_HISTORY_PROVIDER === "auto" ? [...byProvider.alchemy, ...byProvider.goldrush, ...byProvider.moralis, ...byProvider.explorer] : byProvider[cfg.DNA_HISTORY_PROVIDER];
     const notes = [...(c.notes ?? [])];
+    if (byProvider.goldrush.length && providers[0] === "goldrush") notes.push("GoldRush history has no internal transfers: native value received from contracts is not visible.");
+    if (LLAMA_CHAINS[c.id] && cfg.DNA_PRICE_PROVIDER !== "none" && (cfg.DNA_VOLUME_PROVIDER === "none" || !GECKO_NETWORKS[c.id])) notes.push("No DEX volume source is configured: post-entry volume change is unavailable.");
     if (!LLAMA_CHAINS[c.id]) notes.push("No historical price source covers this network yet: USD values, PnL and early-entry metrics will be unavailable.");
     if (!c.stablecoins.length || !c.wrappedNative) notes.push("Stablecoin or wrapped-native addresses are not verified for this network, so fewer swaps can be valued.");
     out.push({

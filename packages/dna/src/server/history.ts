@@ -3,23 +3,42 @@ import { prisma, type Prisma } from "@radar/db";
 import { AlchemyHistorySource } from "../sources/alchemy";
 import { DemoHistorySource } from "../sources/demo";
 import { ExplorerHistorySource } from "../sources/explorer";
+import { GoldRushHistorySource } from "../sources/goldrush";
+import { MoralisHistorySource } from "../sources/moralis";
 import type { FetchOptions, HistorySource } from "../sources/types";
 import type { Coverage, NetworkContext, WalletHistory } from "../types";
-import { dnaConfig } from "./config";
+import { dnaConfig, type DnaConfig } from "./config";
 
-export function historySourceFor(n: NetworkContext): HistorySource {
+/** Configured live history sources, in auto-mode preference order. */
+export function configuredHistorySources(cfg: DnaConfig = dnaConfig(), env: Record<string, string | undefined> = process.env): HistorySource[] {
+  const out: HistorySource[] = [];
+  if (cfg.ALCHEMY_API_KEY) out.push(new AlchemyHistorySource(cfg.ALCHEMY_API_KEY));
+  if (cfg.GOLDRUSH_API_KEY) out.push(new GoldRushHistorySource(cfg.GOLDRUSH_API_KEY));
+  if (cfg.MORALIS_API_KEY) out.push(new MoralisHistorySource(cfg.MORALIS_API_KEY));
+  out.push(new ExplorerHistorySource(env));
+  return out;
+}
+
+const KEY_FOR: Record<string, string> = { alchemy: "ALCHEMY_API_KEY", goldrush: "GOLDRUSH_API_KEY", moralis: "MORALIS_API_KEY" };
+
+/**
+ * The history source for a network. A pinned DNA_HISTORY_PROVIDER fails
+ * loudly when unconfigured or unsupported; auto picks the first configured
+ * provider that supports the network (alchemy, goldrush, moralis, explorer).
+ */
+export function historySourceFor(n: NetworkContext, cfg: DnaConfig = dnaConfig(), env: Record<string, string | undefined> = process.env): HistorySource {
   if (n.demo) return new DemoHistorySource();
-  const cfg = dnaConfig();
-  const alchemy = cfg.ALCHEMY_API_KEY ? new AlchemyHistorySource(cfg.ALCHEMY_API_KEY) : null;
-  const explorer = new ExplorerHistorySource();
-  if (cfg.DNA_HISTORY_PROVIDER === "alchemy") {
-    if (!alchemy) throw new ProviderError("PROVIDER_NOT_CONFIGURED", "DNA_HISTORY_PROVIDER=alchemy but ALCHEMY_API_KEY is not set");
-    if (!alchemy.supports(n)) throw new ProviderError("UNSUPPORTED", `Alchemy does not support ${n.name}`);
-    return alchemy;
+  const sources = configuredHistorySources(cfg, env);
+  const pinned = cfg.DNA_HISTORY_PROVIDER;
+  if (pinned !== "auto") {
+    const s = sources.find((x) => x.name === pinned);
+    if (!s) throw new ProviderError("PROVIDER_NOT_CONFIGURED", `DNA_HISTORY_PROVIDER=${pinned} but ${KEY_FOR[pinned] ?? "its key"} is not set`);
+    if (!s.supports(n)) throw new ProviderError(pinned === "explorer" ? "PROVIDER_NOT_CONFIGURED" : "UNSUPPORTED", pinned === "explorer" ? `No explorer is configured for ${n.name}. Set ETHERSCAN_API_KEY.` : `${pinned} does not support ${n.name}`);
+    return s;
   }
-  if (cfg.DNA_HISTORY_PROVIDER === "auto" && alchemy?.supports(n)) return alchemy;
-  if (!explorer.supports(n)) throw new ProviderError("PROVIDER_NOT_CONFIGURED", `No history provider is configured for ${n.name}. Set ALCHEMY_API_KEY or ETHERSCAN_API_KEY.`);
-  return explorer;
+  const s = sources.find((x) => x.supports(n));
+  if (!s) throw new ProviderError("PROVIDER_NOT_CONFIGURED", `No history provider is configured for ${n.name}. Set ALCHEMY_API_KEY, GOLDRUSH_API_KEY, MORALIS_API_KEY or ETHERSCAN_API_KEY.`);
+  return s;
 }
 
 type StoredCoverage = Coverage & { requestedPages?: number };

@@ -158,7 +158,7 @@ function EarlyEntries() {
           </Table>
         </div>
       )}
-      {!e.volumeDataAvailable ? <p className="border-t border-line px-4 py-2 text-[11px] text-faint">Volume change after entry is not available from the configured market data source.</p> : null}
+      {!e.volumeDataAvailable ? <p className="border-t border-line px-4 py-2 text-[11px] text-faint">Volume change after entry is not available: no DEX volume source covers these tokens, or it is disabled.</p> : null}
     </Panel>
   );
 }

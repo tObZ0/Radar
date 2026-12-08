@@ -145,3 +145,51 @@ describe("AI explanation layer", () => {
     expect(again?.headline).toBe(r.headline);
   });
 });
+
+describe("volume cache (real database)", () => {
+  it("persists measured ratios and confirmed misses, not skipped requests", async () => {
+    const { volumeKey } = await import("../src/index");
+    const net = { ...DEMO_NETWORK, chainId: 990_001 };
+    await prisma.dnaPriceCache.deleteMany({ where: { key: { startsWith: `vol:${net.chainId}:` } } });
+    const a = { asset: "0x00000000000000000000000000000000000000aa", timestamp: 1_700_000_000 };
+    const b = { asset: "0x00000000000000000000000000000000000000bb", timestamp: 1_700_000_000 };
+    const c = { asset: "0x00000000000000000000000000000000000000cc", timestamp: 1_700_000_000 };
+    let calls = 0;
+    const inner = {
+      name: "fake-volume",
+      volumeChange: async () => new Map<string, number>(),
+      // a: measured, b: confirmed missing, c: skipped (e.g. rate limited)
+      measure: async (reqs: { asset: string; timestamp: number }[]) => {
+        calls++;
+        const values = new Map<string, number>();
+        const missing = new Set<string>();
+        for (const r of reqs) {
+          if (r.asset === a.asset) values.set(volumeKey(r.asset, r.timestamp), 1.75);
+          if (r.asset === b.asset) missing.add(volumeKey(r.asset, r.timestamp));
+        }
+        return { values, missing };
+      },
+    };
+    const cached = new S.CachedVolumeSource(inner);
+    const first = await cached.volumeChange([a, b, c], net);
+    expect([...first]).toEqual([[volumeKey(a.asset, a.timestamp), 1.75]]);
+    const rows = await prisma.dnaPriceCache.findMany({ where: { key: { startsWith: `vol:${net.chainId}:` } }, orderBy: { key: "asc" } });
+    expect(rows.map((r) => [r.key, r.usd, r.source])).toEqual([
+      [`vol:${net.chainId}:${volumeKey(a.asset, a.timestamp)}`, 1.75, "fake-volume"],
+      [`vol:${net.chainId}:${volumeKey(b.asset, b.timestamp)}`, null, "fake-volume"],
+    ]);
+    // second call: a from cache, b a fresh confirmed miss (not retried), only c asked again
+    const asked: string[] = [];
+    inner.measure = async (reqs) => {
+      calls++;
+      asked.push(...reqs.map((r) => r.asset));
+      return { values: new Map(), missing: new Set() };
+    };
+    const second = await cached.volumeChange([a, b, c], net);
+    expect(second.get(volumeKey(a.asset, a.timestamp))).toBe(1.75);
+    expect(second.has(volumeKey(b.asset, b.timestamp))).toBe(false);
+    expect(asked).toEqual([c.asset]);
+    expect(calls).toBe(2);
+    await prisma.dnaPriceCache.deleteMany({ where: { key: { startsWith: `vol:${net.chainId}:` } } });
+  });
+});

@@ -76,8 +76,11 @@ export default function SettingsPage() {
                 {[
                   ["History provider mode", ws.system.historyProvider],
                   ["Alchemy key configured", yes(ws.system.alchemy)],
+                  ["GoldRush key configured", yes(ws.system.goldrush)],
+                  ["Moralis key configured", yes(ws.system.moralis)],
                   ["Etherscan key configured", yes(ws.system.etherscan)],
                   ["Price provider", ws.system.priceProvider],
+                  ["DEX volume provider", ws.system.volumeProvider],
                   ["Analysis jobs", ws.system.jobMode === "queue" ? "BullMQ queue (worker)" : "inline (web process)"],
                   ["Watch interval", `${ws.system.watchIntervalMin} min`],
                   ["Demo network", yes(ws.system.demo)],

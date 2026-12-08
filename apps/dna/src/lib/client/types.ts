@@ -57,5 +57,5 @@ export interface WorkspaceInfo {
   recent: { network: string; address: string; query: string; at: string }[];
   unreadAlerts: number;
   billing: { configured: boolean };
-  system: { ai: boolean; jobMode: string; demo: boolean; historyProvider: string; alchemy: boolean; etherscan: boolean; priceProvider: string; watchIntervalMin: number };
+  system: { ai: boolean; jobMode: string; demo: boolean; historyProvider: string; alchemy: boolean; etherscan: boolean; goldrush: boolean; moralis: boolean; priceProvider: string; volumeProvider: string; watchIntervalMin: number };
 }
