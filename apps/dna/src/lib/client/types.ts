@@ -51,6 +51,8 @@ export interface AnalysisStatus {
 export interface WorkspaceInfo {
   id: string;
   plan: "FREE" | "PRO";
+  account: { email: string; verifiedAt: string | null } | null;
+  auth: { enabled: boolean; delivery: "email" | "log"; ttlMin: number };
   limits: { dailyInvestigations: number | null; maxPages: number; watchlist: number; dailyAiReports: number; features: Record<string, boolean> };
   usage: { investigations: number; aiReports: number };
   settings: Record<string, unknown>;
@@ -62,4 +64,20 @@ export interface WorkspaceInfo {
     canManage: boolean;
   };
   system: { ai: boolean; jobMode: string; demo: boolean; historyProvider: string; alchemy: boolean; etherscan: boolean; goldrush: boolean; moralis: boolean; priceProvider: string; volumeProvider: string; watchIntervalMin: number };
+}
+
+export interface SignInRequestResult {
+  email: string;
+  delivery: "email" | "log";
+  sent: boolean;
+  expiresAt: string;
+  message: string;
+  devLink?: string;
+}
+
+export interface SignInResult {
+  email: string;
+  outcome: "linked" | "switched" | "already" | "created";
+  merged: { watchesMoved: number; watchesSkippedDuplicate: number; watchesSkippedLimit: number; searchesMoved: number } | null;
+  discarded: boolean;
 }

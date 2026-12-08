@@ -37,7 +37,7 @@ const schema = z.object({
   DNA_AI_ENABLED: bool(true),
   DNA_AI_MODEL: z.string().default("claude-opus-5-5"),
   DNA_WATCH_INTERVAL_MIN: z.coerce.number().int().min(5).default(30),
-  /** Public origin of the app; used for the same-origin write check, billing return URLs and links in delivered alerts. */
+  /** Public origin of the app; used for the same-origin write check, billing return URLs and links in delivered alerts and sign-in emails (never built from the request Host header). */
   DNA_APP_URL: z.string().url().optional(),
   /** Stripe billing is enabled only when all three are set together with DNA_APP_URL. */
   STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_\w+$/, "must be a Stripe secret or restricted key (sk_… / rk_…)").optional(),
@@ -52,6 +52,19 @@ const schema = z.object({
   DNA_DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(6),
   /** Test-only: allow webhook targets on loopback addresses. Rejected when NODE_ENV=production. */
   DNA_WEBHOOK_ALLOW_LOOPBACK: bool(false),
+  /** Optional email sign-in (magic links). false hides and refuses it. */
+  DNA_AUTH_ENABLED: bool(true),
+  DNA_AUTH_TOKEN_TTL_MIN: z.coerce.number().int().min(5).max(60).default(15),
+  /** Sign-in link requests allowed per email address / per client IP within one token lifetime window. */
+  DNA_AUTH_MAX_PER_EMAIL: z.coerce.number().int().min(1).max(50).default(3),
+  DNA_AUTH_MAX_PER_IP: z.coerce.number().int().min(1).max(500).default(10),
+  /** Test only: return the sign-in link in the API response. Refused when NODE_ENV=production. */
+  DNA_EMAIL_DEV_EXPOSE: bool(false),
+  NODE_ENV: z.string().optional(),
+}).superRefine((c, ctx) => {
+  if (c.DNA_EMAIL_DEV_EXPOSE && c.NODE_ENV === "production") ctx.addIssue({ code: "custom", path: ["DNA_EMAIL_DEV_EXPOSE"], message: "must not be enabled when NODE_ENV=production (it would let anyone sign in as any email)" });
+  if (c.RESEND_API_KEY && !c.DNA_EMAIL_FROM) ctx.addIssue({ code: "custom", path: ["DNA_EMAIL_FROM"], message: "is required when RESEND_API_KEY is set" });
+  if (c.RESEND_API_KEY && !c.DNA_APP_URL) ctx.addIssue({ code: "custom", path: ["DNA_APP_URL"], message: "is required when RESEND_API_KEY is set (links in emails use it)" });
 });
 
 export type DnaConfig = z.infer<typeof schema>;

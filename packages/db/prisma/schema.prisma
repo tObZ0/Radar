@@ -417,6 +417,47 @@ model DnaWorkspace {
   alerts       DnaAlert[]
   usage        DnaUsage[]
   channels     DnaChannel[]
+  account      DnaAccount?
+  sessions     DnaSession[]
+}
+
+/// Optional email identity for a workspace (passwordless magic-link sign-in).
+/// One account owns exactly one workspace; the email is stored lowercased.
+model DnaAccount {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  workspaceId String       @unique
+  workspace   DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  verifiedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  lastLoginAt DateTime?
+}
+
+/// Additional browser credentials for a workspace (one per signed-in device).
+/// Only the SHA-256 of the cookie value is stored.
+model DnaSession {
+  id          String       @id @default(cuid())
+  tokenHash   String       @unique
+  workspaceId String
+  workspace   DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+  lastSeenAt  DateTime     @default(now())
+
+  @@index([workspaceId])
+}
+
+/// Single-use magic-link token. Only the SHA-256 of the token is stored.
+model DnaLoginToken {
+  id                   String    @id @default(cuid())
+  tokenHash            String    @unique
+  email                String
+  requestedWorkspaceId String?
+  expiresAt            DateTime
+  usedAt               DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
 }
 
 /// Subscription state written only by a billing provider integration (Stripe

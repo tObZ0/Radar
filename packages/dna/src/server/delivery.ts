@@ -193,9 +193,9 @@ async function sendToChannel(channel: DnaChannel, alert: AlertWithWatch, deliver
   if (channel.kind === "TELEGRAM") return sendTelegram((channel.config as unknown as TelegramConfig).chatId, text);
   const cfg = channel.config as unknown as EmailConfig;
   if (!channel.verifiedAt) throw new DeliveryError("Email address is not verified", true);
-  const sender = emailSender();
-  if (!sender?.delivers) {
-    await sender?.send({ to: cfg.to, subject, text }); // dev: log only
+  const sender = emailSender(dnaConfig());
+  if (!sender.delivers) {
+    if (process.env.NODE_ENV !== "production") await sender.send({ to: cfg.to, subject, text }); // dev: log only
     throw new DeliveryError(new EmailNotConfiguredError().message, true);
   }
   try {
@@ -304,8 +304,9 @@ const VERIFY_MAX_ATTEMPTS = 5;
 export async function sendEmailVerification(channel: DnaChannel): Promise<void> {
   const cfg = channel.config as unknown as EmailConfig;
   if (cfg.verify && Date.now() - Date.parse(cfg.verify.sentAt) < VERIFY_RESEND_MS) throw new ChannelInputError("TOO_SOON", "A code was sent less than a minute ago.", 429);
-  const sender = emailSender();
-  if (!sender) throw new ChannelInputError("NOT_CONFIGURED", new EmailNotConfiguredError().message, 503);
+  const sender = emailSender(dnaConfig());
+  // Never write a usable code to production logs.
+  if (!sender.delivers && process.env.NODE_ENV === "production") throw new ChannelInputError("NOT_CONFIGURED", new EmailNotConfiguredError().message, 503);
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const now = Date.now();
   await prisma.dnaChannel.update({ where: { id: channel.id }, data: { config: { ...cfg, verify: { hash: sha256(`${channel.id}:${code}`), expiresAt: new Date(now + VERIFY_TTL_MS).toISOString(), sentAt: new Date(now).toISOString(), attempts: 0 } } as unknown as Prisma.InputJsonValue } });
@@ -405,6 +406,6 @@ export async function listChannels(workspaceId: string) {
 
 export function deliveryStatus() {
   const cfg = dnaConfig();
-  const sender = emailSender();
-  return { telegram: Boolean(cfg.DNA_TELEGRAM_BOT_TOKEN), email: Boolean(sender?.delivers), emailDevLog: Boolean(sender && !sender.delivers), webhookHttpsOnly: process.env.NODE_ENV === "production" };
+  const sender = emailSender(dnaConfig());
+  return { telegram: Boolean(cfg.DNA_TELEGRAM_BOT_TOKEN), email: sender.delivers, emailDevLog: !sender.delivers && process.env.NODE_ENV !== "production", webhookHttpsOnly: process.env.NODE_ENV === "production" };
 }

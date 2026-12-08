@@ -7,7 +7,7 @@ It describes past behaviour in the analysed window. It does not predict what a w
 - Web app: `apps/dna` (Next.js, port 3001)
 - Engine and server pipeline: `packages/dna`
 - Worker: `apps/worker/src/dna-main.ts` (BullMQ consumer, watch checks, alert delivery, stale-job cleanup; health on port 8788)
-- Database: the `Dna*` models in `packages/db/prisma/schema.prisma` (migrations `wallet_dna`, `dna_alert_delivery`)
+- Database: the `Dna*` models in `packages/db/prisma/schema.prisma` (migrations `wallet_dna`, `dna_billing`, `dna_alert_delivery`, `dna_accounts`)
 
 ## Quick start
 
@@ -130,7 +130,7 @@ Each channel has a minimum severity (`info`, `notable`, `high`), an optional lis
 | Relationship graph, comparison, early-entry details, custom alert thresholds, all 8 behaviour dimensions, AI reports | Demo network only | yes |
 | Alert delivery channels | 3: one webhook for all alerts; Telegram and email for demo alerts only | 10, any kind, all alerts |
 
-The free investigation limit is consumed only when a new live analysis actually runs; cached profiles and the demo network do not count. Usage is counted atomically per workspace per day. A workspace is an anonymous httpOnly cookie, and only its SHA-256 hash is stored.
+The free investigation limit is consumed only when a new live analysis actually runs; cached profiles and the demo network do not count. Usage is counted atomically per workspace per day. A workspace is an anonymous httpOnly cookie, and only its SHA-256 hash is stored; it can optionally be linked to an email (see Accounts).
 
 **Billing.** `DnaSubscription` drives the plan: only a Pro subscription that is `active` or `trialing` and within its period grants Pro. Otherwise the workspace's own plan applies, which defaults to `DNA_DEFAULT_PLAN`; set it to `PRO` for a private instance. An operator can also grant Pro by inserting an active subscription row. Without Stripe configured, `billingProvider()` returns `null`, Settings says billing is not configured, and no payment flow is shown.
 
@@ -162,6 +162,23 @@ Webhook handling:
 - **Ordering.** The subscription row keeps the `created` time of the newest applied event (`providerEventAt`), and older events are ignored. Events created in the same second are applied only if they do not move the subscription back to an earlier lifecycle stage. A canceled subscription id is never revived. A late cancellation of a replaced subscription does not affect the workspace's newer subscription. `checkout.session.completed` fetches the subscription from Stripe so that the state is current. `invoice.payment_failed` marks an active subscription `past_due`, which removes Pro until a later `customer.subscription.updated` reports it `active` again.
 - The plan is `PRO` only when a subscription item uses `STRIPE_PRICE_PRO`. Both subscription shapes are supported: period end on the subscription (older API versions) or on its items (newer API versions).
 
+## Accounts (optional email sign-in)
+
+A workspace starts anonymous: an httpOnly cookie `dna_ws`. Clearing cookies loses it, so Settings offers optional passwordless sign-in. Linking an email keeps the watchlist, alerts, recent searches and plan, and lets any device open them. There are no passwords, and wallet keys or signatures are never involved.
+
+| Route | Behaviour |
+| --- | --- |
+| `POST /api/auth/request {email}` | Validates the email (zod, lowercased) and issues a single-use token that expires after `DNA_AUTH_TOKEN_TTL_MIN` (15) minutes. Requests are rate limited per IP (`DNA_AUTH_MAX_PER_IP`, Redis or memory) and per email (`DNA_AUTH_MAX_PER_EMAIL`, counted in the database). The link points to `/auth/verify?token=…`. The response gives `delivery` (`email` or `log`) and `sent`. It is the same whether or not the address already has an account. |
+| `/auth/verify` page → `POST /api/auth/verify {token, merge}` | Consumes the token only when the user clicks **Sign in**, so mail scanners that prefetch links cannot use it up. |
+| `GET /api/auth/verify?token=` | Direct variant: consumes the token, merges automatically and redirects (303) to `/settings?auth=<outcome>`. |
+| `POST /api/auth/logout` | Revokes this browser's credential and issues a new anonymous workspace cookie. Other devices stay signed in. The route refuses (409) for an anonymous workspace, because signing out would lose it. |
+
+**Verification outcomes.** If the email is new and the current workspace is anonymous, the email is *linked* to it. If the email already owns a workspace, the browser *switches* to that workspace. The anonymous workspace's watches (with their alerts), recent searches and missing settings are merged into it. Watches already present (same network and address) or over the plan's watchlist limit are skipped, and the anonymous workspace is then deleted. If the user unticks merge, the anonymous workspace is discarded instead. A workspace that already belongs to another email is never merged: signing in with a new email from it creates a separate workspace.
+
+**Model.** `DnaAccount` stores a unique, lowercased email for one workspace, plus `verifiedAt`. `DnaSession` holds one hashed credential per signed-in device; the workspace's own `tokenHash` remains the anonymous credential. `DnaLoginToken` stores the hashed token, the email, `expiresAt` and `usedAt`. Every successful sign-in issues a new device session and revokes the cookie used before, which prevents session fixation.
+
+**Email.** Email goes through `EmailSender` (`packages/dna/src/server/email.ts`). `ResendEmailSender` uses the Resend HTTP API and needs `RESEND_API_KEY`, `DNA_EMAIL_FROM` and `DNA_APP_URL`; emailed links are always built from `DNA_APP_URL`, never from the request `Host` header. Without a key, `LogEmailSender` writes the message, including the link, to the server log. The API then reports `sent: false`, and the UI says no email was sent and to check the server log. On a shared production instance, configure Resend or set `DNA_AUTH_ENABLED=false`, because anyone who can read the log can use the links. `DNA_EMAIL_DEV_EXPOSE=1` returns the link in the API response for the e2e suite only. `dnaConfig()` rejects it when `NODE_ENV=production`, and every API call then fails closed. The Playwright server runs the production build with `NODE_ENV=test` for this reason.
+
 ## Security
 
 - The app never requests wallet connections, signatures, private keys or seed phrases. Input that looks like a private key or seed phrase is refused **in the browser before any request**, and refused again server-side.
@@ -170,6 +187,7 @@ Webhook handling:
 - Write routes reject cross-origin requests. Security headers include a strict CSP and `frame-ancestors 'none'`.
 - **Webhook SSRF guard** (`server/ssrf.ts`). Only `http(s)` URLs without embedded credentials are accepted, and production requires `https`. Host names such as `localhost`, `*.internal` and `*.local`, as well as bare single-label names, are refused. Literal IPs, and every address a host name resolves to, are checked against 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16, 192.0.0/24, the documentation and benchmarking ranges, multicast and reserved space, `::`, `::1`, `fc00::/7`, `fe80::/10`, `ff00::/8`, and IPv4 addresses embedded in IPv6 (`::ffff:a.b.c.d`, NAT64). The check runs when a channel is saved and again **at connect time**, through a custom `lookup`, so the socket only connects to an address that passed the check and DNS rebinding cannot bypass it. Redirects are never followed, the whole request is limited to 10 s, and only 1 KB of the response is read. `DNA_WEBHOOK_ALLOW_LOOPBACK=true` allows 127/8 and `::1` only, for tests; the configuration is rejected if it is set with `NODE_ENV=production`, and the policy ignores it in production anyway.
 - **Channel secrets.** Webhook secrets are stored server-side, because they are needed to sign requests, and are never returned by the list API. Telegram messages are sent as plain text, so alert content cannot inject markup or links, and the bot token is removed from error messages. An email address receives alerts only after its owner enters a 6-digit code (stored as a hash; it expires after 30 minutes, allows 5 attempts and can be resent once a minute). Channel writes are rate limited, and *Send test* allows 6 requests per minute.
+- Email sign-in is optional and passwordless. Sign-in tokens, workspace cookies and device sessions are 32 random bytes, and only their SHA-256 is stored and looked up, so no raw secret is compared. A token is claimed by a single conditional update, which makes it single-use even under concurrent requests. Tokens expire after 15 minutes and are rate limited per IP and per email. Cookies are httpOnly, `SameSite=Lax` and `Secure` in production. All auth routes use the same `route()` wrapper (rate limit, same-origin check on writes, zod validation). The emailed link opens a confirmation page and keeps the token out of the address bar after reading it. Responses never claim an email was sent when it was not, and they do not reveal whether an address has an account.
 - Provider output is normalised (lowercased addresses, decimal strings, bounded token metadata) before use, and React escapes all rendered text. Provider failures map to typed errors and graceful degradation, never to fabricated values.
 
 ## Phases and status
@@ -183,15 +201,17 @@ Webhook handling:
 | 9 | Stripe billing (Checkout, Billing Portal, signed idempotent webhooks) | Done; 18 tests (signature, config, mocked Stripe HTTP, event transitions against PostgreSQL) |
 | 5 | API routes | Done |
 | 6 | UI: all ten sections plus Methodology | Done |
-| 7 | E2E (Playwright, demo network) | Done; 8 tests |
+| 7 | E2E (Playwright, demo network) | Done; 10 tests (including sign-in) |
 | 8 | Docs, Docker, CI | Done |
 | 9 | Alert delivery: webhook, Telegram and email channels, outbox, retries, SSRF guard | Done; 37 unit tests (signing, SSRF guard, transport) and 13 integration tests (local webhook server; Telegram and Resend mocked) |
+| 10 | Optional email accounts (magic links, device sessions, workspace merge) | Done; 15 integration tests, 2 e2e tests |
 
 ## Tests
 
 ```bash
 pnpm --filter @radar/dna test          # engine, sources (mocked HTTP), delivery, server and billing integration (needs PostgreSQL; Stripe, Telegram and Resend HTTP mocked)
 pnpm --filter @radar/dna-web build && pnpm test:e2e:dna
+# on another port: DNA_E2E_PORT=3101 pnpm test:e2e:dna
 ```
 
 ## Known limitations
