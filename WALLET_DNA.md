@@ -7,7 +7,7 @@ It describes past behaviour in the analysed window. It does not predict what a w
 - Web app: `apps/dna` (Next.js, port 3001)
 - Engine and server pipeline: `packages/dna`
 - Worker: `apps/worker/src/dna-main.ts` (BullMQ consumer, watch checks, stale-job cleanup; health on port 8788)
-- Database: the `Dna*` models in `packages/db/prisma/schema.prisma` (migration `wallet_dna`)
+- Database: the `Dna*` models in `packages/db/prisma/schema.prisma` (migrations `wallet_dna`, `dna_accounts`)
 
 ## Quick start
 
@@ -99,9 +99,26 @@ The full description is in the app at `/methodology`. In summary:
 | Watchlist | 5 | 100 |
 | Relationship graph, comparison, early-entry details, custom alert thresholds, all 8 behaviour dimensions, AI reports | Demo network only | yes |
 
-The free investigation limit is consumed only when a new live analysis actually runs; cached profiles and the demo network do not count. Usage is counted atomically per workspace per day. A workspace is an anonymous httpOnly cookie, and only its SHA-256 hash is stored.
+The free investigation limit is consumed only when a new live analysis actually runs; cached profiles and the demo network do not count. Usage is counted atomically per workspace per day. A workspace is an anonymous httpOnly cookie, and only its SHA-256 hash is stored; it can optionally be linked to an email (see Accounts).
 
 **Billing.** No payment provider is bundled and no fake checkout is shown. `DnaSubscription` drives the plan: only `active` or `trialing` Pro subscriptions within their period grant Pro. Otherwise the workspace's own plan applies, which defaults to `DNA_DEFAULT_PLAN`; set it to `PRO` for a private instance. The `BillingProvider` interface (`plans.ts`) is the integration point, and `billingProvider()` returns `null` until one is wired in. An operator can grant Pro by inserting an active subscription row.
+
+## Accounts (optional email sign-in)
+
+A workspace starts anonymous: an httpOnly cookie `dna_ws`. Clearing cookies loses it, so Settings offers optional passwordless sign-in. Linking an email keeps the watchlist, alerts, recent searches and plan, and lets any device open them. There are no passwords, and wallet keys or signatures are never involved.
+
+| Route | Behaviour |
+| --- | --- |
+| `POST /api/auth/request {email}` | Validates the email (zod, lowercased) and issues a single-use token that expires after `DNA_AUTH_TOKEN_TTL_MIN` (15) minutes. Requests are rate limited per IP (`DNA_AUTH_MAX_PER_IP`, Redis or memory) and per email (`DNA_AUTH_MAX_PER_EMAIL`, counted in the database). The link points to `/auth/verify?token=…`. The response gives `delivery` (`email` or `log`) and `sent`. It is the same whether or not the address already has an account. |
+| `/auth/verify` page → `POST /api/auth/verify {token, merge}` | Consumes the token only when the user clicks **Sign in**, so mail scanners that prefetch links cannot use it up. |
+| `GET /api/auth/verify?token=` | Direct variant: consumes the token, merges automatically and redirects (303) to `/settings?auth=<outcome>`. |
+| `POST /api/auth/logout` | Revokes this browser's credential and issues a new anonymous workspace cookie. Other devices stay signed in. The route refuses (409) for an anonymous workspace, because signing out would lose it. |
+
+**Verification outcomes.** If the email is new and the current workspace is anonymous, the email is *linked* to it. If the email already owns a workspace, the browser *switches* to that workspace. The anonymous workspace's watches (with their alerts), recent searches and missing settings are merged into it. Watches already present (same network and address) or over the plan's watchlist limit are skipped, and the anonymous workspace is then deleted. If the user unticks merge, the anonymous workspace is discarded instead. A workspace that already belongs to another email is never merged: signing in with a new email from it creates a separate workspace.
+
+**Model.** `DnaAccount` stores a unique, lowercased email for one workspace, plus `verifiedAt`. `DnaSession` holds one hashed credential per signed-in device; the workspace's own `tokenHash` remains the anonymous credential. `DnaLoginToken` stores the hashed token, the email, `expiresAt` and `usedAt`. Every successful sign-in issues a new device session and revokes the cookie used before, which prevents session fixation.
+
+**Email.** Email goes through `EmailSender` (`packages/dna/src/server/email.ts`). `ResendEmailSender` uses the Resend HTTP API and needs `RESEND_API_KEY`, `DNA_EMAIL_FROM` and `DNA_APP_URL`; emailed links are always built from `DNA_APP_URL`, never from the request `Host` header. Without a key, `LogEmailSender` writes the message, including the link, to the server log. The API then reports `sent: false`, and the UI says no email was sent and to check the server log. On a shared production instance, configure Resend or set `DNA_AUTH_ENABLED=false`, because anyone who can read the log can use the links. `DNA_EMAIL_DEV_EXPOSE=1` returns the link in the API response for the e2e suite only. `dnaConfig()` rejects it when `NODE_ENV=production`, and every API call then fails closed. The Playwright server runs the production build with `NODE_ENV=test` for this reason.
 
 ## Security
 
@@ -109,6 +126,7 @@ The free investigation limit is consumed only when a new live analysis actually 
 - Provider and AI keys are server-side environment variables, validated with zod in `dnaConfig()`.
 - Every route validates its input with zod (addresses, network slugs, filters, thresholds) and applies per-IP rate limits, which use Redis when available and memory otherwise. Buckets are keyed per route family, method and limit.
 - Write routes reject cross-origin requests. Security headers include a strict CSP and `frame-ancestors 'none'`.
+- Email sign-in is optional and passwordless. Sign-in tokens, workspace cookies and device sessions are 32 random bytes, and only their SHA-256 is stored and looked up, so no raw secret is compared. A token is claimed by a single conditional update, which makes it single-use even under concurrent requests. Tokens expire after 15 minutes and are rate limited per IP and per email. Cookies are httpOnly, `SameSite=Lax` and `Secure` in production. All auth routes use the same `route()` wrapper (rate limit, same-origin check on writes, zod validation). The emailed link opens a confirmation page and keeps the token out of the address bar after reading it. Responses never claim an email was sent when it was not, and they do not reveal whether an address has an account.
 - Provider output is normalised (lowercased addresses, decimal strings, bounded token metadata) before use, and React escapes all rendered text. Provider failures map to typed errors and graceful degradation, never to fabricated values.
 
 ## Phases and status
@@ -121,14 +139,16 @@ The free investigation limit is consumed only when a new live analysis actually 
 | 4 | Pipeline, jobs, plans, watchlist alerts, AI layer | Done; 9 integration tests against PostgreSQL |
 | 5 | API routes | Done |
 | 6 | UI: all ten sections plus Methodology | Done |
-| 7 | E2E (Playwright, demo network) | Done; 8 tests |
+| 7 | E2E (Playwright, demo network) | Done; 10 tests (including sign-in) |
 | 8 | Docs, Docker, CI | Done |
+| 9 | Optional email accounts (magic links, device sessions, workspace merge) | Done; 15 integration tests, 2 e2e tests |
 
 ## Tests
 
 ```bash
 pnpm --filter @radar/dna test          # engine, sources (mocked HTTP), server integration (needs PostgreSQL)
 pnpm --filter @radar/dna-web build && pnpm test:e2e:dna
+# on another port: DNA_E2E_PORT=3101 pnpm test:e2e:dna
 ```
 
 ## Known limitations
