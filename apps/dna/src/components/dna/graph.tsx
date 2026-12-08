@@ -48,10 +48,15 @@ export function RelationGraph({ graph, network, showInferred, selected, onSelect
   const pad = 40;
   const xs = nodes.map((n) => n.x ?? 0);
   const ys = nodes.map((n) => n.y ?? 0);
-  const minX = Math.min(...xs) - pad;
-  const minY = Math.min(...ys) - pad;
-  const vw = Math.max(W / 2, Math.max(...xs) + pad - minX);
-  const vh = Math.max(H / 2, Math.max(...ys) + pad - minY);
+  const x0 = Math.min(...xs) - pad;
+  const x1 = Math.max(...xs) + pad;
+  const y0 = Math.min(...ys) - pad;
+  const y1 = Math.max(...ys) + pad;
+  // Never zoom in past 1:1 so labels keep their size on small graphs.
+  const vw = Math.max(W, x1 - x0);
+  const vh = Math.max(H, y1 - y0);
+  const minX = (x0 + x1) / 2 - vw / 2;
+  const minY = (y0 + y1) / 2 - vh / 2;
   const hoverIds = hover ? new Set(links.filter((l) => (l.source as N).id === hover.id || (l.target as N).id === hover.id).flatMap((l) => [(l.source as N).id, (l.target as N).id])) : null;
 
   return (

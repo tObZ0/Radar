@@ -72,7 +72,7 @@ export function WalletSearch({ compact, autoFocus, defaultNetwork = "auto", clas
           spellCheck={false}
           autoComplete="off"
           placeholder={compact ? "Search wallet or ENS…" : "Wallet address (0x…) or ENS name"}
-          className="mono h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg placeholder:font-sans placeholder:text-faint focus:outline-none"
+          className="mono h-full min-w-0 flex-1 bg-transparent text-[13px] text-fg placeholder:font-sans placeholder:text-faint focus:outline-none focus-visible:outline-none"
         />
         <Select aria-label="Network" value={net} onChange={(e) => setNet(e.target.value)} className={cn("border-0 border-l border-line bg-transparent rounded-none", compact ? "h-full w-[118px] text-xs" : "h-full w-[150px]")}>
           <option value="auto">Auto-detect</option>

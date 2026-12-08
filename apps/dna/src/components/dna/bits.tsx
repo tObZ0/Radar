@@ -28,7 +28,7 @@ export function CopyButton({ text, className }: { text: string; className?: stri
 
 export function AddressLink({ network, address, label, className, chars = 6 }: { network: string; address: string; label?: string | null; className?: string; chars?: number }) {
   return (
-    <Link href={walletHref(network, address)} className={cn("mono text-fg-2 hover:text-accent", className)} title={address}>
+    <Link href={walletHref(network, address)} className={cn("mono whitespace-nowrap text-fg-2 hover:text-accent", className)} title={address}>
       {label ?? short(address, chars)}
     </Link>
   );

@@ -36,7 +36,8 @@ export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (c
     const path = req.nextUrl.pathname;
     try {
       ensureQueue();
-      const rl = await rateLimit(`dna:${ip}:${path.split("/").slice(0, 3).join("/")}`, opts.rpm ?? 120, 60_000);
+      // One bucket per client, route family, method and limit: strict write limits are not consumed by reads.
+      const rl = await rateLimit(`dna:${ip}:${req.method}:${opts.rpm ?? 120}:${path.split("/").slice(0, 3).join("/")}`, opts.rpm ?? 120, 60_000);
       if (!rl.allowed) return fail(429, "RATE_LIMITED", `Too many requests. Retry in ${Math.ceil(rl.resetMs / 1000)}s.`);
       if (req.method !== "GET") {
         const origin = req.headers.get("origin");
