@@ -256,7 +256,7 @@ export const CHAINS: ChainConfig[] = [
       { id: "uniswap-v2", name: "Uniswap V2", kind: "uniswap-v2", factory: "0x0c3c1c532F1e39EdF36BE9Fe0bE1410313E074Bf", feeBps: 30 },
       { id: "uniswap-v3", name: "Uniswap V3", kind: "uniswap-v3", factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984" },
     ],
-    indexing: [{ kind: "blockscout", apiUrl: "https://optimism.blockscout.com/api" }, { kind: "etherscan-v2" }],
+    indexing: [{ kind: "blockscout", apiUrl: "https://explorer.optimism.io/api" }, { kind: "etherscan-v2" }],
     features: { tokens: true, dex: true, walletHistory: true, mainnet: true },
     color: "#ff0420",
   },

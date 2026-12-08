@@ -1,6 +1,7 @@
 import type { Classification, DnaProfile, EvidenceRef, LabelKey, Score, Trade, AssetRef } from "@radar/dna";
+import type { CrossNetworkEntry } from "@radar/dna/server";
 
-export type { Classification, DnaProfile, EvidenceRef, LabelKey, Score, Trade, AssetRef };
+export type { Classification, DnaProfile, EvidenceRef, LabelKey, Score, Trade, AssetRef, CrossNetworkEntry };
 
 export interface NetworkInfo {
   slug: string;
@@ -35,6 +36,8 @@ export interface ProfileResponse {
   profile: ProfileDto | null;
   latestJob: JobRef | null;
   watchId: string | null;
+  /** The same address on other live networks (analysed first). */
+  otherNetworks?: CrossNetworkEntry[];
 }
 
 export interface AnalysisStatus {

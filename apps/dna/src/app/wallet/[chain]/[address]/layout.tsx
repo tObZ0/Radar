@@ -90,6 +90,7 @@ export default function WalletLayout({ children }: { children: React.ReactNode }
             <Freshness generatedAt={p.generatedAt} complete={p.quality.coverage.complete} />
             <span className="text-[11px] text-faint">Engine v{p.engineVersion} · prices: {p.priceSource}</span>
           </div>
+          <OtherNetworks entries={d.otherNetworks ?? []} wallet={p.wallet} />
           {p.classifications.length ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {p.classifications.map((c) => (
@@ -155,6 +156,45 @@ function AnalysisProgressInline({ id, onDone }: { id: string; onDone: () => void
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
         <div className="h-full bg-accent transition-all" style={{ width: `${data?.progress ?? 0}%` }} />
       </div>
+    </div>
+  );
+}
+
+function OtherNetworks({ entries, wallet }: { entries: NonNullable<ProfileResponse["otherNetworks"]>; wallet: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<ApiError | null>(null);
+  const analysed = entries.filter((e) => e.analysed);
+  const open = entries.filter((e) => !e.analysed && e.available);
+  if (!analysed.length && !open.length) return null;
+  async function analyse(slug: string) {
+    setBusy(slug);
+    setErr(null);
+    try {
+      await api("/api/analyze", { method: "POST", json: { query: wallet, network: slug, force: false } });
+      router.push(walletHref(slug, wallet));
+    } catch (e) {
+      setErr(e as ApiError);
+      setBusy(null);
+    }
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+      {analysed.length ? <span className="text-faint">Same address on</span> : null}
+      {analysed.map((e) => (
+        <Tip key={e.slug} content={`${e.summary!.totalTxs.toLocaleString("en-US")} transactions, ${e.summary!.swaps.toLocaleString("en-US")} swaps, ${e.summary!.closedPositions} closed positions${e.summary!.winRate !== null ? `, win rate ${Math.round(e.summary!.winRate * 100)}%` : ""}. Profile from ${new Date(e.summary!.generatedAt).toLocaleDateString("en-US")}.`}>
+          <Link href={walletHref(e.slug, wallet)} className="rounded-[4px] border border-line-strong bg-elevated px-1.5 py-px text-fg-2 hover:text-fg">
+            {e.name} · {e.summary!.totalTxs.toLocaleString("en-US")} tx
+          </Link>
+        </Tip>
+      ))}
+      {open.length ? <span className="text-faint">{analysed.length ? "· analyse on" : "Analyse this address on"}</span> : null}
+      {open.map((e) => (
+        <button key={e.slug} type="button" onClick={() => analyse(e.slug)} disabled={busy !== null} className="rounded-[4px] border border-dashed border-line-strong px-1.5 py-px text-muted hover:text-fg disabled:opacity-50">
+          {busy === e.slug ? <Loader2 className="inline size-3 animate-spin" /> : null} {e.name}
+        </button>
+      ))}
+      {err ? <ErrorNote error={err} className="w-full" /> : null}
     </div>
   );
 }

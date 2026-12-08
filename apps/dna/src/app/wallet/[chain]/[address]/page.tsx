@@ -84,6 +84,7 @@ export default function ProfilePage() {
 
       <EarlyEntries />
       <Positions />
+      <DefiActivityPanel />
       <DataQuality />
     </div>
   );
@@ -221,6 +222,82 @@ function Positions() {
           </tbody>
         </Table>
       </div>
+    </Panel>
+  );
+}
+
+function DefiActivityPanel() {
+  const { profile: p } = useWallet();
+  const d = p.defi;
+  if (!d || (!d.protocols.length && !d.bridges.length)) return null;
+  return (
+    <Panel>
+      <PanelHeader
+        title="DeFi activity"
+        subtitle="Deposits and withdrawals of receipt tokens (lending, vaults, staking, LP tokens) and probable bridge transfers. These are not counted as trades."
+      />
+      <div className="grid grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-4">
+        {[
+          ["Deposits", d.deposits],
+          ["Withdrawals", d.withdrawals],
+          ["Liquidity adds / removes", `${d.liquidityAdds} / ${d.liquidityRemoves}`],
+          ["Probable bridge transfers", d.bridgeOut],
+        ].map(([label, value]) => (
+          <div key={String(label)} className="bg-panel px-4 py-2.5">
+            <div className="text-[11px] text-muted">{label}</div>
+            <div className="num text-[15px] text-fg">{value}</div>
+          </div>
+        ))}
+      </div>
+      {d.protocols.length ? (
+        <div className="max-h-[320px] overflow-y-auto">
+          <Table>
+            <thead className="sticky top-0 bg-panel">
+              <tr>
+                <th>Receipt token</th>
+                <th>Type</th>
+                <th>Assets</th>
+                <th className="!text-right">Deposits / withdrawals</th>
+                <th>Last</th>
+                <th>Latest transaction</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.protocols.map((x) => (
+                <tr key={x.contract}>
+                  <td className="font-medium text-fg">
+                    {x.receipt}
+                    <span className="num ml-1.5 text-[11px] font-normal text-faint">
+                      {x.contract.slice(0, 6)}…{x.contract.slice(-4)}
+                    </span>
+                  </td>
+                  <td>
+                    <Badge tone="neutral">{x.kind === "liquidity" ? "liquidity" : "deposit"}</Badge>
+                  </td>
+                  <td className="text-muted">{x.assets.join(" + ")}</td>
+                  <td className="num text-right">
+                    {x.deposits} / {x.withdrawals}
+                  </td>
+                  <td className="num text-muted">{fmtDate(x.lastAt)}</td>
+                  <td>{x.evidence.length ? <TxLink hash={x.evidence[x.evidence.length - 1]!.hash} network={p.network} /> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      ) : null}
+      {d.bridges.length ? (
+        <div className="border-t border-line px-4 py-3">
+          <div className="mb-1.5 text-[11px] text-muted">Probable bridge transfers, identified by the decoded method name of a send that returned nothing on this network</div>
+          <div className="flex flex-wrap gap-1.5">
+            {d.bridges.map((b) => (
+              <Badge key={b.method} tone="neutral">
+                {b.method} × {b.count}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </Panel>
   );
 }

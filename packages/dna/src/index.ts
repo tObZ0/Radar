@@ -3,6 +3,7 @@ export * from "./util";
 export * from "./classify";
 export * from "./ledger";
 export * from "./routed";
+export * from "./defi";
 export * from "./metrics";
 export * from "./early";
 export * from "./scores";

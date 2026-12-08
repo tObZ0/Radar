@@ -147,7 +147,8 @@ export function runLedger(swaps: Swap[], txs: ClassifiedTx[], price: PriceLookup
   let order = 0;
   for (const t of raw) events.push({ kind: "trade", ts: t.timestamp, order: order++, trade: t });
   for (const t of txs) {
-    if (t.category !== "transfer_in" && t.category !== "transfer_out" && t.category !== "mint") continue;
+    // Deposits, withdrawals and bridges move holdings like transfers; they are not trades.
+    if (!["transfer_in", "transfer_out", "mint", "deposit", "withdraw", "bridge_out"].includes(t.category)) continue;
     for (const d of t.deltas) {
       if (d.asset.kind !== "token") continue;
       events.push({ kind: d.amount > 0 ? "xin" : "xout", ts: t.timestamp, order: order++, hash: t.hash, token: d.asset, amount: Math.abs(d.amount) });

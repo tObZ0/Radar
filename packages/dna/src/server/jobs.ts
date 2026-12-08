@@ -1,5 +1,5 @@
 import { prisma } from "@radar/db";
-import type { NetworkContext } from "../types";
+import { ENGINE_VERSION, type NetworkContext } from "../types";
 import { dnaConfig } from "./config";
 import { runAnalysisJob } from "./pipeline";
 
@@ -30,7 +30,8 @@ export async function enqueueAnalysis(network: NetworkContext, address: string, 
   if (active) return { analysisId: active.id, status: active.status === "RUNNING" ? "running" : "queued" };
   if (!opts.force) {
     const p = await prisma.dnaProfile.findUnique({ where: { chainId_address: { chainId: network.chainId, address: a } }, select: { updatedAt: true, engineVersion: true } });
-    if (p && Date.now() - p.updatedAt.getTime() < cfg.DNA_PROFILE_TTL_MIN * 60_000) return { analysisId: null, status: "fresh", profileUpdatedAt: p.updatedAt };
+    // A profile from an older engine is re-analysed even when fresh.
+    if (p && p.engineVersion === ENGINE_VERSION && Date.now() - p.updatedAt.getTime() < cfg.DNA_PROFILE_TTL_MIN * 60_000) return { analysisId: null, status: "fresh", profileUpdatedAt: p.updatedAt };
   }
   const job = await prisma.dnaAnalysis.create({ data: { chainId: network.chainId, address: a, workspaceId: opts.workspaceId, force: Boolean(opts.force), dataMode: network.demo ? "DEMO" : "LIVE" } });
   if (cfg.DNA_JOB_MODE === "queue" && queueEnqueuer) await queueEnqueuer(job.id);

@@ -1,5 +1,6 @@
 import { getChain, getChains, type ChainConfig } from "@radar/chains";
 import { explorerProviders } from "@radar/core";
+import { prisma } from "@radar/db";
 import { DEMO_CHAIN_ID, DEMO_NETWORK } from "../sources/demo";
 import { ALCHEMY_NETWORKS } from "../sources/alchemy";
 import { GECKO_NETWORKS } from "../sources/geckoterminal";
@@ -89,3 +90,40 @@ export function resolveNetwork(slugOrId: string | number, env: Record<string, st
 }
 
 export const networkSlug = (chainId: number) => (chainId === DEMO_CHAIN_ID ? "demo" : getChain(chainId)?.slug ?? String(chainId));
+
+export interface CrossNetworkEntry {
+  slug: string;
+  name: string;
+  chainId: number;
+  analysed: boolean;
+  /** Present when analysed: headline figures of the stored profile. */
+  summary?: { generatedAt: string; engineVersion: string; totalTxs: number; swaps: number; closedPositions: number; realizedPnlUsd: number | null; winRate: number | null };
+  /** Not analysed: whether a history provider is configured for it. */
+  available: boolean;
+}
+
+/**
+ * The same address on the other networks: stored profiles first, then live
+ * networks it has not been analysed on. Demo and live data never mix: a demo
+ * profile lists nothing, and demo profiles are never listed for a live one.
+ */
+export async function otherNetworks(chainId: number, address: string, env: Record<string, string | undefined> = process.env): Promise<CrossNetworkEntry[]> {
+  if (chainId === DEMO_CHAIN_ID) return [];
+  const a = address.toLowerCase();
+  const rows = await prisma.dnaProfile.findMany({
+    where: { address: a, chainId: { not: chainId }, dataMode: "LIVE" },
+    select: { chainId: true, generatedAt: true, engineVersion: true, totalTxs: true, swaps: true, closedPositions: true, realizedPnlUsd: true, winRate: true },
+  });
+  const nets = listNetworks(env).filter((n) => !n.demo && n.chainId !== chainId);
+  const analysed = rows
+    .map((r): CrossNetworkEntry | null => {
+      const n = nets.find((x) => x.chainId === r.chainId);
+      return n
+        ? { slug: n.slug, name: n.name, chainId: n.chainId, analysed: true, available: n.status === "live", summary: { generatedAt: r.generatedAt.toISOString(), engineVersion: r.engineVersion, totalTxs: r.totalTxs, swaps: r.swaps, closedPositions: r.closedPositions, realizedPnlUsd: r.realizedPnlUsd, winRate: r.winRate } }
+        : null;
+    })
+    .filter((x): x is CrossNetworkEntry => x !== null)
+    .sort((x, y) => (y.summary!.totalTxs ?? 0) - (x.summary!.totalTxs ?? 0));
+  const rest = nets.filter((n) => !analysed.some((x) => x.chainId === n.chainId)).map((n) => ({ slug: n.slug, name: n.name, chainId: n.chainId, analysed: false, available: n.status === "live" }));
+  return [...analysed, ...rest];
+}

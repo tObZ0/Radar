@@ -49,6 +49,7 @@ browser ── apps/dna (Next.js) ── route() wrapper: rate limit · same-ori
 | Module | Role |
 | --- | --- |
 | `classify.ts` | Net per-asset deltas per transaction; swap detection; categories (swap, transfer, wrap, mint…) |
+| `defi.ts` | DeFi summary: receipt-token deposits and withdrawals per contract, liquidity adds, probable bridge transfers |
 | `routed.ts` | Routed sells: finds token sends whose proceeds a router paid to another address (per-transaction lookups) |
 | `ledger.ts` | Swaps → trades (quote assets = native, wrapped native, stablecoins); FIFO lot ledger → positions, realised PnL, holding times, exit styles |
 | `metrics.ts` | Wallet metrics; every value is a `MetricValue` with `value: number \| null` and a reason (null = unavailable, never zero) |
@@ -98,6 +99,14 @@ The full description is in the app at `/methodology`. In summary:
   - it is an ERC-20 named exactly like the native coin.
 
   The profile warns how many such tokens were ignored. In the 25-wallet sample, this removed 222 forged outgoing transfers from one wallet and 51 from another, along with their poisoner counterparties.
+- **Deposits, withdrawals and bridges.**
+  - **Deposit:** the only asset received is a receipt token minted (from the zero address) by the contract that took every asset sent. This covers Aave aTokens, Compound v3, ERC-4626 vault shares, Lido stETH and Uniswap v2 LP tokens.
+  - **Withdraw:** the reverse, where the receipt is burned and its contract pays the assets out.
+  - **Bonding-curve guard:** a single-asset flow also needs the receipt symbol to contain the asset symbol (aEthUSDC/USDC, stETH/ETH). Without this, token launches that mint on purchase would look like deposits; they stay buys.
+  - **Bridge out:** a send that returned nothing on this network, through a method whose decoded name looks like a bridge deposit (`bridgeETHTo`, `depositTransaction`, `outboundTransfer`, `sendToL2`, `depositV3`, LI.FI `startBridgeTokensVia…`). It is labelled "probable", because the arrival on the other chain is not verified.
+
+  None of these are trades. They move holdings like transfers, and the profile shows them in a *DeFi activity* panel. Before this, an Aave deposit and withdrawal counted as a buy and a sell of aUSDC.
+- **Same address on other networks.** The profile header lists the address's stored live profiles on other networks, with headline figures, and offers to analyse the networks it has not been analysed on. Demo and live profiles are never listed together. Each network keeps its own profile and scores. Nothing is summed across chains, because prices, tokens and coverage differ.
 - **Relationships.** Observed links are direct transfers (excluding swap and wrap legs), the funding source, and wallets this wallet funded. Inferred links come from bounded neighbour expansion: a shared funder, common counterparties (Jaccard similarity), same-token buys within an hour on two or more occasions, and shared tokens. The UI draws them differently (solid grey versus dashed violet) and states that no link proves common ownership.
 - **AI explanations** are optional. Claude receives only an evidence pack of computed metrics and evidence ids, and must answer as a JSON schema. Paragraphs that cite nothing, or cite ids that are not in the pack, are removed before display, and reports are cached per profile version. Without `ANTHROPIC_API_KEY` the feature is off and nothing else changes.
 
@@ -246,6 +255,8 @@ pnpm --filter @radar/dna-web build && pnpm test:e2e:dna
 ```
 
 ## Known limitations
+
+- **Explorer access from servers:** Blockscout for Base, Arbitrum and Polygon answers server IPs with a Cloudflare challenge (HTTP 403). The analysis then fails with that explanation instead of returning partial data. Deployments need `ALCHEMY_API_KEY`, `GOLDRUSH_API_KEY`, `MORALIS_API_KEY` or `ETHERSCAN_API_KEY` for those networks. Optimism's Blockscout moved to `explorer.optimism.io`. Routed-sell lookups use Blockscout only, so on those networks the routed sends stay transfers out, and the coverage notes say so.
 
 - **Live providers were not exercised end to end in development.** The Blockscout, Etherscan, Alchemy, DefiLlama, GoldRush and Moralis adapters were tested against mocked responses shaped like the providers' documented payloads, not against the live APIs (no keys were available). Verify them with real keys before relying on live results. The GeckoTerminal volume adapter passed one live smoke check (PEPE on Ethereum: top pool found, daily candles read, ratio computed).
 - History depth is capped per plan. Very active wallets are analysed over their most recent window, and the profile is marked *partial history*.

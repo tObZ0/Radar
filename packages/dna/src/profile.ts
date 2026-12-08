@@ -1,4 +1,5 @@
 import { classifyHistory } from "./classify";
+import { summarizeDefi } from "./defi";
 import { analyzeBehavior } from "./behavior";
 import { analyzeEarlyEntries, entryPriceRequests, entryTrades, exitPriceRequests } from "./early";
 import { classify } from "./labels";
@@ -120,6 +121,7 @@ export async function buildProfile(history: WalletHistory, prices: PriceSource, 
     dataMode: history.network.demo ? "demo" : "live",
     priceSource: prices.name,
     metrics,
+    defi: summarizeDefi(cls.txs),
     scores,
     classifications,
     behavior,

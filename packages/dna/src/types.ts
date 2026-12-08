@@ -7,7 +7,7 @@
  * reason. `null` never means zero.
  */
 
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
 
 export interface NetworkContext {
   chainId: number;
@@ -130,6 +130,9 @@ export type TxCategory =
   | "wrap"
   | "unwrap"
   | "mint"
+  | "deposit"
+  | "withdraw"
+  | "bridge_out"
   | "contract_call"
   | "failed";
 
@@ -490,6 +493,30 @@ export interface WalletMetrics {
   daily: ActivityPoint[];
 }
 
+/** Deposits into and withdrawals from receipt-token contracts (lending, vaults, staking, LP tokens) and probable bridge transfers. */
+export interface DefiActivity {
+  deposits: number;
+  withdrawals: number;
+  /** Deposits of two or more assets for one receipt token (liquidity provision). */
+  liquidityAdds: number;
+  liquidityRemoves: number;
+  /** Outbound transfers through methods named like bridge deposits. Probable, not verified. */
+  bridgeOut: number;
+  protocols: {
+    /** Receipt token contract (lowercase). */
+    contract: string;
+    receipt: string;
+    kind: "liquidity" | "single-asset";
+    deposits: number;
+    withdrawals: number;
+    assets: string[];
+    firstAt: number;
+    lastAt: number;
+    evidence: EvidenceRef[];
+  }[];
+  bridges: { method: string; count: number; lastAt: number; evidence: EvidenceRef[] }[];
+}
+
 export interface DataQuality {
   coverage: Coverage;
   pricedTradeShare: number;
@@ -506,6 +533,8 @@ export interface DnaProfile {
   dataMode: "live" | "demo";
   priceSource: string;
   metrics: WalletMetrics;
+  /** Absent on profiles built before DeFi detection. */
+  defi?: DefiActivity;
   scores: Record<ScoreKey, Score>;
   classifications: Classification[];
   behavior: BehaviorFinding[];

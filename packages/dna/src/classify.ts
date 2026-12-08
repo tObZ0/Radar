@@ -55,6 +55,43 @@ interface Leg {
   amount: number; // signed
   counterparty: string;
   mint?: boolean;
+  burn?: boolean;
+}
+
+/** Decoded method names of bridge deposits (Optimism/Base portal and bridges, Arbitrum gateways, Across, Hop, Wormhole, Stargate…). */
+export const BRIDGE_METHOD = /bridge|^depositeth|deposittransaction|outboundtransfer|sendtol2|depositv3|depositerc20|relaytokens|transfertokens|sendfrom|swapandbridge/i;
+
+const symKey = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+/** "aEthUSDC" contains "USDC"; "stETH" contains "ETH" (wrapped native counts as native). */
+const receiptOf = (receipt: AssetRef, base: AssetRef) => {
+  const r = symKey(receipt.symbol);
+  const b = symKey(base.symbol);
+  const unwrapped = base.kind === "wrapped-native" && b.startsWith("W") ? b.slice(1) : b;
+  return unwrapped.length >= 2 && r !== b && (r.includes(b) || r.includes(unwrapped));
+};
+
+/**
+ * Deposit: the only asset received is minted (from the zero address) by the
+ * contract that took every asset sent, i.e. a receipt token (aTokens, vault
+ * shares, stETH, Uniswap v2 LP). Withdraw: the reverse, a receipt burned and
+ * assets paid out by its contract. A single-asset flow also needs the receipt
+ * symbol to contain the asset's symbol, so bonding-curve token launches (also
+ * minted on purchase) stay buys.
+ */
+function receiptFlow(legs: Leg[], pos: AssetDelta[], neg: AssetDelta[]): "deposit" | "withdraw" | null {
+  if (pos.length === 1) {
+    const r = pos[0]!.asset;
+    const minted = legs.some((l) => l.asset.address === r.address && l.amount > 0 && l.mint) && legs.every((l) => l.asset.address !== r.address || l.amount < 0 || l.mint);
+    const intoReceipt = legs.filter((l) => l.amount < 0).every((l) => l.counterparty === r.address);
+    if (minted && intoReceipt && r.kind === "token" && (neg.length >= 2 || receiptOf(r, neg[0]!.asset))) return "deposit";
+  }
+  if (neg.length === 1) {
+    const r = neg[0]!.asset;
+    const burned = legs.filter((l) => l.asset.address === r.address && l.amount < 0).every((l) => l.burn);
+    const fromReceipt = legs.filter((l) => l.amount > 0).every((l) => l.counterparty === r.address);
+    if (burned && fromReceipt && r.kind === "token" && (pos.length >= 2 || receiptOf(r, pos[0]!.asset))) return "withdraw";
+  }
+  return null;
 }
 
 /**
@@ -129,7 +166,7 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
     if (from === to) continue;
     const g = group(t.hash, t.timestamp, t.blockNumber);
     if (to === w) g.legs.push({ asset, amount: v, counterparty: from, mint: from === ZERO });
-    else if (from === w) g.legs.push({ asset, amount: -v, counterparty: to });
+    else if (from === w) g.legs.push({ asset, amount: -v, counterparty: to, burn: to === ZERO });
   }
 
   const txs: ClassifiedTx[] = [];
@@ -172,9 +209,9 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
         ((neg[0]!.asset.kind === "native" && pos[0]!.asset.kind === "wrapped-native") ||
           (neg[0]!.asset.kind === "wrapped-native" && pos[0]!.asset.kind === "native")) &&
         Math.abs(Math.abs(neg[0]!.amount) - pos[0]!.amount) <= pos[0]!.amount * 1e-6;
-      category = isWrap ? (pos[0]!.asset.kind === "wrapped-native" ? "wrap" : "unwrap") : "swap";
+      category = isWrap ? (pos[0]!.asset.kind === "wrapped-native" ? "wrap" : "unwrap") : (receiptFlow(g.legs, pos, neg) ?? "swap");
     } else if (pos.length) category = g.legs.some((l) => l.mint && l.amount > 0) ? "mint" : "transfer_in";
-    else if (neg.length) category = "transfer_out";
+    else if (neg.length) category = initiated && BRIDGE_METHOD.test(g.tx?.method ?? "") ? "bridge_out" : "transfer_out";
     else category = "contract_call";
 
     // A token sent into a router whose proceeds were paid to another address is a sell.

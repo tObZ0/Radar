@@ -122,3 +122,62 @@ describe("address-poisoning look-alike tokens", () => {
     expect(cls.txs.find((t) => t.hash === H(7))!.deltas).toEqual([]);
   });
 });
+
+describe("receipt-token deposits, withdrawals and bridges", () => {
+  const ZERO = "0x0000000000000000000000000000000000000000";
+  const AUSDC = "0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c";
+  const PAIR = "0x1212121212121212121212121212121212121212";
+  const MEME = "0x3434343434343434343434343434343434343434";
+  const base = (): WalletHistory => ({ wallet: W, network: NET, txs: [], tokenTransfers: [], internalTransfers: [], coverage: cov });
+  const tx = (h: WalletHistory, i: number, to: string, extra: Partial<HistTx> = {}) => h.txs.push({ hash: H(i), blockNumber: i, timestamp: T0 + i, from: W, to, value: "0", status: "success", ...extra });
+  const tt = (h: WalletHistory, i: number, token: string, symbol: string, from: string, to: string, amount: number, decimals = 18) =>
+    h.tokenTransfers.push({ hash: H(i), blockNumber: i, timestamp: T0 + i, token, symbol, decimals, from, to, value: tok(amount, decimals) });
+
+  it("classifies a lending deposit and withdrawal (minted / burned receipt) instead of a buy and sell", async () => {
+    const { summarizeDefi } = await import("../src/index");
+    const h = base();
+    tx(h, 1, ROUTER);
+    tt(h, 1, USDC, "USDC", W, AUSDC, 1000, 6);
+    tt(h, 1, AUSDC, "aEthUSDC", ZERO, W, 1000, 6);
+    tx(h, 2, ROUTER);
+    tt(h, 2, AUSDC, "aEthUSDC", W, ZERO, 1000, 6);
+    tt(h, 2, USDC, "USDC", AUSDC, W, 1010, 6);
+    const cls = classifyHistory(h);
+    expect(cls.txs.map((t) => t.category)).toEqual(["deposit", "withdraw"]);
+    expect(cls.swaps).toEqual([]);
+    const d = summarizeDefi(cls.txs);
+    expect(d).toMatchObject({ deposits: 1, withdrawals: 1, liquidityAdds: 0 });
+    expect(d.protocols[0]).toMatchObject({ contract: AUSDC, receipt: "aEthUSDC", kind: "single-asset", assets: ["USDC"] });
+  });
+
+  it("classifies a two-asset LP mint as a liquidity add", async () => {
+    const { summarizeDefi } = await import("../src/index");
+    const h = base();
+    tx(h, 1, ROUTER);
+    tt(h, 1, USDC, "USDC", W, PAIR, 1000, 6);
+    tt(h, 1, TKN, "TKN", W, PAIR, 500);
+    tt(h, 1, PAIR, "UNI-V2", ZERO, W, 10);
+    const cls = classifyHistory(h);
+    expect(cls.txs[0]!.category).toBe("deposit");
+    expect(summarizeDefi(cls.txs)).toMatchObject({ liquidityAdds: 1, protocols: [{ kind: "liquidity", assets: ["USDC", "TKN"] }] });
+  });
+
+  it("keeps a bonding-curve purchase (token minted on buy) as a swap", () => {
+    const h = base();
+    tx(h, 1, MEME, { value: tok(1) });
+    tt(h, 1, MEME, "MEME", ZERO, W, 1_000_000);
+    const cls = classifyHistory(h);
+    expect(cls.txs[0]!.category).toBe("swap");
+    expect(cls.swaps).toHaveLength(1);
+  });
+
+  it("marks a send through a bridge method as a probable bridge, not a routed-sell candidate", async () => {
+    const { summarizeDefi } = await import("../src/index");
+    const h = base();
+    tx(h, 1, ROUTER, { value: tok(2), method: "bridgeETHTo" });
+    const cls = classifyHistory(h);
+    expect(cls.txs[0]!.category).toBe("bridge_out");
+    expect(routedSellCandidates(h, cls.txs)).toEqual([]);
+    expect(summarizeDefi(cls.txs)).toMatchObject({ bridgeOut: 1, bridges: [{ method: "bridgeETHTo", count: 1 }] });
+  });
+});

@@ -31,7 +31,7 @@ const ROUTERS: Record<string, string[]> = {
   base: ["0x6ff5693b99212da76ad316178a184ab56d299b43", "0x3fc91a3afd70395cd496c647d5a6cc9d4b2b7fad"],
   arbitrum: ["0xa51afafe0263b40edaef0df8781ea9aa03e381a3", "0x111111125421ca6dc452d289314280a0f8842a65"],
 };
-const BLOCKSCOUT: Record<string, string> = { ethereum: "https://eth.blockscout.com", base: "https://base.blockscout.com", arbitrum: "https://arbitrum.blockscout.com", optimism: "https://optimism.blockscout.com", polygon: "https://polygon.blockscout.com" };
+const BLOCKSCOUT: Record<string, string> = { ethereum: "https://eth.blockscout.com", base: "https://base.blockscout.com", arbitrum: "https://arbitrum.blockscout.com", optimism: "https://explorer.optimism.io", polygon: "https://polygon.blockscout.com" };
 
 async function sampleWallets(n: number): Promise<string[]> {
   const host = BLOCKSCOUT[network!.slug];

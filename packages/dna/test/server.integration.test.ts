@@ -193,3 +193,23 @@ describe("volume cache (real database)", () => {
     await prisma.dnaPriceCache.deleteMany({ where: { key: { startsWith: `vol:${net.chainId}:` } } });
   });
 });
+
+describe("cross-network profiles (real database)", () => {
+  const addr = "0x00000000000000000000000000000000c0ffee01";
+  const row = (chainId: number, dataMode: "LIVE" | "DEMO", totalTxs: number) => ({
+    chainId, address: addr, dataMode, engineVersion: "test", generatedAt: new Date(), totalTxs, swaps: 3, tokensTraded: 2, closedPositions: 1, labels: [], coverageComplete: true, data: {},
+  });
+
+  it("lists stored live profiles on other networks first, never demo ones, then unanalysed networks", async () => {
+    await prisma.dnaProfile.deleteMany({ where: { address: addr } });
+    await prisma.dnaProfile.createMany({ data: [row(1, "LIVE", 10), row(8453, "LIVE", 40), row(DEMO_NETWORK.chainId, "DEMO", 99)] });
+    const env = { ...process.env, ETHERSCAN_API_KEY: "test" };
+    const others = await S.otherNetworks(1, addr, env);
+    expect(others[0]).toMatchObject({ slug: "base", analysed: true, summary: { totalTxs: 40 } });
+    expect(others.some((o) => o.chainId === 1)).toBe(false);
+    expect(others.some((o) => o.chainId === DEMO_NETWORK.chainId)).toBe(false);
+    expect(others.slice(1).every((o) => !o.analysed)).toBe(true);
+    expect(await S.otherNetworks(DEMO_NETWORK.chainId, addr, env)).toEqual([]);
+    await prisma.dnaProfile.deleteMany({ where: { address: addr } });
+  });
+});
