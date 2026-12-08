@@ -62,6 +62,22 @@ export interface HistInternal {
   value: string;
 }
 
+/**
+ * A quote-asset payout made inside a transaction the wallet sent, to an
+ * address other than the wallet (e.g. a bot or router paying sale proceeds to
+ * a collector). Found by per-transaction lookups; see routed.ts.
+ */
+export interface HistPayout {
+  hash: string;
+  to: string;
+  /** "native" or a lowercase token address (wrapped native or stablecoin) */
+  asset: string;
+  symbol?: string;
+  decimals: number;
+  /** raw integer units */
+  value: string;
+}
+
 export interface Coverage {
   /** True when every stream was read to its end. */
   complete: boolean;
@@ -83,6 +99,8 @@ export interface WalletHistory {
   txs: HistTx[];
   tokenTransfers: HistTokenTransfer[];
   internalTransfers: HistInternal[];
+  /** Proceeds paid to other addresses in sells the wallet sent. Absent = not looked up. */
+  payouts?: HistPayout[];
   coverage: Coverage;
 }
 
@@ -135,6 +153,8 @@ export interface Swap {
   blockNumber: number;
   sold: AssetDelta[]; // positive amounts
   bought: AssetDelta[]; // positive amounts
+  /** Set when the proceeds went to another address instead of the wallet (largest recipient). */
+  proceedsTo?: string;
 }
 
 /* ───────────────────────────── Trades & positions */
@@ -163,6 +183,8 @@ export interface Trade {
   holdingSeconds: number | null;
   /** Sells only: quantity sold that had no matching lot in the reconstructed history. */
   unmatchedAmount: number;
+  /** Sells only: the proceeds were paid to this address, not to the wallet. */
+  proceedsTo?: string;
 }
 
 export type ExitStyle = "single" | "gradual" | "partial" | "transfer" | "open";
@@ -343,6 +365,7 @@ export type RelationSignalType =
   | "direct-transfer"
   | "funding-source"
   | "funded-by-wallet"
+  | "sale-proceeds-recipient"
   | "shared-funder"
   | "common-counterparties"
   | "timing-similarity"

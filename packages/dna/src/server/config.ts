@@ -19,6 +19,8 @@ const schema = z.object({
   GECKOTERMINAL_API_URL: z.string().url().default("https://api.geckoterminal.com/api/v2"),
   /** Tokens looked up per analysis (2 requests each at ~28 requests/minute). */
   DNA_VOLUME_MAX_TOKENS: z.coerce.number().int().min(0).max(100).default(15),
+  /** Per-transaction lookups per analysis to find sells whose proceeds went to another address (2 requests each). */
+  DNA_PAYOUT_LOOKUPS: z.coerce.number().int().min(0).max(500).default(60),
   DNA_DEMO_ENABLED: bool(true),
   /** inline: run analyses in the web process. queue: enqueue to BullMQ for the DNA worker. */
   DNA_JOB_MODE: z.enum(["inline", "queue"]).default("inline"),

@@ -78,6 +78,7 @@ for (const w of wallets) {
       labels: p.classifications.map((c) => c.key),
       warnings: p.quality.warnings,
       unmatchedSells: p.quality.unmatchedSells,
+      routedSells: p.trades.filter((t) => t.side === "sell" && t.proceedsTo).length,
     };
     rows.push(row);
     console.log(JSON.stringify(row));

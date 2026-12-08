@@ -514,6 +514,8 @@ model DnaRawHistory {
   txs               Json
   tokenTransfers    Json
   internalTransfers Json
+  /// Routed-sell payouts found by per-transaction lookups (HistPayout[]); null = not looked up.
+  payouts           Json?
   sizeBytes         Int      @default(0)
 
   @@id([chainId, address])

@@ -35,6 +35,7 @@ interface RawTrade {
   usdValue: number | null;
   priceBasis: Trade["priceBasis"];
   priceSource: string | null;
+  proceedsTo?: string;
 }
 
 /**
@@ -78,7 +79,7 @@ export function swapsToTrades(swaps: Swap[], price: PriceLookup): { trades: RawT
     } else if (boughtT.length === 0 && soldT.length === 1 && boughtQ.length) {
       const v = valueQuotes(boughtQ);
       const t = soldT[0]!;
-      trades.push({ hash: s.hash, timestamp: s.timestamp, side: "sell", token: t.asset, amount: t.amount, counterAsset: boughtQ[0]!.asset, counterAmount: boughtQ[0]!.amount, usdValue: v.usd, priceBasis: v.basis, priceSource: v.source });
+      trades.push({ hash: s.hash, timestamp: s.timestamp, side: "sell", token: t.asset, amount: t.amount, counterAsset: boughtQ[0]!.asset, counterAmount: boughtQ[0]!.amount, usdValue: v.usd, priceBasis: v.basis, priceSource: v.source, ...(s.proceedsTo ? { proceedsTo: s.proceedsTo } : {}) });
     } else if (soldT.length === 1 && boughtT.length === 1 && !soldQ.length && !boughtQ.length) {
       const a = soldT[0]!;
       const b = boughtT[0]!;

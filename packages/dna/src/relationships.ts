@@ -154,6 +154,20 @@ export function buildGraph(h: WalletHistory, txs: ClassifiedTx[], trades: Trade[
     push(funder.address, { type: "funding-source", basis: "observed", strength: 0.7, description: "Earliest retrieved inbound native transfer (funding source)", evidence: [{ hash: funder.hash, timestamp: funder.timestamp, label: "First funding transfer" }] });
   }
 
+  // Sells whose proceeds a router paid straight to another address (see routed.ts).
+  const proceeds = new Map<string, Trade[]>();
+  for (const t of trades) if (t.side === "sell" && t.proceedsTo && t.proceedsTo !== w) proceeds.set(t.proceedsTo, [...(proceeds.get(t.proceedsTo) ?? []), t]);
+  for (const [to, ts] of proceeds) {
+    if (!nodes.has(to)) nodes.set(to, { id: to, kind: "counterparty", txCount: ts.length, volumeUsd: null, firstSeen: ts[0]!.timestamp, lastSeen: ts[ts.length - 1]!.timestamp, expanded: false });
+    push(to, {
+      type: "sale-proceeds-recipient",
+      basis: "observed",
+      strength: Math.min(0.9, 0.5 + 0.05 * ts.length),
+      description: `Received the proceeds of ${ts.length} of this wallet's sell${ts.length === 1 ? "" : "s"}, paid out by the router rather than sent by the wallet`,
+      evidence: ts.slice(-5).map((t) => ({ hash: t.hash, timestamp: t.timestamp, label: `Sell of ${t.token.symbol}` })),
+    });
+  }
+
   // Second-degree, inferred signals
   const myCps = new Set(stats.map((s) => s.address));
   const myBuys = trades.filter((t) => t.side === "buy");

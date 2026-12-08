@@ -78,6 +78,11 @@ export interface ExplorerProvider {
   internalCreates(address: Address): Promise<NormalizedInternalCreate[]>;
   /** Successful internal native-value transfers to or from the address, newest first. */
   internalTransfers?(address: Address, cursor?: string, limit?: number): Promise<Page<NormalizedInternalTransfer>>;
+  /**
+   * Every successful native-value internal transfer and ERC-20 transfer inside one
+   * transaction, whoever the parties are (used to find where a swap paid out).
+   */
+  txTransfers?(hash: Hash): Promise<{ internal: NormalizedInternalTransfer[]; tokens: NormalizedTokenTransfer[] }>;
   contractInfo(address: Address): Promise<ContractInfo>;
   /** Oldest transaction, when the provider supports ascending order. */
   firstTx?(address: Address): Promise<NormalizedTx | null>;

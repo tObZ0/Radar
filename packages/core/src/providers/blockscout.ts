@@ -25,6 +25,48 @@ const decodeCursor = (c?: string): string => {
     .join("&");
 };
 
+type BsTokenTransfer = {
+  transaction_hash?: Hash;
+  tx_hash?: Hash;
+  block_number?: number;
+  timestamp: string;
+  log_index?: number | string;
+  token: { address?: string; address_hash?: string; symbol?: string; name?: string; decimals?: string | null; type?: string };
+  from: AddrRef;
+  to: AddrRef;
+  total: { value?: string; decimals?: string } | null;
+};
+type BsInternal = { type: string; from: AddrRef; to: AddrRef; value: string; transaction_hash: Hash; block_number?: number; block?: number; timestamp: string; success?: boolean };
+
+const mapTokenTransfers = (items: BsTokenTransfer[]): NormalizedTokenTransfer[] =>
+  items
+    .filter((t) => t.total?.value != null && addr(t.from) && addr(t.to) && (t.token.address ?? t.token.address_hash))
+    .map((t) => ({
+      hash: (t.transaction_hash ?? t.tx_hash)!,
+      blockNumber: t.block_number ?? 0,
+      timestamp: ts(t.timestamp),
+      logIndex: t.log_index != null ? Number(t.log_index) : undefined,
+      token: getAddress((t.token.address ?? t.token.address_hash)!),
+      tokenSymbol: t.token.symbol ?? undefined,
+      tokenName: t.token.name ?? undefined,
+      tokenDecimals: t.token.decimals != null ? Number(t.token.decimals) : undefined,
+      from: addr(t.from)!,
+      to: addr(t.to)!,
+      value: t.total!.value!,
+    }));
+
+const mapInternal = (items: BsInternal[]): NormalizedInternalTransfer[] =>
+  items
+    .filter((t) => t.success !== false && t.value && t.value !== "0" && addr(t.from) && addr(t.to))
+    .map((t) => ({
+      hash: t.transaction_hash,
+      blockNumber: t.block_number ?? t.block ?? 0,
+      timestamp: ts(t.timestamp),
+      from: addr(t.from)!,
+      to: addr(t.to)!,
+      value: t.value,
+    }));
+
 export class BlockscoutProvider implements ExplorerProvider {
   readonly name: string;
   private readonly base: string;
@@ -72,37 +114,17 @@ export class BlockscoutProvider implements ExplorerProvider {
   }
 
   async tokenTransfers(address: Address, opts: { token?: Address; cursor?: string } = {}): Promise<Page<NormalizedTokenTransfer>> {
-    type T = {
-      transaction_hash?: Hash;
-      tx_hash?: Hash;
-      block_number?: number;
-      timestamp: string;
-      log_index?: number | string;
-      token: { address?: string; address_hash?: string; symbol?: string; name?: string; decimals?: string | null; type?: string };
-      from: AddrRef;
-      to: AddrRef;
-      total: { value?: string; decimals?: string } | null;
-    };
     const q = ["type=ERC-20", opts.token ? `token=${opts.token}` : "", decodeCursor(opts.cursor)].filter(Boolean).join("&");
-    const r = await this.get<BsPage<T>>(`/addresses/${address}/token-transfers`, q);
-    return {
-      items: r.items
-        .filter((t) => t.total?.value != null)
-        .map((t) => ({
-          hash: (t.transaction_hash ?? t.tx_hash)!,
-          blockNumber: t.block_number ?? 0,
-          timestamp: ts(t.timestamp),
-          logIndex: t.log_index != null ? Number(t.log_index) : undefined,
-          token: getAddress((t.token.address ?? t.token.address_hash)!),
-          tokenSymbol: t.token.symbol ?? undefined,
-          tokenName: t.token.name ?? undefined,
-          tokenDecimals: t.token.decimals != null ? Number(t.token.decimals) : undefined,
-          from: addr(t.from)!,
-          to: addr(t.to)!,
-          value: t.total!.value!,
-        })),
-      nextCursor: encodeCursor(r.next_page_params),
-    };
+    const r = await this.get<BsPage<BsTokenTransfer>>(`/addresses/${address}/token-transfers`, q);
+    return { items: mapTokenTransfers(r.items), nextCursor: encodeCursor(r.next_page_params) };
+  }
+
+  async txTransfers(hash: Hash): Promise<{ internal: NormalizedInternalTransfer[]; tokens: NormalizedTokenTransfer[] }> {
+    const [int, tok] = await Promise.all([
+      this.get<BsPage<BsInternal>>(`/transactions/${hash}/internal-transactions`),
+      this.get<BsPage<BsTokenTransfer>>(`/transactions/${hash}/token-transfers`, "type=ERC-20"),
+    ]);
+    return { internal: mapInternal(int.items), tokens: mapTokenTransfers(tok.items) };
   }
 
   async internalCreates(address: Address): Promise<NormalizedInternalCreate[]> {
@@ -130,21 +152,8 @@ export class BlockscoutProvider implements ExplorerProvider {
   }
 
   async internalTransfers(address: Address, cursor?: string): Promise<Page<NormalizedInternalTransfer>> {
-    type T = { type: string; from: AddrRef; to: AddrRef; value: string; transaction_hash: Hash; block_number?: number; block?: number; timestamp: string; success?: boolean };
-    const r = await this.get<BsPage<T>>(`/addresses/${address}/internal-transactions`, decodeCursor(cursor));
-    return {
-      items: r.items
-        .filter((t) => t.success !== false && t.value && t.value !== "0" && addr(t.from) && addr(t.to))
-        .map((t) => ({
-          hash: t.transaction_hash,
-          blockNumber: t.block_number ?? t.block ?? 0,
-          timestamp: ts(t.timestamp),
-          from: addr(t.from)!,
-          to: addr(t.to)!,
-          value: t.value,
-        })),
-      nextCursor: encodeCursor(r.next_page_params),
-    };
+    const r = await this.get<BsPage<BsInternal>>(`/addresses/${address}/internal-transactions`, decodeCursor(cursor));
+    return { items: mapInternal(r.items), nextCursor: encodeCursor(r.next_page_params) };
   }
 
   async contractInfo(address: Address): Promise<ContractInfo> {

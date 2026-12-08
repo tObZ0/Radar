@@ -95,6 +95,18 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
   const txs: ClassifiedTx[] = [];
   const swaps: Swap[] = [];
 
+  // Routed-sell payouts (see routed.ts), grouped by transaction.
+  const payouts = new Map<string, NonNullable<WalletHistory["payouts"]>>();
+  for (const p of h.payouts ?? []) {
+    const k = lc(p.hash);
+    payouts.set(k, [...(payouts.get(k) ?? []), p]);
+  }
+  const payoutAsset = (p: NonNullable<WalletHistory["payouts"]>[number]): AssetRef => {
+    if (p.asset === "native") return native;
+    const st = stables.get(p.asset);
+    return { address: p.asset, symbol: p.symbol || st?.symbol || p.asset.slice(0, 8), decimals: p.decimals, kind: p.asset === wrapped ? "wrapped-native" : "stable" };
+  };
+
   for (const [hash, g] of groups) {
     const net = new Map<string, AssetDelta>();
     for (const l of g.legs) {
@@ -125,6 +137,29 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
     else if (neg.length) category = "transfer_out";
     else category = "contract_call";
 
+    // A token sent into a router whose proceeds were paid to another address is a sell.
+    let routed: { bought: AssetDelta[]; to: string } | null = null;
+    const paid = payouts.get(hash);
+    if (category === "transfer_out" && initiated && paid?.length && neg.length === 1 && neg[0]!.asset.kind === "token") {
+      const byAsset = new Map<string, AssetDelta>();
+      const byRecipient = new Map<string, number>();
+      const primary = payoutAsset(paid[0]!).address;
+      for (const p of paid) {
+        const asset = payoutAsset(p);
+        const v = toUnits(p.value, p.decimals);
+        if (!(v > 0)) continue;
+        const d = byAsset.get(asset.address) ?? { asset, amount: 0 };
+        d.amount += v;
+        byAsset.set(asset.address, d);
+        if (asset.address === primary) byRecipient.set(p.to, (byRecipient.get(p.to) ?? 0) + v);
+      }
+      const top = [...byRecipient.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (byAsset.size && top) {
+        routed = { bought: [...byAsset.values()], to: top[0] };
+        category = "swap";
+      }
+    }
+
     const counterparties = [...new Set(g.legs.map((l) => l.counterparty).filter((c) => c && c !== w))];
     const ctx: ClassifiedTx = {
       hash,
@@ -144,7 +179,8 @@ export function classifyHistory(h: WalletHistory): ClassifyResult {
         timestamp: g.ts,
         blockNumber: g.block,
         sold: neg.map((d) => ({ asset: d.asset, amount: -d.amount })),
-        bought: pos.map((d) => ({ asset: d.asset, amount: d.amount })),
+        bought: routed ? routed.bought : pos.map((d) => ({ asset: d.asset, amount: d.amount })),
+        ...(routed ? { proceedsTo: routed.to } : {}),
       });
     }
   }
