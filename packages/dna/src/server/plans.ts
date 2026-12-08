@@ -1,6 +1,7 @@
 import { prisma, type DnaPlan } from "@radar/db";
 import type { NetworkContext } from "../types";
-import { dnaConfig } from "./config";
+import { dnaConfig, type DnaConfig } from "./config";
+import { createStripeProvider, stripeSettings, type ApplyResult } from "./stripe";
 
 export type Feature = "relationshipGraph" | "earlyScanner" | "comparison" | "customAlerts" | "advancedBehavior" | "aiReports";
 
@@ -56,19 +57,22 @@ export async function consumeAiReport(workspaceId: string, plan: DnaPlan): Promi
 }
 
 /**
- * Billing provider abstraction. No provider is implemented: subscription rows
- * change only through a real provider's webhook or the operator CLI
- * (`pnpm --filter @radar/dna grant-pro <workspaceId>`). Nothing in the app
- * simulates a payment.
+ * Billing provider abstraction. Subscription rows change only through a real
+ * provider's webhook (Stripe, see stripe.ts) or an operator. Nothing in the app
+ * simulates a payment: without a configured provider no payment flow is shown.
  */
 export interface BillingProvider {
   readonly name: string;
   createCheckout(workspaceId: string, plan: "PRO"): Promise<{ url: string }>;
   createPortal(workspaceId: string): Promise<{ url: string }>;
+  /** Verify and apply a raw webhook delivery. */
+  handleWebhook(rawBody: string, signature: string | null): Promise<ApplyResult>;
 }
 
-export function billingProvider(): BillingProvider | null {
-  return null;
+/** The Stripe provider when STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO and DNA_APP_URL are all set; otherwise null. */
+export function billingProvider(cfg: DnaConfig = dnaConfig()): BillingProvider | null {
+  const s = stripeSettings(cfg);
+  return s ? createStripeProvider(s) : null;
 }
 
 export async function effectivePlan(workspaceId: string): Promise<DnaPlan> {

@@ -418,19 +418,37 @@ model DnaWorkspace {
   usage        DnaUsage[]
 }
 
-/// Subscription state written only by a billing provider integration (none is
-/// configured by default). No payment data is stored here.
+/// Subscription state written only by a billing provider integration (Stripe
+/// webhooks when configured) or by an operator. No payment data is stored here:
+/// only provider ids, status and the current period end.
 model DnaSubscription {
-  id               String       @id @default(cuid())
-  workspaceId      String       @unique
-  workspace        DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  plan             DnaPlan      @default(FREE)
-  /// inactive | trialing | active | past_due | canceled
-  status           String       @default("inactive")
-  provider         String?
-  externalId       String?
-  currentPeriodEnd DateTime?
-  updatedAt        DateTime     @updatedAt
+  id                   String       @id @default(cuid())
+  workspaceId          String       @unique
+  workspace            DnaWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  plan                 DnaPlan      @default(FREE)
+  /// inactive | incomplete | incomplete_expired | trialing | active | past_due | unpaid | paused | canceled
+  status               String       @default("inactive")
+  provider             String?
+  externalId           String?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean      @default(false)
+  stripeCustomerId     String?      @unique
+  stripeSubscriptionId String?      @unique
+  /// `created` time of the newest provider event applied, used to ignore out-of-order deliveries.
+  providerEventAt      DateTime?
+  updatedAt            DateTime     @updatedAt
+}
+
+/// Billing webhook events already processed (idempotency: replays are ignored).
+model DnaBillingEvent {
+  id          String   @id
+  provider    String
+  type        String
+  /// Event creation time reported by the provider.
+  createdAt   DateTime
+  processedAt DateTime @default(now())
+
+  @@index([processedAt])
 }
 
 model DnaUsage {

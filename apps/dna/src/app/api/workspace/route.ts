@@ -6,10 +6,11 @@ import { ok, parseBody, route } from "@/lib/server/api";
 const Settings = z.object({ defaultNetwork: z.string().max(40).optional(), compactNumbers: z.boolean().optional(), showDemoInOverview: z.boolean().optional() });
 
 export const GET = route({ rpm: 240 }, async ({ ws }) => {
-  const [usage, searches, unread] = await Promise.all([
+  const [usage, searches, unread, sub] = await Promise.all([
     usageToday(ws.workspace.id),
     prisma.dnaSearch.findMany({ where: { workspaceId: ws.workspace.id }, orderBy: { createdAt: "desc" }, take: 40 }),
     prisma.dnaAlert.count({ where: { workspaceId: ws.workspace.id, readAt: null } }),
+    prisma.dnaSubscription.findUnique({ where: { workspaceId: ws.workspace.id } }),
   ]);
   const seen = new Set<string>();
   const recent = searches
@@ -30,7 +31,12 @@ export const GET = route({ rpm: 240 }, async ({ ws }) => {
     settings: ws.workspace.settings,
     recent,
     unreadAlerts: unread,
-    billing: { configured: Boolean(billingProvider()) },
+    billing: {
+      configured: Boolean(billingProvider()),
+      // Status and period only; provider ids stay on the server.
+      subscription: sub && sub.status !== "inactive" ? { plan: sub.plan, status: sub.status, currentPeriodEnd: sub.currentPeriodEnd, cancelAtPeriodEnd: sub.cancelAtPeriodEnd } : null,
+      canManage: Boolean(sub?.stripeCustomerId),
+    },
     system: { ai: aiConfigured(), jobMode: cfg.DNA_JOB_MODE, demo: cfg.DNA_DEMO_ENABLED, historyProvider: cfg.DNA_HISTORY_PROVIDER, alchemy: Boolean(cfg.ALCHEMY_API_KEY), etherscan: Boolean(cfg.ETHERSCAN_API_KEY), priceProvider: cfg.DNA_PRICE_PROVIDER, watchIntervalMin: cfg.DNA_WATCH_INTERVAL_MIN },
   });
 });
