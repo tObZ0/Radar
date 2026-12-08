@@ -8,3 +8,5 @@ export * from "./jobs";
 export * from "./watch";
 export * from "./resolve";
 export * from "./ai";
+export * from "./email";
+export * from "./accounts";
