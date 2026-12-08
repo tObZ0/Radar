@@ -36,6 +36,16 @@ export interface NormalizedInternalCreate {
   type: string;
 }
 
+/** Native-value transfer made by a contract call (e.g. a router paying out ETH on a sell). */
+export interface NormalizedInternalTransfer {
+  hash: Hash;
+  blockNumber: number;
+  timestamp: number;
+  from: Address;
+  to: Address;
+  value: string; // wei
+}
+
 export interface ContractInfo {
   address: Address;
   isContract: boolean;
@@ -66,6 +76,8 @@ export interface ExplorerProvider {
   txList(address: Address, cursor?: string, limit?: number): Promise<Page<NormalizedTx>>;
   tokenTransfers(address: Address, opts?: { token?: Address; cursor?: string; limit?: number }): Promise<Page<NormalizedTokenTransfer>>;
   internalCreates(address: Address): Promise<NormalizedInternalCreate[]>;
+  /** Successful internal native-value transfers to or from the address, newest first. */
+  internalTransfers?(address: Address, cursor?: string, limit?: number): Promise<Page<NormalizedInternalTransfer>>;
   contractInfo(address: Address): Promise<ContractInfo>;
   /** Oldest transaction, when the provider supports ascending order. */
   firstTx?(address: Address): Promise<NormalizedTx | null>;

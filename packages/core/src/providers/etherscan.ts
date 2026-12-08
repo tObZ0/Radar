@@ -1,7 +1,7 @@
 import { getAddress, type Address, type Hash } from "viem";
 import { fetchJson } from "../http";
 import { ProviderError } from "../errors";
-import type { ContractInfo, ExplorerProvider, NormalizedInternalCreate, NormalizedTokenTransfer, NormalizedTx, Page } from "./types";
+import type { ContractInfo, ExplorerProvider, NormalizedInternalCreate, NormalizedInternalTransfer, NormalizedTokenTransfer, NormalizedTx, Page } from "./types";
 
 interface EsResponse<T> {
   status: string;
@@ -99,6 +99,18 @@ export class EtherscanV2Provider implements ExplorerProvider {
     return r
       .filter((t) => t.type.startsWith("create") && t.contractAddress && t.isError !== "1")
       .map((t) => ({ hash: t.hash, blockNumber: Number(t.blockNumber), timestamp: Number(t.timeStamp), from: getAddress(t.from), contract: getAddress(t.contractAddress), type: t.type }));
+  }
+
+  async internalTransfers(address: Address, cursor?: string, limit = 100): Promise<Page<NormalizedInternalTransfer>> {
+    const page = cursor ? Number(cursor) : 1;
+    type T = { hash: Hash; blockNumber: string; timeStamp: string; from: string; to: string; value: string; isError: string };
+    const r = await this.call<T[]>({ module: "account", action: "txlistinternal", address, page, offset: limit, sort: "desc" });
+    return {
+      items: r
+        .filter((t) => t.isError !== "1" && t.value !== "0" && t.to)
+        .map((t) => ({ hash: t.hash, blockNumber: Number(t.blockNumber), timestamp: Number(t.timeStamp), from: getAddress(t.from), to: getAddress(t.to), value: t.value })),
+      nextCursor: r.length === limit ? String(page + 1) : undefined,
+    };
   }
 
   async contractInfo(address: Address): Promise<ContractInfo> {

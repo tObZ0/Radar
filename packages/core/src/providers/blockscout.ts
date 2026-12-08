@@ -1,7 +1,7 @@
 import { getAddress, type Address, type Hash } from "viem";
 import { fetchJson } from "../http";
 import { ProviderError } from "../errors";
-import type { ContractInfo, ExplorerProvider, NormalizedInternalCreate, NormalizedTokenTransfer, NormalizedTx, Page } from "./types";
+import type { ContractInfo, ExplorerProvider, NormalizedInternalCreate, NormalizedInternalTransfer, NormalizedTokenTransfer, NormalizedTx, Page } from "./types";
 
 /* Blockscout API v2 responses differ slightly between versions, so fields are read defensively. */
 type AddrRef = { hash?: string } | null | undefined;
@@ -127,6 +127,24 @@ export class BlockscoutProvider implements ExplorerProvider {
         contract: addr(t.created_contract)!,
         type: t.type,
       }));
+  }
+
+  async internalTransfers(address: Address, cursor?: string): Promise<Page<NormalizedInternalTransfer>> {
+    type T = { type: string; from: AddrRef; to: AddrRef; value: string; transaction_hash: Hash; block_number?: number; block?: number; timestamp: string; success?: boolean };
+    const r = await this.get<BsPage<T>>(`/addresses/${address}/internal-transactions`, decodeCursor(cursor));
+    return {
+      items: r.items
+        .filter((t) => t.success !== false && t.value && t.value !== "0" && addr(t.from) && addr(t.to))
+        .map((t) => ({
+          hash: t.transaction_hash,
+          blockNumber: t.block_number ?? t.block ?? 0,
+          timestamp: ts(t.timestamp),
+          from: addr(t.from)!,
+          to: addr(t.to)!,
+          value: t.value,
+        })),
+      nextCursor: encodeCursor(r.next_page_params),
+    };
   }
 
   async contractInfo(address: Address): Promise<ContractInfo> {
