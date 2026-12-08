@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ZodError, type ZodTypeAny, type infer as zInfer } from "zod";
 import { ProviderError } from "@radar/core";
 import { UnsupportedChainError } from "@radar/chains";
-import { AiUnavailableError, resolveNetwork, type Feature, can } from "@radar/dna/server";
+import { AccountError, AiUnavailableError, EmailDeliveryError, resolveNetwork, type Feature, can } from "@radar/dna/server";
 import type { NetworkContext } from "@radar/dna";
 import { rateLimit } from "./ratelimit";
 import { log } from "./log";
@@ -28,11 +28,14 @@ const PROVIDER_STATUS: Record<string, number> = { UNSUPPORTED: 400, PROVIDER_NOT
 
 type Ctx<P> = { req: NextRequest; params: P; ws: WorkspaceCtx };
 
+/** Client IP as seen by the platform proxy (first x-forwarded-for hop). */
+export const clientIp = (req: NextRequest) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+
 /** Route wrapper: per-IP rate limit, same-origin check on writes, workspace, typed error mapping, logs. */
 export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (ctx: Ctx<P>) => Promise<Response>) {
   return async (req: NextRequest, ctx: { params: Promise<P> }) => {
     const started = Date.now();
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+    const ip = clientIp(req);
     const path = req.nextUrl.pathname;
     try {
       ensureQueue();
@@ -41,7 +44,7 @@ export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (c
       if (!rl.allowed) return fail(429, "RATE_LIMITED", `Too many requests. Retry in ${Math.ceil(rl.resetMs / 1000)}s.`);
       if (req.method !== "GET") {
         const origin = req.headers.get("origin");
-        if (origin && origin !== req.nextUrl.origin && origin !== process.env.DNA_APP_URL) return fail(403, "BAD_ORIGIN", "Cross-origin request rejected");
+        if (origin && origin !== req.nextUrl.origin && origin !== appOrigin()) return fail(403, "BAD_ORIGIN", "Cross-origin request rejected");
       }
       const ws = await getWorkspace(true);
       const res = await fn({ req, params: await ctx.params, ws: ws! });
@@ -50,6 +53,11 @@ export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (c
     } catch (e) {
       if (e instanceof ZodError) return fail(400, "INVALID_INPUT", e.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; "));
       if (e instanceof HttpError) return fail(e.status, e.code, e.message, e.details);
+      if (e instanceof AccountError) return fail(e.status, e.code, e.message);
+      if (e instanceof EmailDeliveryError) {
+        log.error({ path, status: e.status, err: e.message }, "email delivery failed");
+        return fail(502, "EMAIL_FAILED", "The sign-in email could not be sent. Try again later.");
+      }
       if (e instanceof UnsupportedChainError) return fail(400, "UNSUPPORTED_NETWORK", e.message);
       if (e instanceof AiUnavailableError) return fail(e.code === "NOT_CONFIGURED" ? 503 : 502, `AI_${e.code}`, e.message);
       if (e instanceof ProviderError) {
@@ -60,6 +68,17 @@ export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (c
       return fail(500, "INTERNAL", "Unexpected server error");
     }
   };
+}
+
+/** Configured public origin (DNA_APP_URL), without a trailing slash. */
+export function appOrigin(): string | undefined {
+  const u = process.env.DNA_APP_URL;
+  if (!u) return undefined;
+  try {
+    return new URL(u).origin;
+  } catch {
+    return undefined;
+  }
 }
 
 export function parseQuery<S extends ZodTypeAny>(req: NextRequest, schema: S): zInfer<S> {

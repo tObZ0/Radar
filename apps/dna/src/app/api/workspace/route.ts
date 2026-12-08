@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma, type Prisma } from "@radar/db";
 import { aiConfigured, billingProvider, dnaConfig, networkSlug, usageToday } from "@radar/dna/server";
 import { ok, parseBody, route } from "@/lib/server/api";
+import { authStatus } from "@/lib/server/auth";
 
 const Settings = z.object({ defaultNetwork: z.string().max(40).optional(), compactNumbers: z.boolean().optional(), showDemoInOverview: z.boolean().optional() });
 
@@ -25,6 +26,8 @@ export const GET = route({ rpm: 240 }, async ({ ws }) => {
   return ok({
     id: ws.workspace.id,
     plan: ws.workspace.plan,
+    account: ws.account,
+    auth: authStatus(),
     limits: ws.limits,
     usage,
     settings: ws.workspace.settings,

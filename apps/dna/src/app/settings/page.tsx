@@ -5,6 +5,7 @@ import { api, useApi } from "@/lib/client/api";
 import type { NetworkInfo, WorkspaceInfo } from "@/lib/client/types";
 import { PageHeader } from "@/components/shell/page-header";
 import { NetworkTag } from "@/components/dna/bits";
+import { AccountPanel } from "@/components/dna/account-panel";
 import { Badge, Button, Panel, PanelHeader, Skeleton, Table } from "@/components/ui/primitives";
 
 const FEATURES: [string, string][] = [
@@ -24,7 +25,8 @@ export default function SettingsPage() {
   const yes = (b: boolean) => (b ? <Check className="size-3.5 text-up" aria-label="yes" /> : <Minus className="size-3 text-faint" aria-label="no" />);
   return (
     <div className="space-y-4">
-      <PageHeader title="Settings" subtitle="Plan, usage, data providers and privacy for this workspace." />
+      <PageHeader title="Settings" subtitle="Account, plan, usage, data providers and privacy for this workspace." />
+      <AccountPanel ws={ws} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel>
           <PanelHeader title="Plan & usage" right={<Badge tone={ws.plan === "PRO" ? "violet" : "neutral"}>{ws.plan === "PRO" ? "Pro" : "Free"}</Badge>} />
@@ -128,7 +130,8 @@ export default function SettingsPage() {
           <ul className="list-disc space-y-1 pl-4">
             <li>Wallet DNA only reads public blockchain data. It never asks for a wallet connection, signature, private key or seed phrase.</li>
             <li>Input that looks like a private key or seed phrase is rejected in your browser and is never sent to the server.</li>
-            <li>Your workspace is an anonymous, random cookie; only its SHA-256 hash is stored.</li>
+            <li>Your workspace is a random, httpOnly cookie; only its SHA-256 hash is stored. Linking an email is optional and stores only the address.</li>
+            <li>Sign-in links are single-use, expire after {ws.auth.ttlMin} minutes, and are stored only as hashes.</li>
             <li>Provider API keys live in server environment variables and never reach the browser.</li>
           </ul>
           <div>

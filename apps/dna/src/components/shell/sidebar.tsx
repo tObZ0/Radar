@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Bell, BookOpen, Crosshair, Eye, GitCompareArrows, LayoutGrid, Network, Search, Settings, ScanLine } from "lucide-react";
+import { Activity, Bell, BookOpen, Crosshair, Eye, GitCompareArrows, LayoutGrid, Network, Search, Settings, ScanLine, UserRound } from "lucide-react";
 import { useApi } from "@/lib/client/api";
 import type { WorkspaceInfo } from "@/lib/client/types";
 import { cn } from "@/lib/utils";
@@ -84,6 +84,16 @@ export function Sidebar() {
                 <div className="h-full bg-accent" style={{ width: `${Math.min(100, (ws.usage.investigations / ws.limits.dailyInvestigations) * 100)}%` }} />
               </div>
             ) : null}
+            <Link href="/settings#account" className="mt-2 flex items-center gap-1.5 border-t border-line pt-1.5 text-muted hover:text-fg" data-testid="sidebar-account">
+              <UserRound className={cn("size-3 shrink-0", ws.account ? "text-up" : "text-faint")} />
+              {ws.account ? (
+                <span className="truncate" title={ws.account.email}>
+                  {ws.account.email}
+                </span>
+              ) : (
+                <span className="truncate">Anonymous · Sign in</span>
+              )}
+            </Link>
           </div>
         ) : null}
       </div>
