@@ -416,6 +416,7 @@ model DnaWorkspace {
   watches      DnaWatch[]
   alerts       DnaAlert[]
   usage        DnaUsage[]
+  channels     DnaChannel[]
 }
 
 /// Subscription state written only by a billing provider integration (none is
@@ -586,6 +587,7 @@ model DnaAlert {
   occurredAt  DateTime
   createdAt   DateTime     @default(now())
   readAt      DateTime?
+  deliveries  DnaDelivery[]
 
   @@unique([watchId, dedupeKey])
   @@index([workspaceId, createdAt])
@@ -601,4 +603,66 @@ model DnaAiReport {
   createdAt          DateTime @default(now())
 
   @@unique([chainId, address, profileGeneratedAt])
+}
+
+enum DnaChannelKind {
+  WEBHOOK
+  TELEGRAM
+  EMAIL
+}
+
+enum DnaDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// External alert delivery target for a workspace. config holds the non-secret
+/// target: { url } for webhooks, { chatId } for Telegram, { to } for email
+/// (plus a hashed verification code while an email address is unverified).
+model DnaChannel {
+  id            String         @id @default(cuid())
+  workspaceId   String
+  workspace     DnaWorkspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  kind          DnaChannelKind
+  name          String
+  config        Json           @default("{}")
+  /// Webhook signing secret (HMAC-SHA256). Returned to the user only once, at creation or rotation.
+  secret        String?
+  enabled       Boolean        @default(true)
+  /// info | notable | high: alerts below this severity are not delivered.
+  minSeverity   String         @default("info")
+  /// Alert kinds to deliver; empty = all kinds.
+  kinds         String[]       @default([])
+  verifiedAt    DateTime?
+  lastError     String?
+  lastErrorAt   DateTime?
+  lastSuccessAt DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deliveries    DnaDelivery[]
+
+  @@index([workspaceId])
+}
+
+/// Outbox: one row per (alert, channel). The unique key makes enqueueing idempotent.
+model DnaDelivery {
+  id            String            @id @default(cuid())
+  alertId       String
+  alert         DnaAlert          @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  channelId     String
+  channel       DnaChannel        @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  status        DnaDeliveryStatus @default(PENDING)
+  attempts      Int               @default(0)
+  nextAttemptAt DateTime          @default(now())
+  /// Claim lease: a worker that crashes mid-send releases the row when this passes.
+  lockedUntil   DateTime?
+  lastError     String?
+  sentAt        DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([alertId, channelId])
+  @@index([status, nextAttemptAt])
+  @@index([channelId, status])
 }

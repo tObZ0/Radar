@@ -1,6 +1,8 @@
 /**
  * Wallet DNA worker: consumes analysis jobs from BullMQ (DNA_JOB_MODE=queue),
- * re-checks watched wallets on an interval, and fails abandoned jobs.
+ * re-checks watched wallets on an interval, delivers alerts to external
+ * channels (webhook, Telegram, email) from the DnaDelivery outbox, and fails
+ * abandoned jobs.
  * Runs independently of the RADAR indexer (`pnpm dev:dna-worker`).
  */
 import http from "node:http";
@@ -8,12 +10,12 @@ import { Worker } from "bullmq";
 import { Redis } from "ioredis";
 import pino from "pino";
 import { prisma } from "@radar/db";
-import { checkDueWatches, DNA_QUEUE, dnaConfig, failStaleJobs, runAnalysisJob } from "@radar/dna/server";
+import { checkDueWatches, deliveryStatus, DNA_QUEUE, dnaConfig, failStaleJobs, processDeliveries, runAnalysisJob } from "@radar/dna/server";
 
 const log = pino({ level: process.env.LOG_LEVEL ?? "info" });
 const cfg = dnaConfig();
 const port = Number(process.env.DNA_WORKER_PORT ?? 8788);
-const state = { startedAt: new Date().toISOString(), jobs: 0, failed: 0, watchRuns: 0, alerts: 0, lastWatchRun: null as string | null, queue: false };
+const state = { startedAt: new Date().toISOString(), jobs: 0, failed: 0, watchRuns: 0, alerts: 0, lastWatchRun: null as string | null, queue: false, delivered: 0, deliveryFailures: 0, lastDeliveryRun: null as string | null };
 
 if (cfg.REDIS_URL) {
   const redis = new Redis(cfg.REDIS_URL, { maxRetriesPerRequest: null });
@@ -55,6 +57,15 @@ loop("watches", 60_000, async () => {
   state.alerts += r.alerts;
   state.lastWatchRun = new Date().toISOString();
   if (r.checked) log.info(r, "watch checks complete");
+});
+
+log.info(deliveryStatus(), "alert delivery channels");
+loop("deliveries", 15_000, async () => {
+  const r = await processDeliveries({ limit: 50, concurrency: 5, log: (m, x) => log.warn(x, m) });
+  state.delivered += r.sent;
+  state.deliveryFailures += r.failed;
+  state.lastDeliveryRun = new Date().toISOString();
+  if (r.enqueued || r.claimed) log.info(r, "alert deliveries processed");
 });
 
 http

@@ -14,6 +14,7 @@ const FEATURES: [string, string][] = [
   ["customAlerts", "Custom alert thresholds"],
   ["advancedBehavior", "All eight behaviour dimensions"],
   ["aiReports", "AI analyst explanations"],
+  ["alertDelivery", "Telegram, email and multiple webhooks for live alerts"],
 ];
 
 export default function SettingsPage() {

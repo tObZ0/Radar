@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ZodError, type ZodTypeAny, type infer as zInfer } from "zod";
 import { ProviderError } from "@radar/core";
 import { UnsupportedChainError } from "@radar/chains";
-import { AiUnavailableError, resolveNetwork, type Feature, can } from "@radar/dna/server";
+import { AiUnavailableError, ChannelInputError, DeliveryError, resolveNetwork, type Feature, can } from "@radar/dna/server";
 import type { NetworkContext } from "@radar/dna";
 import { rateLimit } from "./ratelimit";
 import { log } from "./log";
@@ -51,6 +51,8 @@ export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (c
       if (e instanceof ZodError) return fail(400, "INVALID_INPUT", e.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; "));
       if (e instanceof HttpError) return fail(e.status, e.code, e.message, e.details);
       if (e instanceof UnsupportedChainError) return fail(400, "UNSUPPORTED_NETWORK", e.message);
+      if (e instanceof ChannelInputError) return fail(e.status, e.code, e.message);
+      if (e instanceof DeliveryError) return fail(502, "DELIVERY_FAILED", e.message);
       if (e instanceof AiUnavailableError) return fail(e.code === "NOT_CONFIGURED" ? 503 : 502, `AI_${e.code}`, e.message);
       if (e instanceof ProviderError) {
         log.warn({ path, code: e.code, msg: e.message }, "provider error");

@@ -2,7 +2,7 @@ import { prisma, type DnaPlan } from "@radar/db";
 import type { NetworkContext } from "../types";
 import { dnaConfig } from "./config";
 
-export type Feature = "relationshipGraph" | "earlyScanner" | "comparison" | "customAlerts" | "advancedBehavior" | "aiReports";
+export type Feature = "relationshipGraph" | "earlyScanner" | "comparison" | "customAlerts" | "advancedBehavior" | "aiReports" | "alertDelivery";
 
 export interface PlanLimits {
   plan: DnaPlan;
@@ -10,14 +10,18 @@ export interface PlanLimits {
   maxPages: number;
   watchlist: number;
   dailyAiReports: number;
+  /** Notification channels per workspace (see delivery.ts for what each plan may deliver). */
+  channels: number;
+  /** Webhook channels that deliver live-network alerts without the alertDelivery feature. */
+  freeWebhooks: number;
   features: Record<Feature, boolean>;
 }
 
 export function limitsFor(plan: DnaPlan): PlanLimits {
   const cfg = dnaConfig();
   if (plan === "PRO")
-    return { plan, dailyInvestigations: null, maxPages: cfg.DNA_MAX_PAGES_PRO, watchlist: 100, dailyAiReports: 50, features: { relationshipGraph: true, earlyScanner: true, comparison: true, customAlerts: true, advancedBehavior: true, aiReports: true } };
-  return { plan, dailyInvestigations: cfg.DNA_FREE_DAILY_INVESTIGATIONS, maxPages: cfg.DNA_MAX_PAGES_FREE, watchlist: 5, dailyAiReports: 0, features: { relationshipGraph: false, earlyScanner: false, comparison: false, customAlerts: false, advancedBehavior: false, aiReports: false } };
+    return { plan, dailyInvestigations: null, maxPages: cfg.DNA_MAX_PAGES_PRO, watchlist: 100, dailyAiReports: 50, channels: 10, freeWebhooks: 10, features: { relationshipGraph: true, earlyScanner: true, comparison: true, customAlerts: true, advancedBehavior: true, aiReports: true, alertDelivery: true } };
+  return { plan, dailyInvestigations: cfg.DNA_FREE_DAILY_INVESTIGATIONS, maxPages: cfg.DNA_MAX_PAGES_FREE, watchlist: 5, dailyAiReports: 0, channels: 3, freeWebhooks: 1, features: { relationshipGraph: false, earlyScanner: false, comparison: false, customAlerts: false, advancedBehavior: false, aiReports: false, alertDelivery: false } };
 }
 
 /** Every feature is unlocked on the synthetic demo network so the product can be evaluated. */

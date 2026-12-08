@@ -28,6 +28,17 @@ const schema = z.object({
   DNA_AI_ENABLED: bool(true),
   DNA_AI_MODEL: z.string().default("claude-opus-5-5"),
   DNA_WATCH_INTERVAL_MIN: z.coerce.number().int().min(5).default(30),
+  /** Public origin of the app, used for links in delivered alerts and the same-origin write check. */
+  DNA_APP_URL: z.string().url().optional(),
+  /** Server-wide Telegram bot used for TELEGRAM channels. Without it, Telegram delivery is off. */
+  DNA_TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{20,}$/, "expected <id>:<secret>").optional(),
+  /** Resend (https://resend.com) credentials for EMAIL channels. Without both, email delivery is off. */
+  RESEND_API_KEY: z.string().optional(),
+  DNA_EMAIL_FROM: z.string().min(3).optional(),
+  /** Attempts per delivery before it is marked FAILED (exponential backoff between attempts). */
+  DNA_DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(6),
+  /** Test-only: allow webhook targets on loopback addresses. Rejected when NODE_ENV=production. */
+  DNA_WEBHOOK_ALLOW_LOOPBACK: bool(false),
 });
 
 export type DnaConfig = z.infer<typeof schema>;
@@ -36,6 +47,7 @@ let cached: DnaConfig | undefined;
 export function dnaConfig(env: Record<string, string | undefined> = process.env): DnaConfig {
   if (cached && env === process.env) return cached;
   const r = schema.safeParse(Object.fromEntries(Object.entries(env).filter(([, v]) => v !== "")));
+  if (r.success && r.data.DNA_WEBHOOK_ALLOW_LOOPBACK && env.NODE_ENV === "production") throw new Error("Invalid Wallet DNA configuration: DNA_WEBHOOK_ALLOW_LOOPBACK must not be set in production");
   if (!r.success) throw new Error("Invalid Wallet DNA configuration: " + r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   if (env === process.env) cached = r.data;
   return r.data;
