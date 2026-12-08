@@ -5,6 +5,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import { api, useApi } from "@/lib/client/api";
 import { PageHeader } from "@/components/shell/page-header";
 import { AddressLink, NetworkTag } from "@/components/dna/bits";
+import { ChannelsPanel } from "@/components/dna/channels-panel";
 import { Badge, Button, Empty, Panel, Segmented, Select, Skeleton } from "@/components/ui/primitives";
 import { cn, fmtDate, short, timeAgo } from "@/lib/utils";
 
@@ -95,6 +96,7 @@ export default function AlertsPage() {
           </ul>
         )}
       </Panel>
+      <ChannelsPanel />
     </div>
   );
 }

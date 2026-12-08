@@ -6,8 +6,8 @@ It describes past behaviour in the analysed window. It does not predict what a w
 
 - Web app: `apps/dna` (Next.js, port 3001)
 - Engine and server pipeline: `packages/dna`
-- Worker: `apps/worker/src/dna-main.ts` (BullMQ consumer, watch checks, stale-job cleanup; health on port 8788)
-- Database: the `Dna*` models in `packages/db/prisma/schema.prisma` (migration `wallet_dna`)
+- Worker: `apps/worker/src/dna-main.ts` (BullMQ consumer, watch checks, alert delivery, stale-job cleanup; health on port 8788)
+- Database: the `Dna*` models in `packages/db/prisma/schema.prisma` (migrations `wallet_dna`, `dna_alert_delivery`)
 
 ## Quick start
 
@@ -56,7 +56,7 @@ browser ── apps/dna (Next.js) ── route() wrapper: rate limit · same-ori
 | `behavior.ts` | Eight behaviour dimensions with metrics and linked transactions |
 | `labels.ts` | Rule-based classification with explicit criteria and thresholds |
 | `relationships.ts` | Observed and inferred relationship graph |
-| `alerts.ts` | Snapshot diffing for watchlist alerts |
+| `alerts.ts` | Snapshot diffing for watchlist alerts (delivery to external channels is server-side: `server/delivery.ts`) |
 | `compare.ts` | Multi-wallet comparison |
 | `profile.ts` | Orchestration with graceful degradation (a price failure leaves USD fields unavailable and adds a warning) |
 
@@ -94,6 +94,32 @@ The full description is in the app at `/methodology`. In summary:
 - **Relationships.** Observed links are direct transfers (excluding swap and wrap legs), the funding source, and wallets this wallet funded. Inferred links come from bounded neighbour expansion: a shared funder, common counterparties (Jaccard similarity), same-token buys within an hour on two or more occasions, and shared tokens. The UI draws them differently (solid grey versus dashed violet) and states that no link proves common ownership.
 - **AI explanations** are optional. Claude receives only an evidence pack of computed metrics and evidence ids, and must answer as a JSON schema. Paragraphs that cite nothing, or cite ids that are not in the pack, are removed before display, and reports are cached per profile version. Without `ANTHROPIC_API_KEY` the feature is off and nothing else changes.
 
+## Alert delivery
+
+Watchlist alerts (`DnaAlert`) are always shown under **Alerts** in the app. A workspace can also add **notification channels** (`DnaChannel`) in the *Notification channels* panel on that page:
+
+| Kind | Target | Server configuration | Format |
+| --- | --- | --- | --- |
+| Webhook | HTTPS URL | none | `POST` JSON `{id, type, demo, alert, wallet, network, link}`, signed |
+| Telegram | chat id (or `@channel`) | `DNA_TELEGRAM_BOT_TOKEN` (one bot for the instance) | plain text, no `parse_mode` |
+| Email | address, confirmed with a 6-digit code | `RESEND_API_KEY` + `DNA_EMAIL_FROM` | plain text |
+
+Each channel has a minimum severity (`info`, `notable`, `high`), an optional list of alert kinds, and can be paused. The panel shows per-channel status (ready, delivering, failing, unverified, not configured on server), the last error and sent, pending and failed counts. **Send test** posts a sample message (`type: "dna.test"`, `[TEST]` prefix) immediately and outside the outbox; for an unverified email channel it sends a new verification code instead.
+
+**Pipeline.** `checkWatch()` creates alerts and immediately calls `enqueueDeliveries()` for the workspace. The worker's `deliveries` loop (every 15 s) runs `processDeliveries()`: it enqueues anything missed, then sends what is due.
+
+- **Outbox.** `DnaDelivery` has one row per (alert, channel), enforced by a unique key, so enqueueing is idempotent. Only alerts created after the channel (and within the last 24 hours) are enqueued, so adding a channel does not replay history. Email channels receive nothing until verified.
+- **Claiming.** Due rows are leased with `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED)` and a 2-minute `lockedUntil`, so concurrent workers never send the same row twice, and a crashed worker's rows become due again.
+- **Retries.** A failure sets `nextAttemptAt` with exponential backoff (30 s, 2 min, 8 min, 32 min, about 2 h, capped at 6 h, plus up to 10% jitter). After `DNA_DELIVERY_MAX_ATTEMPTS` (6) attempts the row is `FAILED`. Permanent errors fail at once: 4xx responses other than 408 and 429, redirects, blocked targets, Telegram "chat not found", an unverified address, and delivery that is not configured on the server.
+- **Receivers should deduplicate on `id`** (also sent as `X-DNA-Delivery`). Delivery is at-least-once: a worker that crashes after the receiver accepted a request but before recording `SENT` will retry it.
+- **Never reported as sent when not configured.** Without Resend, development uses a log-only `EmailSender`: it writes the message to the server log and the delivery is recorded as `FAILED` ("Email delivery is not configured"). Production has no fallback sender. Without a Telegram token, Telegram deliveries fail with the same kind of message.
+
+**Webhook signature.** Each webhook channel has a secret (`whsec_…`) generated on the server. It is shown once, when the channel is created or the secret is rotated. Every request carries `X-DNA-Signature: t=<unix seconds>,v1=<hex>`, where `v1 = HMAC-SHA256(secret, "<t>.<raw body>")`. Receivers should recompute it over the raw body, compare in constant time and reject timestamps older than about 5 minutes. `verifySignature()` in `packages/dna/src/server/webhook.ts` is a reference implementation. Requests also carry `X-DNA-Event: alert|test`.
+
+**Plans.** Pro (`alertDelivery` feature) delivers every alert to up to 10 channels of any kind. Free allows 3 channels: its first webhook delivers every alert, while Telegram and email channels deliver **Demo network alerts only**, for evaluation, in line with the rule that the demo network unlocks every feature. Demo alerts are always marked: `demo: true` in webhook payloads, and a `[DEMO]` prefix plus a "synthetic data" network line in Telegram and email. After a downgrade, only the oldest webhook keeps delivering live alerts.
+
+**API.** `GET/POST /api/channels`, `PATCH/DELETE /api/channels/[id]` (name, enabled, filters, target, `rotateSecret`), `POST /api/channels/[id]/test`, `POST /api/channels/[id]/verify` (email code). All go through `route()`: rate limit, same-origin writes and zod validation.
+
 ## Plans (freemium)
 
 | | Free | Pro |
@@ -102,6 +128,7 @@ The full description is in the app at `/methodology`. In summary:
 | History depth (pages per stream) | `DNA_MAX_PAGES_FREE` (3) | `DNA_MAX_PAGES_PRO` (20) |
 | Watchlist | 5 | 100 |
 | Relationship graph, comparison, early-entry details, custom alert thresholds, all 8 behaviour dimensions, AI reports | Demo network only | yes |
+| Alert delivery channels | 3: one webhook for all alerts; Telegram and email for demo alerts only | 10, any kind, all alerts |
 
 The free investigation limit is consumed only when a new live analysis actually runs; cached profiles and the demo network do not count. Usage is counted atomically per workspace per day. A workspace is an anonymous httpOnly cookie, and only its SHA-256 hash is stored.
 
@@ -141,6 +168,8 @@ Webhook handling:
 - Provider and AI keys are server-side environment variables, validated with zod in `dnaConfig()`.
 - Every route validates its input with zod (addresses, network slugs, filters, thresholds) and applies per-IP rate limits, which use Redis when available and memory otherwise. Buckets are keyed per route family, method and limit.
 - Write routes reject cross-origin requests. Security headers include a strict CSP and `frame-ancestors 'none'`.
+- **Webhook SSRF guard** (`server/ssrf.ts`). Only `http(s)` URLs without embedded credentials are accepted, and production requires `https`. Host names such as `localhost`, `*.internal` and `*.local`, as well as bare single-label names, are refused. Literal IPs, and every address a host name resolves to, are checked against 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.168/16, 192.0.0/24, the documentation and benchmarking ranges, multicast and reserved space, `::`, `::1`, `fc00::/7`, `fe80::/10`, `ff00::/8`, and IPv4 addresses embedded in IPv6 (`::ffff:a.b.c.d`, NAT64). The check runs when a channel is saved and again **at connect time**, through a custom `lookup`, so the socket only connects to an address that passed the check and DNS rebinding cannot bypass it. Redirects are never followed, the whole request is limited to 10 s, and only 1 KB of the response is read. `DNA_WEBHOOK_ALLOW_LOOPBACK=true` allows 127/8 and `::1` only, for tests; the configuration is rejected if it is set with `NODE_ENV=production`, and the policy ignores it in production anyway.
+- **Channel secrets.** Webhook secrets are stored server-side, because they are needed to sign requests, and are never returned by the list API. Telegram messages are sent as plain text, so alert content cannot inject markup or links, and the bot token is removed from error messages. An email address receives alerts only after its owner enters a 6-digit code (stored as a hash; it expires after 30 minutes, allows 5 attempts and can be resent once a minute). Channel writes are rate limited, and *Send test* allows 6 requests per minute.
 - Provider output is normalised (lowercased addresses, decimal strings, bounded token metadata) before use, and React escapes all rendered text. Provider failures map to typed errors and graceful degradation, never to fabricated values.
 
 ## Phases and status
@@ -156,11 +185,12 @@ Webhook handling:
 | 6 | UI: all ten sections plus Methodology | Done |
 | 7 | E2E (Playwright, demo network) | Done; 8 tests |
 | 8 | Docs, Docker, CI | Done |
+| 9 | Alert delivery: webhook, Telegram and email channels, outbox, retries, SSRF guard | Done; 37 unit tests (signing, SSRF guard, transport) and 13 integration tests (local webhook server; Telegram and Resend mocked) |
 
 ## Tests
 
 ```bash
-pnpm --filter @radar/dna test          # engine, sources (mocked HTTP), server and billing integration (needs PostgreSQL; Stripe HTTP is mocked)
+pnpm --filter @radar/dna test          # engine, sources (mocked HTTP), delivery, server and billing integration (needs PostgreSQL; Stripe, Telegram and Resend HTTP mocked)
 pnpm --filter @radar/dna-web build && pnpm test:e2e:dna
 ```
 
@@ -173,4 +203,6 @@ pnpm --filter @radar/dna-web build && pnpm test:e2e:dna
 - Post-entry volume change uses the token's current top pool on GeckoTerminal only, and at most `DNA_VOLUME_MAX_TOKENS` tokens per analysis; other entries report it as unavailable. With `DNA_VOLUME_PROVIDER=none` it is unavailable everywhere.
 - The Overview, Scanner and Explorer cover wallets profiled on this instance, not whole chains.
 - Inferred relationships depend on the neighbours expanded (`DNA_NEIGHBORS`), and the funding source is the earliest inbound native transfer *within the fetched window*.
+- Alert delivery runs only in the DNA worker. With `DNA_JOB_MODE=inline` and no worker, alerts are enqueued but not sent.
+- Telegram and Resend were tested with mocked HTTP only. Telegram linking is manual: the user enters a chat id, and there is no bot `/start` handshake.
 - Inline job mode suits a single web instance; use queue mode with the worker for multiple instances.

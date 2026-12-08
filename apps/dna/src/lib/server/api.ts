@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ZodError, type ZodTypeAny, type infer as zInfer } from "zod";
 import { ProviderError } from "@radar/core";
 import { UnsupportedChainError } from "@radar/chains";
-import { AiUnavailableError, BillingError, resolveNetwork, type Feature, can } from "@radar/dna/server";
+import { AiUnavailableError, BillingError, ChannelInputError, DeliveryError, resolveNetwork, type Feature, can } from "@radar/dna/server";
 import type { NetworkContext } from "@radar/dna";
 import { rateLimit } from "./ratelimit";
 import { log } from "./log";
@@ -55,6 +55,8 @@ export function route<P = Record<string, string>>(opts: { rpm?: number }, fn: (c
         if (e.status >= 500) log.warn({ path, code: e.code, msg: e.message }, "billing provider error");
         return fail(e.status, `BILLING_${e.code}`, e.status >= 500 ? "The billing provider could not be reached. Try again shortly." : e.message);
       }
+      if (e instanceof ChannelInputError) return fail(e.status, e.code, e.message);
+      if (e instanceof DeliveryError) return fail(502, "DELIVERY_FAILED", e.message);
       if (e instanceof AiUnavailableError) return fail(e.code === "NOT_CONFIGURED" ? 503 : 502, `AI_${e.code}`, e.message);
       if (e instanceof ProviderError) {
         log.warn({ path, code: e.code, msg: e.message }, "provider error");

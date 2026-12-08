@@ -2,6 +2,7 @@ import { prisma, type Prisma } from "@radar/db";
 import { DEFAULT_THRESHOLDS, diffProfiles, snapshotOf, type AlertThresholds, type ProfileSnapshot } from "../alerts";
 import { dnaConfig } from "./config";
 import { resolveNetwork } from "./networks";
+import { enqueueDeliveries } from "./delivery";
 import { analyzeWallet } from "./pipeline";
 import { can, effectivePlan } from "./plans";
 
@@ -31,6 +32,8 @@ export async function checkWatch(watchId: string): Promise<{ created: number; ba
           skipDuplicates: true,
         });
         created = r.count;
+        // Fill the delivery outbox right away; the worker's delivery loop also picks up anything missed here.
+        if (created) await enqueueDeliveries({ workspaceId: w.workspaceId }).catch(() => 0);
       }
     }
     await prisma.dnaWatch.update({ where: { id: w.id }, data: { lastCheckedAt: new Date(), lastSnapshot: snapshotOf(profile) as unknown as Prisma.InputJsonValue, lastError: null } });

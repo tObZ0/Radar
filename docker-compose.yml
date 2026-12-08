@@ -56,6 +56,7 @@ services:
       DATABASE_URL: postgresql://radar:radar@postgres:5432/radar
       REDIS_URL: redis://redis:6379
       DNA_JOB_MODE: queue
+      DNA_APP_URL: http://localhost:3001
     ports: ["8788:8788"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
