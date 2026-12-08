@@ -26,8 +26,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @radar/web build
+      - run: pnpm --filter @radar/dna-web build
       - run: pnpm --filter @radar/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
         env: { LIVE_RPC: "1" }
+      # Wallet DNA e2e runs on the synthetic demo network only (no provider keys needed)
+      - run: pnpm test:e2e:dna
+        env: { DNA_JOB_MODE: inline, DNA_DEMO_ENABLED: "true" }
       - run: pnpm audit --prod --audit-level high
         continue-on-error: true

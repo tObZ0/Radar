@@ -54,3 +54,16 @@ The sandbox's egress policy blocked all blockchain RPC and explorer hosts (`*.ch
 - Robinhood Chain parameters are unconfirmed (see NETWORKS.md).
 
 Run `LIVE_RPC=1 pnpm test:e2e` and start the worker against public chains in an environment with outbound access to close these gaps.
+
+## Wallet DNA (2026-12-08, build sandbox)
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Engine (classification, ledger, metrics, scores, labels, relationships, alerts, demo personas) | `pnpm --filter @radar/dna test` | 16 passed |
+| Sources (Blockscout/Etherscan/Alchemy/DefiLlama adapters against mocked HTTP) | same | 7 passed |
+| Server integration (pipeline, jobs, plan limits, subscriptions, watch alerts, input resolution, AI citation validation) against PostgreSQL | same | 9 passed |
+| E2E (Playwright, production build, demo network) | `pnpm test:e2e:dna` | 8 passed |
+| Typecheck, all packages | `pnpm -r typecheck` | clean |
+| `next build` (apps/dna) | `pnpm --filter @radar/dna-web build` | clean |
+
+Not verified: the live provider adapters against real APIs (no outbound network in the build environment), and the AI layer against the real Claude API (tested with a fake client). See WALLET_DNA.md → Known limitations.

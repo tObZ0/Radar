@@ -12,6 +12,7 @@ RADAR investigates tokens, wallets, liquidity, contracts and deployers. It reads
 | [API.md](API.md) | HTTP API reference |
 | [TESTING.md](TESTING.md) | Test suites, how to run them, latest results |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Local setup, Docker, Vercel, worker hosting, production checklist |
+| [WALLET_DNA.md](WALLET_DNA.md) | Wallet DNA: behavioral intelligence app, engine, providers, methodology, limitations |
 | [.env.example](.env.example) | Every environment variable |
 
 ## Quick start
@@ -23,14 +24,17 @@ docker compose up -d postgres redis
 pnpm db:migrate
 pnpm dev                        # web on http://localhost:3000
 pnpm dev:worker                 # indexer + alert worker (separate terminal)
+pnpm dev:dna                    # Wallet DNA on http://localhost:3001 (see WALLET_DNA.md)
 ```
 
 ## Layout
 
 ```
 apps/web         Next.js App Router frontend + API routes (Vercel)
-apps/worker      Long-running indexer, alert evaluator, webhook delivery (persistent host)
+apps/worker      Long-running indexer, alert evaluator, webhook delivery; Wallet DNA worker (dna-main.ts)
+apps/dna         Wallet DNA: on-chain behavioral intelligence (Next.js, port 3001)
 packages/chains  EVM chain registry and env overrides
 packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, explorer adapters
 packages/db      Prisma schema, migrations, idempotent ingestion helpers
+packages/dna     Wallet DNA engine (deterministic), providers, analysis pipeline, plans, alerts, AI layer
 ```

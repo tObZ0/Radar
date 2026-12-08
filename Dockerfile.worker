@@ -1,4 +1,5 @@
-# RADAR indexing worker — long-running process (do not deploy to serverless).
+# RADAR indexing worker and Wallet DNA worker: long-running processes (do not deploy to serverless).
+# Default CMD runs the RADAR indexer; the Wallet DNA worker uses `pnpm --filter @radar/worker start:dna`.
 FROM node:22-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
@@ -9,6 +10,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages/chains/package.json packages/chains/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
+COPY packages/dna/package.json packages/dna/
 COPY apps/worker/package.json apps/worker/
 RUN pnpm install --frozen-lockfile --filter @radar/worker... --prod=false
 
