@@ -1,13 +1,17 @@
 import "server-only";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { ZodError, type ZodTypeAny, type infer as zInfer } from "zod";
 import { ProviderError } from "@radar/core";
 import { UnsupportedChainError } from "@radar/chains";
-import { AccountError, AiUnavailableError, BillingError, ChannelInputError, DeliveryError, EmailDeliveryError, resolveNetwork, type Feature, can } from "@radar/dna/server";
+import { AccountError, AiUnavailableError, BillingError, ChannelInputError, DeliveryError, EmailDeliveryError, resolveNetwork, setInlineRunner, type Feature, can } from "@radar/dna/server";
 import type { NetworkContext } from "@radar/dna";
 import { rateLimit } from "./ratelimit";
 import { log } from "./log";
 import { getWorkspace, type WorkspaceCtx } from "./workspace";
+
+// Inline analyses run after the response through after(), which keeps a
+// serverless function alive until the job ends (up to the route's maxDuration).
+setInlineRunner((task) => after(task));
 import { ensureQueue } from "./queue";
 
 export type ApiBody<T> = { ok: true; data: T; meta?: Record<string, unknown> } | { ok: false; error: { code: string; message: string; details?: unknown } };

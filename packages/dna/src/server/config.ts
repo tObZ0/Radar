@@ -38,6 +38,8 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   DNA_AI_ENABLED: bool(true),
   DNA_AI_MODEL: z.string().default("claude-opus-5-5"),
+  /** Bearer secret for /api/cron/tick (serverless replacement for the DNA worker's loops). Unset = the route is disabled. */
+  CRON_SECRET: z.string().min(16, "use at least 16 characters").optional(),
   DNA_WATCH_INTERVAL_MIN: z.coerce.number().int().min(5).default(30),
   /** Public origin of the app; used for the same-origin write check, billing return URLs and links in delivered alerts and sign-in emails (never built from the request Host header). */
   DNA_APP_URL: z.string().url().optional(),

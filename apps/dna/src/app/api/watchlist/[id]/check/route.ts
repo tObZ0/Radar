@@ -9,3 +9,6 @@ export const POST = route<{ id: string }>({ rpm: 10 }, async ({ params, ws }) =>
   if (w.lastCheckedAt && Date.now() - w.lastCheckedAt.getTime() < 60_000) throw new HttpError(429, "TOO_SOON", "This wallet was checked less than a minute ago.");
   return ok(await checkWatch(w.id));
 });
+
+/** Analyses started here run after the response (see setInlineRunner); allow them to finish on serverless hosts. */
+export const maxDuration = 300;

@@ -13,6 +13,19 @@ export function setQueueEnqueuer(fn: Enqueuer | null) {
   queueEnqueuer = fn;
 }
 
+type InlineRunner = (task: () => Promise<void>) => void;
+let inlineRunner: InlineRunner = (task) => {
+  setImmediate(() => void task());
+};
+
+/**
+ * How inline analyses run after the response. The web app registers Next's
+ * after() so serverless platforms keep the function alive until the job ends.
+ */
+export function setInlineRunner(fn: InlineRunner) {
+  inlineRunner = fn;
+}
+
 export interface EnqueueResult {
   analysisId: string | null;
   status: "queued" | "running" | "fresh";
@@ -35,9 +48,6 @@ export async function enqueueAnalysis(network: NetworkContext, address: string, 
   }
   const job = await prisma.dnaAnalysis.create({ data: { chainId: network.chainId, address: a, workspaceId: opts.workspaceId, force: Boolean(opts.force), dataMode: network.demo ? "DEMO" : "LIVE" } });
   if (cfg.DNA_JOB_MODE === "queue" && queueEnqueuer) await queueEnqueuer(job.id);
-  else
-    setImmediate(() => {
-      void runAnalysisJob(job.id);
-    });
+  else inlineRunner(() => runAnalysisJob(job.id));
   return { analysisId: job.id, status: "queued" };
 }

@@ -110,6 +110,22 @@ The full description is in the app at `/methodology`. In summary:
 - **Relationships.** Observed links are direct transfers (excluding swap and wrap legs), the funding source, and wallets this wallet funded. Inferred links come from bounded neighbour expansion: a shared funder, common counterparties (Jaccard similarity), same-token buys within an hour on two or more occasions, and shared tokens. The UI draws them differently (solid grey versus dashed violet) and states that no link proves common ownership.
 - **AI explanations** are optional. Claude receives only an evidence pack of computed metrics and evidence ids, and must answer as a JSON schema. Paragraphs that cite nothing, or cite ids that are not in the pack, are removed before display, and reports are cached per profile version. Without `ANTHROPIC_API_KEY` the feature is off and nothing else changes.
 
+## Deploying to Vercel
+
+The web app deploys as a Vercel project with **Root Directory `apps/dna`**. `apps/dna/vercel.json` installs the monorepo with pnpm. Its build generates the Prisma client, applies migrations (`prisma migrate deploy`) and builds the app.
+
+| Need | Use |
+| --- | --- |
+| PostgreSQL | Neon or any Postgres 16. Set `DATABASE_URL` to the **unpooled** URL, because migrations run during the build. |
+| Redis (optional) | Upstash. Set `REDIS_URL` to the `rediss://…` URL. Without it, rate limits are per instance. |
+| Analyses | `DNA_JOB_MODE=inline` (default). Jobs run after the response through Next's `after()`; analysis routes allow 300 s (`maxDuration`). |
+| Watch checks, alert delivery, stale jobs | `/api/cron/tick`, called by Vercel Cron with `CRON_SECRET`. The Hobby plan allows one run a day, so the shipped schedule is daily (`0 6 * * *`). On Pro, use `*/5 * * * *`. Alternatively, run the DNA worker (`Dockerfile.dna`) on a container host with `DNA_JOB_MODE=queue` and Redis, and leave `CRON_SECRET` unset. |
+| History on Base, Arbitrum, Polygon | A provider key (`ALCHEMY_API_KEY` recommended). Their Blockscout instances challenge server IPs. |
+| Required | `DATABASE_URL`, `DNA_APP_URL` (the deployment URL), `CRON_SECRET`, `NODE_ENV=production` (set by Vercel) |
+| Optional | `ANTHROPIC_API_KEY`, `RESEND_API_KEY` with `DNA_EMAIL_FROM`, the Stripe keys, `DNA_TELEGRAM_BOT_TOKEN`, `ALCHEMY_API_KEY` / `GOLDRUSH_API_KEY` / `MORALIS_API_KEY` / `ETHERSCAN_API_KEY` |
+
+Production refuses unsafe settings: `DNA_EMAIL_DEV_EXPOSE` and `DNA_WEBHOOK_ALLOW_LOOPBACK` are rejected. Without Resend, sign-in and email verification are refused instead of writing links or codes to the logs.
+
 ## Calibration
 
 Score thresholds are checked against live profiles. `live-check` analyses real wallets: either sampled senders of DEX router transactions, or given addresses. With `--cached` and a high `DNA_RAW_TTL_MIN`, it re-scores stored histories without refetching. `calibrate-report` prints, for each score component, how often it is computable, its percentiles, and how often it sits at 0 or 100.

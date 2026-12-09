@@ -21,3 +21,6 @@ export const POST = route({ rpm: 20 }, async ({ req, ws }) => {
   await prisma.dnaSearch.create({ data: { workspaceId: ws.workspace.id, chainId: network.chainId, address: r.address, query: r.ens ?? r.address } });
   return ok({ address: r.address, ens: r.ens ?? null, network: network.slug, ...job });
 });
+
+/** Analyses started here run after the response (see setInlineRunner); allow them to finish on serverless hosts. */
+export const maxDuration = 300;
