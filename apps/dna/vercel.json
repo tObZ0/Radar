@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm --filter @radar/db generate && pnpm --filter @radar/db migrate:deploy && pnpm --filter @radar/dna-web build",
-  "crons": [{ "path": "/api/cron/tick", "schedule": "0 6 * * *" }]
+  "buildCommand": "cd ../.. && pnpm --filter @radar/db generate && DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" pnpm --filter @radar/db migrate:deploy && pnpm --filter @radar/dna-web build",
+  "crons": [
+    {
+      "path": "/api/cron/tick",
+      "schedule": "0 6 * * *"
+    }
+  ]
 }

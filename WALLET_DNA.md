@@ -116,7 +116,7 @@ The web app deploys as a Vercel project with **Root Directory `apps/dna`**. `app
 
 | Need | Use |
 | --- | --- |
-| PostgreSQL | Neon or any Postgres 16. Set `DATABASE_URL` to the **unpooled** URL, because migrations run during the build. |
+| PostgreSQL | Neon or any Postgres 16. The Neon integration sets `DATABASE_URL` (pooled, used at runtime) and `DATABASE_URL_UNPOOLED`; the build runs migrations over the unpooled URL when present. |
 | Redis (optional) | Upstash. Set `REDIS_URL` to the `rediss://…` URL. Without it, rate limits are per instance. |
 | Analyses | `DNA_JOB_MODE=inline` (default). Jobs run after the response through Next's `after()`; analysis routes allow 300 s (`maxDuration`). |
 | Watch checks, alert delivery, stale jobs | `/api/cron/tick`, called by Vercel Cron with `CRON_SECRET`. The Hobby plan allows one run a day, so the shipped schedule is daily (`0 6 * * *`). On Pro, use `*/5 * * * *`. Alternatively, run the DNA worker (`Dockerfile.dna`) on a container host with `DNA_JOB_MODE=queue` and Redis, and leave `CRON_SECRET` unset. |
