@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SPHINX — the quantum-safe launchpad</title>
-<meta name="description" content="Launch on pump.fun and SPHINX blooms your coin a Quantum Seal: an eight-petal flower whose 256 veins are a real post-quantum signature, ringed by the live Bitcoin block hash.">
+<title>BLOOM — the quantum-safe launchpad</title>
+<meta name="description" content="Launch on pump.fun and BLOOM grows your coin a Quantum Bloom: an eight-petal flower whose 256 veins are a real post-quantum signature, ringed by the live Bitcoin block hash.">
 <style>
   :root{--bg:#000;--panel:#0b0b0b;--line:#1c1c1c;--gold:#f39a3d;--gold2:#ffb15e;--teal:#7ef3e1;--text:#f5f1ea;--muted:#8d867b;--dim:#4a4640;--ok:#3ddc84}
   *{box-sizing:border-box}
@@ -102,11 +102,16 @@
   <nav>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#f39a3d"/>
-        <path d="M27 11H16a5 5 0 0 0 0 10h8a5 5 0 0 1 0 10H12" fill="none" stroke="#140a00" stroke-width="4.2" stroke-linecap="square"/>
-        <rect x="28" y="28" width="4" height="4" fill="#140a00"/><rect x="8" y="8" width="4" height="4" fill="#140a00"/>
+        <circle cx="20" cy="20" r="18.5" fill="#1d1b22" stroke="#7b4dff" stroke-width="3"/>
+        <g fill="none" stroke="#c9b8ff" stroke-width="1.8">
+          <path id="bp" d="M20 16.2 C22.6 13.6 22.4 9.6 20 7.6 C17.6 9.6 17.4 13.6 20 16.2Z"/>
+          <use href="#bp" transform="rotate(45 20 20)"/><use href="#bp" transform="rotate(90 20 20)"/><use href="#bp" transform="rotate(135 20 20)"/>
+          <use href="#bp" transform="rotate(180 20 20)"/><use href="#bp" transform="rotate(225 20 20)"/><use href="#bp" transform="rotate(270 20 20)"/><use href="#bp" transform="rotate(315 20 20)"/>
+          <circle cx="20" cy="20" r="2.8"/>
+        </g>
+        <circle cx="20" cy="20" r="1.1" fill="#c9b8ff"/>
       </svg>
-      <span id="brandName">SPHINX</span>
+      <span id="brandName">BLOOM</span>
     </div>
     <button class="pill ca" id="caPill">CA soon</button>
     <a class="pill" id="xLink" href="#" target="_blank" rel="noopener" aria-label="X">
@@ -117,17 +122,17 @@
   </nav>
 
   <header class="hero">
-    <div class="sealwrap"><canvas id="heroSeal" width="960" height="960" aria-label="An animated Quantum Seal"></canvas></div>
+    <div class="sealwrap"><canvas id="heroSeal" width="960" height="960" aria-label="An animated Quantum Bloom"></canvas></div>
     <div class="meta mono">
-      <span>seal <b>#0 genesis</b> · <span id="heroTk">$SPHINX</span></span>
+      <span>bloom <b>#0 genesis</b> · <span id="heroTk">$BLOOM</span></span>
       <span class="st busy" id="heroSt">forging</span>
     </div>
     <div class="kick" style="margin-top:46px">The quantum-safe launchpad for pump.fun</div>
-    <h1>Launch a coin.<br><span class="g">Get a Quantum Seal.</span></h1>
-    <p class="lead">Every coin launched through <span class="nm">SPHINX</span> blooms into a Quantum Seal: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
+    <h1>Launch a coin.<br><span class="g">Watch it bloom.</span></h1>
+    <p class="lead">Every coin launched through <span class="nm">BLOOM</span> grows a Quantum Bloom: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
     <div class="ctas">
       <a class="btn primary" href="#launch">Launch a coin</a>
-      <a class="btn" href="#seals">Explore seals</a>
+      <a class="btn" href="#seals">Explore blooms</a>
     </div>
     <div class="anchor mono">
       <span><span class="dot" id="liveDot"></span><span id="liveLbl">connecting to Bitcoin…</span></span>
@@ -142,14 +147,14 @@
     <div class="steps" style="margin-bottom:28px">
       <div class="card"><div class="n">STEP 1</div><h3>Create on pump.fun</h3><p>Set your name, ticker and image on pump.fun and go live. Copy the mint address it gives you.</p><a class="btn primary" href="https://pump.fun/create" target="_blank" rel="noopener" style="margin-top:16px;font-size:15px;padding:12px 20px">Open pump.fun</a></div>
       <div class="card"><div class="n">STEP 2</div><h3>Register the mint</h3><p>Paste the mint, your ticker and your logo into the forge below.</p></div>
-      <div class="card"><div class="n">STEP 3</div><h3>Forge the seal</h3><p>Hit Forge my seal. Your coin is signed with a fresh quantum-safe key, pinned to the Bitcoin tip and added to the seal feed.</p></div>
+      <div class="card"><div class="n">STEP 3</div><h3>Grow the bloom</h3><p>Hit Bloom my coin. Your coin is signed with a fresh quantum-safe key, pinned to the Bitcoin tip and added to the bloom feed.</p></div>
     </div>
     <div class="forge">
       <div class="box">
         <canvas id="forgeSeal" width="1200" height="1200"></canvas>
         <div class="bar"><i id="prog"></i></div>
         <div class="hud mono">
-          <span>seal <b id="fNo">—</b></span>
+          <span>bloom <b id="fNo">—</b></span>
           <span>veins <b id="fSp">0</b>/256</span>
           <span class="st" id="fSt">idle</span>
         </div>
@@ -164,7 +169,7 @@
         <div><label for="tk">Ticker</label><input type="text" id="tk" placeholder="$YOURCOIN" maxlength="14"></div>
         <div><label>Logo</label><div class="drop" id="drop">Tap to upload, or drop an image</div><input type="file" id="file" accept="image/*" hidden></div>
         <div class="err" id="err"></div>
-        <button class="btn primary" id="go">Forge my seal</button>
+        <button class="btn primary" id="go">Bloom my coin</button>
         <button class="btn" id="save">Save PNG</button>
         <div class="insp mono" id="insp">Once forged, tap any vein on a petal to open the secret it reveals and re-check it against the public key.</div>
       </div>
@@ -172,25 +177,25 @@
   </section>
 
   <section id="seals">
-    <div class="kick">SPHINXnet · seal feed</div>
-    <h2>Fresh seals</h2>
-    <p class="sub">Seals forged from this device. Each one commits to its coin, its logo, a one-time quantum-safe public key, and the Bitcoin tip hash at the moment it was forged.</p>
+    <div class="kick">BLOOMnet · bloom feed</div>
+    <h2>Fresh blooms</h2>
+    <p class="sub">Blooms grown on this device. Each one commits to its coin, its logo, a one-time quantum-safe public key, and the Bitcoin tip hash at the moment it was forged.</p>
     <div class="feed" id="feed"></div>
   </section>
 
   <section>
     <div class="kick">Under the hood</div>
-    <h2>How to read a seal</h2>
+    <h2>How to read a bloom</h2>
     <div class="steps">
       <div class="card"><div class="n">8 PETALS · 256 VEINS</div><h3>The signature</h3><p>Your coin's record is hashed into 256 bits, 32 per petal. For each bit, the signer reveals one of two secrets from a Lamport key, built only from SHA-256. Long vein = 1, short vein = 0. Shor's algorithm has nothing to attack.</p></div>
-      <div class="card"><div class="n">RIM · 64 HEX</div><h3>The Bitcoin anchor</h3><p>The hash of the newest Bitcoin block when your seal was forged, engraved around the rim. It proves the seal can't be older than that block.</p></div>
+      <div class="card"><div class="n">RIM · 64 HEX</div><h3>The Bitcoin anchor</h3><p>The hash of the newest Bitcoin block when your bloom was grown, engraved around the rim. It proves the bloom can't be older than that block.</p></div>
       <div class="card"><div class="n">PETAL SHAPE · YOUR KEY</div><h3>The coin</h3><p>Your mint, ticker and logo are hashed into what gets signed, and the coin's public key shapes the petals, so no two coins bloom alike. Change anything and every vein breaks.</p></div>
     </div>
   </section>
 
   <footer>
-    <div><b class="nm">SPHINX</b> · <span class="tkr">$SPHINX</span></div>
-    <p>Quantum Seals are forged in your browser on <span class="nm">SPHINX</span>net, an experimental devnet. They are not mined on, written to, or secured by the Bitcoin blockchain: the live Bitcoin tip hash (via mempool.space) is used as a timestamp anchor only. The signatures are real Lamport one-time signatures over SHA-256. <span class="tkr">$SPHINX</span> is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing here is financial advice. Always check the contract address against official links.</p>
+    <div><b class="nm">BLOOM</b> · <span class="tkr">$BLOOM</span></div>
+    <p>Quantum Blooms are grown in your browser on <span class="nm">BLOOM</span>net, an experimental devnet. They are not mined on, written to, or secured by the Bitcoin blockchain: the live Bitcoin tip hash (via mempool.space) is used as a timestamp anchor only. The signatures are real Lamport one-time signatures over SHA-256. <span class="tkr">$BLOOM</span> is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing here is financial advice. Always check the contract address against official links.</p>
   </footer>
 </div>
 <div class="toast" id="toast">Copied</div>
@@ -198,8 +203,8 @@
 <script>
 /* ===================== EDIT THIS AT LAUNCH ===================== */
 const CONFIG = {
-  name:   "SPHINX",
-  ticker: "$SPHINX",
+  name:   "BLOOM",
+  ticker: "$BLOOM",
   ca:     "",                    // paste your pump.fun mint address here once live
   x:      "https://x.com/",      // your X profile
 };
@@ -389,7 +394,7 @@ function sealRenderer(canvas, {spin=false} = {}){
       ctx.fillStyle = "#16141b"; ctx.strokeStyle = "#3ddc84"; ctx.lineWidth = W/400;
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx-bw/2, by-bh/2, bw, bh, bh/2) : ctx.rect(bx-bw/2, by-bh/2, bw, bh); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#3ddc84"; ctx.font = `700 ${W/50}px ui-monospace,Menlo,monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(`✓ SEAL NO.${String(st.no).padStart(4,"0")}`, bx, by + 1);
+      ctx.fillText(`✓ BLOOM NO.${String(st.no).padStart(4,"0")}`, bx, by + 1);
     }
   }
   requestAnimationFrame(draw);
@@ -416,7 +421,7 @@ function logoHash(img){
 }
 async function forge(R, {mint, tk, logo, onTick, no}){
   const anchor = BTC.hash, time = Math.floor(Date.now()/1000);
-  const record = `SPHINX-SEAL|${mint}|${tk}|${hex(logoHash(logo))}|${anchor || "unanchored"}|${BTC.height ?? ""}|${time}`;
+  const record = `BLOOM-SEAL|${mint}|${tk}|${hex(logoHash(logo))}|${anchor || "unanchored"}|${BTC.height ?? ""}|${time}`;
   const keys = lamportKeys(sha256(enc(record + "|key")));      // fresh one-time key per seal
   const msg = sha256(enc(record + "|" + hex(keys.root)));
   const sig = lamportSign(keys.sk, msg);
@@ -438,7 +443,7 @@ async function forge(R, {mint, tk, logo, onTick, no}){
   m.beginPath(); m.moveTo(140,50); m.lineTo(82,50); m.arc(82,76,26,-Math.PI/2,Math.PI/2,true); m.lineTo(118,102); m.arc(118,128,26,-Math.PI/2,Math.PI/2,false); m.lineTo(56,154); m.stroke();
   const run = async () => {
     $("heroSt").textContent = "forging"; $("heroSt").className = "st busy";
-    await forge(R, { mint:"SPHINXgenesis1111111111111111111111111111", tk: CONFIG.ticker, logo: mark });
+    await forge(R, { mint:"BLOOMgenesis11111111111111111111111111111", tk: CONFIG.ticker, logo: mark });
     $("heroSt").textContent = "verified"; $("heroSt").className = "st";
     setTimeout(run, 7000);
   };
@@ -458,7 +463,7 @@ drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && setLogo(e.dataTransfer.files[0]); };
 
-const KEY = "sphinxnet.seals";
+const KEY = "bloomnet.blooms";
 const loadSeals = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
 
 $("go").onclick = async () => {
@@ -467,7 +472,7 @@ $("go").onclick = async () => {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return $("err").textContent = "Paste a valid pump.fun (Solana) mint address.";
   if (!logo) return $("err").textContent = "Add your coin's logo.";
   let tk = $("tk").value.trim().toUpperCase(); if (!tk) tk = "$COIN"; if (!tk.startsWith("$")) tk = "$" + tk;
-  busy = true; $("go").disabled = true; $("go").textContent = "Forging…";
+  busy = true; $("go").disabled = true; $("go").textContent = "Blooming…";
   const no = loadSeals().length + 1;
   $("fNo").textContent = "#" + no; $("fSt").textContent = "signing"; $("fSt").className = "st busy";
   $("insp").textContent = "Signing 256 veins, then verifying each one…";
@@ -477,15 +482,15 @@ $("go").onclick = async () => {
       if (ph === "verify") $("fSt").textContent = "verifying"; } });
     job = { ...r, mint, tk, no };
     $("fSt").textContent = r.ok ? "verified" : "invalid"; $("fSt").className = "st";
-    $("insp").textContent = `Seal #${no} forged · public key ${hex(r.keys.root).slice(0,16)}… · all 256 veins verify. Tap a vein to inspect it.`;
+    $("insp").textContent = `Bloom #${no} grown · public key ${hex(r.keys.root).slice(0,16)}… · all 256 veins verify. Tap a vein to inspect it.`;
     const thumb = document.createElement("canvas"); thumb.width = thumb.height = 360;
     thumb.getContext("2d").drawImage($("forgeSeal"), 0, 0, 360, 360);
     const list = loadSeals();
     list.unshift({ no, tk, mint, key: hex(r.keys.root), msg: hex(r.msg), anchor: r.anchor, btcHeight: BTC.height, time: r.time, img: thumb.toDataURL("image/png") });
     try { localStorage.setItem(KEY, JSON.stringify(list.slice(0,30))); } catch {}
     renderFeed();
-  } catch (e) { $("err").textContent = "Forging failed: " + e.message; $("fSt").textContent = "failed"; }
-  busy = false; $("go").disabled = false; $("go").textContent = "Forge my seal";
+  } catch (e) { $("err").textContent = "Bloom failed: " + e.message; $("fSt").textContent = "failed"; }
+  busy = false; $("go").disabled = false; $("go").textContent = "Bloom my coin";
 };
 
 $("forgeSeal").onclick = e => {
@@ -510,23 +515,23 @@ function exportPNG(){
   const x = out.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0,0,1200,1330);
   x.drawImage($("forgeSeal"), 0, 0, 1200, 1200);
   x.font = "500 36px ui-monospace,Menlo,monospace"; x.fillStyle = "#8d867b";
-  x.fillText(`seal #${job.no} · ${job.tk}`, 40, 1250);
+  x.fillText(`bloom #${job.no} · ${job.tk}`, 40, 1250);
   x.textAlign = "right"; x.fillStyle = "#3ddc84"; x.fillText("verified", 1160, 1250);
   x.textAlign = "left"; x.fillStyle = "#f39a3d"; x.font = "800 30px ui-sans-serif,system-ui";
   x.fillText(`${CONFIG.name} · quantum-safe launchpad`, 40, 1300);
   return out;
 }
-$("save").onclick = () => { if (!job) return $("err").textContent = "Forge a seal first.";
-  const a = document.createElement("a"); a.download = `${CONFIG.name.toLowerCase()}-seal-${job.no}.png`; a.href = exportPNG().toDataURL("image/png"); a.click(); };
+$("save").onclick = () => { if (!job) return $("err").textContent = "Grow a bloom first.";
+  const a = document.createElement("a"); a.download = `${CONFIG.name.toLowerCase()}-bloom-${job.no}.png`; a.href = exportPNG().toDataURL("image/png"); a.click(); };
 
 function renderFeed(){
   const el = $("feed"), list = loadSeals(); el.innerHTML = "";
-  if (!list.length){ el.innerHTML = '<p class="empty">No seals yet. Forge your coin above and it shows up here.</p>'; return; }
+  if (!list.length){ el.innerHTML = '<p class="empty">No blooms yet. Bloom your coin above and it shows up here.</p>'; return; }
   for (const s of list){
     const d = document.createElement("div"); d.className = "item";
     const img = document.createElement("img"); img.src = s.img; img.alt = "";
     const t = document.createElement("div"); t.className = "t"; t.textContent = s.tk;
-    const sp = document.createElement("span"); sp.textContent = `seal #${s.no}`; t.append(sp);
+    const sp = document.createElement("span"); sp.textContent = `bloom #${s.no}`; t.append(sp);
     const h = document.createElement("div"); h.className = "h";
     const line = (k,v) => { const r = document.createElement("div"); r.append(k + " "); const b = document.createElement("b"); b.textContent = v; r.append(b); h.append(r); };
     line("key", s.key.slice(0,24) + "…");
