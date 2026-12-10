@@ -124,7 +124,7 @@
     </div>
     <div class="kick" style="margin-top:46px">The quantum-safe launchpad for pump.fun</div>
     <h1>Launch a coin.<br><span class="g">Get a Quantum Seal.</span></h1>
-    <p class="lead">Every coin launched through <span class="nm">SPHINX</span> blooms into a Quantum Seal: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash, with your logo at its heart. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
+    <p class="lead">Every coin launched through <span class="nm">SPHINX</span> blooms into a Quantum Seal: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
     <div class="ctas">
       <a class="btn primary" href="#launch">Launch a coin</a>
       <a class="btn" href="#seals">Explore seals</a>
@@ -184,7 +184,7 @@
     <div class="steps">
       <div class="card"><div class="n">8 PETALS · 256 VEINS</div><h3>The signature</h3><p>Your coin's record is hashed into 256 bits, 32 per petal. For each bit, the signer reveals one of two secrets from a Lamport key, built only from SHA-256. Long vein = 1, short vein = 0. Shor's algorithm has nothing to attack.</p></div>
       <div class="card"><div class="n">RIM · 64 HEX</div><h3>The Bitcoin anchor</h3><p>The hash of the newest Bitcoin block when your seal was forged, engraved around the rim. It proves the seal can't be older than that block.</p></div>
-      <div class="card"><div class="n">HEART · YOUR LOGO</div><h3>The coin</h3><p>Your logo, ticker and mint sit at the heart. Their hash is part of what got signed, and the public key shapes the petals, so no two coins bloom alike.</p></div>
+      <div class="card"><div class="n">PETAL SHAPE · YOUR KEY</div><h3>The coin</h3><p>Your mint, ticker and logo are hashed into what gets signed, and the coin's public key shapes the petals, so no two coins bloom alike. Change anything and every vein breaks.</p></div>
     </div>
   </section>
 
@@ -375,12 +375,12 @@ function sealRenderer(canvas, {spin=false} = {}){
     }
     ctx.restore();
 
-    // centre: coin logo, lavender ring, dotted halo (like a flower's eye)
-    ctx.save(); ctx.beginPath(); ctx.arc(C,C,R.core,0,TAU); ctx.fillStyle = "#16141b"; ctx.fill(); ctx.clip();
-    if (st.logo){ const im = st.logo, s = Math.min(im.width, im.height);
-      ctx.drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, C-R.core, C-R.core, R.core*2, R.core*2); }
-    ctx.restore();
-    ring(R.core, W/120, done ? "#3ddc84" : LAV);
+    // centre: the flower's eye (outer ring, inner ring, solid pupil)
+    const eye = done ? "#3ddc84" : LAV;
+    ctx.fillStyle = "#16141b"; ctx.beginPath(); ctx.arc(C,C,R.core,0,TAU); ctx.fill();
+    ring(R.core, W/120, eye);
+    ring(R.core*.55, W/150, eye);
+    ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(C,C,R.core*.26,0,TAU); ctx.fill();
     for (let d=0; d<24; d++){ const a = d/24*TAU + rot*2, rr = R.core + W*.018;
       ctx.fillStyle = "rgba(201,184,255,.7)"; ctx.beginPath(); ctx.arc(C + Math.cos(a)*rr, C + Math.sin(a)*rr, W/360, 0, TAU); ctx.fill(); }
 
