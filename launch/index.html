@@ -89,6 +89,35 @@
   footer{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--muted);font-size:13px;line-height:1.65}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#140a00;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
+
+  /* ---------- effects ---------- */
+  #petals{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+  #glow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:0;left:0;top:0;
+        background:radial-gradient(circle,rgba(123,77,255,.16),rgba(123,77,255,0) 65%);transform:translate(-50%,-50%);transition:opacity .4s;opacity:0}
+  .intro{opacity:0;transform:translateY(18px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+  .intro.d1{animation-delay:.15s}.intro.d2{animation-delay:.3s}.intro.d3{animation-delay:.45s}.intro.d4{animation-delay:.6s}.intro.d5{animation-delay:.75s}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .sealwrap.intro{transform:scale(.86);animation:bloomIn 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes bloomIn{0%{opacity:0;transform:scale(.86) rotate(-8deg);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+  h1 .g{background:linear-gradient(100deg,#6e675d 0%,#6e675d 35%,#c9b8ff 47%,#7b4dff 53%,#6e675d 65%,#6e675d 100%);background-size:260% 100%;
+        -webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 5.5s ease-in-out infinite}
+  @keyframes shimmer{0%{background-position:100% 0}60%,100%{background-position:0 0}}
+  .btn.primary{box-shadow:0 0 0 0 rgba(243,154,61,.55);animation:pulse 2.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(243,154,61,.5)}70%{box-shadow:0 0 0 16px rgba(243,154,61,0)}100%{box-shadow:0 0 0 0 rgba(243,154,61,0)}}
+  .btn,.pill{transition:transform .2s,border-color .2s,filter .2s}
+  .btn:hover,.pill:hover{transform:translateY(-2px)}
+  .card,.box,.item{transition:border-color .3s,box-shadow .3s,transform .3s}
+  .steps .card:hover,.feed .item:hover{border-color:rgba(123,77,255,.6);box-shadow:0 0 0 1px rgba(123,77,255,.25),0 18px 50px -20px rgba(123,77,255,.55);transform:translateY(-4px)}
+  .reveal{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  .steps .reveal:nth-child(2){transition-delay:.12s}.steps .reveal:nth-child(3){transition-delay:.24s}
+  .brand svg{transition:transform .8s cubic-bezier(.2,.8,.2,1)} .brand:hover svg{transform:rotate(180deg)}
+  @media (prefers-reduced-motion: reduce){
+    .intro,.sealwrap.intro{animation:none;opacity:1;transform:none;filter:none}
+    .reveal{opacity:1;transform:none;transition:none}
+    h1 .g,.btn.primary{animation:none}
+    h1 .g{color:#6e675d;background:none}
+  }
   @media (max-width:880px){
     .forge{grid-template-columns:1fr}
     .steps{grid-template-columns:1fr}
@@ -98,6 +127,8 @@
 </head>
 <body>
 <canvas id="bgfx"></canvas>
+<div id="glow"></div>
+<canvas id="petals"></canvas>
 <div class="wrap">
   <nav>
     <div class="brand">
@@ -122,19 +153,19 @@
   </nav>
 
   <header class="hero">
-    <div class="sealwrap"><canvas id="heroSeal" width="960" height="960" aria-label="An animated Quantum Bloom"></canvas></div>
-    <div class="meta mono">
+    <div class="sealwrap intro"><canvas id="heroSeal" width="960" height="960" aria-label="An animated Quantum Bloom"></canvas></div>
+    <div class="meta mono intro d1">
       <span>bloom <b>#0 genesis</b> · <span id="heroTk">$BLOOM</span></span>
       <span class="st busy" id="heroSt">forging</span>
     </div>
-    <div class="kick" style="margin-top:46px">The quantum-safe launchpad for pump.fun</div>
-    <h1>Launch a coin.<br><span class="g">Watch it bloom.</span></h1>
-    <p class="lead">Every coin launched through <span class="nm">BLOOM</span> grows a Quantum Bloom: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
-    <div class="ctas">
+    <div class="kick intro d2" style="margin-top:46px">The quantum-safe launchpad for pump.fun</div>
+    <h1 class="intro d3">Launch a coin.<br><span class="g">Watch it bloom.</span></h1>
+    <p class="lead intro d4">Every coin launched through <span class="nm">BLOOM</span> grows a Quantum Bloom: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
+    <div class="ctas intro d5">
       <a class="btn primary" href="#launch">Launch a coin</a>
       <a class="btn" href="#seals">Explore blooms</a>
     </div>
-    <div class="anchor mono">
+    <div class="anchor mono intro d5">
       <span><span class="dot" id="liveDot"></span><span id="liveLbl">connecting to Bitcoin…</span></span>
       <span>BTC tip <b id="tipH">—</b></span>
       <span>hash <b id="tipHash">—</b></span>
@@ -445,6 +476,7 @@ async function forge(R, {mint, tk, logo, onTick, no}){
     $("heroSt").textContent = "forging"; $("heroSt").className = "st busy";
     await forge(R, { mint:"BLOOMgenesis11111111111111111111111111111", tk: CONFIG.ticker, logo: mark });
     $("heroSt").textContent = "verified"; $("heroSt").className = "st";
+    window.petalBurst && petalBurst($("heroSeal"), 46);
     setTimeout(run, 7000);
   };
   setTimeout(run, 300);
@@ -489,6 +521,7 @@ $("go").onclick = async () => {
     list.unshift({ no, tk, mint, key: hex(r.keys.root), msg: hex(r.msg), anchor: r.anchor, btcHeight: BTC.height, time: r.time, img: thumb.toDataURL("image/png") });
     try { localStorage.setItem(KEY, JSON.stringify(list.slice(0,30))); } catch {}
     renderFeed();
+    window.petalBurst && petalBurst($("forgeSeal"), 80);
   } catch (e) { $("err").textContent = "Bloom failed: " + e.message; $("fSt").textContent = "failed"; }
   busy = false; $("go").disabled = false; $("go").textContent = "Bloom my coin";
 };
@@ -559,6 +592,62 @@ renderFeed();
     }
     requestAnimationFrame(tick);
   })(0);
+})();
+
+/* ---------- effects: drifting petals, bursts, cursor glow, scroll reveal ---------- */
+(function fx(){
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // scroll reveal
+  const targets = document.querySelectorAll("section h2, section .sub, section .kick, .card, .forge > .box, .feed");
+  targets.forEach(el => el.classList.add("reveal"));
+  if ("IntersectionObserver" in window && !reduce){
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold:.12 });
+    targets.forEach(el => io.observe(el));
+  } else targets.forEach(el => el.classList.add("in"));
+
+  // cursor glow (pointer devices only)
+  const glow = document.getElementById("glow");
+  if (matchMedia("(pointer:fine)").matches && !reduce){
+    let gx = innerWidth/2, gy = innerHeight/2, tx = gx, ty = gy;
+    addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; glow.style.opacity = 1; });
+    (function follow(){ gx += (tx-gx)*.12; gy += (ty-gy)*.12; glow.style.transform = `translate(${gx-260}px,${gy-260}px)`; requestAnimationFrame(follow); })();
+  }
+
+  // petals
+  const c = document.getElementById("petals"), x = c.getContext("2d");
+  let w, h, dpr = Math.min(devicePixelRatio || 1, 2);
+  const size = () => { w = innerWidth; h = innerHeight; c.width = w*dpr; c.height = h*dpr; x.setTransform(dpr,0,0,dpr,0,0); };
+  size(); addEventListener("resize", size);
+  const P = [];
+  const mk = (px, py, burst) => {
+    const a = Math.random()*Math.PI*2, sp = burst ? 2 + Math.random()*6 : 0;
+    return { x:px, y:py, vx: burst ? Math.cos(a)*sp : (Math.random()-.5)*.4, vy: burst ? Math.sin(a)*sp - 2 : .35 + Math.random()*.6,
+      r: 5 + Math.random()*8, rot: Math.random()*6.28, vr: (Math.random()-.5)*.06, sway: Math.random()*6.28,
+      life: burst ? 1 : 2, fade: burst ? .006 + Math.random()*.006 : 0, hue: Math.random() < .2 ? "243,154,61" : (Math.random() < .5 ? "201,184,255" : "123,77,255") };
+  };
+  if (!reduce) for (let i=0;i<14;i++) P.push(Object.assign(mk(Math.random()*innerWidth, Math.random()*innerHeight, false)));
+  window.petalBurst = (el, n) => {
+    if (reduce) return;
+    const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    for (let i=0;i<n;i++) P.push(mk(r.left + r.width/2, r.top + r.height/2, true));
+  };
+  function petal(p, alpha){
+    x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.globalAlpha = alpha;
+    x.fillStyle = `rgba(${p.hue},.28)`; x.strokeStyle = `rgba(${p.hue},.9)`; x.lineWidth = 1.2;
+    x.beginPath(); x.moveTo(0,-p.r); x.bezierCurveTo(p.r*.75,-p.r*.4,p.r*.55,p.r*.6,0,p.r); x.bezierCurveTo(-p.r*.55,p.r*.6,-p.r*.75,-p.r*.4,0,-p.r);
+    x.fill(); x.stroke(); x.restore();
+  }
+  (function tick(){
+    x.clearRect(0,0,w,h);
+    for (let i=P.length-1;i>=0;i--){
+      const p = P[i];
+      p.sway += .02; p.x += p.vx + Math.sin(p.sway)*.35; p.y += p.vy; p.rot += p.vr;
+      if (p.fade){ p.vx *= .985; p.vy = p.vy*.985 + .06; p.life -= p.fade; if (p.life <= 0){ P.splice(i,1); continue; } }
+      else if (p.y > h + 20){ p.y = -20; p.x = Math.random()*w; }
+      petal(p, p.fade ? Math.min(1, p.life*1.4) : .55);
+    }
+    requestAnimationFrame(tick);
+  })();
 })();
 </script>
 </body>
