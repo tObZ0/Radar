@@ -6,7 +6,7 @@
 <title>SPHINX — every coin gets its own quantum-safe block</title>
 <meta name="description" content="Launch on pump.fun and SPHINX paints your logo into a block on SPHINXnet, pixel by pixel, in transactions signed with post-quantum hash-based signatures, anchored to the live Bitcoin tip.">
 <style>
-  :root{--bg:#070605;--panel:#100e0c;--line:#231f1a;--gold:#ffc43d;--gold2:#ff9d2e;--teal:#7ef3e1;--text:#f5f1ea;--muted:#8d867b;--dim:#5a544b;--ok:#3ddc84}
+  :root{--bg:#000;--panel:#0b0b0b;--line:#1c1c1c;--gold:#f39a3d;--gold2:#ffb15e;--teal:#7ef3e1;--text:#f5f1ea;--muted:#8d867b;--dim:#5a544b;--ok:#3ddc84}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -24,13 +24,13 @@
   .pill.white{background:#fff;color:#000;border-color:#fff}
   .btn{display:inline-flex;align-items:center;justify-content:center;padding:17px 32px;border-radius:999px;font-weight:700;font-size:18px;
        text-decoration:none;cursor:pointer;border:1px solid #3a342c;background:transparent;color:var(--text)}
-  .btn.primary{background:var(--gold);border-color:var(--gold);color:#1c1200}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#140a00}
   .btn:hover{filter:brightness(1.1)}
   .btn:disabled{opacity:.5;cursor:wait}
 
   .hero{text-align:center;padding:26px 0 60px}
   .blockwrap{position:relative;width:min(440px,84vw);margin:14px auto 0}
-  .blockwrap canvas{width:100%;aspect-ratio:1;display:block;border-radius:8px;box-shadow:0 0 140px rgba(255,170,40,.22)}
+  .blockwrap canvas{width:100%;aspect-ratio:1;display:block;border-radius:8px;box-shadow:0 0 160px rgba(243,154,61,.28)}
   .corner{position:absolute;width:62px;height:62px;border-color:#6b645a;border-style:solid}
   .corner.tr{top:-30px;right:-30px;border-width:2px 2px 0 0}
   .corner.bl{bottom:-30px;left:-30px;border-width:0 0 2px 2px}
@@ -89,12 +89,12 @@
   .card p{margin:0;color:var(--muted);line-height:1.6}
 
   footer{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--muted);font-size:13px;line-height:1.65}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#1c1200;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#140a00;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
   @media (max-width:880px){
     .paint{grid-template-columns:1fr}
     .steps{grid-template-columns:1fr}
-    .pill.ca{display:none}
+    .pill.ca,#buyTop{display:none}
     .corner{display:none}
   }
 </style>
@@ -105,7 +105,7 @@
   <nav>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#ffc43d"/>
+        <rect width="40" height="40" rx="10" fill="#f39a3d"/>
         <path d="M27 11H16a5 5 0 0 0 0 10h8a5 5 0 0 1 0 10H12" fill="none" stroke="#1c1200" stroke-width="4.2" stroke-linecap="square"/>
         <rect x="28" y="28" width="4" height="4" fill="#1c1200"/><rect x="8" y="8" width="4" height="4" fill="#1c1200"/>
       </svg>
@@ -115,7 +115,8 @@
     <a class="pill" id="xLink" href="#" target="_blank" rel="noopener" aria-label="X">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.1L4.5 22H1.4l8.1-9.3L1 2h7.2l5 6.6L18.9 2zm-1.2 18h1.7L7.4 3.9H5.6L17.7 20z"/></svg>
     </a>
-    <a class="pill white" id="buyTop" href="#" target="_blank" rel="noopener">Buy</a>
+    <a class="pill" id="buyTop" href="#" target="_blank" rel="noopener">Buy</a>
+    <a class="pill white" href="#launch">Launch a coin</a>
   </nav>
 
   <header class="hero">
@@ -127,11 +128,12 @@
       <span>block <b id="heroH">0</b> · <span id="heroTk">$SPHINX</span></span>
       <span class="st busy" id="heroSt">signing</span>
     </div>
-    <h1>Every coin gets its own <span class="g">quantum-safe block.</span></h1>
-    <p class="lead">Launch on pump.fun and <span class="nm">SPHINX</span> paints your logo into a block on <span class="nm">SPHINX</span>net, pixel by pixel. Every pixel is a transaction signed with a post-quantum hash-based signature. The fee rate of each transaction is its colour. Each block is anchored to the live Bitcoin tip.</p>
+    <div class="kick" style="margin-top:46px">The quantum-safe launchpad for pump.fun</div>
+    <h1 style="margin-top:16px">Launch a coin.<br><span class="g">Mint a quantum-safe block.</span></h1>
+    <p class="lead">Every coin launched through <span class="nm">SPHINX</span> is etched into <span class="nm">SPHINX</span>net one pixel at a time. Each pixel is its own transaction, sealed with a hash-based signature that quantum computers can't forge, and its colour is written into its fee rate. The finished block is pinned to the live Bitcoin tip.</p>
     <div class="ctas">
-      <a class="btn primary" href="#paint">Paint a coin</a>
-      <a class="btn" href="#blocks">See the blocks</a>
+      <a class="btn primary" href="#launch">Launch a coin</a>
+      <a class="btn" href="#blocks">Explore launches</a>
     </div>
     <div class="anchor mono">
       <span><span class="dot" id="liveDot"></span><span id="liveLbl">connecting to Bitcoin…</span></span>
@@ -140,10 +142,14 @@
     </div>
   </header>
 
-  <section id="paint">
-    <div class="kick">SPHINXnet · paint</div>
-    <h2>Paint your coin</h2>
-    <p class="sub">Paste your pump.fun mint and drop your logo. Each pixel gets its own one-time Lamport key, is signed, verified and sealed into a block. Tap any pixel to inspect its transaction and re-verify its signature.</p>
+  <section id="launch">
+    <div class="kick">Launchpad</div>
+    <h2>Launch in three moves</h2>
+    <div class="steps" style="margin-bottom:28px">
+      <div class="card"><div class="n">STEP 1</div><h3>Create on pump.fun</h3><p>Set your name, ticker and image on pump.fun and go live. Copy the mint address it gives you.</p><a class="btn primary" href="https://pump.fun/create" target="_blank" rel="noopener" style="margin-top:16px;font-size:15px;padding:12px 20px">Open pump.fun</a></div>
+      <div class="card"><div class="n">STEP 2</div><h3>Register the mint</h3><p>Paste the mint, your ticker and your logo into the launch panel below.</p></div>
+      <div class="card"><div class="n">STEP 3</div><h3>Etch the block</h3><p>Hit Etch my block. 400 pixels are signed and sealed in seconds, and your coin joins the launch feed.</p></div>
+    </div>
     <div class="paint">
       <div class="box">
         <canvas id="paintBlock" width="1152" height="1152"></canvas>
@@ -159,27 +165,27 @@
         <div><label for="tk">Ticker</label><input type="text" id="tk" placeholder="$YOURCOIN" maxlength="14"></div>
         <div><label>Logo</label><div class="drop" id="drop">Tap to upload, or drop an image</div><input type="file" id="file" accept="image/*" hidden></div>
         <div class="err" id="err"></div>
-        <button class="btn primary" id="go">Paint it now</button>
+        <button class="btn primary" id="go">Etch my block</button>
         <button class="btn" id="save">Save PNG</button>
-        <div class="insp mono" id="insp">Tap a pixel after painting to inspect its transaction.</div>
+        <div class="insp mono" id="insp">Once etched, tap any pixel to open its transaction and re-check its signature.</div>
       </div>
     </div>
   </section>
 
   <section id="blocks">
-    <div class="kick">SPHINXnet · explorer</div>
-    <h2>The blocks</h2>
-    <p class="sub">Blocks sealed in this browser. Each header commits to its pixels' Merkle root and to the Bitcoin tip hash at the moment it was sealed.</p>
+    <div class="kick">SPHINXnet · launch feed</div>
+    <h2>Fresh launches</h2>
+    <p class="sub">Coins etched from this device. Each block header locks in the Merkle root of its 400 pixel transactions and the Bitcoin tip hash at the moment of sealing.</p>
     <div class="chain" id="chain"></div>
   </section>
 
   <section>
-    <div class="kick">How it works</div>
-    <h2>Pixels, signatures, blocks</h2>
+    <div class="kick">Under the hood</div>
+    <h2>Why it's quantum-safe</h2>
     <div class="steps">
-      <div class="card"><div class="n">01 · LAUNCH</div><h3>Launch on pump.fun</h3><p>Launch your coin as usual, then bring its mint address and logo here.</p></div>
-      <div class="card"><div class="n">02 · SIGN</div><h3>Every pixel, quantum-safe</h3><p>Each pixel is a transaction. Its colour is the fee rate: 0xRRGGBB millisats per vbyte. It's signed with a Lamport signature, which relies only on SHA-256, so Shor's algorithm can't break it.</p></div>
-      <div class="card"><div class="n">03 · SEAL</div><h3>Sealed and anchored</h3><p>The transactions are Merkle-hashed into a block whose header points to the current Bitcoin tip hash. Same mint, same keys: anyone can re-derive and verify it.</p></div>
+      <div class="card"><div class="n">01 · THE THREAT</div><h3>Curves fall to Shor</h3><p>Today's wallet signatures sit on elliptic curves. A big enough quantum computer running Shor's algorithm could forge them.</p></div>
+      <div class="card"><div class="n">02 · THE FIX</div><h3>Signatures made of hashes</h3><p>Each pixel is a transaction. Its colour is the fee rate: 0xRRGGBB millisats per vbyte. It's signed with a Lamport signature, which relies only on SHA-256, so Shor's algorithm can't break it.</p></div>
+      <div class="card"><div class="n">03 · THE PROOF</div><h3>Pinned to Bitcoin</h3><p>The transactions are Merkle-hashed into a block whose header points to the current Bitcoin tip hash. Same mint, same keys: anyone can re-derive and verify it.</p></div>
     </div>
   </section>
 
@@ -354,7 +360,7 @@ async function paintJob(p, coin, colours, onTick){
   const p = painter($("heroBlock"));
   const mark = document.createElement("canvas"); mark.width = mark.height = 100;
   const m = mark.getContext("2d");
-  m.strokeStyle = "#ffc43d"; m.lineWidth = 14; m.lineCap = "square";
+  m.strokeStyle = "#f39a3d"; m.lineWidth = 14; m.lineCap = "square";
   m.beginPath(); m.moveTo(72,20); m.lineTo(38,20); m.arc(38,38,18,-Math.PI/2,Math.PI/2,true); m.lineTo(62,56); m.arc(62,74,18,-Math.PI/2,Math.PI/2,false); m.lineTo(24,92); m.stroke();
   const colours = raster(mark, "#2f8f57");
   const run = async () => {
@@ -387,7 +393,7 @@ $("go").onclick = async () => {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return $("err").textContent = "Paste a valid pump.fun (Solana) mint address.";
   if (!logo) return $("err").textContent = "Add your coin's logo.";
   let tk = $("tk").value.trim().toUpperCase(); if (tk && !tk.startsWith("$")) tk = "$" + tk;
-  busy = true; $("go").disabled = true; $("go").textContent = "Signing pixels…";
+  busy = true; $("go").disabled = true; $("go").textContent = "Etching pixels…";
   const height = nextHeight(), anchor = BTC.hash;
   $("pH").textContent = height; $("pSt").textContent = "signing"; $("pSt").className = "st busy";
   $("insp").textContent = "Signing… tap a pixel when sealed.";
@@ -406,7 +412,7 @@ $("go").onclick = async () => {
   $("pSt").textContent = "sealed"; $("pSt").className = "st";
   $("insp").innerHTML = ""; $("insp").append(`Block ${height} sealed · ${N*N} txs · hash ${bhash.slice(0,16)}… Tap a pixel to inspect.`);
   renderChain();
-  busy = false; $("go").disabled = false; $("go").textContent = "Paint it now";
+  busy = false; $("go").disabled = false; $("go").textContent = "Etch my block";
 };
 
 $("paintBlock").onclick = e => {
@@ -427,12 +433,12 @@ $("paintBlock").onclick = e => {
 
 function exportPNG(){
   const src = $("paintBlock"), out = document.createElement("canvas"); out.width = 1200; out.height = 1330;
-  const x = out.getContext("2d"); x.fillStyle = "#070605"; x.fillRect(0,0,1200,1330);
+  const x = out.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0,0,1200,1330);
   x.drawImage(src, 24, 24, 1152, 1152);
   x.font = "500 38px ui-monospace,Menlo,monospace"; x.fillStyle = "#8d867b";
   x.fillText(`block ${job.height} · ${job.tk || ""}`, 30, 1248);
   x.textAlign = "right"; x.fillStyle = "#7ef3e1"; x.fillText("sealed", 1170, 1248);
-  x.textAlign = "left"; x.fillStyle = "#ffc43d"; x.font = "800 30px ui-sans-serif,system-ui";
+  x.textAlign = "left"; x.fillStyle = "#f39a3d"; x.font = "800 30px ui-sans-serif,system-ui";
   x.fillText(`${CONFIG.name}net · quantum-safe`, 30, 1300);
   return out;
 }
@@ -441,7 +447,7 @@ $("save").onclick = () => { if (!job) return $("err").textContent = "Paint a blo
 
 function renderChain(){
   const el = $("chain"), chain = loadChain(); el.innerHTML = "";
-  if (!chain.length){ el.innerHTML = '<p class="empty">No blocks yet. Paint a coin above and it will be sealed here.</p>'; return; }
+  if (!chain.length){ el.innerHTML = '<p class="empty">No launches yet. Etch your coin above and it shows up here.</p>'; return; }
   for (const b of chain){
     const d = document.createElement("div"); d.className = "blk";
     const img = document.createElement("img"); img.src = b.img; img.alt = "";
@@ -467,7 +473,7 @@ renderChain();
   (function tick(now){
     x.clearRect(0,0,w,h); const cols = Math.ceil(w/S);
     cells.forEach((v,i) => { const a = (Math.sin(v*60 + now/1700)+1)/2; if (a < .75) return;
-      x.fillStyle = v > .85 ? `rgba(255,170,40,${(a-.75)*.3})` : `rgba(255,255,255,${(a-.75)*.09})`;
+      x.fillStyle = v > .85 ? `rgba(243,154,61,${(a-.75)*.3})` : `rgba(255,255,255,${(a-.75)*.09})`;
       x.fillRect((i%cols)*S+4, ((i/cols)|0)*S+4, S-8, S-8); });
     requestAnimationFrame(tick);
   })(0);
