@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works — BLOOM</title>
+<meta name="description" content="BLOOM is the quantum-safe launchpad for pump.fun. Every coin grows a Quantum Bloom: an eight-petal flower whose 256 veins are a post-quantum signature, ringed by the live Bitcoin block hash.">
+<link rel="stylesheet" href="/assets/bloom.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <header class="page">
+    <div class="kick intro">How it works</div>
+    <h1 class="intro d1">From mint to flower</h1>
+    <p class="lead intro d2">A bloom is a real post-quantum signature, drawn so you can see it. Here is everything that happens when you hit Bloom my coin.</p>
+  </header>
+  <section style="border-top:0;padding-top:30px">
+    <div class="steps">
+      <div class="card"><div class="n">01 · RECORD</div><h3>Write the record</h3><p>Your mint, ticker, a hash of your logo, the newest Bitcoin block hash and height, and the time are joined into one line of text.</p></div>
+      <div class="card"><div class="n">02 · KEY</div><h3>Make a fresh key</h3><p>A brand-new Lamport key is generated: 512 secrets, each one hashed to make the public key. It is used once, for this coin only.</p></div>
+      <div class="card"><div class="n">03 · HASH</div><h3>Hash to 256 bits</h3><p>The record and the public key are hashed together with SHA-256. Those 256 bits are what gets signed.</p></div>
+      <div class="card"><div class="n">04 · SIGN</div><h3>Reveal one secret per bit</h3><p>For each bit, the key reveals one of its two secrets. Those 256 revealed secrets are the signature.</p></div>
+      <div class="card"><div class="n">05 · GROW</div><h3>Draw the flower</h3><p>8 petals × 32 veins = 256 veins, one per bit. Long vein = 1, short = 0. The public key shapes the petals and the Bitcoin hash runs around the rim.</p></div>
+      <div class="card"><div class="n">06 · VERIFY</div><h3>Check every vein</h3><p>Each revealed secret is hashed and compared against the public key. All 256 must match, and the eye of the flower turns green.</p></div>
+    </div>
+  </section>
+  <section>
+    <div class="kick">Quantum-safe, honestly</div>
+    <h2>What it protects, and what it doesn't</h2>
+    <div class="steps">
+      <div class="card"><div class="n">WHAT BREAKS</div><h3>Today's signatures</h3><p>ECDSA and Ed25519, used by Bitcoin and Solana wallets, rest on problems Shor's algorithm solves. A large enough quantum computer could forge them.</p></div>
+      <div class="card"><div class="n">WHAT HOLDS</div><h3>Hash-based signatures</h3><p>Lamport signatures need only a hash function. The best known quantum attack, Grover's, only weakens SHA-256 rather than breaking it.</p></div>
+      <div class="card"><div class="n">WHAT BLOOM IS NOT</div><h3>Not onchain</h3><p>Blooms are grown in your browser on an experimental devnet. They are not written to Bitcoin, and a bloom does not make your coin or wallet quantum-proof.</p></div>
+    </div>
+  </section>
+  <section>
+    <div class="kick">Under the hood</div>
+    <h2>How to read a bloom</h2>
+    <div class="steps">
+      <div class="card"><div class="n">8 PETALS · 256 VEINS</div><h3>The signature</h3><p>32 veins per petal, one per bit of the signed hash. Long vein = 1, short vein = 0. Every vein hides a revealed secret you can check.</p></div>
+      <div class="card"><div class="n">RIM · 64 HEX</div><h3>The Bitcoin anchor</h3><p>The hash of the newest Bitcoin block when your bloom was grown, engraved around the rim. It shows the bloom can't be older than that block.</p></div>
+      <div class="card"><div class="n">PETAL SHAPE · YOUR KEY</div><h3>The coin</h3><p>Your coin's public key shapes the petals, so no two coins bloom alike. Change anything in the record and every vein breaks.</p></div>
+    </div>
+    <div class="ctas" style="margin-top:36px"><a class="btn primary" href="/inside">Pull one apart</a><a class="btn" href="/launch">Launch a coin</a></div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script src="/assets/bloom.js"></script>
+</body>
+</html>

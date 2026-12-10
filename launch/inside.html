@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside a bloom — BLOOM</title>
+<meta name="description" content="BLOOM is the quantum-safe launchpad for pump.fun. Every coin grows a Quantum Bloom: an eight-petal flower whose 256 veins are a post-quantum signature, ringed by the live Bitcoin block hash.">
+<link rel="stylesheet" href="/assets/bloom.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <header class="page">
+    <div class="kick intro">Inside a bloom</div>
+    <h1 class="intro d1">Pull it apart</h1>
+    <p class="lead intro d2">This is the genesis bloom, grown live in your browser. Tap any vein to check its secret against the public key. Then forge a vein and watch the whole signature fail.</p>
+  </header>
+  <section style="border-top:0;padding-top:30px">
+    <div class="forge">
+      <div class="box">
+        <canvas id="bigSeal" width="1200" height="1200" style="width:100%;aspect-ratio:1;display:block;cursor:crosshair"></canvas>
+        <div class="hud mono">
+          <span>bloom <b>#0 genesis</b> · <span class="tkr">$BLOOM</span></span>
+          <span class="st busy" id="iSt">forging</span>
+        </div>
+      </div>
+      <div class="box side">
+        <div class="facts mono" id="facts">Growing…</div>
+        <div class="row">
+          <button class="btn primary" id="breakBtn" disabled>Forge a vein</button>
+          <button class="btn" id="healBtn" disabled>Heal</button>
+        </div>
+        <button class="btn" id="regrow" disabled>Grow a new key</button>
+        <div class="insp mono" id="insp">Tap any vein on a petal.</div>
+      </div>
+    </div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script src="/assets/bloom.js"></script>
+<script>
+const R = sealRenderer($("bigSeal")), mark = genesisMark();
+let job = null, broken = -1, orig = null, busy = false;
+const status = (t, cls) => { $("iSt").textContent = t; $("iSt").className = "st " + (cls || ""); };
+const btns = on => ["breakBtn","healBtn","regrow"].forEach(id => $(id).disabled = !on);
+async function grow(){
+  busy = true; btns(false); broken = -1; status("forging", "busy"); $("insp").textContent = "Signing 256 veins, then verifying each one…";
+  job = await forge(R, { mint: GENESIS_MINT, tk: CONFIG.ticker, logo: mark });
+  $("facts").innerHTML =
+    `<div>record <b>${job.record.replace(/\|/g, " | ")}</b></div>` +
+    `<div>public key root <b>${hex(job.keys.root)}</b></div>` +
+    `<div>signed hash <b>${hex(job.msg)}</b></div>` +
+    `<div>Bitcoin anchor <b>${job.anchor || "unanchored (feed offline)"}</b></div>`;
+  status("verified · 256/256"); $("insp").textContent = "All 256 veins verify. Tap any vein on a petal.";
+  petalBurst && petalBurst($("bigSeal"), 50);
+  busy = false; btns(true); $("healBtn").disabled = true;
+}
+$("bigSeal").onclick = e => { if (!job || busy) return; const j = R.hit(...canvasPoint(e)); if (j < 0) return;
+  R.set({ focus: j }); $("insp").innerHTML = veinReport(job, j); };
+$("breakBtn").onclick = () => {
+  if (!job) return; if (broken >= 0) { job.sig[broken] = orig; }
+  broken = Math.floor(Math.random()*256); orig = job.sig[broken];
+  job.sig[broken] = sha256(enc("forged by a quantum attacker " + Date.now()));
+  const ok = lamportVerify(job.keys.pk, job.keys.root, job.msg, job.sig);
+  R.set({ focus: broken, verified: broken });
+  status(ok ? "verified" : `invalid · vein ${broken+1} fails`, ok ? "" : "bad");
+  $("insp").innerHTML = veinReport(job, broken) + `<br><br>full signature: <span class="bad">${ok ? "valid" : "✗ rejected. One wrong vein is enough."}</span>`;
+  $("healBtn").disabled = false;
+};
+$("healBtn").onclick = () => {
+  if (broken < 0) return; job.sig[broken] = orig;
+  const ok = lamportVerify(job.keys.pk, job.keys.root, job.msg, job.sig);
+  R.set({ verified: 256, focus: broken }); status(ok ? "verified · 256/256" : "invalid", ok ? "" : "bad");
+  $("insp").innerHTML = veinReport(job, broken) + `<br><br>full signature: <span class="ok">✓ valid again</span>`;
+  broken = -1; $("healBtn").disabled = true;
+};
+$("regrow").onclick = () => !busy && grow();
+setTimeout(grow, 300);
+</script>
+</body>
+</html>

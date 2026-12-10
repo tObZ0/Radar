@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch — BLOOM</title>
+<meta name="description" content="BLOOM is the quantum-safe launchpad for pump.fun. Every coin grows a Quantum Bloom: an eight-petal flower whose 256 veins are a post-quantum signature, ringed by the live Bitcoin block hash.">
+<link rel="stylesheet" href="/assets/bloom.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <header class="page">
+    <div class="kick intro">Launchpad</div>
+    <h1 class="intro d1">Launch in three moves</h1>
+    <p class="lead intro d2">Go live on pump.fun, then bring your mint here. BLOOM signs your coin with a fresh quantum-safe key and grows its flower.</p>
+  </header>
+  <section id="launch" style="border-top:0;padding-top:30px">
+    <div class="steps" style="margin-bottom:28px">
+      <div class="card"><div class="n">STEP 1</div><h3>Create on pump.fun</h3><p>Set your name, ticker and image on pump.fun and go live. Copy the mint address it gives you.</p><a class="btn primary" href="https://pump.fun/create" target="_blank" rel="noopener" style="margin-top:16px;font-size:15px;padding:12px 20px">Open pump.fun</a></div>
+      <div class="card"><div class="n">STEP 2</div><h3>Register the mint</h3><p>Paste the mint, your ticker and your logo into the forge below.</p></div>
+      <div class="card"><div class="n">STEP 3</div><h3>Grow the bloom</h3><p>Hit Bloom my coin. Your coin is signed with a fresh quantum-safe key, pinned to the Bitcoin tip and added to the bloom feed.</p></div>
+    </div>
+    <div class="forge">
+      <div class="box">
+        <canvas id="forgeSeal" width="1200" height="1200"></canvas>
+        <div class="bar"><i id="prog"></i></div>
+        <div class="hud mono">
+          <span>bloom <b id="fNo">—</b></span>
+          <span>veins <b id="fSp">0</b>/256</span>
+          <span class="st" id="fSt">idle</span>
+        </div>
+        <div class="legend mono">
+          <span><i style="background:#d6c9ff"></i>long vein = bit 1</span>
+          <span><i style="background:#8a6bff;width:9px"></i>short vein = bit 0</span>
+          <span><i style="background:#7b4dff"></i>rim text = Bitcoin anchor</span>
+        </div>
+      </div>
+      <div class="box side">
+        <div><label for="mint">pump.fun mint address</label><input type="text" id="mint" class="mono" placeholder="…pump" spellcheck="false" autocomplete="off"></div>
+        <div><label for="tk">Ticker</label><input type="text" id="tk" placeholder="$YOURCOIN" maxlength="14"></div>
+        <div><label>Logo</label><div class="drop" id="drop">Tap to upload, or drop an image</div><input type="file" id="file" accept="image/*" hidden></div>
+        <div class="err" id="err"></div>
+        <button class="btn primary" id="go">Bloom my coin</button>
+        <button class="btn" id="save">Save PNG</button>
+        <div class="insp mono" id="insp">Once grown, tap any vein on a petal to open the secret it reveals and re-check it against the public key.</div>
+      </div>
+    </div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script src="/assets/bloom.js"></script>
+<script>
+const F = sealRenderer($("forgeSeal"));
+let logo = null, job = null, busy = false;
+function setLogo(f){ const u = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { logo = img; URL.revokeObjectURL(u); $("drop").textContent = "Logo loaded ✓"; $("drop").classList.add("has"); };
+  img.onerror = () => $("err").textContent = "Couldn't read that image."; img.src = u; }
+const drop = $("drop"), file = $("file");
+drop.onclick = () => file.click();
+file.onchange = () => file.files[0] && setLogo(file.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && setLogo(e.dataTransfer.files[0]); };
+
+$("go").onclick = async () => {
+  if (busy) return; $("err").textContent = "";
+  const mint = $("mint").value.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return $("err").textContent = "Paste a valid pump.fun (Solana) mint address.";
+  if (!logo) return $("err").textContent = "Add your coin's logo.";
+  let tk = $("tk").value.trim().toUpperCase(); if (!tk) tk = "$COIN"; if (!tk.startsWith("$")) tk = "$" + tk;
+  busy = true; $("go").disabled = true; $("go").textContent = "Blooming…";
+  const no = loadSeals().length + 1;
+  $("fNo").textContent = "#" + no; $("fSt").textContent = "signing"; $("fSt").className = "st busy";
+  $("insp").textContent = "Signing 256 veins, then verifying each one…";
+  try {
+    const r = await forge(F, { mint, tk, logo, no, onTick:(ph, j) => {
+      $("fSp").textContent = j; $("prog").style.width = ((ph === "forge" ? j : 256 + j) / 512 * 100) + "%";
+      if (ph === "verify") $("fSt").textContent = "verifying"; } });
+    job = { ...r, mint, tk, no };
+    $("fSt").textContent = r.ok ? "verified" : "invalid"; $("fSt").className = "st";
+    $("insp").innerHTML = `Bloom #${no} grown · public key ${hex(r.keys.root).slice(0,16)}… · all 256 veins verify. Tap a vein to inspect it, or <a href="/coins">see it in the feed</a>.`;
+    const thumb = document.createElement("canvas"); thumb.width = thumb.height = 360;
+    thumb.getContext("2d").drawImage($("forgeSeal"), 0, 0, 360, 360);
+    const list = loadSeals();
+    list.unshift({ no, tk, mint, key: hex(r.keys.root), msg: hex(r.msg), anchor: r.anchor, btcHeight: BTC.height, time: r.time, img: thumb.toDataURL("image/png") });
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0,30))); } catch {}
+    window.petalBurst && petalBurst($("forgeSeal"), 80);
+  } catch (e) { $("err").textContent = "Bloom failed: " + e.message; $("fSt").textContent = "failed"; }
+  busy = false; $("go").disabled = false; $("go").textContent = "Bloom my coin";
+};
+
+$("forgeSeal").onclick = e => {
+  if (!job || busy) return;
+  const j = F.hit(...canvasPoint(e)); if (j < 0) return;
+  F.set({ focus: j }); $("insp").innerHTML = veinReport(job, j);
+};
+
+$("save").onclick = () => { if (!job) return $("err").textContent = "Grow a bloom first.";
+  const out = document.createElement("canvas"); out.width = 1200; out.height = 1330;
+  const x = out.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0,0,1200,1330);
+  x.drawImage($("forgeSeal"), 0, 0, 1200, 1200);
+  x.font = "500 36px ui-monospace,Menlo,monospace"; x.fillStyle = "#8d867b"; x.fillText(`bloom #${job.no} · ${job.tk}`, 40, 1250);
+  x.textAlign = "right"; x.fillStyle = "#3ddc84"; x.fillText("verified", 1160, 1250);
+  x.textAlign = "left"; x.fillStyle = "#f39a3d"; x.font = "800 30px ui-sans-serif,system-ui"; x.fillText(`${CONFIG.name} · quantum-safe launchpad`, 40, 1300);
+  const a = document.createElement("a"); a.download = `${CONFIG.name.toLowerCase()}-bloom-${job.no}.png`; a.href = out.toDataURL("image/png"); a.click(); };
+</script>
+</body>
+</html>

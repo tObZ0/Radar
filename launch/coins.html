@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coins — BLOOM</title>
+<meta name="description" content="BLOOM is the quantum-safe launchpad for pump.fun. Every coin grows a Quantum Bloom: an eight-petal flower whose 256 veins are a post-quantum signature, ringed by the live Bitcoin block hash.">
+<link rel="stylesheet" href="/assets/bloom.css">
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <header class="page">
+    <div class="kick intro">Coins</div>
+    <h1 class="intro d1">Fresh blooms</h1>
+    <p class="lead intro d2">Coins bloomed on this device. Each one commits to its coin, its logo, a one-time quantum-safe public key, and the Bitcoin tip hash at the moment it was grown.</p>
+  </header>
+  <section>
+    <div class="forge">
+      <div class="box"><canvas id="gSeal" width="1000" height="1000" style="width:100%;aspect-ratio:1;display:block"></canvas></div>
+      <div class="box side">
+        <div class="kick">Pinned · genesis</div>
+        <h2 style="margin:0"><span class="tkr">$BLOOM</span></h2>
+        <div class="facts mono">
+          <div>bloom <b>#0 genesis</b></div>
+          <div>status <span class="st busy" id="gSt">forging</span></div>
+          <div>mint <b id="gMint">—</b></div>
+        </div>
+        <p class="sub" style="margin:0;font-size:15px">The first bloom, regrown live in your browser every few seconds with a brand new key. Same coin, new signature each time.</p>
+        <a class="btn primary" href="/launch">Bloom your coin</a>
+        <a class="btn" href="/inside">Inspect a bloom</a>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="kick">BLOOMnet · bloom feed</div>
+    <h2>On this device</h2>
+    <div class="feed" id="feed"></div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script src="/assets/bloom.js"></script>
+<script>
+genesisLoop($("gSeal"), $("gSt"), {burst:30});
+$("gMint").textContent = CONFIG.ca ? CONFIG.ca.slice(0,6) + "…" + CONFIG.ca.slice(-6) : "drops at launch";
+renderFeed($("feed"));
+</script>
+</body>
+</html>
