@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { XLink } from "./XLink";
 
 export function Footer() {
   return (
@@ -15,6 +16,7 @@ export function Footer() {
           <Link href="/how-it-works" className="hover:text-text">How it works</Link>
           <Link href="/about" className="hover:text-text">About</Link>
           <Link href="/faq" className="hover:text-text">FAQ</Link>
+          <XLink label className="hover:text-text" />
         </div>
       </div>
       <p className="mx-auto max-w-6xl px-4 pb-10 text-xs text-muted/70 sm:px-6">

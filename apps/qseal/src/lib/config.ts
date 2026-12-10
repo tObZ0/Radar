@@ -9,6 +9,10 @@ export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
   "http://localhost:3100";
+/** Official Qseal account on X. */
+export const X_HANDLE = "qseal_btc";
+export const X_URL = `https://x.com/${X_HANDLE}`;
+
 export const RPC_ENDPOINT = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.mainnet-beta.solana.com";
 
 /** $QSEAL platform token. Empty until launched; UI shows a "not yet live" state. */

@@ -3,7 +3,7 @@ import { CopyField } from "@/components/CopyField";
 import { LaunchList } from "@/components/LaunchList";
 import { TokenStats } from "@/components/TokenStats";
 import { PageHeader, Section } from "@/components/ui";
-import { QSEAL_MINT, pumpCoinUrl, solscanTokenUrl } from "@/lib/config";
+import { QSEAL_MINT, X_HANDLE, X_URL, pumpCoinUrl, solscanTokenUrl } from "@/lib/config";
 
 export const metadata: Metadata = { title: "$QSEAL" };
 
@@ -26,11 +26,13 @@ export default function TokenPage() {
                 <div className="mt-3 flex flex-wrap gap-4 text-sm">
                   <a className="text-q hover:underline" href={pumpCoinUrl(QSEAL_MINT)} target="_blank" rel="noreferrer">Pump.fun ↗</a>
                   <a className="text-q hover:underline" href={solscanTokenUrl(QSEAL_MINT)} target="_blank" rel="noreferrer">Solscan ↗</a>
+                  <a className="text-q hover:underline" href={X_URL} target="_blank" rel="noreferrer">X @{X_HANDLE} ↗</a>
                 </div>
               </>
             ) : (
               <p className="rounded-xl border border-dashed border-line bg-panel-2 p-4 text-sm text-muted">
-                The $QSEAL contract address will be published here at launch. Only trust the address shown on this page.
+                The $QSEAL contract address will be published here at launch. Only trust the address shown on this page or posted by{" "}
+                <a className="text-q hover:underline" href={X_URL} target="_blank" rel="noreferrer">@{X_HANDLE}</a> on X.
               </p>
             )}
           </div>

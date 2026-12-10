@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "./Logo";
 import { WalletButton } from "./WalletButton";
+import { XLink } from "./XLink";
 
 const NAV = [
   { href: "/launch", label: "Launch" },
@@ -36,6 +37,7 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <XLink className="rounded-lg p-2 text-muted transition-colors hover:text-text" />
           <div className="hidden sm:block">
             <WalletButton />
           </div>
