@@ -3,7 +3,7 @@
 const CONFIG = {
   name:   "BLOOM",
   ticker: "$BLOOM",
-  ca:     "FXu4yAdXFqoQS2WiADksoBu8uo5E7zV61jGuGd4Rpump",  // $BLOOM mint on pump.fun
+  ca:     "",                    // paste your pump.fun mint address here once live
   x:      "https://x.com/bloom_fun_",  // your X profile
   rpc:    "",                    // optional: your own Solana RPC URL (e.g. Helius); blank = public mainnet RPC
 };
