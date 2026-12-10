@@ -1,0 +1,5 @@
+{
+  "name": "bloom-site",
+  "private": true,
+  "description": "BLOOM launchpad: static pages plus one serverless function (api/upload.js). No dependencies."
+}
