@@ -3,212 +3,189 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SHOR — is your Bitcoin quantum-exposed?</title>
-<meta name="description" content="Free scanner: paste a Bitcoin address and see whether its public key is already onchain, where a future quantum computer running Shor's algorithm could reach it.">
+<title>SPHINX — every coin gets its own quantum-safe block</title>
+<meta name="description" content="Launch on pump.fun and SPHINX paints your logo into a block on SPHINXnet, pixel by pixel, in transactions signed with post-quantum hash-based signatures, anchored to the live Bitcoin tip.">
 <style>
-  :root{
-    --paper:#f3f0e8; --paper2:#ebe7dc; --ink:#121212; --ink2:#3d3d3d; --muted:#7a766c; --rule:#d9d4c6;
-    --violet:#4b1fff; --orange:#f7931a; --red:#e5372b; --green:#0f9d58; --grey:#9a958a;
-  }
+  :root{--bg:#070605;--panel:#100e0c;--line:#231f1a;--gold:#ffc43d;--gold2:#ff9d2e;--teal:#7ef3e1;--text:#f5f1ea;--muted:#8d867b;--dim:#5a544b;--ok:#3ddc84}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-  body{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
-       background-size:32px 32px;background-position:-1px -1px}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  a{color:var(--violet)}
-  .wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+  a{color:var(--gold)}
+  #bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
 
-  .strip{background:var(--ink);color:#cfcabd;font-size:12px}
-  .strip .wrap{display:flex;gap:26px;padding-top:8px;padding-bottom:8px;overflow-x:auto;white-space:nowrap}
-  .strip b{color:var(--orange);font-weight:600}
-  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-right:6px;vertical-align:middle}
-  .dot.live{background:#35d07f}
+  nav{display:flex;align-items:center;gap:10px;padding:18px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:24px;letter-spacing:-.01em;margin-right:auto}
+  .brand svg{width:38px;height:38px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid #2c2721;background:rgba(16,14,12,.85);
+        color:var(--text);font-weight:600;text-decoration:none;cursor:pointer;font-size:14px;white-space:nowrap}
+  .pill:hover{border-color:var(--gold)}
+  .pill.ca{font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
+  .pill.white{background:#fff;color:#000;border-color:#fff}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:17px 32px;border-radius:999px;font-weight:700;font-size:18px;
+       text-decoration:none;cursor:pointer;border:1px solid #3a342c;background:transparent;color:var(--text)}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#1c1200}
+  .btn:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.5;cursor:wait}
 
-  nav{display:flex;align-items:center;gap:10px;padding:20px 0;border-bottom:2px solid var(--ink)}
-  .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:900;font-size:26px;letter-spacing:-.03em}
-  .brand .psi{width:40px;height:40px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-family:Georgia,serif;font-size:24px;font-style:italic;background:var(--orange)}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
-        font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
-  .chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-  .chip.dark{background:var(--ink);color:var(--paper)}
-  .chip.ca{font-family:ui-monospace,Menlo,monospace;font-weight:500}
+  .hero{text-align:center;padding:26px 0 60px}
+  .blockwrap{position:relative;width:min(440px,84vw);margin:14px auto 0}
+  .blockwrap canvas{width:100%;aspect-ratio:1;display:block;border-radius:8px;box-shadow:0 0 140px rgba(255,170,40,.22)}
+  .corner{position:absolute;width:62px;height:62px;border-color:#6b645a;border-style:solid}
+  .corner.tr{top:-30px;right:-30px;border-width:2px 2px 0 0}
+  .corner.bl{bottom:-30px;left:-30px;border-width:0 0 2px 2px}
+  .meta{display:flex;justify-content:space-between;width:min(440px,84vw);margin:18px auto 0;font-size:15px;color:var(--muted)}
+  .meta b{color:var(--text);font-weight:500}
+  .st{color:var(--teal)} .st.busy{color:var(--gold2)}
+  h1{font-size:clamp(46px,8.4vw,96px);line-height:.96;letter-spacing:-.05em;margin:58px 0 22px;font-weight:900}
+  h1 .g{color:#6e675d}
+  .lead{font-size:clamp(17px,2.2vw,21px);color:#c9c2b6;line-height:1.55;max-width:740px;margin:0 auto}
+  .ctas{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin-top:32px}
+  .anchor{display:flex;justify-content:center;flex-wrap:wrap;gap:24px;margin-top:36px;font-size:13px;color:var(--muted)}
+  .anchor b{color:var(--gold);font-weight:600}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:middle}
+  .dot.live{background:var(--ok);box-shadow:0 0 8px var(--ok)}
 
-  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center;padding:56px 0 40px}
-  .kicker{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.14em;color:var(--violet);text-transform:uppercase}
-  h1{font-size:clamp(40px,6.4vw,78px);line-height:.95;letter-spacing:-.05em;margin:14px 0 20px;font-weight:900}
-  h1 em{font-style:normal;background:var(--orange);padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-  .lead{font-size:19px;line-height:1.55;color:var(--ink2);max-width:600px;margin:0}
-  .sphere{width:100%;max-width:420px;aspect-ratio:1;justify-self:center}
-  .sphere-cap{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
+  section{padding:70px 0;border-top:1px solid var(--line)}
+  .kick{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}
+  h2{font-size:clamp(30px,4.6vw,48px);letter-spacing:-.035em;margin:10px 0 12px}
+  .sub{color:var(--muted);margin:0 0 30px;font-size:17px;line-height:1.55;max-width:700px}
+  .paint{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+  .box{background:rgba(16,14,12,.94);border:1px solid var(--line);border-radius:18px;padding:18px}
+  #paintBlock{width:100%;aspect-ratio:1;display:block;border-radius:6px;cursor:crosshair}
+  .hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:13px;margin-top:12px}
+  .hud b{color:var(--text);font-weight:500}
+  .bar{height:4px;background:#1f1b17;border-radius:4px;margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+  .side{display:flex;flex-direction:column;gap:14px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #2c2721;background:#0a0908;color:var(--text);font-size:15px}
+  input[type=text]:focus{outline:none;border-color:var(--gold)}
+  .drop{border:1px dashed #3d372f;border-radius:12px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}
+  .drop:hover,.drop.over{border-color:var(--gold);color:var(--text)}
+  .drop.has{border-style:solid;border-color:var(--gold);color:var(--gold)}
+  .err{color:var(--gold2);font-size:13px;min-height:1em}
+  .side .btn{font-size:16px;padding:14px}
+  .insp{font-size:12px;line-height:1.7;color:var(--muted);word-break:break-all}
+  .insp b{color:var(--text);font-weight:500}
+  .insp .ok{color:var(--ok);font-weight:700}
+  .insp .bad{color:#ff5b4f;font-weight:700}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid #0004}
+  .note{font-size:12px;color:var(--muted);line-height:1.55;margin:0}
 
-  .scanner{background:var(--paper);border:2px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:22px;margin-top:30px}
-  .scanner label{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
-  .row{display:flex;gap:10px;margin-top:10px}
-  .row input{flex:1;min-width:0;padding:15px 14px;border:2px solid var(--ink);background:#fff;font:15px ui-monospace,Menlo,monospace;color:var(--ink)}
-  .row input:focus{outline:3px solid var(--violet);outline-offset:0}
-  .scanbtn{padding:0 24px;border:2px solid var(--ink);background:var(--violet);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
-  .scanbtn:disabled{opacity:.6;cursor:wait}
-  .fine{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+  .chain{display:flex;flex-direction:column;gap:12px}
+  .blk{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:center;background:rgba(16,14,12,.94);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .blk img{width:84px;height:84px;border-radius:6px;image-rendering:pixelated;display:block}
+  .blk .t{font-weight:800;font-size:17px}
+  .blk .t span{color:var(--muted);font-weight:500;font-family:ui-monospace,Menlo,monospace;font-size:13px;margin-left:8px}
+  .blk .h{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all;line-height:1.6}
+  .blk .h b{color:#c9c2b6;font-weight:500}
+  .empty{color:var(--muted)}
 
-  .result{display:none;margin-top:22px;border-top:2px dashed var(--ink);padding-top:20px}
-  .result.show{display:block}
-  .verdict{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .badge{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:15px;letter-spacing:.08em;padding:8px 14px;border:2px solid var(--ink);color:#fff}
-  .badge.exposed{background:var(--red)} .badge.hidden{background:var(--green)} .badge.unused{background:var(--grey)}
-  .vtitle{font-size:22px;font-weight:800;letter-spacing:-.02em}
-  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:18px;border:2px solid var(--ink)}
-  .cell{padding:12px 14px;border-right:2px solid var(--ink);background:#fff}
-  .cell:last-child{border-right:0}
-  .cell .k{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
-  .cell .v{font-size:18px;font-weight:800;margin-top:4px;word-break:break-word}
-  .explain{margin:16px 0 0;line-height:1.6;color:var(--ink2)}
-  .todo{margin:12px 0 0;padding-left:20px;line-height:1.7;color:var(--ink2)}
-  .share{margin-top:14px}
-  .err{color:var(--red);font-weight:600;margin-top:10px;min-height:1em;font-size:14px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:rgba(16,14,12,.94);border:1px solid var(--line);border-radius:18px;padding:24px}
+  .card .n{font-family:ui-monospace,Menlo,monospace;color:var(--gold);font-size:12px;letter-spacing:.16em}
+  .card h3{margin:12px 0 8px;font-size:21px;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--muted);line-height:1.6}
 
-  section{padding:64px 0;border-top:2px solid var(--ink)}
-  h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.04em;margin:8px 0 14px;line-height:1}
-  .sub{font-size:18px;color:var(--ink2);line-height:1.55;max-width:720px;margin:0 0 30px}
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-  .card{background:var(--paper);border:2px solid var(--ink);padding:22px;box-shadow:5px 5px 0 var(--ink)}
-  .card .n{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--violet);letter-spacing:.14em}
-  .card h3{margin:10px 0 8px;font-size:21px;letter-spacing:-.02em}
-  .card p{margin:0;line-height:1.6;color:var(--ink2)}
-
-  table{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--ink);font-size:15px}
-  th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
-  th{background:var(--ink);color:var(--paper);font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
-  td code{font-size:13px;background:var(--paper2);padding:2px 6px}
-  .tag{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:800;padding:3px 8px;color:#fff;white-space:nowrap}
-  .tag.r{background:var(--red)} .tag.g{background:var(--green)} .tag.o{background:var(--orange);color:var(--ink)}
-  .tablewrap{overflow-x:auto}
-
-  .token{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
-  .bigtick{font-size:clamp(64px,12vw,150px);font-weight:900;letter-spacing:-.06em;line-height:.9}
-  .bigtick span{color:var(--orange);-webkit-text-stroke:2px var(--ink)}
-  .tokenlist{list-style:none;padding:0;margin:0 0 24px;font-size:17px;line-height:1.5}
-  .tokenlist li{padding:12px 0;border-bottom:1px solid var(--rule)}
-  .tokenlist b{font-family:ui-monospace,Menlo,monospace;color:var(--violet);margin-right:8px}
-
-  footer{border-top:2px solid var(--ink);padding:28px 0 60px;font-size:13px;color:var(--muted);line-height:1.65}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+  footer{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--muted);font-size:13px;line-height:1.65}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#1c1200;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
-
   @media (max-width:880px){
-    .hero,.token{grid-template-columns:1fr}
-    .sphere{max-width:280px;order:-1}
+    .paint{grid-template-columns:1fr}
     .steps{grid-template-columns:1fr}
-    .grid4{grid-template-columns:1fr 1fr}
-    .cell:nth-child(2){border-right:0}
-    .cell:nth-child(-n+2){border-bottom:2px solid var(--ink)}
-    .chip.ca{display:none}
-    .row{flex-direction:column}
-    .scanbtn{padding:15px}
+    .pill.ca{display:none}
+    .corner{display:none}
   }
 </style>
 </head>
 <body>
-<div class="strip mono">
-  <div class="wrap">
-    <span><span class="dot" id="liveDot"></span><span id="liveLabel">connecting to Bitcoin…</span></span>
-    <span>BLOCK <b id="sHeight">—</b></span>
-    <span>BTC <b id="sPrice">—</b></span>
-    <span>FASTEST FEE <b id="sFee">—</b></span>
-    <span>SIGNATURES: <b>secp256k1</b> · BROKEN BY: <b>SHOR (1994)</b></span>
-  </div>
-</div>
-
+<canvas id="bgfx"></canvas>
 <div class="wrap">
   <nav>
-    <div class="brand"><div class="psi">ψ</div><span id="brandName">SHOR</span></div>
-    <button class="chip ca" id="caChip">CA soon</button>
-    <a class="chip" id="xLink" href="#" target="_blank" rel="noopener">X</a>
-    <a class="chip dark" id="buyTop" href="#" target="_blank" rel="noopener">Buy $SHOR</a>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="#ffc43d"/>
+        <path d="M27 11H16a5 5 0 0 0 0 10h8a5 5 0 0 1 0 10H12" fill="none" stroke="#1c1200" stroke-width="4.2" stroke-linecap="square"/>
+        <rect x="28" y="28" width="4" height="4" fill="#1c1200"/><rect x="8" y="8" width="4" height="4" fill="#1c1200"/>
+      </svg>
+      <span id="brandName">SPHINX</span>
+    </div>
+    <button class="pill ca" id="caPill">CA soon</button>
+    <a class="pill" id="xLink" href="#" target="_blank" rel="noopener" aria-label="X">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.1L4.5 22H1.4l8.1-9.3L1 2h7.2l5 6.6L18.9 2zm-1.2 18h1.7L7.4 3.9H5.6L17.7 20z"/></svg>
+    </a>
+    <a class="pill white" id="buyTop" href="#" target="_blank" rel="noopener">Buy</a>
   </nav>
 
   <header class="hero">
-    <div>
-      <div class="kicker">Bitcoin quantum-exposure scanner</div>
-      <h1>A quantum computer can't steal what it <em>can't see.</em></h1>
-      <p class="lead">Bitcoin is secured by elliptic-curve signatures. Shor's algorithm, run on a large enough quantum computer, turns a <b>public key</b> into a <b>private key</b>. Some public keys are already sitting onchain. Check whether yours is.</p>
-
-      <div class="scanner" id="scan">
-        <label for="addr">Paste any Bitcoin address</label>
-        <div class="row">
-          <input id="addr" type="text" placeholder="bc1… / 1… / 3…" spellcheck="false" autocomplete="off">
-          <button class="scanbtn" id="go">Scan</button>
-        </div>
-        <div class="err" id="err"></div>
-        <p class="fine">Read-only. Never enter a seed phrase or private key; nobody legit will ask for one. Your address is looked up in your browser via the public mempool.space API.</p>
-
-        <div class="result" id="result">
-          <div class="verdict"><span class="badge" id="badge"></span><span class="vtitle" id="vtitle"></span></div>
-          <div class="grid4">
-            <div class="cell"><div class="k">Type</div><div class="v" id="rType"></div></div>
-            <div class="cell"><div class="k">Balance</div><div class="v" id="rBal"></div></div>
-            <div class="cell"><div class="k">Times spent from</div><div class="v" id="rSpent"></div></div>
-            <div class="cell"><div class="k">Public key</div><div class="v" id="rKey"></div></div>
-          </div>
-          <p class="explain" id="rExplain"></p>
-          <ul class="todo" id="rTodo"></ul>
-          <div class="share"><a class="chip" id="shareX" href="#" target="_blank" rel="noopener">Share result on X</a></div>
-        </div>
-      </div>
+    <div class="blockwrap">
+      <span class="corner tr"></span><span class="corner bl"></span>
+      <canvas id="heroBlock" width="720" height="720"></canvas>
     </div>
-    <div>
-      <canvas class="sphere" id="bloch" width="840" height="840" aria-label="Bloch sphere: a qubit state rotating"></canvas>
-      <div class="sphere-cap mono">|ψ⟩ = α|0⟩ + β|1⟩ · one qubit, rotating</div>
+    <div class="meta mono">
+      <span>block <b id="heroH">0</b> · <span id="heroTk">$SPHINX</span></span>
+      <span class="st busy" id="heroSt">signing</span>
+    </div>
+    <h1>Every coin gets its own <span class="g">quantum-safe block.</span></h1>
+    <p class="lead">Launch on pump.fun and <span class="nm">SPHINX</span> paints your logo into a block on <span class="nm">SPHINX</span>net, pixel by pixel. Every pixel is a transaction signed with a post-quantum hash-based signature. The fee rate of each transaction is its colour. Each block is anchored to the live Bitcoin tip.</p>
+    <div class="ctas">
+      <a class="btn primary" href="#paint">Paint a coin</a>
+      <a class="btn" href="#blocks">See the blocks</a>
+    </div>
+    <div class="anchor mono">
+      <span><span class="dot" id="liveDot"></span><span id="liveLbl">connecting to Bitcoin…</span></span>
+      <span>BTC tip <b id="tipH">—</b></span>
+      <span>hash <b id="tipHash">—</b></span>
     </div>
   </header>
 
-  <section>
-    <div class="kicker">The threat, in three lines</div>
-    <h2>Why your public key matters</h2>
-    <p class="sub">The math that protects Bitcoin isn't broken today. But it's built on a problem that a quantum computer is specifically good at.</p>
-    <div class="steps">
-      <div class="card"><div class="n">01 · SIGN</div><h3>Keys are elliptic curves</h3><p>Every Bitcoin spend is signed with a private key on the secp256k1 curve. Anyone can check the signature using the matching public key.</p></div>
-      <div class="card"><div class="n">02 · REVEAL</div><h3>Spending shows the key</h3><p>Most addresses are a hash of the public key, so the key stays hidden until you spend. Taproot addresses show the key from day one.</p></div>
-      <div class="card"><div class="n">03 · BREAK</div><h3>Shor reverses it</h3><p>Classical computers can't get a private key from a public key. Shor's algorithm on a big, error-corrected quantum computer could. Hashes are much more resistant.</p></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="kicker">Field guide</div>
-    <h2>Exposure by address type</h2>
-    <p class="sub">What the scanner checks. "Exposed" means the public key (or a key-bearing script) is already public on the blockchain.</p>
-    <div class="tablewrap">
-    <table>
-      <thead><tr><th>Address</th><th>Starts with</th><th>Before first spend</th><th>After a spend</th></tr></thead>
-      <tbody>
-        <tr><td>Legacy (P2PKH)</td><td><code>1…</code></td><td><span class="tag g">HIDDEN</span> key is hashed</td><td><span class="tag r">EXPOSED</span> key revealed in the spend</td></tr>
-        <tr><td>Native SegWit (P2WPKH)</td><td><code>bc1q…</code></td><td><span class="tag g">HIDDEN</span> key is hashed</td><td><span class="tag r">EXPOSED</span> key revealed in the witness</td></tr>
-        <tr><td>Script hash (P2SH / P2WSH)</td><td><code>3…</code> / long <code>bc1q…</code></td><td><span class="tag g">HIDDEN</span> script is hashed</td><td><span class="tag r">EXPOSED</span> script and its keys revealed</td></tr>
-        <tr><td>Taproot (P2TR)</td><td><code>bc1p…</code></td><td><span class="tag r">EXPOSED</span> the address <i>is</i> the key</td><td><span class="tag r">EXPOSED</span></td></tr>
-        <tr><td>Pay-to-pubkey (P2PK)</td><td>no address</td><td><span class="tag r">EXPOSED</span> raw key in the output</td><td><span class="tag r">EXPOSED</span></td></tr>
-      </tbody>
-    </table>
-    </div>
-    <p class="fine">Even a hidden key is briefly visible while a spend waits in the mempool. A fast enough quantum attacker could try to race it, which is why the long-term fix is a post-quantum signature scheme in Bitcoin itself (see the BIP-360 proposal).</p>
-  </section>
-
-  <section>
-    <div class="token">
-      <div class="bigtick" id="bigTicker">$<span>SHOR</span></div>
-      <div>
-        <ul class="tokenlist">
-          <li><b>01</b>Launching on pump.fun. Fair launch, no presale.</li>
-          <li><b>02</b>The scanner is free, open in the browser, and stays up.</li>
-          <li><b>03</b>Mission: get every Bitcoiner to check their exposure before Q-Day, not after.</li>
-        </ul>
-        <a class="chip dark" id="buyMid" href="#" target="_blank" rel="noopener">Buy on pump.fun</a>
-        <a class="chip" href="#scan" style="margin-left:8px">Scan an address</a>
+  <section id="paint">
+    <div class="kick">SPHINXnet · paint</div>
+    <h2>Paint your coin</h2>
+    <p class="sub">Paste your pump.fun mint and drop your logo. Each pixel gets its own one-time Lamport key, is signed, verified and sealed into a block. Tap any pixel to inspect its transaction and re-verify its signature.</p>
+    <div class="paint">
+      <div class="box">
+        <canvas id="paintBlock" width="1152" height="1152"></canvas>
+        <div class="bar"><i id="prog"></i></div>
+        <div class="hud mono">
+          <span>block <b id="pH">—</b></span>
+          <span>txs <b id="pTx">0</b>/<span id="pTot">0</span></span>
+          <span class="st" id="pSt">idle</span>
+        </div>
       </div>
+      <div class="box side">
+        <div><label for="mint">pump.fun mint address</label><input type="text" id="mint" class="mono" placeholder="…pump" spellcheck="false" autocomplete="off"></div>
+        <div><label for="tk">Ticker</label><input type="text" id="tk" placeholder="$YOURCOIN" maxlength="14"></div>
+        <div><label>Logo</label><div class="drop" id="drop">Tap to upload, or drop an image</div><input type="file" id="file" accept="image/*" hidden></div>
+        <div class="err" id="err"></div>
+        <button class="btn primary" id="go">Paint it now</button>
+        <button class="btn" id="save">Save PNG</button>
+        <div class="insp mono" id="insp">Tap a pixel after painting to inspect its transaction.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="blocks">
+    <div class="kick">SPHINXnet · explorer</div>
+    <h2>The blocks</h2>
+    <p class="sub">Blocks sealed in this browser. Each header commits to its pixels' Merkle root and to the Bitcoin tip hash at the moment it was sealed.</p>
+    <div class="chain" id="chain"></div>
+  </section>
+
+  <section>
+    <div class="kick">How it works</div>
+    <h2>Pixels, signatures, blocks</h2>
+    <div class="steps">
+      <div class="card"><div class="n">01 · LAUNCH</div><h3>Launch on pump.fun</h3><p>Launch your coin as usual, then bring its mint address and logo here.</p></div>
+      <div class="card"><div class="n">02 · SIGN</div><h3>Every pixel, quantum-safe</h3><p>Each pixel is a transaction. Its colour is the fee rate: 0xRRGGBB millisats per vbyte. It's signed with a Lamport signature, which relies only on SHA-256, so Shor's algorithm can't break it.</p></div>
+      <div class="card"><div class="n">03 · SEAL</div><h3>Sealed and anchored</h3><p>The transactions are Merkle-hashed into a block whose header points to the current Bitcoin tip hash. Same mint, same keys: anyone can re-derive and verify it.</p></div>
     </div>
   </section>
 
   <footer>
-    <div><b id="brandFoot">SHOR</b> · <span id="tickerFoot">$SHOR</span></div>
-    <p><span id="tickerFoot2">$SHOR</span> is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing here is financial advice. The scanner is educational: it reports what is public on the Bitcoin blockchain and does not guarantee the safety of any funds. No quantum computer can break Bitcoin keys today, and nobody knows when one will. Never share a seed phrase or private key with any site. Always check the contract address against official links.</p>
+    <div><b class="nm">SPHINX</b> · <span class="tkr">$SPHINX</span></div>
+    <p><span class="nm">SPHINX</span>net is an experimental devnet that runs in your browser. Its blocks are not mined on, written to, or secured by the Bitcoin blockchain: they reference the live Bitcoin tip hash (via mempool.space) as a timestamp anchor only. The signatures are real Lamport one-time signatures over SHA-256. <span class="tkr">$SPHINX</span> is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing here is financial advice. Always check the contract address against official links.</p>
   </footer>
 </div>
 <div class="toast" id="toast">Copied</div>
@@ -216,173 +193,284 @@
 <script>
 /* ===================== EDIT THIS AT LAUNCH ===================== */
 const CONFIG = {
-  name:   "SHOR",
-  ticker: "$SHOR",
+  name:   "SPHINX",
+  ticker: "$SPHINX",
   ca:     "",                    // paste your pump.fun mint address here once live
   x:      "https://x.com/",      // your X profile
 };
 /* =============================================================== */
 
 const $ = id => document.getElementById(id);
-const API = "https://mempool.space/api";
 const pumpUrl = CONFIG.ca ? `https://pump.fun/coin/${CONFIG.ca}` : "https://pump.fun";
-["brandName","brandFoot"].forEach(i => $(i).textContent = CONFIG.name);
-["tickerFoot","tickerFoot2"].forEach(i => $(i).textContent = CONFIG.ticker);
-$("bigTicker").innerHTML = "$<span></span>"; $("bigTicker").lastChild.textContent = CONFIG.ticker.replace(/^\$/,"");
-$("buyTop").textContent = "Buy " + CONFIG.ticker;
-$("buyTop").href = $("buyMid").href = pumpUrl;
-$("xLink").href = CONFIG.x;
-if (CONFIG.ca) $("caChip").textContent = CONFIG.ca.slice(0,4) + "…" + CONFIG.ca.slice(-4);
+document.querySelectorAll(".nm").forEach(e => e.textContent = CONFIG.name);
+document.querySelectorAll(".tkr").forEach(e => e.textContent = CONFIG.ticker);
+$("brandName").textContent = CONFIG.name; $("heroTk").textContent = CONFIG.ticker;
+$("buyTop").textContent = "Buy " + CONFIG.ticker; $("buyTop").href = pumpUrl; $("xLink").href = CONFIG.x;
+if (CONFIG.ca) $("caPill").textContent = CONFIG.ca.slice(0,4) + "…" + CONFIG.ca.slice(-4);
+document.title = `${CONFIG.name} — every coin gets its own quantum-safe block`;
 const toast = m => { const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1400); };
-$("caChip").onclick = async () => {
-  if (!CONFIG.ca) return toast("CA drops at launch");
-  try { await navigator.clipboard.writeText(CONFIG.ca); toast("CA copied"); } catch { toast("Copy failed"); }
+$("caPill").onclick = async () => { if (!CONFIG.ca) return toast("CA drops at launch");
+  try { await navigator.clipboard.writeText(CONFIG.ca); toast("CA copied"); } catch { toast("Copy failed"); } };
+
+/* ---------- SHA-256 (sync) ---------- */
+const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+const Wb = new Uint32Array(64);
+function sha256(msg){
+  const l = msg.length, nb = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(nb);
+  m.set(msg); m[l] = 0x80; const bits = l * 8;
+  m[nb-4] = bits >>> 24; m[nb-3] = bits >>> 16; m[nb-2] = bits >>> 8; m[nb-1] = bits; m[nb-5] = (l / 0x20000000) | 0;
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  for (let o=0;o<nb;o+=64){
+    for (let i=0;i<16;i++) Wb[i] = (m[o+i*4]<<24)|(m[o+i*4+1]<<16)|(m[o+i*4+2]<<8)|m[o+i*4+3];
+    for (let i=16;i<64;i++){ const a=Wb[i-15], b=Wb[i-2];
+      Wb[i] = (((a>>>7|a<<25)^(a>>>18|a<<14)^(a>>>3)) + Wb[i-7] + ((b>>>17|b<<15)^(b>>>19|b<<13)^(b>>>10)) + Wb[i-16]) | 0; }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i=0;i<64;i++){
+      const t1 = (h + ((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7)) + ((e&f)^(~e&g)) + K[i] + Wb[i]) | 0;
+      const t2 = (((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10)) + ((a&b)^(a&c)^(b&c))) | 0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+    }
+    h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;h5=(h5+f)|0;h6=(h6+g)|0;h7=(h7+h)|0;
+  }
+  const out = new Uint8Array(32), hs=[h0,h1,h2,h3,h4,h5,h6,h7];
+  for (let i=0;i<8;i++){ out[i*4]=hs[i]>>>24; out[i*4+1]=hs[i]>>>16; out[i*4+2]=hs[i]>>>8; out[i*4+3]=hs[i]; }
+  return out;
+}
+const enc = s => new TextEncoder().encode(s);
+const hex = b => Array.from(b, x => x.toString(16).padStart(2,"0")).join("");
+const cat = (...arrs) => { const n = arrs.reduce((s,a)=>s+a.length,0), o = new Uint8Array(n); let p=0; for (const a of arrs){ o.set(a,p); p+=a.length; } return o; };
+
+/* ---------- Lamport one-time signatures over SHA-256 ---------- */
+function lamportKeys(seed){            // seed: 32 bytes
+  const sk = [], pk = new Uint8Array(512*32), buf = new Uint8Array(34); buf.set(seed);
+  for (let j=0;j<256;j++) for (let b=0;b<2;b++){
+    buf[32] = j; buf[33] = b; const s = sha256(buf); sk.push(s); pk.set(sha256(s), (j*2+b)*32);
+  }
+  return { sk, pk, root: sha256(pk) };
+}
+const bitOf = (h,j) => (h[j>>3] >> (7 - (j & 7))) & 1;
+function lamportSign(sk, msgHash){ const sig = []; for (let j=0;j<256;j++) sig.push(sk[j*2 + bitOf(msgHash,j)]); return sig; }
+function lamportVerify(pk, root, msgHash, sig){
+  if (hex(sha256(pk)) !== hex(root)) return false;
+  for (let j=0;j<256;j++){ const exp = pk.subarray((j*2 + bitOf(msgHash,j))*32, (j*2 + bitOf(msgHash,j))*32 + 32);
+    const got = sha256(sig[j]); for (let k=0;k<32;k++) if (got[k] !== exp[k]) return false; }
+  return true;
+}
+
+/* ---------- pixel transactions ---------- */
+const N = 20;
+function pixelTx(coin, i, rgb){
+  const seed = sha256(enc(`${coin}:pixel:${i}`));
+  const keys = lamportKeys(seed);
+  const feeMsat = (rgb[0]<<16)|(rgb[1]<<8)|rgb[2];
+  const body = cat(enc(`${coin}|${i%N},${(i/N)|0}|${feeMsat}|`), keys.root);
+  const txid = sha256(sha256(body));
+  const sig = lamportSign(keys.sk, txid);
+  return { i, rgb, feeMsat, txid, keys, sig };
+}
+function merkle(ids){
+  let lvl = ids.slice();
+  while (lvl.length > 1){ const nx = [];
+    for (let i=0;i<lvl.length;i+=2) nx.push(sha256(sha256(cat(lvl[i], lvl[i+1] || lvl[i]))));
+    lvl = nx; }
+  return lvl[0];
+}
+
+/* ---------- live Bitcoin anchor ---------- */
+const BTC = { height:null, hash:null };
+async function refresh(){
+  try {
+    const [h, hs] = await Promise.all([
+      fetch("https://mempool.space/api/blocks/tip/height").then(r => r.ok ? r.text() : Promise.reject()),
+      fetch("https://mempool.space/api/blocks/tip/hash").then(r => r.ok ? r.text() : Promise.reject()),
+    ]);
+    BTC.height = parseInt(h,10); BTC.hash = hs.trim();
+    $("tipH").textContent = BTC.height.toLocaleString(); $("tipHash").textContent = BTC.hash.slice(0,8) + "…" + BTC.hash.slice(-6);
+    $("liveDot").className = "dot live"; $("liveLbl").textContent = "anchored to Bitcoin";
+  } catch { $("liveDot").className = "dot"; $("liveLbl").textContent = "Bitcoin feed offline · unanchored"; }
+}
+refresh(); setInterval(refresh, 30000);
+
+/* ---------- chain storage ---------- */
+const KEY = "sphinxnet.chain";
+const loadChain = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+function nextHeight(){ return loadChain().length + 1; }
+
+/* ---------- block painter ---------- */
+function painter(canvas){
+  const ctx = canvas.getContext("2d"), W = canvas.width, cs = W/N, gap = Math.max(2, cs*0.08);
+  let pix = new Array(N*N).fill(null), sealed = false;
+  function draw(now){
+    ctx.fillStyle = "#15120f"; ctx.fillRect(0,0,W,W);
+    for (let i=0;i<N*N;i++){
+      const x = (i%N)*cs, y = ((i/N)|0)*cs, p = pix[i];
+      if (p) ctx.fillStyle = `rgb(${p.rgb[0]},${p.rgb[1]},${p.rgb[2]})`;
+      else { const a = (Math.sin(i*1.31 + now/420) + 1)/2; ctx.fillStyle = `rgba(255,196,61,${0.03 + a*0.07})`; }
+      ctx.fillRect(x+gap/2, y+gap/2, cs-gap, cs-gap);
+    }
+    if (sealed){ ctx.strokeStyle = "rgba(126,243,225,.0)"; }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  return {
+    reset(){ pix = new Array(N*N).fill(null); sealed = false; },
+    set(i, p){ pix[i] = p; }, seal(){ sealed = true; }, at(i){ return pix[i]; }, cs,
+  };
+}
+
+/* rasterise a logo into N×N colours; transparent areas -> brand background */
+function raster(img, bg){
+  const off = document.createElement("canvas"); off.width = off.height = N;
+  const o = off.getContext("2d");
+  o.fillStyle = bg; o.fillRect(0,0,N,N);
+  const s = Math.min(img.width, img.height), pad = N*0.15;
+  o.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, pad, pad, N-2*pad, N-2*pad);
+  const d = o.getImageData(0,0,N,N).data, out = [];
+  for (let i=0;i<N*N;i++) out.push([d[i*4], d[i*4+1], d[i*4+2]]);
+  return out;
+}
+
+/* run a paint job: sign pixels in random order, then seal */
+async function paintJob(p, coin, colours, onTick){
+  p.reset();
+  const order = colours.map((_,i)=>i);
+  let s = parseInt(hex(sha256(enc(coin))).slice(0,8),16) || 1;
+  const r = () => { s ^= s<<13; s ^= s>>>17; s ^= s<<5; return (s>>>0)/4294967296; };
+  for (let i=order.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [order[i],order[j]] = [order[j],order[i]]; }
+  const txs = new Array(N*N);
+  let done = 0;
+  for (const i of order){
+    const tx = pixelTx(coin, i, colours[i]);
+    txs[i] = tx; p.set(i, tx); done++;
+    onTick && onTick(done, N*N);
+    if (done % 4 === 0) await new Promise(res => setTimeout(res, 12));
+  }
+  const root = merkle(txs.map(t => t.txid));
+  return { txs, root };
+}
+
+/* ---------- hero demo: the brand mark, really signed ---------- */
+(function hero(){
+  const p = painter($("heroBlock"));
+  const mark = document.createElement("canvas"); mark.width = mark.height = 100;
+  const m = mark.getContext("2d");
+  m.strokeStyle = "#ffc43d"; m.lineWidth = 14; m.lineCap = "square";
+  m.beginPath(); m.moveTo(72,20); m.lineTo(38,20); m.arc(38,38,18,-Math.PI/2,Math.PI/2,true); m.lineTo(62,56); m.arc(62,74,18,-Math.PI/2,Math.PI/2,false); m.lineTo(24,92); m.stroke();
+  const colours = raster(mark, "#2f8f57");
+  const run = async () => {
+    $("heroSt").textContent = "signing"; $("heroSt").className = "st busy";
+    $("heroH").textContent = "0 (genesis)";
+    await paintJob(p, "SPHINX-genesis", colours);
+    $("heroSt").textContent = "sealed"; $("heroSt").className = "st";
+    setTimeout(run, 6000);
+  };
+  setTimeout(run, 400);
+})();
+
+/* ---------- paint tool ---------- */
+const P = painter($("paintBlock"));
+let logo = null, job = null, busy = false;
+function setLogo(f){ const u = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { logo = img; URL.revokeObjectURL(u); $("drop").textContent = "Logo loaded ✓"; $("drop").classList.add("has"); };
+  img.onerror = () => $("err").textContent = "Couldn't read that image."; img.src = u; }
+const drop = $("drop"), file = $("file");
+drop.onclick = () => file.click();
+file.onchange = () => file.files[0] && setLogo(file.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && setLogo(e.dataTransfer.files[0]); };
+
+$("go").onclick = async () => {
+  if (busy) return;
+  $("err").textContent = "";
+  const mint = $("mint").value.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return $("err").textContent = "Paste a valid pump.fun (Solana) mint address.";
+  if (!logo) return $("err").textContent = "Add your coin's logo.";
+  let tk = $("tk").value.trim().toUpperCase(); if (tk && !tk.startsWith("$")) tk = "$" + tk;
+  busy = true; $("go").disabled = true; $("go").textContent = "Signing pixels…";
+  const height = nextHeight(), anchor = BTC.hash;
+  $("pH").textContent = height; $("pSt").textContent = "signing"; $("pSt").className = "st busy";
+  $("insp").textContent = "Signing… tap a pixel when sealed.";
+  const colours = raster(logo, "#2f8f57");
+  const { txs, root } = await paintJob(P, mint, colours, (d,t) => {
+    $("pTx").textContent = d; $("pTot").textContent = t; $("prog").style.width = (d/t*100) + "%"; });
+  const chain = loadChain(), prev = chain.length ? chain[0].hash : "0".repeat(64);
+  const time = Math.floor(Date.now()/1000);
+  const header = `${height}|${prev}|${hex(root)}|${anchor || "unanchored"}|${time}|${mint}`;
+  const bhash = hex(sha256(sha256(enc(header))));
+  const thumb = document.createElement("canvas"); thumb.width = thumb.height = 168;
+  thumb.getContext("2d").drawImage($("paintBlock"), 0, 0, 168, 168);
+  chain.unshift({ height, hash: bhash, prev, root: hex(root), anchor, btcHeight: BTC.height, time, mint, tk: tk || "$???", img: thumb.toDataURL("image/png") });
+  try { localStorage.setItem(KEY, JSON.stringify(chain.slice(0,40))); } catch {}
+  job = { txs, mint, tk, height, bhash };
+  $("pSt").textContent = "sealed"; $("pSt").className = "st";
+  $("insp").innerHTML = ""; $("insp").append(`Block ${height} sealed · ${N*N} txs · hash ${bhash.slice(0,16)}… Tap a pixel to inspect.`);
+  renderChain();
+  busy = false; $("go").disabled = false; $("go").textContent = "Paint it now";
 };
 
-/* ---------- live strip ---------- */
-let USD = null;
-async function live(){
-  try {
-    const [h, p, f] = await Promise.all([
-      fetch(API + "/blocks/tip/height").then(r => r.ok ? r.text() : Promise.reject()),
-      fetch(API + "/v1/prices").then(r => r.ok ? r.json() : Promise.reject()),
-      fetch(API + "/v1/fees/recommended").then(r => r.ok ? r.json() : Promise.reject()),
-    ]);
-    USD = p.USD;
-    $("sHeight").textContent = Number(h).toLocaleString();
-    $("sPrice").textContent = "$" + Math.round(USD).toLocaleString();
-    $("sFee").textContent = f.fastestFee + " sat/vB";
-    $("liveDot").className = "dot live"; $("liveLabel").textContent = "LIVE BITCOIN";
-  } catch { $("liveDot").className = "dot"; $("liveLabel").textContent = "BITCOIN FEED OFFLINE"; }
-}
-live(); setInterval(live, 30000);
+$("paintBlock").onclick = e => {
+  if (!job || busy) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N);
+  const tx = job.txs[y*N + x]; if (!tx) return;
+  const t0 = performance.now(), ok = lamportVerify(tx.keys.pk, tx.keys.root, tx.txid, tx.sig), ms = (performance.now()-t0).toFixed(1);
+  const c = `rgb(${tx.rgb.join(",")})`;
+  $("insp").innerHTML =
+    `<b>pixel (${x},${y})</b> · <span class="sw" style="background:${c}"></span>#${tx.feeMsat.toString(16).padStart(6,"0")}<br>` +
+    `fee rate <b>${(tx.feeMsat/1000).toFixed(3)} sat/vB</b><br>` +
+    `txid <b>${hex(tx.txid)}</b><br>` +
+    `pubkey root <b>${hex(tx.keys.root)}</b><br>` +
+    `sig[0..1] <b>${hex(tx.sig[0]).slice(0,24)}… ${hex(tx.sig[1]).slice(0,24)}…</b> (256 × 32 B)<br>` +
+    `Lamport/SHA-256 verify: ${ok ? '<span class="ok">✓ valid</span>' : '<span class="bad">✗ invalid</span>'} in ${ms} ms`;
+};
 
-/* ---------- scanner ---------- */
-const B58 = "[1-9A-HJ-NP-Za-km-z]", B32 = "[02-9ac-hj-np-z]";
-function addrType(a){
-  const l = a.toLowerCase();
-  if (new RegExp(`^1${B58}{25,34}$`).test(a)) return {id:"p2pkh", name:"Legacy", kind:"key"};
-  if (new RegExp(`^3${B58}{25,34}$`).test(a)) return {id:"p2sh", name:"Script hash", kind:"script"};
-  if (a === l || a === a.toUpperCase()) {
-    if (new RegExp(`^bc1q${B32}{38}$`).test(l)) return {id:"p2wpkh", name:"SegWit", kind:"key"};
-    if (new RegExp(`^bc1q${B32}{58}$`).test(l)) return {id:"p2wsh", name:"SegWit script", kind:"script"};
-    if (new RegExp(`^bc1p${B32}{58}$`).test(l)) return {id:"p2tr", name:"Taproot", kind:"taproot"};
-  }
-  return null;
+function exportPNG(){
+  const src = $("paintBlock"), out = document.createElement("canvas"); out.width = 1200; out.height = 1330;
+  const x = out.getContext("2d"); x.fillStyle = "#070605"; x.fillRect(0,0,1200,1330);
+  x.drawImage(src, 24, 24, 1152, 1152);
+  x.font = "500 38px ui-monospace,Menlo,monospace"; x.fillStyle = "#8d867b";
+  x.fillText(`block ${job.height} · ${job.tk || ""}`, 30, 1248);
+  x.textAlign = "right"; x.fillStyle = "#7ef3e1"; x.fillText("sealed", 1170, 1248);
+  x.textAlign = "left"; x.fillStyle = "#ffc43d"; x.font = "800 30px ui-sans-serif,system-ui";
+  x.fillText(`${CONFIG.name}net · quantum-safe`, 30, 1300);
+  return out;
 }
-const btc = sats => (sats / 1e8).toLocaleString(undefined, {maximumFractionDigits: 8}) + " BTC";
+$("save").onclick = () => { if (!job) return $("err").textContent = "Paint a block first.";
+  const a = document.createElement("a"); a.download = `${CONFIG.name.toLowerCase()}-block-${job.height}.png`; a.href = exportPNG().toDataURL("image/png"); a.click(); };
 
-function verdict(t, s){
-  const balance = s.chain_stats.funded_txo_sum - s.chain_stats.spent_txo_sum + s.mempool_stats.funded_txo_sum - s.mempool_stats.spent_txo_sum;
-  const spent = s.chain_stats.spent_txo_count + s.mempool_stats.spent_txo_count;
-  const txs = s.chain_stats.tx_count + s.mempool_stats.tx_count;
-  const pending = s.mempool_stats.spent_txo_count > 0;
-  const usd = USD ? ` (≈ $${Math.round(balance/1e8*USD).toLocaleString()})` : "";
-  const what = t.kind === "script" ? "script (and the keys inside it)" : "public key";
-  let v;
-  if (txs === 0) {
-    v = { cls:"unused", badge:"UNUSED", title:"Never used onchain",
-      key: t.kind === "taproot" ? "In the address" : "Not revealed",
-      text: t.kind === "taproot"
-        ? "This address has no history, but Taproot addresses encode the public key directly, so anything sent here will be exposed from the start."
-        : "Nothing has touched this address yet. If coins arrive and are never spent from it, the key stays behind a hash.",
-      todo: t.kind === "taproot" ? ["For long-term storage, a fresh hashed address (bc1q…) keeps the key hidden until you spend."] : ["Use it once: receive, and when you spend, move any change to a new address."] };
-  } else if (t.kind === "taproot") {
-    v = { cls:"exposed", badge:"EXPOSED", title: balance > 0 ? `${btc(balance)}${usd} behind a visible key` : "Key visible, address empty",
-      key:"In the address",
-      text:"Taproot addresses are built from the public key itself, so it has been public since the first coin arrived. A large quantum computer running Shor's algorithm could derive the private key without waiting for you to spend.",
-      todo: balance > 0 ? ["For long-term holdings, consider moving to a fresh, never-spent-from bc1q… address.", "Follow post-quantum upgrade proposals for Bitcoin (BIP-360)."] : ["Don't reuse this address for storage."] };
-  } else if (spent > 0) {
-    v = { cls:"exposed", badge:"EXPOSED", title: balance > 0 ? `${btc(balance)}${usd} behind a revealed ${t.kind === "script" ? "script" : "key"}` : `${t.kind === "script" ? "Script" : "Key"} revealed, address empty`,
-      key:"Revealed",
-      text:`This address has spent coins ${spent} time${spent>1?"s":""}${pending ? " (one is still in the mempool)" : ""}, which published its ${what} on the blockchain. ` +
-        (balance > 0 ? "The remaining balance is protected only by elliptic-curve math that Shor's algorithm is designed to break." : "Nothing is left here, so nothing is at risk, unless you send coins back to it."),
-      todo: balance > 0 ? ["Move the balance to a brand-new address you have never spent from.", "Stop reusing addresses: most wallets generate a new one every time.", "Follow post-quantum upgrade proposals for Bitcoin (BIP-360)."] : ["Never reuse this address: treat it as burned."] };
-  } else {
-    v = { cls:"hidden", badge:"HIDDEN", title: balance > 0 ? `${btc(balance)}${usd} with the key still hashed` : "Key still hashed",
-      key:"Hashed",
-      text:`This address has received coins but never spent them, so only a hash of its ${what} is onchain. Hashes resist quantum attacks far better than signatures do. The key will appear the moment you spend, and is briefly at risk while that spend waits in the mempool.`,
-      todo: ["When you spend, send all of it and put any change on a new address.", "Avoid sending more coins here after the first spend."] };
+function renderChain(){
+  const el = $("chain"), chain = loadChain(); el.innerHTML = "";
+  if (!chain.length){ el.innerHTML = '<p class="empty">No blocks yet. Paint a coin above and it will be sealed here.</p>'; return; }
+  for (const b of chain){
+    const d = document.createElement("div"); d.className = "blk";
+    const img = document.createElement("img"); img.src = b.img; img.alt = "";
+    const info = document.createElement("div");
+    const t = document.createElement("div"); t.className = "t"; t.textContent = b.tk;
+    const sp = document.createElement("span"); sp.textContent = `block ${b.height}`; t.append(sp);
+    const h = document.createElement("div"); h.className = "h";
+    const line = (k,v) => { const s = document.createElement("div"); s.append(k + " "); const bb = document.createElement("b"); bb.textContent = v; s.append(bb); h.append(s); };
+    line("hash", b.hash.slice(0,32) + "…");
+    line("merkle", b.root.slice(0,32) + "…");
+    line("anchor", b.anchor ? `BTC #${b.btcHeight} ${b.anchor.slice(0,8)}…${b.anchor.slice(-6)}` : "unanchored");
+    line("mint", b.mint.slice(0,6) + "…" + b.mint.slice(-6));
+    info.append(t, h); d.append(img, info); el.append(d);
   }
-  return { ...v, balance, spent };
 }
+renderChain();
 
-async function scan(){
-  const a = $("addr").value.trim();
-  $("err").textContent = ""; $("result").classList.remove("show");
-  if (!a) return $("err").textContent = "Paste a Bitcoin address.";
-  if (/\s/.test(a) || a.split(" ").length > 1) return $("err").textContent = "That's not an address.";
-  const t = addrType(a);
-  if (!t) return $("err").textContent = "That doesn't look like a mainnet Bitcoin address (1…, 3…, bc1q…, bc1p…).";
-  $("go").disabled = true; $("go").textContent = "Scanning…";
-  try {
-    const r = await fetch(`${API}/address/${encodeURIComponent(a)}`);
-    if (!r.ok) throw new Error(r.status === 400 ? "The network rejected that address." : "Lookup failed (" + r.status + "). Try again.");
-    const v = verdict(t, await r.json());
-    $("badge").className = "badge " + v.cls; $("badge").textContent = v.badge;
-    $("vtitle").textContent = v.title;
-    $("rType").textContent = t.name; $("rBal").textContent = btc(v.balance);
-    $("rSpent").textContent = v.spent; $("rKey").textContent = v.key;
-    $("rExplain").textContent = v.text;
-    $("rTodo").innerHTML = ""; v.todo.forEach(s => { const li = document.createElement("li"); li.textContent = s; $("rTodo").append(li); });
-    const msg = `I scanned a Bitcoin address for quantum exposure: ${v.badge}.\n\nCheck yours with ${CONFIG.ticker}`;
-    $("shareX").href = "https://x.com/intent/tweet?text=" + encodeURIComponent(msg) + "&url=" + encodeURIComponent(location.href.split("#")[0]);
-    $("result").classList.add("show");
-  } catch (e) {
-    $("err").textContent = e.message && !/fetch/i.test(e.message) ? e.message : "Couldn't reach the Bitcoin API. Check your connection and try again.";
-  } finally { $("go").disabled = false; $("go").textContent = "Scan"; }
-}
-$("go").onclick = scan;
-$("addr").addEventListener("keydown", e => { if (e.key === "Enter") scan(); });
-
-/* ---------- Bloch sphere ---------- */
-(function bloch(){
-  const c = $("bloch"), x = c.getContext("2d"), W = c.width, C = W/2, R = W*0.36;
-  const tilt = 0.38;
-  const proj = (px,py,pz) => { // rotate around x-axis by tilt, orthographic
-    const y2 = py*Math.cos(tilt) - pz*Math.sin(tilt), z2 = py*Math.sin(tilt) + pz*Math.cos(tilt);
-    return [C + px*R, C - z2*R, y2];
-  };
-  function ring(fn, n, color, w, dashBack){
-    for (let i=0;i<n;i++){
-      const a = fn(i/n*2*Math.PI), b = fn((i+1)/n*2*Math.PI);
-      const p = proj(...a), q = proj(...b);
-      const back = p[2] > 0;
-      x.strokeStyle = color; x.lineWidth = w; x.globalAlpha = back && dashBack ? .25 : 1;
-      x.beginPath(); x.moveTo(p[0],p[1]); x.lineTo(q[0],q[1]); x.stroke();
-    }
-    x.globalAlpha = 1;
-  }
-  function label(t, pos, col){ const p = proj(...pos); x.fillStyle = col; x.font = `italic 600 ${W/20}px Georgia,serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, p[0], p[1]); }
-  function frame(now){
-    const t = now/1000;
-    x.clearRect(0,0,W,W);
-    // outline
-    x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.arc(C,C,R,0,2*Math.PI); x.fill();
-    x.strokeStyle = "#121212"; x.lineWidth = 4; x.beginPath(); x.arc(C,C,R,0,2*Math.PI); x.stroke();
-    // equator + meridians
-    ring(a => [Math.cos(a), Math.sin(a), 0], 96, "#121212", 3, true);
-    for (let k=0;k<3;k++){ const ph = t*0.15 + k*Math.PI/3;
-      ring(a => [Math.sin(a)*Math.cos(ph), Math.sin(a)*Math.sin(ph), Math.cos(a)], 96, "#7a766c", 1.5, true); }
-    // axes
-    const axis = (a,b,col) => { const p = proj(...a), q = proj(...b); x.strokeStyle = col; x.lineWidth = 2; x.setLineDash([8,8]); x.beginPath(); x.moveTo(p[0],p[1]); x.lineTo(q[0],q[1]); x.stroke(); x.setLineDash([]); };
-    axis([0,0,-1.15],[0,0,1.15],"#121212"); axis([-1.15,0,0],[1.15,0,0],"#9a958a"); axis([0,-1.15,0],[0,1.15,0],"#9a958a");
-    label("|0⟩",[0,0,1.28],"#121212"); label("|1⟩",[0,0,-1.28],"#121212");
-    // state vector: precessing
-    const theta = 1.0 + 0.55*Math.sin(t*0.7), phi = t*0.9;
-    const v = [Math.sin(theta)*Math.cos(phi), Math.sin(theta)*Math.sin(phi), Math.cos(theta)];
-    // trail
-    for (let i=40;i>0;i--){ const tt = t - i*0.05, th = 1.0 + 0.55*Math.sin(tt*0.7), ph = tt*0.9;
-      const p = proj(Math.sin(th)*Math.cos(ph), Math.sin(th)*Math.sin(ph), Math.cos(th));
-      x.fillStyle = `rgba(75,31,255,${(1-i/40)*0.5})`; x.beginPath(); x.arc(p[0],p[1],W/150,0,7); x.fill(); }
-    const o = proj(0,0,0), e = proj(...v);
-    x.strokeStyle = "#4b1fff"; x.lineWidth = 7; x.beginPath(); x.moveTo(o[0],o[1]); x.lineTo(e[0],e[1]); x.stroke();
-    x.fillStyle = "#f7931a"; x.strokeStyle = "#121212"; x.lineWidth = 4; x.beginPath(); x.arc(e[0],e[1],W/32,0,7); x.fill(); x.stroke();
-    x.fillStyle = "#121212"; x.font = `900 ${W/26}px ui-sans-serif,system-ui`; x.textAlign="center"; x.textBaseline="middle"; x.fillText("₿", e[0], e[1]+1);
-    label("ψ",[v[0]*1.22, v[1]*1.22, v[2]*1.22],"#4b1fff");
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
+/* ---------- background pixel field ---------- */
+(function bg(){
+  const c = $("bgfx"), x = c.getContext("2d"); let w, h, cells; const S = 36;
+  function size(){ w = c.width = innerWidth; h = c.height = innerHeight; cells = Array.from({length: Math.ceil(w/S)*Math.ceil(h/S)}, () => Math.random()); }
+  size(); addEventListener("resize", size);
+  (function tick(now){
+    x.clearRect(0,0,w,h); const cols = Math.ceil(w/S);
+    cells.forEach((v,i) => { const a = (Math.sin(v*60 + now/1700)+1)/2; if (a < .75) return;
+      x.fillStyle = v > .85 ? `rgba(255,170,40,${(a-.75)*.3})` : `rgba(255,255,255,${(a-.75)*.09})`;
+      x.fillRect((i%cols)*S+4, ((i/cols)|0)*S+4, S-8, S-8); });
+    requestAnimationFrame(tick);
+  })(0);
 })();
 </script>
 </body>
