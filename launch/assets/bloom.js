@@ -320,7 +320,7 @@ function renderFeed(el, limit){
       x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(0,0,w,h);
       x.font = "13px ui-monospace,Menlo,monospace";
       for (let i=0;i<cols;i++){ if (Math.random() > .35) continue;
-        x.fillStyle = Math.random() < .12 ? "rgba(243,154,61,.35)" : "rgba(255,255,255,.07)";
+        x.fillStyle = Math.random() < .12 ? "rgba(139,92,255,.4)" : "rgba(255,255,255,.07)";
         x.fillText(CH[(Math.random()*16)|0], i*S, drops[i]*S);
         drops[i] = drops[i]*S > h && Math.random() > .97 ? 0 : drops[i] + 1; }
     }
@@ -357,7 +357,7 @@ function renderFeed(el, limit){
     const a = Math.random()*Math.PI*2, sp = burst ? 2 + Math.random()*6 : 0;
     return { x:px, y:py, vx: burst ? Math.cos(a)*sp : (Math.random()-.5)*.4, vy: burst ? Math.sin(a)*sp - 2 : .35 + Math.random()*.6,
       r: 5 + Math.random()*8, rot: Math.random()*6.28, vr: (Math.random()-.5)*.06, sway: Math.random()*6.28,
-      life: burst ? 1 : 2, fade: burst ? .006 + Math.random()*.006 : 0, hue: Math.random() < .2 ? "243,154,61" : (Math.random() < .5 ? "201,184,255" : "123,77,255") };
+      life: burst ? 1 : 2, fade: burst ? .006 + Math.random()*.006 : 0, hue: Math.random() < .2 ? "231,222,255" : (Math.random() < .5 ? "201,184,255" : "123,77,255") };
   };
   if (!reduce) for (let i=0;i<14;i++) P.push(Object.assign(mk(Math.random()*innerWidth, Math.random()*innerHeight, false)));
   window.petalBurst = (el, n) => {

@@ -102,7 +102,7 @@ $("save").onclick = () => { if (!job) return $("err").textContent = "Grow a bloo
   x.drawImage($("forgeSeal"), 0, 0, 1200, 1200);
   x.font = "500 36px ui-monospace,Menlo,monospace"; x.fillStyle = "#8d867b"; x.fillText(`bloom #${job.no} · ${job.tk}`, 40, 1250);
   x.textAlign = "right"; x.fillStyle = "#3ddc84"; x.fillText("verified", 1160, 1250);
-  x.textAlign = "left"; x.fillStyle = "#f39a3d"; x.font = "800 30px ui-sans-serif,system-ui"; x.fillText(`${CONFIG.name} · quantum-safe launchpad`, 40, 1300);
+  x.textAlign = "left"; x.fillStyle = "#b9a3ff"; x.font = "800 30px ui-sans-serif,system-ui"; x.fillText(`${CONFIG.name} · quantum-safe launchpad`, 40, 1300);
   const a = document.createElement("a"); a.download = `${CONFIG.name.toLowerCase()}-bloom-${job.no}.png`; a.href = out.toDataURL("image/png"); a.click(); };
 </script>
 </body>

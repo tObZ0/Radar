@@ -33,12 +33,12 @@ const lerp = (a,b,k) => a + (b-a)*k;
 // hex rain columns
 const COLS = Array.from({length:54}, () => ({ off: rnd()*60, speed: 6 + rnd()*10, on: rnd() < .55 }));
 // ambient petals
-const AMB = Array.from({length:22}, () => ({ x: rnd()*W, y: rnd()*H, vy: 18 + rnd()*30, sw: rnd()*6.3, r: 6 + rnd()*10, rot: rnd()*6.3, vr: (rnd()-.5)*1.2, hue: rnd()<.2 ? "243,154,61" : (rnd()<.5 ? "201,184,255" : "123,77,255") }));
+const AMB = Array.from({length:22}, () => ({ x: rnd()*W, y: rnd()*H, vy: 18 + rnd()*30, sw: rnd()*6.3, r: 6 + rnd()*10, rot: rnd()*6.3, vr: (rnd()-.5)*1.2, hue: rnd()<.2 ? "231,222,255" : (rnd()<.5 ? "201,184,255" : "123,77,255") }));
 let BURST = [];
 function spawnBurst(cx, cy, n){
   for (let i=0;i<n;i++){ const a = rnd()*6.283, sp = 4 + rnd()*13;
     BURST.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 4, r: 8 + rnd()*12, rot: rnd()*6.3, vr:(rnd()-.5)*.15, life:1, fade:.008 + rnd()*.008,
-      hue: rnd()<.25 ? "243,154,61" : (rnd()<.5 ? "201,184,255" : "123,77,255") }); }
+      hue: rnd()<.25 ? "231,222,255" : (rnd()<.5 ? "201,184,255" : "123,77,255") }); }
 }
 function petal(p, a){
   x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.globalAlpha = a;
@@ -66,7 +66,7 @@ function renderFrame(i){
   x.font = `16px ${mono}`; x.textAlign = "left";
   COLS.forEach((c, k) => { if (!c.on) return;
     for (let r=0;r<6;r++){ const yy = ((c.off + t*c.speed - r*1.2) % 60) * 20;
-      x.fillStyle = r === 0 ? "rgba(243,154,61,.30)" : `rgba(255,255,255,${.07 - r*.01})`;
+      x.fillStyle = r === 0 ? "rgba(231,222,255,.30)" : `rgba(255,255,255,${.07 - r*.01})`;
       x.fillText("0123456789abcdef"[(k*7 + Math.floor(t*c.speed) + r*3) % 16], k*20 + 4, yy); } });
 
   // ---------- seal state ----------
@@ -106,7 +106,7 @@ function renderFrame(i){
 
   // ---------- scene C: launch in three moves ----------
   const c = win(t, 12.6, 17.2, .5, .5);
-  text("LAUNCH IN THREE MOVES", 680, 24, "#f39a3d", 600, c, 6, mono);
+  text("LAUNCH IN THREE MOVES", 680, 24, "#b9a3ff", 600, c, 6, mono);
   const steps = [["1", "Launch your coin on pump.fun"], ["2", "Register your mint on BLOOM"], ["3", "Watch it bloom"]];
   steps.forEach(([n, s], k) => {
     const al = c * clamp((t - (13 + k*.7))/.5), yy = 760 + k*92, dx = (1 - ease(clamp((t - (13 + k*.7))/.6))) * 40;
@@ -114,7 +114,7 @@ function renderFrame(i){
     x.save(); x.globalAlpha = al; x.translate(dx, 0);
     x.strokeStyle = "rgba(123,77,255,.7)"; x.lineWidth = 2; x.fillStyle = "rgba(20,18,26,.85)";
     x.beginPath(); x.roundRect ? x.roundRect(170, yy-36, 740, 72, 36) : x.rect(170, yy-36, 740, 72); x.fill(); x.stroke();
-    x.fillStyle = "#f39a3d"; x.font = `800 30px ${mono}`; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(n, 212, yy+1);
+    x.fillStyle = "#b9a3ff"; x.font = `800 30px ${mono}`; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(n, 212, yy+1);
     x.fillStyle = "#f5f1ea"; x.font = "700 34px system-ui,sans-serif"; x.fillText(s, 262, yy+1);
     x.restore();
   });
@@ -124,7 +124,7 @@ function renderFrame(i){
   text("BLOOM", 735, 150, "#f5f1ea", 900, d * clamp((t-17.4)/.6), -6);
   text("$BLOOM", 840, 44, "#c9b8ff", 700, d * clamp((t-17.9)/.6), 4, mono);
   text("The quantum-safe launchpad for pump.fun", 912, 34, "#c9c2b6", 600, d * clamp((t-18.3)/.6));
-  text("bloom-launchpad.vercel.app", 990, 30, "#f39a3d", 700, d * clamp((t-18.8)/.6), 1, mono);
+  text("usebloom.fun", 990, 30, "#b9a3ff", 700, d * clamp((t-18.8)/.6), 1, mono);
   text("Memecoin. Not financial advice.", 1050, 18, "#6e675d", 500, d * clamp((t-19.2)/.6));
 
   // fade from / to black
