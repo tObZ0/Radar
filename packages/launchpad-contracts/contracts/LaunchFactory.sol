@@ -56,10 +56,17 @@ contract LaunchFactory is Ownable, Pausable {
     mapping(address => uint256) public maxHardCap;
 
     Launch[] public launches;
+    mapping(address => bool) public isSale;
+
+    /// @notice Elysium Index vault and the share of each new launch's supply sent to it.
+    address public index;
+    uint16 public indexBps;
+    uint16 public constant MAX_INDEX_BPS = 500;
 
     event LaunchCreated(uint256 indexed id, address indexed token, address indexed sale, address creator, address quote);
     event ConfigUpdated(address router, address feeRecipient, uint16 feeBps, uint256 creationFee);
     event MaxHardCapSet(address indexed quote, uint256 cap);
+    event IndexSet(address index, uint16 bps);
 
     constructor(address owner_, AssetRegistry registry_, TokenVesting vesting_, address locker_, address feeRecipient_)
         Ownable(owner_)
@@ -85,6 +92,14 @@ contract LaunchFactory is Ownable, Pausable {
         feeBps = feeBps_;
         creationFee = creationFee_;
         emit ConfigUpdated(router_, feeRecipient_, feeBps_, creationFee_);
+    }
+
+    /// @notice Applies to launches created after this call.
+    function setIndex(address index_, uint16 bps) external onlyOwner {
+        require(bps <= MAX_INDEX_BPS && (bps == 0 || index_ != address(0)), "index");
+        index = index_;
+        indexBps = bps;
+        emit IndexSet(index_, bps);
     }
 
     function setMaxHardCap(address quote, uint256 cap) external onlyOwner {
@@ -128,10 +143,12 @@ contract LaunchFactory is Ownable, Pausable {
         uint256 creatorAmt = (t.totalSupply * a.creatorBps) / 10_000;
         uint256 treasuryAmt = (t.totalSupply * a.treasuryBps) / 10_000;
         // reverts on underflow if allocations exceed supply
-        uint256 communityAmt = t.totalSupply - saleTokens - lpReserve - creatorAmt - treasuryAmt;
+        uint256 indexAmt = indexBps == 0 ? 0 : (t.totalSupply * indexBps) / 10_000;
+        uint256 communityAmt = t.totalSupply - saleTokens - lpReserve - creatorAmt - treasuryAmt - indexAmt;
 
         IERC20 tk = IERC20(token);
-        tk.safeTransfer(sale, saleTokens + lpReserve);
+        tk.safeTransfer(sale, saleTokens + lpReserve + indexAmt);
+        if (indexAmt > 0) LaunchSale(sale).setIndex(index, indexAmt);
         if (creatorAmt > 0) {
             tk.forceApprove(address(vesting), creatorAmt);
             vesting.create(token, msg.sender, creatorAmt, p.end, a.creatorCliff, a.creatorVesting == 0 ? 1 : a.creatorVesting);
@@ -145,6 +162,7 @@ contract LaunchFactory is Ownable, Pausable {
         }
 
         id = launches.length;
+        isSale[sale] = true;
         launches.push(Launch(token, sale, msg.sender, p.quote, uint64(block.timestamp)));
         emit LaunchCreated(id, token, sale, msg.sender, p.quote);
     }

@@ -12,6 +12,10 @@ import {LiquidityLocker} from "./LiquidityLocker.sol";
 /// @notice One token sale. Deployed as an EIP-1167 clone by LaunchFactory.
 /// Lifecycle: contribute -> finalize (soft cap met) -> claim (with TGE + linear vesting)
 ///                      \-> refund (soft cap missed, or cancelled)
+interface ICommunityIndexHook {
+    function onFinalize() external;
+}
+
 contract LaunchSale is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -37,6 +41,8 @@ contract LaunchSale is ReentrancyGuard {
     bool public liquidityPooled; // true if a DEX pool was seeded, false if both legs were locked
     uint256 public creatorProceeds; // pull-based: creator withdraws
     uint256 public feeOwed; // pull-based: anyone can push to feeRecipient
+    address public index; // Elysium Index vault (0 = none)
+    uint256 public indexTokens; // tokens forwarded to the index at finalize
 
     mapping(address => uint256) public contributed;
     mapping(address => uint256) public claimed;
@@ -75,6 +81,13 @@ contract LaunchSale is ReentrancyGuard {
         router = router_;
         locker = locker_;
         tokenUnit = 10 ** IERC20Metadata(token_).decimals();
+    }
+
+    /// @notice Called once by the factory right after initialize.
+    function setIndex(address index_, uint256 indexTokens_) external {
+        require(msg.sender == factory && index == address(0) && index_ != address(0), "index");
+        index = index_;
+        indexTokens = indexTokens_;
     }
 
     modifier onlyGuardian() {
@@ -155,12 +168,18 @@ contract LaunchSale is ReentrancyGuard {
         uint256 keep = tokensFor(raised); // owed to buyers
         uint256 bal = IERC20(token).balanceOf(address(this));
         uint256 lpTokens = tokensFor(lpQuote);
-        if (lpTokens > bal - keep) lpTokens = bal - keep; // defensive: never touch buyer tokens
+        if (lpTokens > bal - keep - indexTokens) lpTokens = bal - keep - indexTokens; // never touch buyer or index tokens
         uint64 unlockAt = uint64(block.timestamp) + params.lpLockDuration;
 
         feeOwed = fee;
         creatorProceeds = net - lpQuote;
         if (lpQuote > 0) _provideLiquidity(lpQuote, lpTokens, unlockAt);
+
+        // community slice → Elysium Index
+        if (indexTokens > 0) {
+            IERC20(token).safeTransfer(index, indexTokens);
+            ICommunityIndexHook(index).onFinalize();
+        }
 
         // burn unsold sale tokens and unused liquidity reserve
         bal = IERC20(token).balanceOf(address(this));

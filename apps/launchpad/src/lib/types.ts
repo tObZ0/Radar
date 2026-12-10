@@ -34,6 +34,8 @@ export type Project = {
   links: { label: string; url: string }[];
   team: { name: string; role: string }[];
   tokenAddress?: Address;
+  /** Elysium Index: share of supply sent to the community vault, and whether backers earn Index shares. */
+  index?: { share: number; eligible: boolean; shares: number };
   saleAddress?: Address;
   creator?: Address;
   perf?: { multiple: number; volume24h: number; liquidity: number; holders: number };

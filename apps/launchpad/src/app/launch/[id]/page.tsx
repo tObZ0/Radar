@@ -85,6 +85,7 @@ export default function LaunchPage({ params }: { params: Promise<{ id: string }>
               <h1 className="text-2xl font-semibold tracking-tight">{p.name}</h1>
               <StatusBadge p={p} />
               {p.saleType === "private" && <Badge><Lock className="size-3" />Private</Badge>}
+              {p.index?.eligible && <Link href="/elysium-index"><Badge tone="lime">Elysium Index</Badge></Link>}
               {demo && <DemoTag />}
             </div>
             <p className="mt-1 text-sm text-muted"><span className="num text-fg/80">${p.symbol}</span> · {p.symbol}/{p.quote} · {p.tagline}</p>
@@ -106,6 +107,19 @@ export default function LaunchPage({ params }: { params: Promise<{ id: string }>
                 : <Empty title={p.status === "upcoming" ? "Sale has not started" : "No contributions yet"} body={p.status === "upcoming" ? `Opens ${dateTime(p.start)}` : undefined} />}
             </div>
           </Card>
+
+          {p.index && (
+            <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="text-sm font-medium">Elysium Index</div>
+                <p className="mt-1 text-sm text-muted">
+                  {(p.index.share * 100).toFixed(1)}% of ${p.symbol} supply goes to the community vault when this sale finalizes.
+                  {p.index.eligible ? ` Backers earn ${fmt(p.index.shares, 0)} Index shares, split by contribution.` : " This launch is not Index-eligible, so backers do not earn shares."}
+                </p>
+              </div>
+              <Link href="/elysium-index"><Button size="sm">How it works</Button></Link>
+            </Card>
+          )}
 
           <Card>
             <CardHeader title="Overview" />

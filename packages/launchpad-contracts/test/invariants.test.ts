@@ -21,6 +21,9 @@ describe("Invariants (randomized)", function () {
     const locker = await ethers.deployContract("LiquidityLocker");
     const factory = await ethers.deployContract("LaunchFactory", [owner!.address, await registry.getAddress(), await vesting.getAddress(), await locker.getAddress(), fees!.address]);
     await registry.setAsset(ethers.ZeroAddress, true, 18, "HYPE");
+    const index = await ethers.deployContract("CommunityIndex", [owner!.address]);
+    await index.setFactory(await factory.getAddress());
+    await factory.setIndex(await index.getAddress(), 100);
     const q6 = await ethers.deployContract("MockERC20D", [6]);
     const q18 = await ethers.deployContract("MockERC20D", [18]);
     for (const q of [q6, q18]) await registry.setAsset(await q.getAddress(), true, Number(await q.decimals()), "Q");
@@ -58,6 +61,7 @@ describe("Invariants (randomized)", function () {
       }
       const l = await factory.launches((await factory.launchCount()) - 1n);
       const sale = await ethers.getContractAt("LaunchSale", l.sale);
+      await index.setEligible(l.sale, ethers.parseEther("1000"));
       const token = await ethers.getContractAt("LaunchToken", l.token);
       await time.increaseTo(p.start);
 
@@ -81,7 +85,9 @@ describe("Invariants (randomized)", function () {
       const bal = async (a: string) => (quote ? quote.balanceOf(a) : ethers.provider.getBalance(a));
 
       if (raised >= softCap) {
+        const idxBefore = await (await ethers.getContractAt("LaunchToken", l.token)).balanceOf(await index.getAddress());
         await sale.finalize(); // invariant 2: never reverts
+        expect((await (await ethers.getContractAt("LaunchToken", l.token)).balanceOf(await index.getAddress())) - idxBefore).to.equal(supply / 100n);
         const owed = [...paid.values()].reduce((a, v) => a + (v * 10n ** BigInt(td)) / price, 0n);
         expect(await token.balanceOf(l.sale)).to.be.gte(owed); // invariant 1
         await time.increase(86401);
@@ -90,11 +96,13 @@ describe("Invariants (randomized)", function () {
           const want = (v * 10n ** BigInt(td)) / price;
           if (want > 0n) await sale.connect(u).claim();
           expect(await token.balanceOf(a)).to.equal(want); // invariant 3 (success path)
+          await index.connect(u).claimShares([l.sale]);
         }
         const fee = (raised * BigInt(feeBps)) / 10_000n;
         expect((await sale.feeOwed()) + (await sale.creatorProceeds())).to.equal(raised - ((raised - fee) * BigInt(p.liquidityBps)) / 10_000n);
         expect(await token.totalSupply()).to.equal(supply); // invariant 5
         pooledChecks++;
+        expect(await index.totalShares()).to.be.gte(0n);
       } else {
         await expect(sale.finalize()).to.be.revertedWith("not ready");
         for (const [a, v] of paid) {

@@ -59,13 +59,16 @@ export default function CreatePage() {
     return { good, bad, tree: good.length ? buildTree(good) : undefined };
   }, [f.whitelist]);
 
+  const { data: indexBpsRaw } = useReadContract({ address: LAUNCH_FACTORY, abi: launchFactoryAbi, functionName: "indexBps", chainId: LAUNCH_CHAIN.id, query: { enabled: Boolean(LAUNCH_FACTORY) } });
+  const indexPct = indexBpsRaw !== undefined ? Number(indexBpsRaw) / 100 : 0;
   const c = useMemo(() => {
     const supply = num(f.totalSupply), price = num(f.price), hard = num(f.hardCap), liq = num(f.liquidityPct) / 100;
     const saleTokens = hard / price, lpTokens = saleTokens * liq;
     const creator = (supply * num(f.creatorPct)) / 100, treas = (supply * num(f.treasuryPct)) / 100;
-    const comm = supply - saleTokens - lpTokens - creator - treas;
-    return { supply, saleTokens, lpTokens, creator, treas, comm, fdv: supply * price };
-  }, [f]);
+    const index = (supply * indexPct) / 100;
+    const comm = supply - saleTokens - lpTokens - creator - treas - index;
+    return { supply, saleTokens, lpTokens, creator, treas, index, comm, fdv: supply * price };
+  }, [f, indexPct]);
 
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
@@ -322,7 +325,7 @@ export default function CreatePage() {
             {step === 4 && (
               <>
                 <ReviewSection title="Project" rows={[["Name", f.projectName], ["Token", `${f.tokenName} ($${f.symbol})`], ["Website", f.website || "—"]]} onEdit={() => setStep(0)} />
-                <ReviewSection title="Token" rows={[["Total supply", `${fmt(c.supply, 0)} ${f.symbol}`], ["Decimals", f.decimals], ["Creator", `${f.creatorPct}% · ${f.creatorCliffDays}d cliff / ${f.creatorVestDays}d vest`], ["Treasury", `${f.treasuryPct}% → ${treasury.slice(0, 10)}…`], ["Community", `${fmt(c.comm, 0)} → ${community.slice(0, 10)}…`]]} onEdit={() => setStep(1)} />
+                <ReviewSection title="Token" rows={[["Total supply", `${fmt(c.supply, 0)} ${f.symbol}`], ["Decimals", f.decimals], ["Creator", `${f.creatorPct}% · ${f.creatorCliffDays}d cliff / ${f.creatorVestDays}d vest`], ["Treasury", `${f.treasuryPct}% → ${treasury.slice(0, 10)}…`], ...(c.index > 0 ? [["Elysium Index", `${indexPct}% · community vault`] as [string, string]] : []), ["Community", `${fmt(c.comm, 0)} → ${community.slice(0, 10)}…`]]} onEdit={() => setStep(1)} />
                 <ReviewSection title="Sale" rows={[["Type", f.saleType === "private" ? `Private · ${wl.good.length} wallets` : "Public"], ["Price", `${f.price} ${f.quote}`], ["Caps", `${f.softCap} soft / ${f.hardCap} hard ${f.quote}`], ["Per wallet", `${f.minC} – ${f.maxC} ${f.quote}`], ["Window", `${new Date(f.start).toLocaleString()} · ${f.durationDays} days`], ["Buyer vesting", `${f.tgePct}% TGE, ${f.vestDays}d linear`]]} onEdit={() => setStep(2)} />
                 <ReviewSection title="Liquidity" rows={[["Pair", `${f.symbol}/${f.quote}`], ["Liquidity", `${f.liquidityPct}% of net raise`], ["LP lock", `${f.lockDays} days`]]} onEdit={() => setStep(3)} />
 
@@ -380,7 +383,8 @@ export default function CreatePage() {
             {c.comm >= 0 && c.supply > 0 ? (
               <Donut size={130} data={[
                 { label: "Sale", value: c.saleTokens / c.supply }, { label: "Liquidity", value: c.lpTokens / c.supply },
-                { label: "Creator", value: c.creator / c.supply }, { label: "Treasury", value: c.treas / c.supply }, { label: "Community", value: c.comm / c.supply },
+                { label: "Creator", value: c.creator / c.supply }, { label: "Treasury", value: c.treas / c.supply },
+                ...(c.index > 0 ? [{ label: "Elysium Index", value: c.index / c.supply }] : []), { label: "Community", value: c.comm / c.supply },
               ]} />
             ) : <p className="text-sm text-danger">Allocations exceed total supply.</p>}
           </Card>
@@ -394,10 +398,12 @@ function Warn({ children }: { children: React.ReactNode }) {
   return <div className="flex gap-2 rounded-lg border border-warn/25 bg-warn/[0.06] p-3 text-xs leading-relaxed text-muted"><AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warn" /><div>{children}</div></div>;
 }
 
-function AllocationTable({ c, symbol, error }: { c: { supply: number; saleTokens: number; lpTokens: number; creator: number; treas: number; comm: number }; symbol: string; error?: string }) {
+function AllocationTable({ c, symbol, error }: { c: { supply: number; saleTokens: number; lpTokens: number; creator: number; treas: number; index: number; comm: number }; symbol: string; error?: string }) {
   const rows: [string, number, string][] = [
     ["Sale", c.saleTokens, "Hard cap ÷ price"], ["Liquidity reserve", c.lpTokens, "Max tokens paired at listing"],
-    ["Creator (vested)", c.creator, "TokenVesting schedule"], ["Treasury", c.treas, "Sent at creation"], ["Community", c.comm, "Remainder of supply"],
+    ["Creator (vested)", c.creator, "TokenVesting schedule"], ["Treasury", c.treas, "Sent at creation"],
+    ...(c.index > 0 ? [["Elysium Index", c.index, "Community vault, released at finalize"] as [string, number, string]] : []),
+    ["Community", c.comm, "Remainder of supply"],
   ];
   return (
     <div className="overflow-hidden rounded-xl border border-line">

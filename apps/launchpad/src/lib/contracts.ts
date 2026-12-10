@@ -4,6 +4,7 @@ const addr = (v: string | undefined): Address | undefined => (v && isAddress(v) 
 
 export const LAUNCH_FACTORY = addr(process.env.NEXT_PUBLIC_LAUNCH_FACTORY);
 export const ASSET_REGISTRY = addr(process.env.NEXT_PUBLIC_ASSET_REGISTRY);
+export const COMMUNITY_INDEX = addr(process.env.NEXT_PUBLIC_COMMUNITY_INDEX);
 export const STAKING_POOLS: Address[] = (process.env.NEXT_PUBLIC_STAKING_POOLS ?? "")
   .split(",").map((s) => s.trim()).filter((s): s is Address => isAddress(s));
 

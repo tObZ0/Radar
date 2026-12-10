@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePublicClient } from "wagmi";
 import { formatUnits, zeroAddress, type Address, type PublicClient } from "viem";
-import { launchFactoryAbi, launchSaleAbi } from "./abi";
+import { communityIndexAbi, launchFactoryAbi, launchSaleAbi } from "./abi";
 import { LAUNCH_FACTORY, erc20Abi } from "./contracts";
 import { LAUNCH_CHAIN } from "./chains";
 import { assetByAddress } from "./assets";
@@ -31,11 +31,21 @@ export async function readSale(client: PublicClient, sale: Address, token: Addre
   const n = (v: bigint) => Number(formatUnits(v, qd));
   const total = Number(formatUnits(supply, dec));
   const saleTokens = n(hardCap) / n(price);
+  // Elysium Index (sales created by factories without an index return zero / revert on older code)
+  let index: Project["index"];
+  try {
+    const [idx, idxTokens] = await Promise.all([r<Address>(sale, launchSaleAbi, "index"), r<bigint>(sale, launchSaleAbi, "indexTokens")]);
+    if (idx !== zeroAddress && idxTokens > 0n) {
+      const elig = await r<bigint>(idx, communityIndexAbi, "eligibleShares", [sale]);
+      index = { share: Number(formatUnits(idxTokens, dec)) / Number(formatUnits(supply, dec)), eligible: elig > 0n, shares: Number(formatUnits(elig, 18)) };
+    }
+  } catch { /* pre-index sale */ }
+  const idxShare = index?.share ?? 0;
   return {
     id: sale, source: "live", name, symbol,
     tagline: "On-chain launch", description: "Project metadata is not stored on-chain. Values below are read directly from the sale contract.",
     category: "—", hue: (parseInt(token.slice(2, 6), 16) % 360), status: STATUS[status] ?? "ended",
-    featured: false, saleType: /^0x0+$/.test(merkleRoot) ? "public" : "private",
+    featured: Boolean(index?.eligible), saleType: /^0x0+$/.test(merkleRoot) ? "public" : "private",
     quote: qa?.symbol ?? (quote === zeroAddress ? "HYPE" : "ERC20"), quoteDecimals: qd,
     price: n(price), raised: n(raised), softCap: n(softCap), hardCap: n(hardCap),
     minContribution: n(minC), maxContribution: n(maxC),
@@ -45,8 +55,10 @@ export async function readSale(client: PublicClient, sale: Address, token: Addre
     allocation: [
       { label: "Sale", value: saleTokens / total },
       { label: "Liquidity reserve", value: (saleTokens * liqBps) / 10_000 / total },
-      { label: "Other (creator / treasury / community)", value: 1 - saleTokens / total - (saleTokens * liqBps) / 10_000 / total },
+      ...(idxShare > 0 ? [{ label: "Elysium Index", value: idxShare }] : []),
+      { label: "Other (creator / treasury / community)", value: 1 - saleTokens / total - (saleTokens * liqBps) / 10_000 / total - idxShare },
     ],
+    index,
     contributors: Number(contributors), links: [], team: [],
     tokenAddress: token, saleAddress: sale, creator,
   };

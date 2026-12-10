@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/", label: "Launchpad" },
   { href: "/explore", label: "Explore" },
   { href: "/create", label: "Create Launch" },
+  { href: "/elysium-index", label: "Index" },
   { href: "/staking", label: "Staking" },
   { href: "/analytics", label: "Analytics" },
   { href: "/learn", label: "Learn" },

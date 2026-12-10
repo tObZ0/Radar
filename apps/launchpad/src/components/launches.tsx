@@ -30,6 +30,7 @@ export function ProjectCard({ p, now }: { p: Project; now: number }) {
             <div className="flex items-center gap-2">
               <span className="truncate text-[15px] font-medium">{p.name}</span>
               {p.saleType === "private" && <Lock className="size-3 shrink-0 text-muted" aria-label="Private sale" />}
+              {p.index?.eligible && <Badge tone="lime" className="shrink-0">Index</Badge>}
             </div>
             <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
               <span className="num">${p.symbol}</span><span className="text-faint">·</span><span>{p.category}</span>

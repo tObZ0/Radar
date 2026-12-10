@@ -38,6 +38,7 @@ export function ParticipatePanel({ p, now }: { p: Project; now: number }) {
         </div>
       </div>
       <div className="space-y-3 border-t border-line bg-bg/40 p-5">
+        {p.index?.eligible && <div className="rounded-lg border border-lime/25 bg-lime/[0.05] p-3 text-xs text-muted"><span className="text-lime">Index launch.</span> Backing this sale earns Elysium Index shares — a slice of every launch on Aetherpad.</div>}
         <AuditNotice compact />
         {p.source === "demo" ? <DemoAction /> : <LiveActions p={p} />}
       </div>

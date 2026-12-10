@@ -81,6 +81,18 @@ export default function Home() {
 
       <LaunchBrowser projects={projects} now={now} loading={loading} title="All launches" />
 
+      <Card className="relative overflow-hidden p-6 sm:p-8">
+        <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-xl">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.08em] text-lime"><Layers className="size-3.5" />Elysium Index</div>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight">Back one launch, own a piece of all of them.</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Every launch sends 1% of its supply to a community vault. Backers of Index launches earn shares they can redeem anytime for a slice of every token inside.</p>
+          </div>
+          <Link href="/elysium-index"><Button variant="primary" size="lg">Explore the Index<ArrowRight className="size-4" /></Button></Link>
+        </div>
+      </Card>
+
       <section className="grid gap-3 md:grid-cols-3">
         {[
           ["01", "Configure", "Define token supply, allocations, sale terms, vesting and the quote asset your pool will pair against."],

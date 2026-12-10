@@ -9,7 +9,9 @@
     "deploy:elysium-testnet": "hardhat run scripts/deploy.ts --network elysiumTestnet",
     "deploy:elysium": "hardhat run scripts/deploy.ts --network elysium",
     "rehearse:mainnet": "FORK=elysium hardhat run scripts/rehearse-mainnet-fork.ts",
-    "dryrun:mainnet": "FORK=elysium hardhat run scripts/deploy.ts"
+    "dryrun:mainnet": "FORK=elysium hardhat run scripts/deploy.ts",
+    "upgrade:index": "hardhat run scripts/upgrade-index.ts --network elysium",
+    "dryrun:index": "FORK=elysium REHEARSE=1 hardhat run scripts/upgrade-index.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "2.1.0",
