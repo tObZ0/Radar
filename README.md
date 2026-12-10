@@ -29,6 +29,7 @@ pnpm dev:worker                 # indexer + alert worker (separate terminal)
 
 ```
 apps/web         Next.js App Router frontend + API routes (Vercel)
+apps/qseal       Qseal: post-quantum Bitcoin launchpad on Solana (see apps/qseal/README.md)
 apps/worker      Long-running indexer, alert evaluator, webhook delivery (persistent host)
 packages/chains  EVM chain registry and env overrides
 packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, explorer adapters
