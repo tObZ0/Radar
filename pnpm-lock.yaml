@@ -45,6 +45,9 @@ importers:
       '@solana/web3.js':
         specifier: ^1.99.0
         version: 1.99.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@6.0.3)
+      '@vercel/blob':
+        specifier: ^2.9.0
+        version: 2.9.0
       bs58:
         specifier: ^6.0.0
         version: 6.0.0
@@ -123,7 +126,7 @@ importers:
         version: 1.2.8(@types/react-dom@19.1.9(@types/react@19.1.13))(@types/react@19.1.13)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       '@rainbow-me/rainbowkit':
         specifier: 2.2.8
-        version: 2.2.8(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.9.2)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(wagmi@2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76))
+        version: 2.2.8(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.9.2)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(wagmi@2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76))
       '@tanstack/react-query':
         specifier: 5.87.4
         version: 5.87.4(react@19.1.1)
@@ -165,7 +168,7 @@ importers:
         version: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       wagmi:
         specifier: 2.16.9
-        version: 2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)
+        version: 2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)
       zod:
         specifier: 3.25.76
         version: 3.25.76
@@ -2612,6 +2615,21 @@ packages:
     peerDependencies:
       '@vanilla-extract/css': ^1.0.0
 
+  '@vercel/blob@2.9.0':
+    resolution: {integrity: sha512-o+1CMRlT8/RvGo1aGkFv40F7v3MLdSOaVaIccepBXWrXgonKId3hHKSKGQ+iBDPoSe03crmHfhpHtTs0CCXiig==}
+    engines: {node: '>=20.0.0'}
+
+  '@vercel/cli-config@0.3.1':
+    resolution: {integrity: sha512-sISbygqlFXYb8qfPu/+2Cf/A8IjrlAuZePdag3EDQr2PRA455s7UZtl9Ro674CWsB/saBRmz3jEkw0YsQs8OoQ==}
+
+  '@vercel/cli-exec@1.0.1':
+    resolution: {integrity: sha512-g9XerViJ/paZujufXYcu5XYI2vU2rtB4sgdpjUHde5RnOkdmpu0ngH46LCFGHoPXO/C+qDPSczIHIRN+8Q2YKQ==}
+    engines: {node: '>= 18'}
+
+  '@vercel/oidc@3.8.10':
+    resolution: {integrity: sha512-sPw1kIfQEA6/2dB+zlAJHnhhNBRJ8t/t4HfFvKO+g0EPBA7NbCKyGovuhgAV6Mnl865ka7HqCEguIy596czdAw==}
+    engines: {node: '>= 20'}
+
   '@vitest/expect@3.2.4':
     resolution: {integrity: sha512-Io0yyORnB6sikFlt8QW5K7slY4OjqNX9jmJQ02QDda8lyM6B5oNgVWoSoKPac8/kgnCUzuHQKrSLtu/uOqqrig==}
 
@@ -2867,6 +2885,9 @@ packages:
 
   async-mutex@0.2.6:
     resolution: {integrity: sha512-Hs4R+4SPgamu6rSGW8C7cV9gaWUKEHykfzCCvIRuaVv636Ju10ZdeUbvb4TBEW0INuq2DHZqXbK4Nd3yG4RaRw==}
+
+  async-retry@1.3.3:
+    resolution: {integrity: sha512-wfr/jstw9xNi/0teMHrRW7dsz3Lt5ARhYNZ2ewpadnhaIp5mbALhOAP+EAdsC7t4Z6wqsDVv9+W6gm1Dk9mEyw==}
 
   async@2.6.4:
     resolution: {integrity: sha512-mzo5dfJYwAn29PeiJ0zvwTo04zj8HDJj0Mn8TD7sno7q12prdbnasKJHhkm2c1LgrhlJ0teaea8860oxi51mGA==}
@@ -3400,6 +3421,10 @@ packages:
     resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
     engines: {node: '>=0.8.x'}
 
+  execa@5.1.1:
+    resolution: {integrity: sha512-8uSpZZocAZRBAPIEINJj3Lo9HyGitllczc27Eh5YYojjMFMn8yHMDMaUHE2Jqfq05D/wucwI4JGURyXt1vchyg==}
+    engines: {node: '>=10'}
+
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
@@ -3549,6 +3574,10 @@ packages:
     resolution: {integrity: sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==}
     engines: {node: '>= 0.4'}
 
+  get-stream@6.0.1:
+    resolution: {integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==}
+    engines: {node: '>=10'}
+
   get-tsconfig@4.14.3:
     resolution: {integrity: sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==}
 
@@ -3595,6 +3624,10 @@ packages:
   https-proxy-agent@7.0.6:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
     engines: {node: '>= 14'}
+
+  human-signals@2.1.0:
+    resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
+    engines: {node: '>=10.17.0'}
 
   humanize-ms@1.2.1:
     resolution: {integrity: sha512-Fl70vYtsAFb/C06PTS9dZBo7ihau+Tu/DNCk/OyHhea07S+aeMWpFFkUaXRa8fI+ScZbEI8dfSxwY7gxZ9SAVQ==}
@@ -3645,6 +3678,9 @@ packages:
   is-generator-function@1.1.2:
     resolution: {integrity: sha512-upqt1SkGkODW9tsGNG5mtXTXtECizwtS2kA161M+gJPc1xdb/Ax629af6YrTwcOeQHbewrPNlE5Dx7kzvXTizA==}
     engines: {node: '>= 0.4'}
+
+  is-node-process@1.2.0:
+    resolution: {integrity: sha512-Vg4o6/fqPxIjtxgUH5QLJhwZ7gW5diGCVlXpuUfELC62CuxM1iHcRe51f2W1FDy04Ai4KJkagKjx3XaqyfRKXw==}
 
   is-plain-obj@2.1.0:
     resolution: {integrity: sha512-YWnfyRwxL/+SsrWYfOpUtz5b3YD+nyfkHvjbcanzk8zgyO4ASD67uVMRt8k5bM4lLMDnXfriRhOpemw+NfT1eA==}
@@ -3714,6 +3750,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jose@5.10.0:
+    resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
 
   js-sha3@0.8.0:
     resolution: {integrity: sha512-gF1cRrHhIzNfToc802P800N8PpXS+evLLXfsVpowqmAFR9uwbi89WvXg2QspOmXL8QL86J4T1EpFu+yUkwJY3Q==}
@@ -3988,6 +4027,10 @@ packages:
     engines: {node: '>=4'}
     hasBin: true
 
+  mimic-fn@2.1.0:
+    resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
+    engines: {node: '>=6'}
+
   minipass@7.1.3:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
@@ -4101,6 +4144,10 @@ packages:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
 
+  npm-run-path@4.0.1:
+    resolution: {integrity: sha512-S48WzZW777zhNIrn7gxOlISNAqi9ZC/uQFnRdbeIHhZhCA6UqpkOT8T1G7BvfdgP4Er8gF4sUbaS0i7QvIfCWw==}
+    engines: {node: '>=8'}
+
   nullthrows@1.1.1:
     resolution: {integrity: sha512-2vPPEi+Z7WqML2jZYddDIfy5Dqb0r2fze2zTxNNknZaFpVHU3mFB3R+DWeJWGVx0ecvttSGlJTI+WG+8Z4cDWw==}
 
@@ -4140,6 +4187,10 @@ packages:
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
 
+  onetime@5.1.2:
+    resolution: {integrity: sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg==}
+    engines: {node: '>=6'}
+
   open@8.4.2:
     resolution: {integrity: sha512-7x81NCL719oNbsq/3mh+hVrAWmFuEYUqrq/Iw3kUzH8ReypT9QQ0BLoJS7/G9k6N81XjW4qHWtjWwe/9eLy1EQ==}
     engines: {node: '>=12'}
@@ -4149,6 +4200,10 @@ packages:
 
   openapi-typescript-helpers@0.0.15:
     resolution: {integrity: sha512-opyTPaunsklCBpTK8JGef6mfPhLSnyy5a0IN9vKtx3+4aExf+KxEqYwIy3hqkedXIB97u357uLMJsOnm3GVjsw==}
+
+  os-paths@4.4.0:
+    resolution: {integrity: sha512-wrAwOeXp1RRMFfQY8Sy7VaGVmPocaLwSFOYCGKSyo8qmJ+/yaafCl5BCA1IQZWqFSRBrKDYFeR9d/VyQzfH/jg==}
+    engines: {node: '>= 6.0'}
 
   os-tmpdir@1.0.2:
     resolution: {integrity: sha512-D2FR03Vir7FIu45XBY20mTb+/ZSWB00sjU9jdQXt83gDrI4Ztz5Fs7/yy74g2N5SVQY4xY1qDr4rNddwYRVX0g==}
@@ -4474,6 +4529,10 @@ packages:
   resolve-pkg-maps@1.0.0:
     resolution: {integrity: sha512-seS2Tj26TBVOC2NIc2rOe2y2ZO7efxITtLZcGSOnHHNOQ7CkiUBfw0Iw2ck6xkIhPwLhKNLS8BO+hEpngQlqzw==}
 
+  retry@0.13.1:
+    resolution: {integrity: sha512-XQBQ3I8W1Cge0Seh+6gjj03LbmRFWuoszgK9ooCpwYIrhhoO80pfq4cUkU5DkknwfOfFteRwlZ56PYOGYyFWdg==}
+    engines: {node: '>= 4'}
+
   rollup@4.65.0:
     resolution: {integrity: sha512-QVCvQUTGDN6JRwi3jVGCY3H4aTHvi9rX0LyoBMkGUvdh/Z6O51CzcLz85BWZaTCDGhl6ySGqYZs+xI1jmPqGcw==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
@@ -4569,6 +4628,9 @@ packages:
   siginfo@2.0.0:
     resolution: {integrity: sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==}
 
+  signal-exit@3.0.7:
+    resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
+
   socket.io-client@4.8.4:
     resolution: {integrity: sha512-7wjKAvVXYOJsbmUgkWbnhPD4bFpkqrUR0++XOjpGFmqDqsqV1CI93VTraeExLxpjxEqrWgFoSRZu1ihjLWfkAA==}
     engines: {node: '>=10.0.0'}
@@ -4662,6 +4724,10 @@ packages:
     resolution: {integrity: sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==}
     engines: {node: '>=8'}
 
+  strip-final-newline@2.0.0:
+    resolution: {integrity: sha512-BrpvfNAE3dcvq7ll3xVumzjKjZQ5tI1sEUIKr3Uoks0XUl45St3FlatVqef9prk4jRDzhW6WZg+3bk93y6pLjA==}
+    engines: {node: '>=6'}
+
   strip-literal@3.1.0:
     resolution: {integrity: sha512-8r3mkIM/2+PpjHoOtiAW8Rg3jJLHaV7xPwG+YRGrv6FP0wwk/toTpATxWYOW0BKdWwl82VT2tFYi5DlROa0Mxg==}
 
@@ -4724,6 +4790,10 @@ packages:
 
   throat@5.0.0:
     resolution: {integrity: sha512-fcwX4mndzpLQKBS1DVYhGAcYaYt7vsHNIvQV+WXMvnow5cgjPphq5CaayLaGsjRdSCKZFNGt7/GYAuXaNOiYCA==}
+
+  throttleit@2.1.0:
+    resolution: {integrity: sha512-nt6AMGKW1p/70DF/hGBdJB57B8Tspmbp5gfJ8ilhLnt7kkr2ye7hzD6NVG8GGErk2HWF34igrL2CXmNIkzKqKw==}
+    engines: {node: '>=18'}
 
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
@@ -4808,6 +4878,10 @@ packages:
 
   undici-types@8.14.1:
     resolution: {integrity: sha512-yzyRonQ9qjBl2nyeY0t5/7K6j54Liqfi7zPRCn+GH1a+sIAUG+PMatjpIeKyZKgphmKmvtl5nX7xa3J6RJMqgQ==}
+
+  undici@6.29.2:
+    resolution: {integrity: sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==}
+    engines: {node: '>=18.17'}
 
   unpipe@1.0.0:
     resolution: {integrity: sha512-pjy2bYhSsufwWlKwPc+l3cN7+wuJlK6uz0YdJEOlQDbl6jo/YlPi4mb8agUkVC8BF7V8NuzeyPNqRksA3hztKQ==}
@@ -5128,6 +5202,14 @@ packages:
       utf-8-validate:
         optional: true
 
+  xdg-app-paths@5.5.1:
+    resolution: {integrity: sha512-hI3flOB4PLZIy5prbtTpirobtPE2ZtZ52szO+2mM9Efp6ErM398La+C1lIpNWDfNoQk+6Lsi6nMcCwVB7pxeMQ==}
+    engines: {node: '>= 6.0'}
+
+  xdg-portable@7.3.0:
+    resolution: {integrity: sha512-sqMMuL1rc0FmMBOzCpd0yuy9trqF2yTTVe+E9ogwCSWQCdDEtQUwrZPT6AxqtsFGRNxycgncbP/xmOOSPw5ZUw==}
+    engines: {node: '>= 6.0'}
+
   xmlhttprequest-ssl@2.1.2:
     resolution: {integrity: sha512-TEU+nJVUUnA4CYJFLvK5X9AOeH4KvDvhIfm0vV1GaQRtchnG0hgK5p8hw/xjv8cunWYCsiPCSDzObPyhEwq3KQ==}
     engines: {node: '>=0.4.0'}
@@ -5171,6 +5253,9 @@ packages:
 
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+
+  zod@4.1.11:
+    resolution: {integrity: sha512-WPsqwxITS2tzx1bzhIKsEs19ABD5vmCVa4xBo2tq/SrV4RNZtfws1EnCWQXM6yh8bD08a1idvkB5MZSBiZsjwg==}
 
   zustand@5.0.0:
     resolution: {integrity: sha512-LE+VcmbartOPM+auOjCCLQOsQ05zUTp8RkgwRzefUk+2jISdMMFnxvyTjA4YNWr5ZGXYbVsEMZosttuxUBkojQ==}
@@ -6452,7 +6537,7 @@ snapshots:
 
   '@radix-ui/rect@1.1.1': {}
 
-  '@rainbow-me/rainbowkit@2.2.8(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.9.2)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(wagmi@2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76))':
+  '@rainbow-me/rainbowkit@2.2.8(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.9.2)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(wagmi@2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76))':
     dependencies:
       '@tanstack/react-query': 5.87.4(react@19.1.1)
       '@vanilla-extract/css': 1.17.3
@@ -6465,7 +6550,7 @@ snapshots:
       react-remove-scroll: 2.6.2(@types/react@19.1.13)(react@19.1.1)
       ua-parser-js: 1.0.41
       viem: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      wagmi: 2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)
+      wagmi: 2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)
     transitivePeerDependencies:
       - '@types/react'
       - babel-plugin-macros
@@ -6614,11 +6699,11 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@reown/appkit-controllers@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@reown/appkit-controllers@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@reown/appkit-wallet': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)
-      '@walletconnect/universal-provider': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/universal-provider': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       valtio: 1.13.2(@types/react@19.1.13)(react@19.1.1)
       viem: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
     transitivePeerDependencies:
@@ -6649,12 +6734,12 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@reown/appkit-pay@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@reown/appkit-pay@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-utils': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
+      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-utils': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
       lit: 3.3.0
       valtio: 1.13.2(@types/react@19.1.13)(react@19.1.1)
     transitivePeerDependencies:
@@ -6689,12 +6774,12 @@ snapshots:
     dependencies:
       buffer: 6.0.3
 
-  '@reown/appkit-scaffold-ui@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)':
+  '@reown/appkit-scaffold-ui@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-utils': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
+      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-utils': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
       '@reown/appkit-wallet': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)
       lit: 3.3.0
     transitivePeerDependencies:
@@ -6726,10 +6811,10 @@ snapshots:
       - valtio
       - zod
 
-  '@reown/appkit-ui@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@reown/appkit-ui@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@reown/appkit-wallet': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)
       lit: 3.3.0
       qrcode: 1.5.3
@@ -6761,14 +6846,14 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@reown/appkit-utils@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)':
+  '@reown/appkit-utils@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@reown/appkit-polyfills': 1.7.8
       '@reown/appkit-wallet': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)
       '@walletconnect/logger': 2.1.2
-      '@walletconnect/universal-provider': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/universal-provider': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       valtio: 1.13.2(@types/react@19.1.13)(react@19.1.1)
       viem: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
     transitivePeerDependencies:
@@ -6810,18 +6895,18 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@reown/appkit@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@reown/appkit@1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@reown/appkit-common': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-pay': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-controllers': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-pay': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@reown/appkit-polyfills': 1.7.8
-      '@reown/appkit-scaffold-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
-      '@reown/appkit-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@reown/appkit-utils': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
+      '@reown/appkit-scaffold-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
+      '@reown/appkit-ui': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit-utils': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(valtio@1.13.2(@types/react@19.1.13)(react@19.1.1))(zod@3.25.76)
       '@reown/appkit-wallet': 1.7.8(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)
-      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/universal-provider': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/universal-provider': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       bs58: 6.0.0
       valtio: 1.13.2(@types/react@19.1.13)(react@19.1.1)
       viem: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
@@ -7956,6 +8041,30 @@ snapshots:
     dependencies:
       '@vanilla-extract/css': 1.17.3
 
+  '@vercel/blob@2.9.0':
+    dependencies:
+      '@vercel/oidc': 3.8.10
+      async-retry: 1.3.3
+      is-buffer: 2.0.5
+      is-node-process: 1.2.0
+      throttleit: 2.1.0
+      undici: 6.29.2
+
+  '@vercel/cli-config@0.3.1':
+    dependencies:
+      xdg-app-paths: 5.5.1
+      zod: 4.1.11
+
+  '@vercel/cli-exec@1.0.1':
+    dependencies:
+      execa: 5.1.1
+
+  '@vercel/oidc@3.8.10':
+    dependencies:
+      '@vercel/cli-config': 0.3.1
+      '@vercel/cli-exec': 1.0.1
+      jose: 5.10.0
+
   '@vitest/expect@3.2.4':
     dependencies:
       '@types/chai': 5.2.3
@@ -8002,7 +8111,7 @@ snapshots:
       loupe: 3.2.1
       tinyrainbow: 2.0.0
 
-  '@wagmi/connectors@5.9.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@wagmi/core@2.20.3(@tanstack/query-core@5.87.4)(@types/react@19.1.13)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)))(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)':
+  '@wagmi/connectors@5.9.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(@wagmi/core@2.20.3(@tanstack/query-core@5.87.4)(@types/react@19.1.13)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)))(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@base-org/account': 1.1.1(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(utf-8-validate@5.0.7)(zod@3.25.76)
       '@coinbase/wallet-sdk': 4.3.6(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(utf-8-validate@5.0.7)(zod@3.25.76)
@@ -8011,7 +8120,7 @@ snapshots:
       '@safe-global/safe-apps-provider': 0.18.6(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@safe-global/safe-apps-sdk': 9.1.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@wagmi/core': 2.20.3(@tanstack/query-core@5.87.4)(@types/react@19.1.13)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))
-      '@walletconnect/ethereum-provider': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/ethereum-provider': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       cbw-sdk: '@coinbase/wallet-sdk@3.9.3'
       viem: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
     optionalDependencies:
@@ -8089,21 +8198,21 @@ snapshots:
     dependencies:
       '@wallet-standard/base': 1.1.1
 
-  '@walletconnect/core@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/core@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@walletconnect/heartbeat': 1.2.2
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
       '@walletconnect/jsonrpc-ws-connection': 1.0.16(bufferutil@4.1.0)(utf-8-validate@5.0.7)
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/logger': 2.1.2
       '@walletconnect/relay-api': 1.0.11
       '@walletconnect/relay-auth': 1.1.0
       '@walletconnect/safe-json': 1.0.2
       '@walletconnect/time': 1.0.2
-      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/utils': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/utils': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@walletconnect/window-getters': 1.0.1
       es-toolkit: 1.33.0
       events: 3.3.0
@@ -8133,21 +8242,21 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@walletconnect/core@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/core@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@walletconnect/heartbeat': 1.2.2
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
       '@walletconnect/jsonrpc-ws-connection': 1.0.16(bufferutil@4.1.0)(utf-8-validate@5.0.7)
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/logger': 2.1.2
       '@walletconnect/relay-api': 1.0.11
       '@walletconnect/relay-auth': 1.1.0
       '@walletconnect/safe-json': 1.0.2
       '@walletconnect/time': 1.0.2
-      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@walletconnect/window-getters': 1.0.1
       es-toolkit: 1.33.0
       events: 3.3.0
@@ -8181,18 +8290,18 @@ snapshots:
     dependencies:
       tslib: 1.14.1
 
-  '@walletconnect/ethereum-provider@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/ethereum-provider@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
-      '@reown/appkit': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@reown/appkit': 1.7.8(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@walletconnect/jsonrpc-http-connection': 1.0.8
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/sign-client': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/universal-provider': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/sign-client': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/universal-provider': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       events: 3.3.0
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -8269,11 +8378,11 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@walletconnect/keyvaluestorage@1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)':
+  '@walletconnect/keyvaluestorage@1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)':
     dependencies:
       '@walletconnect/safe-json': 1.0.2
       idb-keyval: 6.3.0
-      unstorage: 1.17.6(idb-keyval@6.3.0)(ioredis@5.7.0)
+      unstorage: 1.17.6(@vercel/blob@2.9.0)(idb-keyval@6.3.0)(ioredis@5.7.0)
     optionalDependencies:
       '@react-native-async-storage/async-storage': 1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7))
     transitivePeerDependencies:
@@ -8317,16 +8426,16 @@ snapshots:
     dependencies:
       tslib: 1.14.1
 
-  '@walletconnect/sign-client@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/sign-client@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
-      '@walletconnect/core': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/core': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@walletconnect/events': 1.0.1
       '@walletconnect/heartbeat': 1.2.2
       '@walletconnect/jsonrpc-utils': 1.0.8
       '@walletconnect/logger': 2.1.2
       '@walletconnect/time': 1.0.2
-      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/utils': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/utils': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       events: 3.3.0
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -8353,16 +8462,16 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@walletconnect/sign-client@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/sign-client@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
-      '@walletconnect/core': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/core': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       '@walletconnect/events': 1.0.1
       '@walletconnect/heartbeat': 1.2.2
       '@walletconnect/jsonrpc-utils': 1.0.8
       '@walletconnect/logger': 2.1.2
       '@walletconnect/time': 1.0.2
-      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       events: 3.3.0
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -8393,12 +8502,12 @@ snapshots:
     dependencies:
       tslib: 1.14.1
 
-  '@walletconnect/types@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)':
+  '@walletconnect/types@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)':
     dependencies:
       '@walletconnect/events': 1.0.1
       '@walletconnect/heartbeat': 1.2.2
       '@walletconnect/jsonrpc-types': 1.0.4
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/logger': 2.1.2
       events: 3.3.0
     transitivePeerDependencies:
@@ -8422,12 +8531,12 @@ snapshots:
       - ioredis
       - uploadthing
 
-  '@walletconnect/types@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)':
+  '@walletconnect/types@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)':
     dependencies:
       '@walletconnect/events': 1.0.1
       '@walletconnect/heartbeat': 1.2.2
       '@walletconnect/jsonrpc-types': 1.0.4
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/logger': 2.1.2
       events: 3.3.0
     transitivePeerDependencies:
@@ -8451,18 +8560,18 @@ snapshots:
       - ioredis
       - uploadthing
 
-  '@walletconnect/universal-provider@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/universal-provider@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@walletconnect/events': 1.0.1
       '@walletconnect/jsonrpc-http-connection': 1.0.8
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/logger': 2.1.2
-      '@walletconnect/sign-client': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/utils': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/sign-client': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/utils': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       es-toolkit: 1.33.0
       events: 3.3.0
     transitivePeerDependencies:
@@ -8491,18 +8600,18 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@walletconnect/universal-provider@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/universal-provider@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@walletconnect/events': 1.0.1
       '@walletconnect/jsonrpc-http-connection': 1.0.8
       '@walletconnect/jsonrpc-provider': 1.0.14
       '@walletconnect/jsonrpc-types': 1.0.4
       '@walletconnect/jsonrpc-utils': 1.0.8
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/logger': 2.1.2
-      '@walletconnect/sign-client': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
-      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
-      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/sign-client': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
+      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
+      '@walletconnect/utils': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)
       es-toolkit: 1.33.0
       events: 3.3.0
     transitivePeerDependencies:
@@ -8531,18 +8640,18 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@walletconnect/utils@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/utils@2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@noble/ciphers': 1.2.1
       '@noble/curves': 1.8.1
       '@noble/hashes': 1.7.1
       '@walletconnect/jsonrpc-utils': 1.0.8
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/relay-api': 1.0.11
       '@walletconnect/relay-auth': 1.1.0
       '@walletconnect/safe-json': 1.0.2
       '@walletconnect/time': 1.0.2
-      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/types': 2.21.0(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/window-getters': 1.0.1
       '@walletconnect/window-metadata': 1.0.1
       bs58: 6.0.0
@@ -8575,18 +8684,18 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@walletconnect/utils@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
+  '@walletconnect/utils@2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)':
     dependencies:
       '@noble/ciphers': 1.2.1
       '@noble/curves': 1.8.1
       '@noble/hashes': 1.7.1
       '@walletconnect/jsonrpc-utils': 1.0.8
-      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/keyvaluestorage': 1.1.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/relay-api': 1.0.11
       '@walletconnect/relay-auth': 1.1.0
       '@walletconnect/safe-json': 1.0.2
       '@walletconnect/time': 1.0.2
-      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(ioredis@5.7.0)
+      '@walletconnect/types': 2.21.1(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@vercel/blob@2.9.0)(ioredis@5.7.0)
       '@walletconnect/window-getters': 1.0.1
       '@walletconnect/window-metadata': 1.0.1
       bs58: 6.0.0
@@ -8710,6 +8819,10 @@ snapshots:
   async-mutex@0.2.6:
     dependencies:
       tslib: 2.8.1
+
+  async-retry@1.3.3:
+    dependencies:
+      retry: 0.13.1
 
   async@2.6.4:
     dependencies:
@@ -9244,6 +9357,18 @@ snapshots:
 
   events@3.3.0: {}
 
+  execa@5.1.1:
+    dependencies:
+      cross-spawn: 7.1.2
+      get-stream: 6.0.1
+      human-signals: 2.1.0
+      is-stream: 2.0.1
+      merge-stream: 2.0.0
+      npm-run-path: 4.0.1
+      onetime: 5.1.2
+      signal-exit: 3.0.7
+      strip-final-newline: 2.0.0
+
   expect-type@1.4.0: {}
 
   exponential-backoff@3.1.3: {}
@@ -9370,6 +9495,8 @@ snapshots:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
 
+  get-stream@6.0.1: {}
+
   get-tsconfig@4.14.3:
     dependencies:
       resolve-pkg-maps: 1.0.0
@@ -9432,6 +9559,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  human-signals@2.1.0: {}
+
   humanize-ms@1.2.1:
     dependencies:
       ms: 2.1.3
@@ -9484,6 +9613,8 @@ snapshots:
       get-proto: 1.0.1
       has-tostringtag: 1.0.2
       safe-regex-test: 1.1.0
+
+  is-node-process@1.2.0: {}
 
   is-plain-obj@2.1.0:
     optional: true
@@ -9577,6 +9708,8 @@ snapshots:
       supports-color: 8.1.1
 
   jiti@2.7.0: {}
+
+  jose@5.10.0: {}
 
   js-sha3@0.8.0: {}
 
@@ -10011,6 +10144,8 @@ snapshots:
 
   mime@1.6.0: {}
 
+  mimic-fn@2.1.0: {}
+
   minipass@7.1.3: {}
 
   minizlib@3.1.0:
@@ -10105,6 +10240,10 @@ snapshots:
 
   normalize-path@3.0.0: {}
 
+  npm-run-path@4.0.1:
+    dependencies:
+      path-key: 3.1.1
+
   nullthrows@1.1.1: {}
 
   nypm@0.6.11:
@@ -10147,6 +10286,10 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
+  onetime@5.1.2:
+    dependencies:
+      mimic-fn: 2.1.0
+
   open@8.4.2:
     dependencies:
       define-lazy-prop: 2.0.0
@@ -10158,6 +10301,8 @@ snapshots:
       openapi-typescript-helpers: 0.0.15
 
   openapi-typescript-helpers@0.0.15: {}
+
+  os-paths@4.4.0: {}
 
   os-tmpdir@1.0.2: {}
 
@@ -10580,6 +10725,8 @@ snapshots:
 
   resolve-pkg-maps@1.0.0: {}
 
+  retry@0.13.1: {}
+
   rollup@4.65.0:
     dependencies:
       '@types/estree': 1.0.9
@@ -10741,6 +10888,8 @@ snapshots:
 
   siginfo@2.0.0: {}
 
+  signal-exit@3.0.7: {}
+
   socket.io-client@4.8.4(bufferutil@4.1.0)(utf-8-validate@5.0.7):
     dependencies:
       '@socket.io/component-emitter': 3.1.2
@@ -10838,6 +10987,8 @@ snapshots:
     dependencies:
       ansi-regex: 5.0.1
 
+  strip-final-newline@2.0.0: {}
+
   strip-literal@3.1.0:
     dependencies:
       js-tokens: 9.0.1
@@ -10893,6 +11044,8 @@ snapshots:
       real-require: 0.2.0
 
   throat@5.0.0: {}
+
+  throttleit@2.1.0: {}
 
   tinybench@2.9.0: {}
 
@@ -10960,9 +11113,11 @@ snapshots:
 
   undici-types@8.14.1: {}
 
+  undici@6.29.2: {}
+
   unpipe@1.0.0: {}
 
-  unstorage@1.17.6(idb-keyval@6.3.0)(ioredis@5.7.0):
+  unstorage@1.17.6(@vercel/blob@2.9.0)(idb-keyval@6.3.0)(ioredis@5.7.0):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -10973,6 +11128,7 @@ snapshots:
       ofetch: 1.5.1
       ufo: 1.6.4
     optionalDependencies:
+      '@vercel/blob': 2.9.0
       idb-keyval: 6.3.0
       ioredis: 5.7.0
 
@@ -11205,10 +11361,10 @@ snapshots:
 
   vlq@1.0.1: {}
 
-  wagmi@2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76):
+  wagmi@2.16.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@tanstack/query-core@5.87.4)(@tanstack/react-query@5.87.4(react@19.1.1))(@types/react@19.1.13)(@vercel/blob@2.9.0)(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76):
     dependencies:
       '@tanstack/react-query': 5.87.4(react@19.1.1)
-      '@wagmi/connectors': 5.9.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@wagmi/core@2.20.3(@tanstack/query-core@5.87.4)(@types/react@19.1.13)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)))(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)
+      '@wagmi/connectors': 5.9.9(@react-native-async-storage/async-storage@1.24.0(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.1.13)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.7)))(@types/react@19.1.13)(@vercel/blob@2.9.0)(@wagmi/core@2.20.3(@tanstack/query-core@5.87.4)(@types/react@19.1.13)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76)))(bufferutil@4.1.0)(ioredis@5.7.0)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(utf-8-validate@5.0.7)(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))(zod@3.25.76)
       '@wagmi/core': 2.20.3(@tanstack/query-core@5.87.4)(@types/react@19.1.13)(react@19.1.1)(typescript@5.9.2)(use-sync-external-store@1.4.0(react@19.1.1))(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))
       react: 19.1.1
       use-sync-external-store: 1.4.0(react@19.1.1)
@@ -11326,6 +11482,15 @@ snapshots:
       bufferutil: 4.1.0
       utf-8-validate: 6.0.3
 
+  xdg-app-paths@5.5.1:
+    dependencies:
+      os-paths: 4.4.0
+      xdg-portable: 7.3.0
+
+  xdg-portable@7.3.0:
+    dependencies:
+      os-paths: 4.4.0
+
   xmlhttprequest-ssl@2.1.2: {}
 
   xtend@4.0.2: {}
@@ -11372,6 +11537,8 @@ snapshots:
   zod@3.22.4: {}
 
   zod@3.25.76: {}
+
+  zod@4.1.11: {}
 
   zustand@5.0.0(@types/react@19.1.13)(react@19.1.1)(use-sync-external-store@1.4.0(react@19.1.1)):
     optionalDependencies:

@@ -17,10 +17,10 @@ pnpm dev:qseal                    # http://localhost:3100
 ```
 src/
   lib/seal.ts          WOTS (w=16, 67 chains) over SHA-256: keygen, sign, verify, certificates, memo format
-  lib/launch.ts        Client pipeline: IPFS upload → build create tx → append memo → sign (mint + wallet) → send → confirm
+  lib/launch.ts        Client pipeline: metadata upload → build create tx → append memo → sign (mint + wallet) → send → confirm
   lib/launches.ts      Launch records (localStorage, v1)
   lib/config.ts        RPC, $QSEAL mint, WBTC pair, program ids, limits
-  app/api/ipfs         Relays image + metadata to Pump.fun's IPFS endpoint (no browser CORS upstream)
+  app/api/ipfs         Hosts image + Pump.fun-style metadata JSON (Pinata IPFS if PINATA_JWT, else Vercel Blob)
   app/api/launch       Builds the unsigned Pump.fun create transaction via PumpPortal's local-tx API
   app/api/token-stats  $QSEAL market data from DexScreener; returns "unavailable" instead of estimating
   app/                 Pages: / · /launch · /launch/success · /token · /how-it-works · /about · /faq

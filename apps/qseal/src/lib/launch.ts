@@ -1,7 +1,7 @@
 /**
  * Client-side launch pipeline.
  *
- *   1. upload image + metadata to IPFS (via /api/ipfs → Pump.fun IPFS endpoint)
+ *   1. upload image + metadata JSON (via /api/ipfs → Pinata IPFS or Vercel Blob)
  *   2. ask /api/launch for an unsigned Pump.fun "create" transaction (built by PumpPortal)
  *   3. append an SPL Memo instruction carrying the Qseal fingerprint and commitment digest
  *   4. sign with the browser-held mint keypair, then with the user's wallet
