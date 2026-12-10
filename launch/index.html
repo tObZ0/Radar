@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RADAR — every coin gets picked up</title>
+<meta name="description" content="Launch on pump.fun and RADAR sweeps your logo onto the scope, pixel by pixel.">
+<style>
+  :root{
+    --bg:#050807; --panel:#0b1210; --line:#16302a; --green:#39ff88; --green-dim:#1f8f52;
+    --text:#d8f5e6; --muted:#7fa694; --amber:#ffb347;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--green)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.12em}
+  .brand svg{width:34px;height:34px}
+  .navlinks{display:flex;gap:10px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid var(--green-dim);
+       background:transparent;color:var(--text);font-weight:600;text-decoration:none;cursor:pointer;font-size:15px}
+  .btn:hover{border-color:var(--green)}
+  .btn.primary{background:var(--green);color:#03140b;border-color:var(--green)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  header.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 60px}
+  h1{font-size:clamp(38px,6vw,68px);line-height:1;margin:0 0 18px;letter-spacing:-.02em}
+  h1 span{color:var(--green)}
+  .lead{font-size:19px;color:var(--muted);line-height:1.55;max-width:540px}
+  .ca{margin-top:26px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);
+      border-radius:14px;padding:12px 14px;max-width:560px}
+  .ca .label{color:var(--muted);font-size:12px;letter-spacing:.1em}
+  .ca code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+  .scope-mini{aspect-ratio:1;width:100%;max-width:420px;justify-self:center}
+  section{padding:60px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(28px,4vw,40px);margin:0 0 10px}
+  .sub{color:var(--muted);margin:0 0 30px;font-size:17px;line-height:1.5}
+  .plot{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+  .scope-box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
+  #scope{width:100%;aspect-ratio:1;display:block}
+  .hud{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:10px}
+  .hud b{color:var(--green)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#060a09;color:var(--text);font-size:15px}
+  input[type=text]:focus{outline:none;border-color:var(--green-dim)}
+  .drop{border:1px dashed var(--green-dim);border-radius:12px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}
+  .drop:hover,.drop.over{border-color:var(--green);color:var(--text)}
+  .note{font-size:12px;color:var(--muted);line-height:1.5}
+  .err{color:var(--amber);font-size:13px;min-height:1em}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .card .n{font-family:ui-monospace,monospace;color:var(--green);font-size:13px;letter-spacing:.15em}
+  .card h3{margin:10px 0 8px;font-size:20px}
+  .card p{margin:0;color:var(--muted);line-height:1.55}
+  footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:13px;line-height:1.6}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green);color:#03140b;padding:10px 16px;
+         border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  @media (max-width:860px){
+    header.hero,.plot{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}
+    .scope-mini{max-width:300px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="18" stroke="#39ff88" stroke-width="2"/>
+        <circle cx="20" cy="20" r="11" stroke="#1f8f52" stroke-width="1.5"/>
+        <path d="M20 20 L34 9" stroke="#39ff88" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="27" cy="25" r="2.6" fill="#39ff88"/>
+      </svg>
+      <span id="brandName">RADAR</span>
+    </div>
+    <div class="navlinks">
+      <a class="btn" id="xLink" href="#" target="_blank" rel="noopener">X</a>
+      <a class="btn primary" id="buyLink" href="#" target="_blank" rel="noopener">Buy on pump.fun</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Every coin gets<br><span>picked up.</span></h1>
+      <p class="lead">Launch on pump.fun and <b id="tickerInline">$RADAR</b> puts your coin on the scope. The sweep comes round and draws your logo onto the radar one pixel at a time.</p>
+      <div class="ca">
+        <span class="label mono">CA</span>
+        <code class="mono" id="caText">Contract address drops at launch</code>
+        <button class="btn" id="copyCa" style="padding:7px 12px;font-size:13px">Copy</button>
+      </div>
+      <div class="ctas">
+        <a class="btn primary" href="#plot">Plot your coin</a>
+        <a class="btn" id="buyLink2" href="#" target="_blank" rel="noopener">Chart</a>
+      </div>
+    </div>
+    <canvas class="scope-mini" id="mini" width="840" height="840" aria-label="Animated radar sweep"></canvas>
+  </header>
+
+  <section id="plot">
+    <h2>Plot your coin</h2>
+    <p class="sub">Drop your coin's logo and the scope paints it in as the beam passes. Save the result and post it.</p>
+    <div class="plot">
+      <div class="scope-box">
+        <canvas id="scope" width="1200" height="1200"></canvas>
+        <div class="hud mono">
+          <span>TARGET: <b id="hudName">—</b></span>
+          <span>PIXELS: <b id="hudPx">0</b> / <span id="hudTotal">0</span></span>
+        </div>
+      </div>
+      <div class="panel">
+        <div>
+          <label for="coinName">Coin ticker</label>
+          <input type="text" id="coinName" placeholder="$YOURCOIN" maxlength="16">
+        </div>
+        <div>
+          <label>Logo</label>
+          <div class="drop" id="drop">Tap to upload, or drop an image here</div>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div>
+          <label for="imgUrl">…or an image URL</label>
+          <input type="text" id="imgUrl" placeholder="https://…/logo.png">
+        </div>
+        <div class="err" id="err"></div>
+        <button class="btn primary" id="go">Start the sweep</button>
+        <button class="btn" id="save">Save PNG</button>
+        <p class="note">Everything runs in your browser. Your image is not uploaded anywhere. Some image links block the canvas; if a link fails, download the image and upload it instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <p class="sub">Three steps.</p>
+    <div class="steps">
+      <div class="card"><div class="n">01 / LAUNCH</div><h3>Launch on pump.fun</h3><p>Launch your coin the normal way. Nothing changes about how it trades.</p></div>
+      <div class="card"><div class="n">02 / LOCK ON</div><h3>Drop your logo</h3><p>Add your logo and ticker above. The scope cuts the image into a pixel grid.</p></div>
+      <div class="card"><div class="n">03 / SWEEP</div><h3>Get painted</h3><p>Each pixel appears as the beam passes over it. Save the PNG and post it.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <div><b id="brandFoot">RADAR</b> · <span id="tickerFoot">$RADAR</span></div>
+    <p>$RADAR is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing on this site is financial advice. Crypto is highly volatile and you can lose everything you put in. Always verify the contract address from official links before buying.</p>
+  </footer>
+</div>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+/* ===================== EDIT THIS BEFORE / AT LAUNCH ===================== */
+const CONFIG = {
+  name:   "RADAR",
+  ticker: "$RADAR",
+  ca:     "",                          // paste the mint address here once it's live
+  x:      "https://x.com/",            // your X profile
+};
+/* ======================================================================== */
+
+const $ = id => document.getElementById(id);
+const pumpUrl = CONFIG.ca ? `https://pump.fun/coin/${CONFIG.ca}` : "https://pump.fun";
+for (const id of ["brandName","brandFoot"]) $(id).textContent = CONFIG.name;
+for (const id of ["tickerInline","tickerFoot"]) $(id).textContent = CONFIG.ticker;
+if (CONFIG.ca) $("caText").textContent = CONFIG.ca;
+$("xLink").href = CONFIG.x;
+$("buyLink").href = pumpUrl; $("buyLink2").href = pumpUrl;
+document.title = `${CONFIG.name} — every coin gets picked up`;
+
+const toast = msg => { const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1400); };
+$("copyCa").onclick = async () => {
+  if (!CONFIG.ca) return toast("CA not live yet");
+  try { await navigator.clipboard.writeText(CONFIG.ca); toast("Copied"); } catch { toast("Copy failed"); }
+};
+
+/* ---------- radar renderer ---------- */
+function makeScope(canvas, {grid=56, sweepMs=3200, label=true} = {}) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, C = W/2, R = W/2 - 8;
+  let cells = [], revealed = 0, total = 0, angle = -Math.PI/2, paintStart = null, title = "", onProgress = null;
+  const cellSize = (2*R)/grid;
+
+  function load(img, name) {
+    title = name || "";
+    const off = document.createElement("canvas"); off.width = off.height = grid;
+    const o = off.getContext("2d");
+    // cover-fit the logo into a square
+    const s = Math.min(img.width, img.height);
+    o.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, grid, grid);
+    const data = o.getImageData(0,0,grid,grid).data;
+    cells = [];
+    for (let y=0;y<grid;y++) for (let x=0;x<grid;x++) {
+      const px = C - R + (x+.5)*cellSize, py = C - R + (y+.5)*cellSize;
+      const dx = px-C, dy = py-C;
+      if (Math.hypot(dx,dy) > R - cellSize*.5) continue;
+      const i = (y*grid+x)*4;
+      if (data[i+3] < 40) continue;
+      let a = Math.atan2(dy,dx) - (-Math.PI/2); a = (a + 4*Math.PI) % (2*Math.PI);
+      cells.push({x:px-cellSize/2, y:py-cellSize/2, a, c:`rgb(${data[i]},${data[i+1]},${data[i+2]})`, on:false});
+    }
+    total = cells.length; revealed = 0; paintStart = performance.now(); angle = -Math.PI/2;
+    onProgress && onProgress(0,total);
+  }
+
+  function frame(now) {
+    if (paintStart === null) angle += 0.018;
+    else {
+      const t = (now - paintStart)/sweepMs;
+      angle = -Math.PI/2 + t*2*Math.PI;
+      const swept = Math.min(t,1)*2*Math.PI;
+      let n = 0;
+      for (const cl of cells) { if (!cl.on && cl.a <= swept) cl.on = true; if (cl.on) n++; }
+      if (n !== revealed) { revealed = n; onProgress && onProgress(revealed,total); }
+      if (t >= 1) { paintStart = null; }
+    }
+    draw(); requestAnimationFrame(frame);
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,W);
+    ctx.save(); ctx.beginPath(); ctx.arc(C,C,R,0,2*Math.PI); ctx.clip();
+    ctx.fillStyle = "#030705"; ctx.fillRect(0,0,W,W);
+    // painted cells
+    for (const cl of cells) if (cl.on) { ctx.fillStyle = cl.c; ctx.fillRect(cl.x, cl.y, cellSize+0.6, cellSize+0.6); }
+    // pixel grid overlay when painted
+    if (cells.length) {
+      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i=0;i<=grid;i++){ const p = C-R+i*cellSize; ctx.moveTo(p,0); ctx.lineTo(p,W); ctx.moveTo(0,p); ctx.lineTo(W,p); }
+      ctx.stroke();
+    }
+    // rings + crosshair
+    ctx.strokeStyle = "rgba(57,255,136,.35)"; ctx.lineWidth = Math.max(1, W/600);
+    for (let k=1;k<=4;k++){ ctx.beginPath(); ctx.arc(C,C,R*k/4,0,2*Math.PI); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(C-R,C); ctx.lineTo(C+R,C); ctx.moveTo(C,C-R); ctx.lineTo(C,C+R); ctx.stroke();
+    // beam
+    if (ctx.createConicGradient) {
+      const g = ctx.createConicGradient(angle - Math.PI/2.2, C, C);
+      g.addColorStop(0, "rgba(57,255,136,0)");
+      g.addColorStop(0.27, "rgba(57,255,136,.28)");
+      g.addColorStop(0.2775, "rgba(57,255,136,0)");
+      g.addColorStop(1, "rgba(57,255,136,0)");
+      ctx.fillStyle = g; ctx.fillRect(0,0,W,W);
+    }
+    ctx.strokeStyle = "#39ff88"; ctx.lineWidth = Math.max(2, W/300);
+    ctx.beginPath(); ctx.moveTo(C,C); ctx.lineTo(C+Math.cos(angle)*R, C+Math.sin(angle)*R); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = "#39ff88"; ctx.lineWidth = Math.max(2, W/350);
+    ctx.beginPath(); ctx.arc(C,C,R,0,2*Math.PI); ctx.stroke();
+    if (label && title && revealed === total && total) {
+      ctx.font = `700 ${W/22}px ui-monospace,Menlo,monospace`; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(3,7,5,.8)";
+      const w = ctx.measureText(title).width + W/20;
+      ctx.fillRect(C-w/2, C+R*0.72, w, W/16);
+      ctx.fillStyle = "#39ff88"; ctx.fillText(title, C, C+R*0.72 + W/22);
+    }
+  }
+
+  requestAnimationFrame(frame);
+  return { load, set onProgress(f){ onProgress=f; }, canvas };
+}
+
+/* hero: idle scope with blips */
+(function hero(){
+  const s = makeScope($("mini"), {grid:42, label:false});
+  // tiny built-in demo logo: the RADAR mark
+  const c = document.createElement("canvas"); c.width = c.height = 120; const x = c.getContext("2d");
+  x.fillStyle="#39ff88"; x.beginPath(); x.arc(60,60,36,0,7); x.fill();
+  x.fillStyle="#03140b"; x.beginPath(); x.arc(60,60,24,0,7); x.fill();
+  x.fillStyle="#39ff88"; x.beginPath(); x.arc(60,60,10,0,7); x.fill();
+  const replay = () => s.load(c, ""); replay(); setInterval(replay, 9000);
+})();
+
+/* plotter */
+const scope = makeScope($("scope"), {grid:64, sweepMs:4200});
+scope.onProgress = (n,t) => { $("hudPx").textContent = n; $("hudTotal").textContent = t; };
+let currentImg = null;
+
+function setImage(src, revoke) {
+  $("err").textContent = "";
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = () => {
+    currentImg = img; if (revoke) URL.revokeObjectURL(src);
+    try { start(); } catch { $("err").textContent = "That host blocks canvas access. Download the image and upload it instead."; }
+  };
+  img.onerror = () => { $("err").textContent = "Couldn't load that image."; };
+  img.src = src;
+}
+function start() {
+  if (!currentImg) { $("err").textContent = "Add a logo first."; return; }
+  let name = $("coinName").value.trim().toUpperCase();
+  if (name && !name.startsWith("$")) name = "$" + name;
+  $("hudName").textContent = name || "UNKNOWN";
+  scope.load(currentImg, name);
+}
+
+const drop = $("drop"), file = $("file");
+drop.onclick = () => file.click();
+file.onchange = () => file.files[0] && setImage(URL.createObjectURL(file.files[0]), true);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) setImage(URL.createObjectURL(f), true); };
+$("go").onclick = () => {
+  const u = $("imgUrl").value.trim();
+  if (u && (!currentImg || currentImg.src !== u)) return setImage(u, false);
+  try { start(); } catch { $("err").textContent = "That host blocks canvas access. Download the image and upload it instead."; }
+};
+$("save").onclick = () => {
+  try {
+    const a = document.createElement("a");
+    a.download = (($("coinName").value.trim() || "radar").replace(/[^a-z0-9]/gi,"") || "radar") + "-radar.png";
+    a.href = $("scope").toDataURL("image/png"); a.click();
+  } catch { $("err").textContent = "Can't export: that image host blocks it. Upload the file instead."; }
+};
+</script>
+</body>
+</html>
