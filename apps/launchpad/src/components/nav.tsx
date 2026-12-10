@@ -9,7 +9,6 @@ import { launchFactoryAbi } from "@/lib/abi";
 import { LAUNCH_FACTORY } from "@/lib/contracts";
 import { LAUNCH_CHAIN } from "@/lib/chains";
 import { cn } from "@/lib/format";
-import { LOGO_GRADIENT, LOGO_PATH } from "@/lib/logo";
 
 const LINKS = [
   { href: "/", label: "Launchpad" },
@@ -24,14 +23,9 @@ const LINKS = [
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5">
-      <svg viewBox="0 0 64 64" className="size-8" aria-hidden>
-        <defs>
-          <linearGradient id="aetherpad-logo" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor={LOGO_GRADIENT.from} />
-            <stop offset="1" stopColor={LOGO_GRADIENT.to} />
-          </linearGradient>
-        </defs>
-        <path d={LOGO_PATH} fill="url(#aetherpad-logo)" />
+      <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
+        <rect width="28" height="28" rx="7" fill="#c5f04a" />
+        <path d="M8 19.5 14 7l6 12.5M10.6 14.5h6.8" stroke="#0a0b0c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </svg>
       <span className="hidden text-[15px] font-semibold tracking-tight min-[400px]:inline">Aether<span className="text-muted">pad</span></span>
     </Link>
