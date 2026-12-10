@@ -31,7 +31,9 @@ src/
 
 `components/motion/` holds the motion primitives: `HashField` (canvas of climbing hex chains, pauses off-screen),
 `HashRibbon` (a real SHA-256 chain from the Bitcoin genesis hash), `Scramble` (hex-decode text), `Reveal` (scroll-in),
-`Spotlight` (cursor glow on `.spot` cards). `SealRosette` draws each seal's emblem from its own 67 chain depths,
+`Spotlight` (cursor glow on `.spot` cards). `SealRosette` draws each seal as a medallion: 67-tooth rim, engraved fingerprint, the 67 chains (revealed
+links plus verifier beads) and a guilloché core parameterised by the fingerprint bytes. `SealMark` is the logo
+(also `app/icon.svg`),
 `QDay` is the interactive Shor-vs-Grover illustration, and the launch form logs each real sealing step as it runs.
 Everything respects `prefers-reduced-motion`.
 

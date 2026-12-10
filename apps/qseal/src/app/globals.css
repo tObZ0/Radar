@@ -106,6 +106,12 @@ body {
 @keyframes spoke { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 .spoke { stroke-dasharray: var(--len); animation: spoke 700ms cubic-bezier(.2,.8,.2,1) both; }
 
+/* Seal medallion: verifier beads fade in, guilloché strokes draw themselves (pathLength=1). */
+@keyframes bead-in { from { opacity: 0; } to { opacity: 1; } }
+.bead { animation: bead-in 500ms ease both; }
+@keyframes guil-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.guil { stroke-dasharray: 1; animation: guil-draw 1800ms cubic-bezier(.4,.1,.2,1) both; }
+
 /* Stamp: lands with a thud, then a ripple. */
 @keyframes stamp { 0% { transform: scale(1.7) rotate(-14deg); opacity: 0; } 60% { transform: scale(.94) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
 .stamp { animation: stamp 650ms cubic-bezier(.2,.9,.3,1.2) both; }
@@ -133,7 +139,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .chain-bar, .pulse-dot, .text-gradient-live, .page-in, .marquee, .spin-slow, .spoke, .stamp, .ripple,
-  .shake, .crack, .shield-pulse, .line-in, .float { animation: none !important; }
+  .shake, .crack, .shield-pulse, .line-in, .float, .bead, .guil { animation: none !important; }
+  .guil { stroke-dasharray: none; }
   .crack { stroke-dashoffset: 0; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .draw-line { stroke-dashoffset: 0; transition: none; }
