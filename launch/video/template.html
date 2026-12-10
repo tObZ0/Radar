@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BLOOM launch video</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body>
+<canvas id="v" width="1080" height="1080"></canvas>
+<script>
+/* Deterministic renderer for the BLOOM launch video. renderFrame(i) draws frame i (30 fps). */
+delete window.IntersectionObserver;
+let rafQ = [];
+window.requestAnimationFrame = cb => { rafQ.push(cb); return 0; };
+const flush = now => { const q = rafQ; rafQ = []; q.forEach(cb => cb(now)); };
+
+/*__SEAL_CODE__*/
+
+const FPS = 30, DUR = 22, W = 1080, H = 1080;
+const V = document.getElementById("v"), x = V.getContext("2d");
+const sealCanvas = document.createElement("canvas"); sealCanvas.width = sealCanvas.height = 960;
+const seal = sealRenderer(sealCanvas, {spin:true});
+const GENESIS = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
+const msg = sha256(enc("BLOOM launch video · bloom #1"));
+const key = sha256(enc("BLOOM launch video · key"));
+const bits = Array.from({length:256}, (_,j) => bitOf(msg,j));
+seal.set({ bits, shown:0, verified:-1, anchor:GENESIS, key, no:1 });
+
+// seeded random
+let seed = 1234567;
+const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return ((seed >>> 0) % 1e6) / 1e6; };
+const clamp = (v,a=0,b=1) => Math.max(a, Math.min(b, v));
+const ease = t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+const win = (t, a, b, fi=.5, fo=.5) => clamp((t-a)/fi) * (1 - clamp((t-(b-fo))/fo));
+const lerp = (a,b,k) => a + (b-a)*k;
+
+// hex rain columns
+const COLS = Array.from({length:54}, () => ({ off: rnd()*60, speed: 6 + rnd()*10, on: rnd() < .55 }));
+// ambient petals
+const AMB = Array.from({length:22}, () => ({ x: rnd()*W, y: rnd()*H, vy: 18 + rnd()*30, sw: rnd()*6.3, r: 6 + rnd()*10, rot: rnd()*6.3, vr: (rnd()-.5)*1.2, hue: rnd()<.2 ? "243,154,61" : (rnd()<.5 ? "201,184,255" : "123,77,255") }));
+let BURST = [];
+function spawnBurst(cx, cy, n){
+  for (let i=0;i<n;i++){ const a = rnd()*6.283, sp = 4 + rnd()*13;
+    BURST.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 4, r: 8 + rnd()*12, rot: rnd()*6.3, vr:(rnd()-.5)*.15, life:1, fade:.008 + rnd()*.008,
+      hue: rnd()<.25 ? "243,154,61" : (rnd()<.5 ? "201,184,255" : "123,77,255") }); }
+}
+function petal(p, a){
+  x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.globalAlpha = a;
+  x.fillStyle = `rgba(${p.hue},.3)`; x.strokeStyle = `rgba(${p.hue},.95)`; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(0,-p.r); x.bezierCurveTo(p.r*.75,-p.r*.4,p.r*.55,p.r*.6,0,p.r); x.bezierCurveTo(-p.r*.55,p.r*.6,-p.r*.75,-p.r*.4,0,-p.r);
+  x.fill(); x.stroke(); x.restore();
+}
+function text(str, y, size, color, weight=800, alpha=1, track=0, font="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"){
+  if (alpha <= 0) return;
+  x.save(); x.globalAlpha = alpha; x.fillStyle = color; x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = `${weight} ${size}px ${font}`;
+  if ("letterSpacing" in x) x.letterSpacing = track + "px";
+  x.fillText(str, W/2, y); x.restore();
+}
+const mono = "ui-monospace,'DejaVu Sans Mono',Menlo,monospace";
+
+let burstDone = false;
+function renderFrame(i){
+  const t = i / FPS;
+  // ---------- background ----------
+  x.globalAlpha = 1; x.fillStyle = "#000"; x.fillRect(0,0,W,H);
+  const g = x.createRadialGradient(W/2, H*.44, 40, W/2, H*.44, W*.75);
+  g.addColorStop(0, `rgba(123,77,255,${.10 + .08*clamp((t-4)/2)})`); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g; x.fillRect(0,0,W,H);
+  x.font = `16px ${mono}`; x.textAlign = "left";
+  COLS.forEach((c, k) => { if (!c.on) return;
+    for (let r=0;r<6;r++){ const yy = ((c.off + t*c.speed - r*1.2) % 60) * 20;
+      x.fillStyle = r === 0 ? "rgba(243,154,61,.30)" : `rgba(255,255,255,${.07 - r*.01})`;
+      x.fillText("0123456789abcdef"[(k*7 + Math.floor(t*c.speed) + r*3) % 16], k*20 + 4, yy); } });
+
+  // ---------- seal state ----------
+  const shown = Math.round(clamp((t-4.6)/3.6) * 256);
+  const verified = t > 8.4 ? Math.round(clamp((t-8.4)/1.8) * 256) : -1;
+  seal.set({ shown, verified });
+  flush(t*1000);
+  const k1 = ease(clamp((t-12)/1.2));
+  const size = lerp(860, 560, k1), cy = lerp(500, 330, k1);
+  const sa = ease(clamp((t-4)/1)) * (1 - clamp((t-21.4)/.6));
+  if (sa > 0){
+    const sc = lerp(.82, 1, ease(clamp((t-4)/1.1)));
+    x.save(); x.globalAlpha = sa; x.translate(W/2, cy); x.scale(sc, sc);
+    x.drawImage(sealCanvas, -size/2, -size/2, size, size); x.restore();
+  }
+  if (t >= 10.3 && !burstDone){ burstDone = true; spawnBurst(W/2, cy, 90); }
+
+  // ---------- petals ----------
+  AMB.forEach(p => { const yy = (p.y + t*p.vy) % (H + 40) - 20, xx = p.x + Math.sin(p.sw + t*1.1)*18;
+    petal({ ...p, x:xx, y:yy, rot: p.rot + t*p.vr }, .5 * clamp(t/1.5) * (1 - clamp((t-21.4)/.6))); });
+  for (let j=BURST.length-1;j>=0;j--){ const p = BURST[j];
+    p.x += p.vx; p.y += p.vy; p.vx *= .975; p.vy = p.vy*.975 + .22; p.rot += p.vr; p.life -= p.fade;
+    if (p.life <= 0){ BURST.splice(j,1); continue; } petal(p, Math.min(1, p.life*1.5)); }
+
+  // ---------- scene A: hook ----------
+  const a = win(t, .3, 4, .7, .6);
+  text("Quantum computers are coming", 420, 58, "#f5f1ea", 800, a * clamp((t-.3)/.7), -1);
+  text("for today's signatures.", 492, 58, "#f5f1ea", 800, a * clamp((t-.9)/.7), -1);
+  text("Every coin deserves to survive Q-Day.", 610, 40, "#c9b8ff", 700, a * clamp((t-1.8)/.7));
+
+  // ---------- scene B captions ----------
+  const capY = 990;
+  text("256 veins.", capY, 50, "#f5f1ea", 800, win(t, 4.8, 6.9, .4, .4), -1);
+  text("One post-quantum signature.", capY, 50, "#f5f1ea", 800, win(t, 6.9, 8.6, .4, .4), -1);
+  text("Verified vein by vein.", capY, 50, "#3ddc84", 800, win(t, 8.6, 10.3, .3, .4), -1);
+  text("Engraved with a Bitcoin block hash.", capY, 46, "#c9b8ff", 800, win(t, 10.3, 12, .4, .4), -1);
+
+  // ---------- scene C: launch in three moves ----------
+  const c = win(t, 12.6, 17.2, .5, .5);
+  text("LAUNCH IN THREE MOVES", 680, 24, "#f39a3d", 600, c, 6, mono);
+  const steps = [["1", "Launch your coin on pump.fun"], ["2", "Register your mint on BLOOM"], ["3", "Watch it bloom"]];
+  steps.forEach(([n, s], k) => {
+    const al = c * clamp((t - (13 + k*.7))/.5), yy = 760 + k*92, dx = (1 - ease(clamp((t - (13 + k*.7))/.6))) * 40;
+    if (al <= 0) return;
+    x.save(); x.globalAlpha = al; x.translate(dx, 0);
+    x.strokeStyle = "rgba(123,77,255,.7)"; x.lineWidth = 2; x.fillStyle = "rgba(20,18,26,.85)";
+    x.beginPath(); x.roundRect ? x.roundRect(170, yy-36, 740, 72, 36) : x.rect(170, yy-36, 740, 72); x.fill(); x.stroke();
+    x.fillStyle = "#f39a3d"; x.font = `800 30px ${mono}`; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(n, 212, yy+1);
+    x.fillStyle = "#f5f1ea"; x.font = "700 34px system-ui,sans-serif"; x.fillText(s, 262, yy+1);
+    x.restore();
+  });
+
+  // ---------- scene D: end card ----------
+  const d = win(t, 17.4, 22, .6, .6);
+  text("BLOOM", 735, 150, "#f5f1ea", 900, d * clamp((t-17.4)/.6), -6);
+  text("$BLOOM", 840, 44, "#c9b8ff", 700, d * clamp((t-17.9)/.6), 4, mono);
+  text("The quantum-safe launchpad for pump.fun", 912, 34, "#c9c2b6", 600, d * clamp((t-18.3)/.6));
+  text("bloom-launchpad.vercel.app", 990, 30, "#f39a3d", 700, d * clamp((t-18.8)/.6), 1, mono);
+  text("Memecoin. Not financial advice.", 1050, 18, "#6e675d", 500, d * clamp((t-19.2)/.6));
+
+  // fade from / to black
+  const fb = Math.max(1 - clamp(t/.4), clamp((t - 21.6)/.4));
+  if (fb > 0){ x.globalAlpha = fb; x.fillStyle = "#000"; x.fillRect(0,0,W,H); x.globalAlpha = 1; }
+  return t;
+}
+window.FRAMES = FPS * DUR;
+window.renderFrame = renderFrame;
+</script>
+</body></html>
