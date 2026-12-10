@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000">
+<canvas id="out"></canvas>
+<script>
+delete window.IntersectionObserver;
+const Q = []; window.requestAnimationFrame = f => Q.push(f);
+const flush = t => { const q = Q.splice(0); q.forEach(f => f(t)); };
+/*__SEAL_CODE__*/
+const GEN = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
+function bloom(size, {badge=false, eye=true} = {}){
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const R = sealRenderer(c);
+  const rec = "BLOOM-SEAL|BLOOMgenesis|$BLOOM|" + GEN;
+  const keys = lamportKeys(sha256(enc(rec + "|key"))), msg = sha256(enc(rec + "|" + hex(keys.root)));
+  const bits = Array.from({length:256}, (_,j) => bitOf(msg,j));
+  R.set({ bits, shown:256, verified: badge ? 256 : -1, anchor: GEN, key: keys.root, no: 0 });
+  flush(0);
+  return c;
+}
+const rnd = (s => () => (s = (s*16807) % 2147483647) / 2147483647)(42);
+function glyphs(x, W, H, n){
+  x.font = "15px ui-monospace,Menlo,monospace";
+  for (let i=0;i<n;i++){ x.fillStyle = rnd() < .1 ? "rgba(139,92,255,.45)" : "rgba(255,255,255,.07)";
+    x.fillText("0123456789abcdef"[(rnd()*16)|0], Math.floor(rnd()*W/22)*22, Math.floor(rnd()*H/22)*22); }
+}
+function petals(x, W, H, n, avoid){
+  for (let i=0;i<n;i++){ const px = rnd()*W, py = rnd()*H; if (avoid && avoid(px,py)) continue;
+    const r = 6 + rnd()*12, hue = rnd() < .3 ? "231,222,255" : (rnd() < .5 ? "201,184,255" : "123,77,255");
+    x.save(); x.translate(px,py); x.rotate(rnd()*6.3); x.globalAlpha = .55;
+    x.fillStyle = `rgba(${hue},.28)`; x.strokeStyle = `rgba(${hue},.9)`; x.lineWidth = 1.4;
+    x.beginPath(); x.moveTo(0,-r); x.bezierCurveTo(r*.75,-r*.4,r*.55,r*.6,0,r); x.bezierCurveTo(-r*.55,r*.6,-r*.75,-r*.4,0,-r); x.fill(); x.stroke(); x.restore(); }
+}
+window.pfp = () => {
+  const S = 1000, o = $("out"); o.width = o.height = S; const x = o.getContext("2d");
+  const g = x.createRadialGradient(S/2,S/2,0,S/2,S/2,S*.7); g.addColorStop(0,"#1a1030"); g.addColorStop(1,"#000");
+  x.fillStyle = g; x.fillRect(0,0,S,S);
+  const z = 1060, b = bloom(z, {badge:false});
+  x.drawImage(b, (S-z)/2, (S-z)/2); // rim sits just inside the circle crop
+};
+window.banner = () => {
+  const W = 3000, H = 1000, o = $("out"); o.width = W; o.height = H; const x = o.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0,0,W,H);
+  glyphs(x, W, H, 1400);
+  const g = x.createRadialGradient(2330,500,0,2330,500,800); g.addColorStop(0,"rgba(123,77,255,.32)"); g.addColorStop(1,"rgba(123,77,255,0)");
+  x.fillStyle = g; x.fillRect(0,0,W,H);
+  const b = bloom(1040, {badge:true}); x.drawImage(b, 2330-520, 500-520);
+  petals(x, W, H, 60, (px,py) => Math.hypot(px-2330, py-500) < 520 || (px > 520 && px < 1760 && py > 220 && py < 800));
+  x.textBaseline = "alphabetic"; x.textAlign = "left";
+  x.fillStyle = "#b9a3ff"; x.font = "600 34px ui-monospace,Menlo,monospace"; x.fillText("T H E   Q U A N T U M - S A F E   L A U N C H P A D", 570, 330);
+  x.fillStyle = "#f5f1ea"; x.font = "900 150px Inter,system-ui,sans-serif"; x.fillText("Launch a coin.", 560, 500);
+  const gr = x.createLinearGradient(560,0,1700,0); gr.addColorStop(0,"#c9b8ff"); gr.addColorStop(1,"#7b4dff");
+  x.fillStyle = gr; x.fillText("Watch it bloom.", 560, 650);
+  x.fillStyle = "#8d867b"; x.font = "500 38px ui-monospace,Menlo,monospace"; x.fillText("$BLOOM  ·  pump.fun  ·  usebloom.fun", 570, 750);
+};
+</script></body></html>
