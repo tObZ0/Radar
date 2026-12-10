@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SPHINX — the quantum-safe launchpad</title>
-<meta name="description" content="Launch on pump.fun and SPHINX forges your coin a Quantum Seal: a 256-spoke sigil that is a real post-quantum signature, ringed by the live Bitcoin block hash.">
+<meta name="description" content="Launch on pump.fun and SPHINX blooms your coin a Quantum Seal: an eight-petal flower whose 256 veins are a real post-quantum signature, ringed by the live Bitcoin block hash.">
 <style>
   :root{--bg:#000;--panel:#0b0b0b;--line:#1c1c1c;--gold:#f39a3d;--gold2:#ffb15e;--teal:#7ef3e1;--text:#f5f1ea;--muted:#8d867b;--dim:#4a4640;--ok:#3ddc84}
   *{box-sizing:border-box}
@@ -124,7 +124,7 @@
     </div>
     <div class="kick" style="margin-top:46px">The quantum-safe launchpad for pump.fun</div>
     <h1>Launch a coin.<br><span class="g">Get a Quantum Seal.</span></h1>
-    <p class="lead">Every coin launched through <span class="nm">SPHINX</span> gets forged a Quantum Seal: 256 spokes that <i>are</i> a post-quantum signature, a ring holding the live Bitcoin block hash, and your logo locked in the core. Nothing on it is decoration. Tap any spoke and the math checks itself.</p>
+    <p class="lead">Every coin launched through <span class="nm">SPHINX</span> blooms into a Quantum Seal: an eight-petal flower whose 256 veins <i>are</i> a post-quantum signature, ringed by the live Bitcoin block hash, with your logo at its heart. Nothing on it is decoration. Tap any vein and the math checks itself.</p>
     <div class="ctas">
       <a class="btn primary" href="#launch">Launch a coin</a>
       <a class="btn" href="#seals">Explore seals</a>
@@ -150,13 +150,13 @@
         <div class="bar"><i id="prog"></i></div>
         <div class="hud mono">
           <span>seal <b id="fNo">—</b></span>
-          <span>spokes <b id="fSp">0</b>/256</span>
+          <span>veins <b id="fSp">0</b>/256</span>
           <span class="st" id="fSt">idle</span>
         </div>
         <div class="legend mono">
-          <span><i style="background:var(--gold)"></i>bit 1</span>
-          <span><i style="background:var(--teal)"></i>bit 0</span>
-          <span><i style="background:#c9c2b6"></i>Bitcoin anchor ring</span>
+          <span><i style="background:#d6c9ff"></i>long vein = bit 1</span>
+          <span><i style="background:#8a6bff;width:9px"></i>short vein = bit 0</span>
+          <span><i style="background:#7b4dff"></i>rim text = Bitcoin anchor</span>
         </div>
       </div>
       <div class="box side">
@@ -166,7 +166,7 @@
         <div class="err" id="err"></div>
         <button class="btn primary" id="go">Forge my seal</button>
         <button class="btn" id="save">Save PNG</button>
-        <div class="insp mono" id="insp">Once forged, tap any spoke to open the secret it reveals and re-check it against the public key.</div>
+        <div class="insp mono" id="insp">Once forged, tap any vein on a petal to open the secret it reveals and re-check it against the public key.</div>
       </div>
     </div>
   </section>
@@ -182,9 +182,9 @@
     <div class="kick">Under the hood</div>
     <h2>How to read a seal</h2>
     <div class="steps">
-      <div class="card"><div class="n">OUTER RING · 256 SPOKES</div><h3>The signature</h3><p>Your coin's record is hashed into 256 bits. For each bit, the signer reveals one of two secrets from a Lamport key, built only from SHA-256. Long orange spoke = 1, short teal spoke = 0. Shor's algorithm has nothing to attack.</p></div>
-      <div class="card"><div class="n">MIDDLE RING · 64 HEX</div><h3>The Bitcoin anchor</h3><p>The hash of the newest Bitcoin block when your seal was forged, written around the ring. It proves the seal can't be older than that block.</p></div>
-      <div class="card"><div class="n">CORE · YOUR LOGO</div><h3>The coin</h3><p>Your logo, ticker and mint. Their hash is part of what got signed, so swapping any of them breaks every spoke.</p></div>
+      <div class="card"><div class="n">8 PETALS · 256 VEINS</div><h3>The signature</h3><p>Your coin's record is hashed into 256 bits, 32 per petal. For each bit, the signer reveals one of two secrets from a Lamport key, built only from SHA-256. Long vein = 1, short vein = 0. Shor's algorithm has nothing to attack.</p></div>
+      <div class="card"><div class="n">RIM · 64 HEX</div><h3>The Bitcoin anchor</h3><p>The hash of the newest Bitcoin block when your seal was forged, engraved around the rim. It proves the seal can't be older than that block.</p></div>
+      <div class="card"><div class="n">HEART · YOUR LOGO</div><h3>The coin</h3><p>Your logo, ticker and mint sit at the heart. Their hash is part of what got signed, and the public key shapes the petals, so no two coins bloom alike.</p></div>
     </div>
   </section>
 
@@ -276,148 +276,133 @@ async function refresh(){
 }
 refresh(); setInterval(refresh, 30000);
 
-/* ---------- seal renderer ---------- */
+/* ---------- seal renderer: the flower ---------- */
 function sealRenderer(canvas, {spin=false} = {}){
-  const ctx = canvas.getContext("2d"), W = canvas.width, C = W/2;
-  const R = { txt:.468, frame:.447, bezO:.436, bezI:.372, ring1:.362, anc:.338, ring2:.314, gO:.302, gI:.236, core:.212 };
+  const ctx = canvas.getContext("2d"), W = canvas.width, C = W/2, TAU = Math.PI*2;
+  const R = { disc:.455, rim:.455, txt:.418, ring:.392, p0:.118, p1:.372, q1:.27, core:.1 };
   for (const k in R) R[k] *= W;
-  let st = { bits:null, shown:0, anchor:null, label:"", logo:null, verified:-1, focus:-1, key:null, no:0, guil:null };
-  const TAU = Math.PI*2;
+  const LAV = "#c9b8ff", VIO = "#7b4dff", PET = 8, VEINS = 32;
+  let st = { bits:null, shown:0, anchor:null, logo:null, verified:-1, focus:-1, key:null, no:0, shape:null };
+  let visible = true;
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(canvas);
 
-  function metal(rot){
-    if (!ctx.createConicGradient) return "#f39a3d";
-    const g = ctx.createConicGradient(rot, C, C);
-    [["#7a4a14",0],["#f39a3d",.12],["#ffe2a8",.2],["#f39a3d",.3],["#9a5c1a",.45],["#ffcf7a",.6],["#f39a3d",.72],["#ffe9c2",.82],["#7a4a14",1]]
-      .forEach(([c,o]) => g.addColorStop(o,c));
-    return g;
+  function shapeFrom(key){
+    const k = key || new Uint8Array(32).fill(90);
+    return { w: .30 + (k[0]%40)/250, belly: .45 + (k[1]%30)/100, tipRound: (k[2]%3), inner: .55 + (k[3]%30)/100, innerTwist: (k[4]%2) ? .5 : .0 };
   }
-  // guilloché: woven rosette bands whose shape comes from the public key bytes
-  function buildGuil(key){
-    const k = key || new Uint8Array(32).fill(7);
-    const petals = 9 + (k[0] % 14), twist = 2 + (k[1] % 5), lines = 14 + (k[2] % 10);
-    const mid = (R.gO + R.gI)/2, amp = (R.gO - R.gI)/2 * .92, amp2 = amp * (.18 + (k[3]%40)/160);
-    const paths = [];
-    for (let i=0;i<lines;i++){
-      const ph = i/lines*TAU, p = new Path2D();
-      for (let s=0;s<=720;s++){
-        const t = s/720*TAU;
-        const r = mid + (amp-amp2)*Math.sin(petals*t + ph) + amp2*Math.sin(petals*twist*t + ph*2);
-        const x = C + Math.cos(t)*r, y = C + Math.sin(t)*r;
-        s ? p.lineTo(x,y) : p.moveTo(x,y);
-      }
-      paths.push(p);
-    }
-    // background rosette (very faint, full size)
-    const bgp = new Path2D(), bp = 5 + (k[4]%7), br = R.frame*.98;
-    for (let s=0;s<=2000;s++){ const t = s/2000*TAU*bp;
-      const r = br*(.62 + .38*Math.abs(Math.cos(t*(k[5]%5+3)/bp)));
-      const x = C + Math.cos(t)*r, y = C + Math.sin(t)*r; s ? bgp.lineTo(x,y) : bgp.moveTo(x,y); }
-    return { paths, bgp };
+  // petal path pointing up (-y), base at r0, tip at r1, in local coords
+  function petal(r0, r1, w, belly){
+    const p = new Path2D(), L = r1 - r0, hw = L*w, by = -(r0 + L*belly);
+    p.moveTo(0, -r0);
+    p.bezierCurveTo(hw*1.15, -r0 - L*.12, hw*1.05, by - L*.18, 0, -r1);
+    p.bezierCurveTo(-hw*1.05, by - L*.18, -hw*1.15, -r0 - L*.12, 0, -r0);
+    return p;
   }
-  function arcText(text, r, rot, size, color, spacing){
+  function arcText(text, r, rot, size, color){
     ctx.save(); ctx.fillStyle = color; ctx.font = `600 ${size}px ui-monospace,Menlo,monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const n = text.length, step = spacing || TAU/n;
+    const n = text.length, step = TAU/n;
     for (let i=0;i<n;i++){ const a = rot + i*step - Math.PI/2;
       ctx.save(); ctx.translate(C + Math.cos(a)*r, C + Math.sin(a)*r); ctx.rotate(a + Math.PI/2); ctx.fillText(text[i], 0, 0); ctx.restore(); }
     ctx.restore();
   }
-  const circle = (r, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(C,C,r,0,TAU); ctx.stroke(); };
+  const ring = (r, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(C,C,r,0,TAU); ctx.stroke(); };
 
-  let visible = true;
-  if ("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(canvas);
   function draw(now){
-    if (!visible){ requestAnimationFrame(draw); return; }
-    const rot = spin ? now/30000 : 0, sheen = now/2600;
-    if (!st.guil) st.guil = buildGuil(st.key);
-    const prog = st.bits ? st.shown/256 : 0, done = st.verified === 256;
+    requestAnimationFrame(draw);
+    if (!visible) return;
+    if (!st.shape) st.shape = shapeFrom(st.key);
+    const S = st.shape, rot = spin ? now/40000 : 0, done = st.verified === 256;
     ctx.clearRect(0,0,W,W);
 
-    // aura
-    const g = ctx.createRadialGradient(C,C,R.core*.5,C,C,R.txt*1.06);
-    g.addColorStop(0,"rgba(243,154,61,.22)"); g.addColorStop(.55,"rgba(243,154,61,.06)"); g.addColorStop(1,"rgba(0,0,0,0)");
-    ctx.fillStyle = g; ctx.fillRect(0,0,W,W);
+    // soft violet aura + drop shadow
+    const aura = ctx.createRadialGradient(C,C,R.disc*.6,C,C,R.disc*1.12);
+    aura.addColorStop(0,"rgba(123,77,255,.25)"); aura.addColorStop(1,"rgba(123,77,255,0)");
+    ctx.fillStyle = aura; ctx.fillRect(0,0,W,W);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = W*.04; ctx.shadowOffsetY = W*.015;
+    const disc = ctx.createRadialGradient(C - R.disc*.25, C - R.disc*.35, R.disc*.05, C, C, R.disc);
+    disc.addColorStop(0,"#34313c"); disc.addColorStop(.55,"#1d1b22"); disc.addColorStop(1,"#121116");
+    ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(C,C,R.disc,0,TAU); ctx.fill(); ctx.restore();
 
-    // disc body
-    const body = ctx.createRadialGradient(C, C - R.frame*.3, R.frame*.1, C, C, R.frame);
-    body.addColorStop(0,"#17120c"); body.addColorStop(1,"#070605");
-    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(C,C,R.frame,0,TAU); ctx.fill();
+    // violet rim with gloss
+    const rimG = ctx.createLinearGradient(C - R.rim, C - R.rim, C + R.rim, C + R.rim);
+    rimG.addColorStop(0,"#9d7bff"); rimG.addColorStop(.5,VIO); rimG.addColorStop(1,"#4a22c9");
+    ring(R.rim, W*.022, rimG);
+    ring(R.rim - W*.013, W/500, "rgba(255,255,255,.12)");
+    // glossy highlight
+    const gl = ctx.createLinearGradient(0, C - R.disc, 0, C);
+    gl.addColorStop(0,"rgba(255,255,255,.07)"); gl.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(C, C - R.disc*.42, R.disc*.78, R.disc*.46, 0, 0, TAU); ctx.fill();
 
-    // faint background rosette
-    ctx.save(); ctx.translate(C,C); ctx.rotate(-rot*.5); ctx.translate(-C,-C);
-    ctx.strokeStyle = "rgba(243,154,61,.07)"; ctx.lineWidth = W/900; ctx.stroke(st.guil.bgp); ctx.restore();
+    // engraved Bitcoin anchor ring
+    arcText((st.anchor ? `BTC ${st.anchor} ✦ ` : "UNANCHORED ✦ ".repeat(6)).toUpperCase(), R.txt, -rot*.6, W/58, "rgba(201,184,255,.55)");
+    ring(R.ring, W/600, "rgba(201,184,255,.25)");
 
-    // engraved outer text
-    const txt = `${CONFIG.name} QUANTUM SEAL ✦ NO.${String(st.no).padStart(4,"0")} ✦ LAMPORT · SHA-256 ✦ ANCHORED TO BITCOIN ✦ `;
-    arcText(txt, R.txt, rot, W/56, "rgba(243,154,61,.75)");
-    circle(R.frame, W/300, metal(sheen));
-    circle(R.frame - W*.008, W/900, "rgba(243,154,61,.35)");
-    // cardinal markers
-    for (let q=0;q<4;q++){ const a = rot + q*TAU/4 - Math.PI/2, r0 = R.frame + W*.004;
-      ctx.save(); ctx.translate(C + Math.cos(a)*r0, C + Math.sin(a)*r0); ctx.rotate(a + Math.PI/2);
-      ctx.fillStyle = "#ffe2a8"; ctx.beginPath(); ctx.moveTo(0,W*.012); ctx.lineTo(-W*.009,-W*.006); ctx.lineTo(W*.009,-W*.006); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate(C,C); ctx.rotate(rot);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    // inner (back) petals, offset half a step
+    const back = petal(R.p0*.9, R.p0 + (R.p1 - R.p0)*S.inner, S.w*1.1, S.belly);
+    for (let k=0;k<PET;k++){ ctx.save(); ctx.rotate((k + .5)/PET*TAU + S.innerTwist*.0);
+      ctx.fillStyle = "rgba(123,77,255,.10)"; ctx.fill(back);
+      ctx.strokeStyle = "rgba(201,184,255,.35)"; ctx.lineWidth = W/360; ctx.stroke(back); ctx.restore(); }
 
-    // bezel: 256 signature bits
-    const met = metal(sheen*1.3);
-    for (let j=0;j<256;j++){
-      const a = rot + j/256*TAU - Math.PI/2, cs = Math.cos(a), sn = Math.sin(a);
-      let r0 = R.bezI, r1, col, lw = W/420;
-      if (st.bits && j < st.shown){
-        const b = st.bits[j];
-        r1 = b ? R.bezO : R.bezI + (R.bezO - R.bezI)*.42;
-        col = b ? met : (done ? "rgba(126,243,225,.95)" : "rgba(126,243,225,.7)");
-        lw = b ? W/300 : W/380;
-      } else { r1 = R.bezI + W*.012; col = "rgba(255,255,255,.12)"; }
-      if (j === st.focus){ col = "#fff"; lw = W/140; r1 = R.bezO + W*.006; }
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "butt";
-      ctx.beginPath(); ctx.moveTo(C + cs*r0, C + sn*r0); ctx.lineTo(C + cs*r1, C + sn*r1); ctx.stroke();
+    // main petals with signature veins
+    const front = petal(R.p0, R.p1, S.w, S.belly), L = R.p1 - R.p0;
+    for (let k=0;k<PET;k++){
+      ctx.save(); ctx.rotate(k/PET*TAU);
+      const pf = ctx.createLinearGradient(0, -R.p0, 0, -R.p1);
+      pf.addColorStop(0,"rgba(123,77,255,.32)"); pf.addColorStop(1,"rgba(123,77,255,.06)");
+      ctx.fillStyle = pf; ctx.fill(front);
+      ctx.save(); ctx.clip(front);
+      for (let v=0; v<VEINS; v++){
+        const j = k*VEINS + v, u = (v/(VEINS-1))*2 - 1;          // -1..1 across the petal
+        const ang = u * Math.atan(S.w*1.05) * .95;
+        let len = L*.16, col = "rgba(201,184,255,.12)", lw = W/700;
+        if (st.bits && j < st.shown){
+          const b = st.bits[j], reach = L * (1.02 - .55*u*u);
+          len = b ? reach : reach*.42;
+          col = b ? "rgba(214,201,255,.95)" : "rgba(160,130,255,.6)";
+          lw = b ? W/520 : W/700;
+          if (st.verified > j) col = b ? (done ? "#e7deff" : "#bff5d4") : (done ? "rgba(170,140,255,.75)" : "rgba(61,220,132,.6)");
+        }
+        if (j === st.focus){ col = "#fff"; lw = W/220; }
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(0, -R.p0);
+        ctx.lineTo(Math.sin(ang)*len, -R.p0 - Math.cos(ang)*len); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = LAV; ctx.lineWidth = W/150; ctx.stroke(front);
+      ctx.restore();
     }
-    // verifying sweep
-    if (st.verified > 0 && !done){ const a = rot + st.verified/256*TAU - Math.PI/2;
-      ctx.strokeStyle = "rgba(61,220,132,.9)"; ctx.lineWidth = W/160; ctx.beginPath();
-      ctx.arc(C,C,R.bezO + W*.006, rot - Math.PI/2, a); ctx.stroke(); }
-    if (done){ ctx.strokeStyle = "rgba(61,220,132,.55)"; ctx.lineWidth = W/300; ctx.beginPath(); ctx.arc(C,C,R.bezO + W*.006,0,TAU); ctx.stroke(); }
+    ctx.restore();
 
-    circle(R.ring1, W/260, met);
-    // anchor ring
-    arcText((st.anchor || "UNANCHORED ✦ ".repeat(6)).toUpperCase(), R.anc, -rot*.7, W/54, "#d9d1c3");
-    circle(R.ring2, W/500, "rgba(243,154,61,.5)");
-
-    // guilloché band, drawn in as the seal is forged
-    ctx.save(); ctx.translate(C,C); ctx.rotate(rot*1.4); ctx.translate(-C,-C);
-    ctx.beginPath(); ctx.arc(C,C,R.gO+W*.004,0,TAU); ctx.arc(C,C,R.gI-W*.004,0,TAU,true); ctx.clip();
-    ctx.lineWidth = W/700; ctx.strokeStyle = metal(-sheen);
-    ctx.globalAlpha = st.bits ? .25 + .75*prog : .5;
-    for (const p of st.guil.paths) ctx.stroke(p);
-    ctx.restore(); ctx.globalAlpha = 1;
-
-    // core: label ring + logo + double rim
-    ctx.save(); ctx.beginPath(); ctx.arc(C,C,R.core,0,TAU); ctx.fillStyle = "#0b0b0b"; ctx.fill(); ctx.clip();
+    // centre: coin logo, lavender ring, dotted halo (like a flower's eye)
+    ctx.save(); ctx.beginPath(); ctx.arc(C,C,R.core,0,TAU); ctx.fillStyle = "#16141b"; ctx.fill(); ctx.clip();
     if (st.logo){ const im = st.logo, s = Math.min(im.width, im.height);
       ctx.drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, C-R.core, C-R.core, R.core*2, R.core*2); }
-    const vg = ctx.createRadialGradient(C,C,R.core*.65,C,C,R.core); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.45)");
-    ctx.fillStyle = vg; ctx.fillRect(C-R.core, C-R.core, R.core*2, R.core*2);
     ctx.restore();
-    circle(R.core, W/150, met);
-    circle(R.core + W*.012, W/700, "rgba(243,154,61,.6)");
+    ring(R.core, W/120, done ? "#3ddc84" : LAV);
+    for (let d=0; d<24; d++){ const a = d/24*TAU + rot*2, rr = R.core + W*.018;
+      ctx.fillStyle = "rgba(201,184,255,.7)"; ctx.beginPath(); ctx.arc(C + Math.cos(a)*rr, C + Math.sin(a)*rr, W/360, 0, TAU); ctx.fill(); }
 
-    // verified badge
     if (done){
-      const bx = C, by = C + R.core*.98, bw = W*.17, bh = W*.044;
-      ctx.fillStyle = "#0b0b0b"; ctx.strokeStyle = "#3ddc84"; ctx.lineWidth = W/400;
+      const bx = C, by = C + R.ring - W*.008, bw = W*.19, bh = W*.046;
+      ctx.fillStyle = "#16141b"; ctx.strokeStyle = "#3ddc84"; ctx.lineWidth = W/400;
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx-bw/2, by-bh/2, bw, bh, bh/2) : ctx.rect(bx-bw/2, by-bh/2, bw, bh); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#3ddc84"; ctx.font = `700 ${W/48}px ui-monospace,Menlo,monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("✓ VERIFIED", bx, by + 1);
+      ctx.fillStyle = "#3ddc84"; ctx.font = `700 ${W/50}px ui-monospace,Menlo,monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`✓ SEAL NO.${String(st.no).padStart(4,"0")}`, bx, by + 1);
     }
-    requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
   return {
-    set(p){ if ("key" in p) p.guil = null; Object.assign(st, p); },
-    hit(px, py){
+    set(p){ if ("key" in p) p.shape = null; Object.assign(st, p); },
+    hit(px, py){ // canvas coords -> signature bit (vein) index, or -1
       const dx = px - C, dy = py - C, r = Math.hypot(dx,dy);
-      if (r < R.bezI - W*.015 || r > R.frame) return -1;
+      if (r < R.p0 || r > R.p1) return -1;
       let a = Math.atan2(dy,dx) + Math.PI/2; a = (a + 4*Math.PI) % TAU;
-      return Math.round(a / TAU * 256) % 256;
+      const step = TAU/PET, k = Math.round(a/step) % PET;
+      let off = a - k*step; if (off > Math.PI) off -= TAU;
+      const span = Math.atan(st.shape ? st.shape.w*1.05 : .4) * .95, u = Math.max(-1, Math.min(1, off/span));
+      return k*VEINS + Math.round((u + 1)/2*(VEINS-1));
     },
   };
 }
@@ -438,7 +423,7 @@ async function forge(R, {mint, tk, logo, onTick, no}){
   const bits = Array.from({length:256}, (_,j) => bitOf(msg,j));
   R.set({ bits, shown:0, verified:-1, focus:-1, anchor, logo, key: keys.root, no: no ?? 0 });
   for (let j=1;j<=256;j++){ R.set({ shown:j }); onTick && onTick("forge", j); if (j % 6 === 0) await new Promise(r => setTimeout(r, 16)); }
-  for (let j=1;j<=256;j++){ if (!checkSpoke(keys.pk, msg, sig, j-1)) throw new Error("spoke " + (j-1) + " failed");
+  for (let j=1;j<=256;j++){ if (!checkSpoke(keys.pk, msg, sig, j-1)) throw new Error("vein " + (j-1) + " failed");
     R.set({ verified:j }); onTick && onTick("verify", j); if (j % 16 === 0) await new Promise(r => setTimeout(r, 16)); }
   const ok = lamportVerify(keys.pk, keys.root, msg, sig);
   return { record, keys, msg, sig, ok, anchor, time };
@@ -485,14 +470,14 @@ $("go").onclick = async () => {
   busy = true; $("go").disabled = true; $("go").textContent = "Forging…";
   const no = loadSeals().length + 1;
   $("fNo").textContent = "#" + no; $("fSt").textContent = "signing"; $("fSt").className = "st busy";
-  $("insp").textContent = "Signing 256 spokes, then verifying each one…";
+  $("insp").textContent = "Signing 256 veins, then verifying each one…";
   try {
     const r = await forge(F, { mint, tk, logo, no, onTick:(ph, j) => {
       $("fSp").textContent = j; $("prog").style.width = ((ph === "forge" ? j : 256 + j) / 512 * 100) + "%";
       if (ph === "verify") $("fSt").textContent = "verifying"; } });
     job = { ...r, mint, tk, no };
     $("fSt").textContent = r.ok ? "verified" : "invalid"; $("fSt").className = "st";
-    $("insp").textContent = `Seal #${no} forged · public key ${hex(r.keys.root).slice(0,16)}… · all 256 spokes verify. Tap a spoke to inspect it.`;
+    $("insp").textContent = `Seal #${no} forged · public key ${hex(r.keys.root).slice(0,16)}… · all 256 veins verify. Tap a vein to inspect it.`;
     const thumb = document.createElement("canvas"); thumb.width = thumb.height = 360;
     thumb.getContext("2d").drawImage($("forgeSeal"), 0, 0, 360, 360);
     const list = loadSeals();
@@ -513,11 +498,11 @@ $("forgeSeal").onclick = e => {
   const pkOff = (j*2 + b)*32, pkVal = job.keys.pk.subarray(pkOff, pkOff+32);
   const ok = checkSpoke(job.keys.pk, job.msg, job.sig, j);
   $("insp").innerHTML =
-    `<b>spoke ${j}</b> · bit <b>${b}</b> (${b ? "long, orange" : "short, teal"})<br>` +
+    `<b>petal ${(j>>5)+1}, vein ${(j&31)+1}</b> · bit <b>${b}</b> (${b ? "long vein" : "short vein"})<br>` +
     `revealed secret <b>${hex(secret)}</b><br>` +
     `SHA-256(secret) <b>${hex(h)}</b><br>` +
     `public key [${j}][${b}] <b>${hex(pkVal)}</b><br>` +
-    `match: ${ok ? '<span class="ok">✓ hashes are equal, spoke is valid</span>' : '<span class="bad">✗ mismatch</span>'}`;
+    `match: ${ok ? '<span class="ok">✓ hashes are equal, vein is valid</span>' : '<span class="bad">✗ mismatch</span>'}`;
 };
 
 function exportPNG(){
