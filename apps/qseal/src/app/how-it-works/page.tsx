@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader, PrimaryLink, Section } from "@/components/ui";
 import { VerifyTool } from "@/components/VerifyTool";
+import { Reveal } from "@/components/motion/Reveal";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -42,19 +43,19 @@ export default function HowItWorks() {
       <Section>
         <ol className="grid gap-4">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:grid-cols-[64px_1fr] sm:p-6">
+            <Reveal as="li" key={s.title} delay={i * 60} className="spot grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:grid-cols-[64px_1fr] sm:p-6">
               <span className="font-mono text-2xl text-btc">{String(i + 1).padStart(2, "0")}</span>
               <div>
                 <h2 className="text-lg font-medium">{s.title}</h2>
                 <p className="mt-2 text-muted">{s.body}</p>
               </div>
-            </li>
+            </Reveal>
           ))}
         </ol>
       </Section>
 
       <Section className="mt-12 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <div className="spot rounded-2xl border border-line bg-panel p-5 sm:p-6">
           <h2 className="text-lg font-medium">What is recorded on-chain</h2>
           <pre className="mt-4 overflow-x-auto rounded-xl border border-line bg-panel-2 p-4 font-mono text-xs leading-relaxed text-muted">
 {`Memo program: MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr

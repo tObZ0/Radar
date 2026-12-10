@@ -12,7 +12,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, PAIR } from "@/lib/config";
 import { launchCoin, type LaunchStep } from "@/lib/launch";
 import { saveLaunch } from "@/lib/launches";
-import { LEN, W, sealCommitment, sha256Hex, shortFingerprint, type SealResult } from "@/lib/seal";
+import {
+  LEN, N, W, buildCertificate, commitmentDigest, generateKeypair, randomBytes, sha256Hex, shortFingerprint, sign, toHex, wipe,
+  type CoinCommitment, type SealResult,
+} from "@/lib/seal";
+import { Scramble } from "./motion/Scramble";
+import { SealRosette } from "./SealRosette";
 import { CopyField } from "./CopyField";
 import { SealVisual } from "./SealVisual";
 import { WalletButton } from "./WalletButton";
@@ -40,6 +45,15 @@ const STEP_LABEL: Record<LaunchStep, string> = {
 };
 const STEP_ORDER: LaunchStep[] = ["upload", "build", "seal", "sign", "send", "confirm"];
 
+/** One line of the sealing ceremony log. Each line reports work that actually just ran. */
+interface CeremonyLine {
+  label: string;
+  value: string;
+  tone?: "btc" | "q" | "ok";
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 interface Sealed {
   result: SealResult;
   mint: Keypair;
@@ -59,6 +73,7 @@ export function LaunchForm() {
   const [imageHash, setImageHash] = useState<string>("");
   const [sealed, setSealed] = useState<Sealed | null>(null);
   const [sealing, setSealing] = useState(false);
+  const [ceremony, setCeremony] = useState<CeremonyLine[]>([]);
   const [step, setStep] = useState<LaunchStep | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -102,15 +117,35 @@ export function LaunchForm() {
     setImage(f);
   }
 
+  /**
+   * Seal ceremony. The cryptography is fast (a few ms), so each stage runs for real and the log
+   * line appears with a short pause after it, so the user can follow what was done.
+   */
   async function generate() {
     if (!publicKey || problems.length) return;
     setError(null);
     setSealing(true);
-    // Let the "sealing" state paint before the synchronous hashing work runs.
-    await new Promise((r) => setTimeout(r, 50));
+    setSealed(null);
+    const lines: CeremonyLine[] = [];
+    const log = async (l: CeremonyLine, wait = 320) => {
+      lines.push(l);
+      setCeremony([...lines]);
+      await pause(reduceMotion() ? 0 : wait);
+    };
+    const t0 = performance.now();
+
+    const secretSeed = randomBytes(N), pubSeed = randomBytes(N);
+    await log({ label: "Drew 64 bytes of entropy", value: `pubSeed ${toHex(pubSeed).slice(0, 20)}…`, tone: "q" });
+
     const mint = Keypair.generate();
-    const t = performance.now();
-    const result = sealCommitment({
+    await log({ label: "Reserved mint address", value: mint.publicKey.toBase58() });
+
+    const kp = generateKeypair(secretSeed, pubSeed);
+    await log({ label: `Hashed ${LEN} chains × ${W - 1} steps`, value: `${(LEN * (W - 1)).toLocaleString()} SHA-256 calls → public key`, tone: "q" }, 420);
+
+    await log({ label: "Computed fingerprint", value: shortFingerprint(toHex(kp.fingerprint)), tone: "btc" });
+
+    const commitment: CoinCommitment = {
       v: 1,
       name: form.name.trim(),
       symbol: form.symbol.trim(),
@@ -121,13 +156,20 @@ export function LaunchForm() {
       creator: publicKey.toBase58(),
       mint: mint.publicKey.toBase58(),
       sealedAt: new Date().toISOString(),
-    });
-    const ms = performance.now() - t;
-    // Hashes computed: 67 secrets + 67×15 public-key steps + Σd signature steps + fingerprint + digest.
-    const hashes = LEN + LEN * (W - 1) + result.digits.reduce((a, b) => a + b, 0) + 2;
-    // Hold the sealing state briefly so the chains animate in rather than popping.
-    await new Promise((r) => setTimeout(r, 450));
-    setSealed({ result, mint, snapshot, stats: { hashes, ms } });
+    };
+    const digest = commitmentDigest(commitment);
+    await log({ label: "Committed to coin metadata", value: `digest ${toHex(digest).slice(0, 20)}…` });
+
+    const { signature, digits } = sign(kp, digest);
+    const revealed = digits.reduce((a, b) => a + b, 0);
+    await log({ label: "Signed the commitment", value: `revealed ${revealed} chain steps`, tone: "btc" });
+
+    wipe(kp);
+    await log({ label: "Wiped the secret seed", value: "0000000000000000… · one-time key retired", tone: "ok" }, 260);
+
+    const result: SealResult = { digits, certificate: buildCertificate(kp, commitment, digest, signature) };
+    const hashes = LEN + LEN * (W - 1) + revealed + 2;
+    setSealed({ result, mint, snapshot, stats: { hashes, ms: performance.now() - t0 } });
     setSealing(false);
   }
 
@@ -175,7 +217,7 @@ export function LaunchForm() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
       {/* ---------- Left: coin details ---------- */}
-      <div className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+      <div className="spot rounded-2xl border border-line bg-panel p-5 sm:p-6">
         <h2 className="text-lg font-medium">Coin details</h2>
         {!connected && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-btc/30 bg-btc-soft p-4 text-sm">
@@ -263,19 +305,41 @@ export function LaunchForm() {
             image hash, pair, creator wallet and mint address.
           </p>
           <div className="mt-5">
-            <SealVisual key={sealed?.result.certificate.fingerprint ?? "none"} digits={sealed && !stale ? sealed.result.digits : null} idle={sealing} />
+            <SealVisual key={sealed?.result.certificate.fingerprint ?? "none"} digits={sealed && !stale ? sealed.result.digits : null} idle={sealing} slow />
           </div>
+
+          {sealing && (
+            <ol className="mt-5 space-y-1.5 rounded-xl border border-line bg-panel-2 p-4 font-mono text-xs" aria-live="polite">
+              {ceremony.map((l, i) => (
+                <li key={i} className="line-in flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span className="text-muted"><span className="text-ok">✓</span> {l.label}</span>
+                  <Scramble
+                    value={l.value}
+                    duration={350}
+                    className={`truncate ${l.tone === "btc" ? "text-btc" : l.tone === "q" ? "text-q" : l.tone === "ok" ? "text-ok" : ""}`}
+                  />
+                </li>
+              ))}
+              <li className="flex items-center gap-2 text-muted"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-btc" /> working…</li>
+            </ol>
+          )}
 
           {sealed && !stale ? (
             <div className="mt-5 space-y-3">
-              <div className="rounded-xl border border-btc/40 bg-btc-soft p-4">
-                <p className="text-xs text-muted">Seal fingerprint</p>
-                <p className="mt-1 font-mono text-xl font-semibold tracking-wide text-btc sm:text-2xl">{shortFingerprint(sealed.result.certificate.fingerprint)}</p>
+              <div className="flex flex-col items-center gap-4 rounded-xl border border-btc/40 bg-btc-soft p-4 sm:flex-row">
+                <SealRosette digits={sealed.result.digits} fingerprint={sealed.result.certificate.fingerprint} size={132} stamp />
+                <div className="min-w-0 text-center sm:text-left">
+                  <p className="text-xs text-muted">Seal fingerprint</p>
+                  <p className="mt-1 whitespace-nowrap font-mono text-lg font-semibold tracking-wide text-btc sm:text-xl">
+                    <Scramble value={shortFingerprint(sealed.result.certificate.fingerprint)} duration={900} />
+                  </p>
+                  <p className="mt-2 text-xs text-muted">This emblem is drawn from your signature. No two seals share it.</p>
+                </div>
               </div>
               <CopyField label="Full public-key fingerprint (SHA-256)" value={sealed.result.certificate.fingerprint} />
               <CopyField label="Mint address (reserved for this seal)" value={sealed.mint.publicKey.toBase58()} />
               <p className="font-mono text-xs text-muted">
-                {sealed.stats.hashes.toLocaleString()} SHA-256 hashes · {sealed.stats.ms.toFixed(1)} ms · signature {LEN} × 32 bytes
+                {sealed.stats.hashes.toLocaleString()} SHA-256 hashes · signature {LEN} × 32 bytes · secret wiped
               </p>
             </div>
           ) : stale ? (
@@ -287,14 +351,22 @@ export function LaunchForm() {
           <button
             onClick={generate}
             disabled={busy || problems.length > 0}
-            className="mt-5 h-11 w-full rounded-xl border border-q/50 bg-q-soft text-sm font-semibold text-q transition hover:bg-q/20 disabled:cursor-not-allowed disabled:opacity-40"
+            className="sheen mt-5 h-11 w-full rounded-xl border border-q/50 bg-q-soft text-sm font-semibold text-q transition hover:bg-q/20 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {sealing ? "Generating…" : sealed ? "Regenerate Qseal" : "Generate Qseal"}
           </button>
           {problems.length > 0 && !busy && <p className="mt-2 text-xs text-muted">{problems[0]}</p>}
         </div>
 
-        <div className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <div className="relative overflow-hidden rounded-2xl border border-line bg-panel p-5 sm:p-6">
+          {step && (
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-line">
+              <div
+                className="h-full bg-gradient-to-r from-btc to-q transition-[width] duration-700 ease-out"
+                style={{ width: `${step === "done" ? 100 : ((STEP_ORDER.indexOf(step) + 0.5) / STEP_ORDER.length) * 100}%` }}
+              />
+            </div>
+          )}
           <h2 className="text-lg font-medium">Launch</h2>
           <p className="mt-1 text-sm text-muted">
             Creates the coin on Pump.fun and records the seal fingerprint in an on-chain memo, in one transaction signed by your wallet.
@@ -317,7 +389,7 @@ export function LaunchForm() {
           <button
             onClick={launch}
             disabled={!sealed || stale || busy || !connected}
-            className="glow-btc mt-5 h-12 w-full rounded-xl bg-btc text-sm font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+            className="sheen glow-btc mt-5 h-12 w-full rounded-xl bg-btc text-sm font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
             {busy && step ? STEP_LABEL[step] + "…" : "Launch on Pump.fun"}
           </button>
@@ -326,6 +398,10 @@ export function LaunchForm() {
       </div>
     </div>
   );
+}
+
+function reduceMotion(): boolean {
+  return typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function Field({ id, label, hint, children }: { id?: string; label: string; hint?: string; children: React.ReactNode }) {

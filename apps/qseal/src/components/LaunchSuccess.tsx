@@ -6,7 +6,9 @@ import { PAIR, SITE_URL, pumpCoinUrl, solscanTxUrl } from "@/lib/config";
 import { findLaunch, type LaunchRecord } from "@/lib/launches";
 import { digestToDigits, fromHex, shortFingerprint, verifyCertificate } from "@/lib/seal";
 import { CopyField } from "./CopyField";
+import { SealRosette } from "./SealRosette";
 import { SealVisual } from "./SealVisual";
+import { Scramble } from "./motion/Scramble";
 import { ShareButtons } from "./ShareButtons";
 import { Eyebrow } from "./ui";
 
@@ -78,13 +80,16 @@ export function LaunchSuccess() {
         <Link href="/launch" className="mt-8 inline-block text-sm text-q hover:underline">Launch another coin →</Link>
       </div>
 
-      <div className="glow-q h-fit rounded-2xl border border-q/40 bg-panel p-6">
+      <div className="page-in glow-q h-fit rounded-2xl border border-q/40 bg-panel p-6" style={{ animationDelay: "150ms" }}>
         <div className="flex items-center justify-between">
           <span className="font-mono text-xs text-muted">seal certificate</span>
           <span className={`font-mono text-xs ${valid ? "text-ok" : "text-bad"}`}>{valid ? "verified locally" : "verification failed"}</span>
         </div>
-        <p className="mt-3 font-mono text-2xl font-semibold text-btc">{shortFingerprint(cert.fingerprint)}</p>
-        <div className="mt-5"><SealVisual digits={digits} /></div>
+        <div className="mt-4 flex justify-center">
+          <SealRosette digits={digits} fingerprint={cert.fingerprint} size={220} stamp />
+        </div>
+        <p className="mt-3 text-center font-mono text-2xl font-semibold text-btc"><Scramble value={shortFingerprint(cert.fingerprint)} duration={1000} /></p>
+        <div className="mt-5"><SealVisual digits={digits} slow /></div>
         <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-muted">Scheme</dt><dd className="truncate font-mono">{cert.scheme}</dd>
           <dt className="text-muted">Digest</dt><dd className="truncate font-mono">{cert.digest}</dd>

@@ -196,23 +196,30 @@ export interface SealResult {
   digits: number[];
 }
 
+/** Assemble the public certificate from the pieces produced by keygen and signing. */
+export function buildCertificate(
+  kp: Pick<SealKeypair, "fingerprint" | "pubSeed">,
+  commitment: CoinCommitment,
+  digest: Uint8Array,
+  signature: Uint8Array[],
+): SealCertificate {
+  return {
+    scheme: SCHEME,
+    fingerprint: toHex(kp.fingerprint),
+    pubSeed: toHex(kp.pubSeed),
+    commitment,
+    digest: toHex(digest),
+    signature: signature.map(toHex).join(""),
+  };
+}
+
 /** Generate a keypair, sign the commitment once, wipe the secret, return the public certificate. */
 export function sealCommitment(commitment: CoinCommitment, seeds?: { secretSeed: Uint8Array; pubSeed: Uint8Array }): SealResult {
   const kp = generateKeypair(seeds?.secretSeed, seeds?.pubSeed);
   const digest = commitmentDigest(commitment);
   const { signature, digits } = sign(kp, digest);
   wipe(kp);
-  return {
-    digits,
-    certificate: {
-      scheme: SCHEME,
-      fingerprint: toHex(kp.fingerprint),
-      pubSeed: toHex(kp.pubSeed),
-      commitment,
-      digest: toHex(digest),
-      signature: signature.map(toHex).join(""),
-    },
-  };
+  return { digits, certificate: buildCertificate(kp, commitment, digest, signature) };
 }
 
 /** Verify a certificate end to end: digest matches commitment, signature matches fingerprint. */

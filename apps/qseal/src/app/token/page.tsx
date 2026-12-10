@@ -12,11 +12,11 @@ export default function TokenPage() {
     <>
       <PageHeader eyebrow="Platform token" title="$QSEAL" intro="The platform token for Qseal. Holder rewards are enabled." />
       <Section className="grid gap-6">
-        <div className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <div className="spot rounded-2xl border border-line bg-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-medium">Contract</h2>
             <span className="inline-flex items-center gap-2 rounded-full border border-ok/40 bg-ok/10 px-3 py-1 text-xs text-ok">
-              <span className="h-1.5 w-1.5 rounded-full bg-ok" /> Holder Rewards enabled
+              <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-ok" /> Holder Rewards enabled
             </span>
           </div>
           <div className="mt-4">
@@ -36,12 +36,12 @@ export default function TokenPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <div className="spot rounded-2xl border border-line bg-panel p-5 sm:p-6">
           <h2 className="mb-4 text-lg font-medium">Market</h2>
           {QSEAL_MINT ? <TokenStats mint={QSEAL_MINT} /> : <p className="text-sm text-muted">Market data appears once the token is live.</p>}
         </div>
 
-        <div className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <div className="spot rounded-2xl border border-line bg-panel p-5 sm:p-6">
           <h2 className="text-lg font-medium">Launched through Qseal</h2>
           <p className="mb-4 mt-1 text-sm text-muted">Coins launched from this browser. A public index of all Qsealed coins is on the roadmap.</p>
           <LaunchList />

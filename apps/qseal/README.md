@@ -27,6 +27,14 @@ src/
   components/          LaunchForm, SealVisual, VerifyTool, TokenStats, wallet providers, layout
 ```
 
+### Motion
+
+`components/motion/` holds the motion primitives: `HashField` (canvas of climbing hex chains, pauses off-screen),
+`HashRibbon` (a real SHA-256 chain from the Bitcoin genesis hash), `Scramble` (hex-decode text), `Reveal` (scroll-in),
+`Spotlight` (cursor glow on `.spot` cards). `SealRosette` draws each seal's emblem from its own 67 chain depths,
+`QDay` is the interactive Shor-vs-Grover illustration, and the launch form logs each real sealing step as it runs.
+Everything respects `prefers-reduced-motion`.
+
 Keys never leave the browser. The seal secret is wiped right after its single signature; the mint keypair lives in
 memory until the launch transaction is signed. The server only relays public data.
 

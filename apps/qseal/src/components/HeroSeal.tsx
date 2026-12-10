@@ -1,9 +1,17 @@
 "use client";
-/** A real seal computed in the visitor's browser on load, over a sample commitment. */
-import { useEffect, useState } from "react";
+/**
+ * A real seal computed in the visitor's browser, re-sealed every few seconds over a sample
+ * commitment. Each cycle is a fresh keypair, so the emblem, bars and fingerprint all change.
+ * Pauses while hovered, off-screen or when the tab is hidden.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PAIR } from "@/lib/config";
 import { sealCommitment, shortFingerprint, verifyCertificate, type SealResult } from "@/lib/seal";
+import { Scramble } from "./motion/Scramble";
+import { SealRosette } from "./SealRosette";
 import { SealVisual } from "./SealVisual";
+
+const CYCLE_MS = 5200;
 
 function demo(): SealResult {
   return sealCommitment({
@@ -16,41 +24,76 @@ function demo(): SealResult {
 
 export function HeroSeal() {
   const [seal, setSeal] = useState<SealResult | null>(null);
+  const [valid, setValid] = useState(false);
   const [ms, setMs] = useState(0);
-  const [key, setKey] = useState(0);
+  const [count, setCount] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [onScreen, setOnScreen] = useState(true);
+  const ref = useRef<HTMLDivElement>(null);
 
-  function reseal() {
+  const reseal = useCallback(() => {
     const t = performance.now();
     const s = demo();
+    const ok = verifyCertificate(s.certificate);
     setMs(performance.now() - t);
     setSeal(s);
-    setKey((k) => k + 1);
-  }
-  useEffect(reseal, []);
+    setValid(ok);
+    setCount((c) => c + 1);
+  }, []);
 
-  const valid = seal ? verifyCertificate(seal.certificate) : false;
+  useEffect(reseal, [reseal]);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setOnScreen(!!e?.isIntersecting));
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (paused || !onScreen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => { if (!document.hidden) reseal(); }, CYCLE_MS);
+    return () => clearInterval(t);
+  }, [paused, onScreen, reseal]);
+
+  const fp = seal?.certificate.fingerprint;
   return (
-    <div className="glow-q rounded-2xl border border-line bg-panel/90 p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <span className="font-mono text-xs text-muted">live seal · computed in your browser</span>
-        <button onClick={reseal} className="rounded-md border border-line px-2.5 py-1 text-xs text-muted hover:text-text">Reseal</button>
+    <div
+      ref={ref}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="spot glow-q relative rounded-2xl border border-line bg-panel/90 p-5 backdrop-blur sm:p-6"
+    >
+      <div className="mb-2 flex items-center justify-between">
+        <span className="inline-flex items-center gap-2 font-mono text-xs text-muted">
+          <span className={`h-1.5 w-1.5 rounded-full ${paused ? "bg-muted" : "pulse-dot bg-ok"}`} />
+          {paused ? "paused" : "live"} · seal #{count} · computed in your browser
+        </span>
+        <button onClick={reseal} className="rounded-md border border-line px-2.5 py-1 text-xs text-muted transition hover:border-q/60 hover:text-text">
+          Reseal
+        </button>
       </div>
-      <SealVisual key={key} digits={seal?.digits ?? null} idle />
-      <div className="mt-5 grid gap-3 text-sm">
-        <Row label="Fingerprint" value={seal ? shortFingerprint(seal.certificate.fingerprint) : "…"} accent />
-        <Row label="Public key hash" value={seal ? seal.certificate.fingerprint.slice(0, 32) + "…" : "…"} />
-        <Row label="Pair" value={`${PAIR.symbol}`} />
-        <Row label="Verified" value={seal ? (valid ? `yes · ${ms.toFixed(1)} ms` : "no") : "…"} ok={valid} />
+
+      <div className="flex justify-center py-2">
+        <SealRosette key={fp ?? "idle"} digits={seal?.digits ?? null} fingerprint={fp} size={232} stamp={!!seal} />
+      </div>
+
+      <SealVisual key={`b-${fp ?? "idle"}`} digits={seal?.digits ?? null} compact idle />
+
+      <div className="mt-4 grid gap-2.5 text-sm">
+        <Row label="Fingerprint"><Scramble value={fp ? shortFingerprint(fp) : "QS1-····-····-····-····"} className="text-btc" /></Row>
+        <Row label="Public key hash"><Scramble value={fp ? fp.slice(0, 24) + "…" : "…"} duration={900} /></Row>
+        <Row label="Pair">{PAIR.symbol}</Row>
+        <Row label="Verified"><span className={valid ? "text-ok" : ""}>{seal ? (valid ? `yes · ${ms.toFixed(1)} ms` : "no") : "…"}</span></Row>
       </div>
     </div>
   );
 }
 
-function Row({ label, value, accent, ok }: { label: string; value: string; accent?: boolean; ok?: boolean }) {
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
+    <div className="flex items-center justify-between gap-4 border-t border-line pt-2.5">
       <span className="text-muted">{label}</span>
-      <span className={`truncate font-mono ${accent ? "text-btc" : ok ? "text-ok" : ""}`}>{value}</span>
+      <span className="truncate font-mono">{children}</span>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { Spotlight } from "@/components/motion/Spotlight";
 import { SITE_URL } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen">
         <div className="lattice pointer-events-none fixed inset-x-0 top-0 -z-10 h-[70vh]" aria-hidden />
+        <Spotlight />
         <Providers>
           <Header />
           <main>{children}</main>

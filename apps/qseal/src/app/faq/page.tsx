@@ -23,12 +23,12 @@ export default function FaqPage() {
       <Section>
         <div className="divide-y divide-line rounded-2xl border border-line bg-panel">
           {FAQ.map(([q, a]) => (
-            <details key={q} className="group p-5 sm:p-6">
+            <details key={q} className="group p-5 transition-colors open:bg-panel-2/60 sm:p-6">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                 {q}
-                <span className="text-muted transition group-open:rotate-45">+</span>
+                <span className="text-xl leading-none text-muted transition duration-300 group-open:rotate-45 group-open:text-btc">+</span>
               </summary>
-              <p className="mt-3 text-muted">{a}</p>
+              <p className="line-in mt-3 text-muted">{a}</p>
             </details>
           ))}
         </div>
