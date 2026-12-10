@@ -4,7 +4,7 @@ const CONFIG = {
   name:   "BLOOM",
   ticker: "$BLOOM",
   ca:     "",                    // paste your pump.fun mint address here once live
-  x:      "https://x.com/",      // your X profile
+  x:      "https://x.com/bloom_fun_",  // your X profile
 };
 /* =============================================================== */
 
