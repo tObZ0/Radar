@@ -1,7 +1,14 @@
 /**
  * Static configuration. Public values are read from NEXT_PUBLIC_* env vars at build time.
  */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3100";
+/**
+ * Public site URL. Explicit env wins; on Vercel the production domain is exposed automatically;
+ * locally it falls back to the dev server. Client code should prefer window.location.origin.
+ */
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+  "http://localhost:3100";
 export const RPC_ENDPOINT = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.mainnet-beta.solana.com";
 
 /** $QSEAL platform token. Empty until launched; UI shows a "not yet live" state. */

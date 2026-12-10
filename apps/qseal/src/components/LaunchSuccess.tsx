@@ -74,7 +74,7 @@ export function LaunchSuccess() {
           <p className="mb-3 text-sm text-muted">Share</p>
           <ShareButtons
             text={`I just launched $${rec.symbol}, sealed with a hash-based Qseal (${shortFingerprint(cert.fingerprint)}) and paired with WBTC.`}
-            url={`${SITE_URL.replace(/\/$/, "")}/launch/success?mint=${rec.mint}`}
+            url={`${(typeof window !== "undefined" ? window.location.origin : SITE_URL).replace(/\/$/, "")}/launch/success?mint=${rec.mint}`}
           />
         </div>
         <Link href="/launch" className="mt-8 inline-block text-sm text-q hover:underline">Launch another coin →</Link>
