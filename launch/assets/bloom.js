@@ -5,6 +5,7 @@ const CONFIG = {
   ticker: "$BLOOM",
   ca:     "",                    // paste your pump.fun mint address here once live
   x:      "https://x.com/bloom_fun_",  // your X profile
+  rpc:    "",                    // optional: your own Solana RPC URL (e.g. Helius); blank = public mainnet RPC
 };
 /* =============================================================== */
 
@@ -27,7 +28,7 @@ async function copyCA(){ if (!CONFIG.ca) return toast("CA drops at launch");
     `<button class="pill ca" id="caPill">${CONFIG.ca ? CONFIG.ca.slice(0,4) + "…" + CONFIG.ca.slice(-4) : "CA soon"}</button>` +
     `<a class="pill" id="xLink" href="${CONFIG.x}" target="_blank" rel="noopener" aria-label="X"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.1L4.5 22H1.4l8.1-9.3L1 2h7.2l5 6.6L18.9 2zm-1.2 18h1.7L7.4 3.9H5.6L17.7 20z"/></svg></a>` +
     `<a class="pill" id="buyTop" href="${pumpUrl}" target="_blank" rel="noopener">Buy ${CONFIG.ticker}</a>` +
-    `<a class="pill white" href="/launch">Launch a coin</a>` +
+    `<button class="pill white" id="walletBtn">Connect wallet</button>` +
     `<button class="pill menu" id="menuBtn" aria-label="Menu">☰</button>`;
   $("menuBtn").onclick = () => nav.classList.toggle("open");
   $("caPill").onclick = copyCA;

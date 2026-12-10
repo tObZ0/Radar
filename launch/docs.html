@@ -24,13 +24,13 @@
         <details><summary>Is my bloom on Bitcoin?</summary><p>No. Blooms are grown in your browser on BLOOMnet, an experimental devnet. The live Bitcoin tip hash from mempool.space is used only as a timestamp anchor: it shows the bloom can't be older than that block.</p></details>
         <details><summary>Where do blooms live?</summary><p>In your browser's storage on this device. Use Save PNG on the Launch page to keep a copy and share it.</p></details>
         <details><summary>How do I check a bloom is real?</summary><p>Open <a href="/inside">Inside a bloom</a> or tap any vein after you grow one. It shows the revealed secret, its SHA-256 hash and the matching public key entry. Forge a vein and the whole signature fails.</p></details>
-        <details><summary>Does it cost anything?</summary><p>No. Growing a bloom is free and runs entirely in your browser. Launching on pump.fun follows pump.fun's own fees.</p></details>
+        <details><summary>Does it cost anything?</summary><p>Creating a coin on BLOOM is free apart from Solana network costs (about 0.02 SOL). If you add a first buy, it goes through PumpPortal, which charges 0.5%, plus pump.fun's own curve fee. Buying and selling from the site works the same way. Growing a bloom is free.</p></details>
       </div>
       <div class="box side">
         <div class="kick">Contract</div>
         <div class="facts mono"><div>ticker <b class="tkr">$BLOOM</b></div><div>CA <b id="caFull">drops at launch</b></div></div>
         <button class="btn primary" id="copyBtn">Copy CA</button>
-        <a class="btn" id="pumpBtn" target="_blank" rel="noopener">Buy on pump.fun</a>
+        <a class="btn" id="pumpBtn" target="_blank" rel="noopener">Buy $BLOOM</a>
         <a class="btn" id="xBtn" target="_blank" rel="noopener">Follow on X</a>
         <p class="sub" style="margin:0;font-size:13px">Only trust the contract address shown here and on our X. Never share your seed phrase. BLOOM will never DM you first.</p>
       </div>
@@ -39,9 +39,11 @@
   <footer id="foot"></footer>
 </div>
 <script src="/assets/bloom.js"></script>
+<script src="/assets/wallet.js"></script>
 <script>
 if (CONFIG.ca) $("caFull").textContent = CONFIG.ca;
 $("copyBtn").onclick = copyCA; $("pumpBtn").href = pumpUrl; $("xBtn").href = CONFIG.x;
+if (CONFIG.ca) $("pumpBtn").onclick = e => { e.preventDefault(); openTrade(); };
 </script>
 </body>
 </html>

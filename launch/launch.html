@@ -12,14 +12,14 @@
   <nav id="nav"></nav>
   <header class="page">
     <div class="kick intro">Launchpad</div>
-    <h1 class="intro d1">Launch in three moves</h1>
-    <p class="lead intro d2">Go live on pump.fun, then bring your mint here. BLOOM signs your coin with a fresh quantum-safe key and grows its flower.</p>
+    <h1 class="intro d1">Launch on pump.fun, from here</h1>
+    <p class="lead intro d2">Connect your wallet, fill in your coin, and BLOOM creates it on pump.fun for you. The moment it's live, your coin grows its Quantum Bloom.</p>
   </header>
   <section id="launch" style="border-top:0;padding-top:30px">
     <div class="steps" style="margin-bottom:28px">
-      <div class="card"><div class="n">STEP 1</div><h3>Create on pump.fun</h3><p>Set your name, ticker and image on pump.fun and go live. Copy the mint address it gives you.</p><a class="btn primary" href="https://pump.fun/create" target="_blank" rel="noopener" style="margin-top:16px;font-size:15px;padding:12px 20px">Open pump.fun</a></div>
-      <div class="card"><div class="n">STEP 2</div><h3>Register the mint</h3><p>Paste the mint, your ticker and your logo into the forge below.</p></div>
-      <div class="card"><div class="n">STEP 3</div><h3>Grow the bloom</h3><p>Hit Bloom my coin. Your coin is signed with a fresh quantum-safe key, pinned to the Bitcoin tip and added to the bloom feed.</p></div>
+      <div class="card"><div class="n">STEP 1</div><h3>Connect your wallet</h3><p>Phantom, Solflare or Backpack. You sign everything yourself. BLOOM never sees your keys.</p></div>
+      <div class="card"><div class="n">STEP 2</div><h3>Fill in your coin</h3><p>Name, ticker, logo, links and an optional first buy. It goes live on pump.fun's bonding curve, with you as the creator.</p></div>
+      <div class="card"><div class="n">STEP 3</div><h3>Watch it bloom</h3><p>Once Solana confirms it, your coin is signed with a fresh quantum-safe key, pinned to the Bitcoin tip and added to the feed.</p></div>
     </div>
     <div class="forge">
       <div class="box">
@@ -37,11 +37,37 @@
         </div>
       </div>
       <div class="box side">
-        <div><label for="mint">pump.fun mint address</label><input type="text" id="mint" class="mono" placeholder="…pump" spellcheck="false" autocomplete="off"></div>
-        <div><label for="tk">Ticker</label><input type="text" id="tk" placeholder="$YOURCOIN" maxlength="14"></div>
-        <div><label>Logo</label><div class="drop" id="drop">Tap to upload, or drop an image</div><input type="file" id="file" accept="image/*" hidden></div>
-        <div class="err" id="err"></div>
-        <button class="btn primary" id="go">Bloom my coin</button>
+        <div class="tabs"><button class="on" data-t="create">Create a coin</button><button data-t="register">Already launched</button></div>
+
+        <div id="createPane" class="side" style="gap:12px">
+          <div class="two">
+            <div><label for="cName">Name</label><input type="text" id="cName" maxlength="32" placeholder="Bloom Cat"></div>
+            <div><label for="cTk">Ticker</label><input type="text" id="cTk" maxlength="10" placeholder="$CAT"></div>
+          </div>
+          <div><label for="cDesc">Description</label><textarea id="cDesc" maxlength="500" placeholder="What's your coin about?"></textarea></div>
+          <div><label>Logo</label><div class="drop" id="drop">Tap to upload, or drop an image</div><input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></div>
+          <div class="two">
+            <div><label for="cX">X link <span style="opacity:.6">(optional)</span></label><input type="text" id="cX" placeholder="https://x.com/…"></div>
+            <div><label for="cTg">Telegram <span style="opacity:.6">(optional)</span></label><input type="text" id="cTg" placeholder="https://t.me/…"></div>
+          </div>
+          <div class="two">
+            <div><label for="cWeb">Website <span style="opacity:.6">(optional)</span></label><input type="text" id="cWeb" placeholder="https://…"></div>
+            <div><label for="cBuy">First buy (SOL)</label><input type="text" id="cBuy" inputmode="decimal" value="0"></div>
+          </div>
+          <div class="err" id="err"></div>
+          <button class="btn primary" id="create">Connect wallet</button>
+          <div class="steplist mono" id="steps"></div>
+          <div class="facts mono">Creating a coin is free. A first buy pays pump.fun's curve plus PumpPortal's 0.5% fee. Keep about 0.03 SOL for network costs.</div>
+        </div>
+
+        <div id="registerPane" class="side" style="gap:12px;display:none">
+          <div><label for="mint">pump.fun mint address</label><input type="text" id="mint" class="mono" placeholder="…pump" spellcheck="false" autocomplete="off"></div>
+          <div><label for="tk">Ticker</label><input type="text" id="tk" placeholder="$YOURCOIN" maxlength="14"></div>
+          <div><label>Logo</label><div class="drop" id="drop2">Tap to upload, or drop an image</div><input type="file" id="file2" accept="image/*" hidden></div>
+          <div class="err" id="err2"></div>
+          <button class="btn primary" id="go">Bloom my coin</button>
+        </div>
+
         <button class="btn" id="save">Save PNG</button>
         <div class="insp mono" id="insp">Once grown, tap any vein on a petal to open the secret it reveals and re-check it against the public key.</div>
       </div>
@@ -50,43 +76,104 @@
   <footer id="foot"></footer>
 </div>
 <script src="/assets/bloom.js"></script>
+<script src="/assets/wallet.js"></script>
 <script>
 const F = sealRenderer($("forgeSeal"));
-let logo = null, job = null, busy = false;
-function setLogo(f){ const u = URL.createObjectURL(f), img = new Image();
-  img.onload = () => { logo = img; URL.revokeObjectURL(u); $("drop").textContent = "Logo loaded ✓"; $("drop").classList.add("has"); };
-  img.onerror = () => $("err").textContent = "Couldn't read that image."; img.src = u; }
-const drop = $("drop"), file = $("file");
-drop.onclick = () => file.click();
-file.onchange = () => file.files[0] && setLogo(file.files[0]);
-drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && setLogo(e.dataTransfer.files[0]); };
+let job = null, busy = false, logo = null, logoData = null, logo2 = null;
 
-$("go").onclick = async () => {
-  if (busy) return; $("err").textContent = "";
-  const mint = $("mint").value.trim();
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return $("err").textContent = "Paste a valid pump.fun (Solana) mint address.";
-  if (!logo) return $("err").textContent = "Add your coin's logo.";
-  let tk = $("tk").value.trim().toUpperCase(); if (!tk) tk = "$COIN"; if (!tk.startsWith("$")) tk = "$" + tk;
-  busy = true; $("go").disabled = true; $("go").textContent = "Blooming…";
+// tabs
+document.querySelectorAll("#launch .tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#launch .tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("createPane").style.display = b.dataset.t === "create" ? "" : "none";
+  $("registerPane").style.display = b.dataset.t === "register" ? "" : "none";
+});
+
+// logo pickers: the create logo is resized to 512px and kept as a data URL for upload
+function picker(dropId, fileId, onImg){
+  const drop = $(dropId), file = $(fileId);
+  const load = f => { if (!f) return; const u = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { onImg(img, f); URL.revokeObjectURL(u); drop.textContent = "Logo loaded ✓"; drop.classList.add("has"); };
+    img.onerror = () => { drop.textContent = "Couldn't read that image."; }; img.src = u; };
+  drop.onclick = () => file.click(); file.onchange = () => load(file.files[0]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); load(e.dataTransfer.files[0]); };
+}
+picker("drop", "file", (img, f) => {
+  logo = img;
+  if (f.type === "image/gif" && f.size < 1.8e6){ const r = new FileReader(); r.onload = () => logoData = r.result; r.readAsDataURL(f); return; }
+  const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = Math.min(512, s);
+  c.getContext("2d").drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, c.width, c.height);
+  logoData = c.toDataURL("image/png");
+});
+picker("drop2", "file2", img => logo2 = img);
+
+const setBtn = () => { if (!busy) $("create").textContent = WALLET.pubkey ? "Create coin on pump.fun" : "Connect wallet"; };
+document.addEventListener("bloom:wallet", setBtn); setBtn();
+
+function steps(active){
+  const all = ["Uploading logo and info to IPFS…","Building transaction…","Approve in your wallet…","Sending to Solana…","Confirming…","Growing your bloom"];
+  const i = all.indexOf(active);
+  $("steps").innerHTML = all.map((t,k) => `<div class="${k < i ? "done" : k === i ? "on" : ""}">${k < i ? "✓" : k === i ? "›" : "·"} ${t.replace("…","")}</div>`).join("");
+}
+
+async function growBloom({ mint, tk, img }){
   const no = loadSeals().length + 1;
   $("fNo").textContent = "#" + no; $("fSt").textContent = "signing"; $("fSt").className = "st busy";
-  $("insp").textContent = "Signing 256 veins, then verifying each one…";
+  const r = await forge(F, { mint, tk, logo: img, no, onTick:(ph, j) => {
+    $("fSp").textContent = j; $("prog").style.width = ((ph === "forge" ? j : 256 + j) / 512 * 100) + "%";
+    if (ph === "verify") $("fSt").textContent = "verifying"; } });
+  job = { ...r, mint, tk, no };
+  $("fSt").textContent = r.ok ? "verified" : "invalid"; $("fSt").className = "st";
+  const thumb = document.createElement("canvas"); thumb.width = thumb.height = 360;
+  thumb.getContext("2d").drawImage($("forgeSeal"), 0, 0, 360, 360);
+  const list = loadSeals();
+  list.unshift({ no, tk, mint, key: hex(r.keys.root), msg: hex(r.msg), anchor: r.anchor, btcHeight: BTC.height, time: r.time, img: thumb.toDataURL("image/png") });
+  try { localStorage.setItem(KEY, JSON.stringify(list.slice(0,30))); } catch {}
+  window.petalBurst && petalBurst($("forgeSeal"), 80);
+  return r;
+}
+
+$("create").onclick = async () => {
+  if (busy) return; $("err").textContent = "";
   try {
-    const r = await forge(F, { mint, tk, logo, no, onTick:(ph, j) => {
-      $("fSp").textContent = j; $("prog").style.width = ((ph === "forge" ? j : 256 + j) / 512 * 100) + "%";
-      if (ph === "verify") $("fSt").textContent = "verifying"; } });
-    job = { ...r, mint, tk, no };
-    $("fSt").textContent = r.ok ? "verified" : "invalid"; $("fSt").className = "st";
-    $("insp").innerHTML = `Bloom #${no} grown · public key ${hex(r.keys.root).slice(0,16)}… · all 256 veins verify. Tap a vein to inspect it, or <a href="/coins">see it in the feed</a>.`;
-    const thumb = document.createElement("canvas"); thumb.width = thumb.height = 360;
-    thumb.getContext("2d").drawImage($("forgeSeal"), 0, 0, 360, 360);
-    const list = loadSeals();
-    list.unshift({ no, tk, mint, key: hex(r.keys.root), msg: hex(r.msg), anchor: r.anchor, btcHeight: BTC.height, time: r.time, img: thumb.toDataURL("image/png") });
-    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0,30))); } catch {}
-    window.petalBurst && petalBurst($("forgeSeal"), 80);
-  } catch (e) { $("err").textContent = "Bloom failed: " + e.message; $("fSt").textContent = "failed"; }
+    if (!WALLET.pubkey){ await connectWallet(); return; }
+    const name = $("cName").value.trim(); let tk = $("cTk").value.trim().toUpperCase().replace(/^\$/, "");
+    const devBuy = parseFloat($("cBuy").value || "0");
+    if (!name) throw new Error("Give your coin a name.");
+    if (!/^[A-Z0-9]{1,10}$/.test(tk)) throw new Error("Ticker: 1 to 10 letters or numbers.");
+    if (!logoData) throw new Error("Add your coin's logo.");
+    if (!(devBuy >= 0) || devBuy > 50) throw new Error("First buy must be between 0 and 50 SOL.");
+    const links = { twitter: $("cX").value.trim(), telegram: $("cTg").value.trim(), website: $("cWeb").value.trim() };
+    for (const [k, v] of Object.entries(links)) if (v && !/^https:\/\//.test(v)) throw new Error(`The ${k === "twitter" ? "X" : k} link must start with https://`);
+    try { const bal = await solBalance(); if (bal < devBuy + 0.025) throw new Error(`Not enough SOL: you have ${bal.toFixed(3)}, need about ${(devBuy + 0.025).toFixed(3)}.`); }
+    catch (e) { if (/Not enough SOL/.test(e.message)) throw e; /* RPC hiccup: let the wallet simulate instead */ }
+    busy = true; $("create").disabled = true; $("create").textContent = "Creating…";
+    const out = await createCoin({ name, symbol: tk, description: $("cDesc").value.trim(), ...links, image: logoData, devBuy }, t => steps(t));
+    steps("Growing your bloom");
+    $("insp").innerHTML = `<span class="ok">✓ $${tk} is live on pump.fun.</span><br>mint <b>${out.mint}</b><br>` +
+      `<a href="https://pump.fun/coin/${out.mint}" target="_blank" rel="noopener">pump.fun page</a> · <a href="https://solscan.io/tx/${out.sig}" target="_blank" rel="noopener">transaction</a> · <a href="#" id="tradeNew">trade it here</a>`;
+    $("tradeNew").onclick = e => { e.preventDefault(); openTrade(out.mint, "$" + tk); };
+    await growBloom({ mint: out.mint, tk: "$" + tk, img: logo });
+    $("steps").innerHTML = '<div class="done">✓ Coin created, bloom grown. Tap a vein to inspect it, or <a href="/coins">see it in the feed</a>.</div>';
+  } catch (e) {
+    $("err").textContent = e.message;
+    if (e.sig) $("err").innerHTML += ` <a href="https://solscan.io/tx/${e.sig}" target="_blank" rel="noopener">Solscan</a>`;
+  }
+  busy = false; $("create").disabled = false; setBtn();
+};
+
+$("go").onclick = async () => {
+  if (busy) return; $("err2").textContent = "";
+  const mint = $("mint").value.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return $("err2").textContent = "Paste a valid pump.fun (Solana) mint address.";
+  if (!logo2) return $("err2").textContent = "Add your coin's logo.";
+  let tk = $("tk").value.trim().toUpperCase(); if (!tk) tk = "$COIN"; if (!tk.startsWith("$")) tk = "$" + tk;
+  busy = true; $("go").disabled = true; $("go").textContent = "Blooming…";
+  $("insp").textContent = "Signing 256 veins, then verifying each one…";
+  try { const r = await growBloom({ mint, tk, img: logo2 });
+    $("insp").innerHTML = `Bloom grown · public key ${hex(r.keys.root).slice(0,16)}… · all 256 veins verify. Tap a vein to inspect it, or <a href="/coins">see it in the feed</a>.`;
+  } catch (e) { $("err2").textContent = "Bloom failed: " + e.message; $("fSt").textContent = "failed"; }
   busy = false; $("go").disabled = false; $("go").textContent = "Bloom my coin";
 };
 

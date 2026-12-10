@@ -150,4 +150,22 @@
     .menu{display:inline-flex}
     .brand{margin-right:auto}
   }
-  @media (max-width:880px){ .tiles{grid-template-columns:1fr} .pill.white{display:none} }
+  @media (max-width:880px){ .tiles{grid-template-columns:1fr} #xLink{display:none} }
+
+  /* ---------- wallet + trading ---------- */
+  textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2a2a;background:#050505;color:var(--text);font:15px/1.5 inherit;font-family:inherit;resize:vertical;min-height:84px}
+  textarea:focus{outline:none;border-color:var(--gold)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tabs{display:flex;gap:6px;background:#050505;border:1px solid #222;border-radius:999px;padding:4px}
+  .tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 15px inherit;font-family:inherit;padding:10px;border-radius:999px;cursor:pointer}
+  .tabs button.on{background:#1a1428;color:#fff;box-shadow:inset 0 0 0 1px rgba(123,77,255,.6)}
+  .quick{display:flex;gap:8px;flex-wrap:wrap}
+  .quick button{flex:1;background:#0e0b16;border:1px solid #2a2240;color:var(--text);border-radius:10px;padding:9px;font:600 13px ui-monospace,Menlo,monospace;cursor:pointer}
+  .quick button:hover{border-color:var(--gold)}
+  .modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+  .modal.open{display:flex}
+  .modal .sheet{width:min(440px,100%);display:flex;flex-direction:column;gap:12px;position:relative}
+  .modal .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--muted);font-size:26px;cursor:pointer}
+  .ok{color:var(--ok);font-weight:700}
+  .steplist{font-size:13px;line-height:1.9;color:var(--muted)}
+  .steplist .on{color:var(--text)} .steplist .done{color:var(--ok)}
