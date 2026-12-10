@@ -3,318 +3,439 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RADAR — every coin gets picked up</title>
-<meta name="description" content="Launch on pump.fun and RADAR sweeps your logo onto the scope, pixel by pixel.">
+<title>QBLOX — every coin collapses into its own block</title>
+<meta name="description" content="Drop a pump.fun coin. QBLOX holds its logo in superposition, then collapses it pixel by pixel into a block stamped with the live Bitcoin block height.">
 <style>
   :root{
-    --bg:#050807; --panel:#0b1210; --line:#16302a; --green:#39ff88; --green-dim:#1f8f52;
-    --text:#d8f5e6; --muted:#7fa694; --amber:#ffb347;
+    --bg:#060606; --panel:#0e0e0e; --line:#1f1f1f; --orange:#f7931a; --orange2:#ffb347;
+    --teal:#7ef3e1; --text:#f2f2f2; --muted:#8a8a8a; --dim:#4a4a4a;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  a{color:var(--green)}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--orange)}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-  nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.12em}
-  .brand svg{width:34px;height:34px}
-  .navlinks{display:flex;gap:10px}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid var(--green-dim);
-       background:transparent;color:var(--text);font-weight:600;text-decoration:none;cursor:pointer;font-size:15px}
-  .btn:hover{border-color:var(--green)}
-  .btn.primary{background:var(--green);color:#03140b;border-color:var(--green)}
-  .btn.primary:hover{filter:brightness(1.08)}
-  header.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 60px}
-  h1{font-size:clamp(38px,6vw,68px);line-height:1;margin:0 0 18px;letter-spacing:-.02em}
-  h1 span{color:var(--green)}
-  .lead{font-size:19px;color:var(--muted);line-height:1.55;max-width:540px}
-  .ca{margin-top:26px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);
-      border-radius:14px;padding:12px 14px;max-width:560px}
-  .ca .label{color:var(--muted);font-size:12px;letter-spacing:.1em}
-  .ca code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-  .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-  .scope-mini{aspect-ratio:1;width:100%;max-width:420px;justify-self:center}
-  section{padding:60px 0;border-top:1px solid var(--line)}
-  h2{font-size:clamp(28px,4vw,40px);margin:0 0 10px}
-  .sub{color:var(--muted);margin:0 0 30px;font-size:17px;line-height:1.5}
-  .plot{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
-  .scope-box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
-  #scope{width:100%;aspect-ratio:1;display:block}
-  .hud{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:10px}
-  .hud b{color:var(--green)}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+  #bgfx{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.55;pointer-events:none}
+
+  nav{display:flex;align-items:center;gap:10px;padding:18px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px;letter-spacing:.02em;margin-right:auto}
+  .brand svg{width:36px;height:36px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid #2a2a2a;background:rgba(14,14,14,.8);
+        color:var(--text);font-weight:600;text-decoration:none;cursor:pointer;font-size:14px;white-space:nowrap}
+  .pill:hover{border-color:var(--orange)}
+  .pill.ca{font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
+  .pill.white{background:#fff;color:#000;border-color:#fff}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:16px 30px;border-radius:999px;font-weight:700;font-size:18px;
+       text-decoration:none;cursor:pointer;border:1px solid #333;background:transparent;color:var(--text)}
+  .btn.primary{background:var(--orange);border-color:var(--orange);color:#1a0d00}
+  .btn:hover{filter:brightness(1.1)}
+
+  .hero{text-align:center;padding:30px 0 70px}
+  .blockwrap{position:relative;width:min(420px,82vw);margin:10px auto 0}
+  .blockwrap canvas{width:100%;aspect-ratio:1;display:block;border-radius:10px;box-shadow:0 0 120px rgba(247,147,26,.18)}
+  .corner{position:absolute;width:60px;height:60px;border-color:#555;border-style:solid}
+  .corner.tr{top:-28px;right:-28px;border-width:2px 2px 0 0}
+  .corner.bl{bottom:-28px;left:-28px;border-width:0 0 2px 2px}
+  .meta{display:flex;justify-content:space-between;width:min(420px,82vw);margin:16px auto 0;font-size:15px;color:var(--muted)}
+  .meta b{color:var(--text);font-weight:500}
+  .state{color:var(--teal)}
+  .state.busy{color:var(--orange2)}
+  h1{font-size:clamp(44px,8vw,92px);line-height:.98;letter-spacing:-.045em;margin:56px 0 22px;font-weight:900}
+  h1 .g{color:#6d6d6d}
+  .lead{font-size:clamp(17px,2.2vw,21px);color:#bdbdbd;line-height:1.55;max-width:720px;margin:0 auto}
+  .ctas{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin-top:30px}
+
+  .ticker{display:flex;justify-content:center;flex-wrap:wrap;gap:26px;margin-top:38px;font-size:13px;color:var(--muted)}
+  .ticker b{color:var(--orange);font-weight:600}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:middle}
+  .dot.live{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+
+  section{padding:70px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(30px,4.5vw,46px);letter-spacing:-.03em;margin:0 0 10px}
+  .sub{color:var(--muted);margin:0 0 32px;font-size:17px;line-height:1.55;max-width:680px}
+  .plot{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+  .box{background:rgba(14,14,14,.92);border:1px solid var(--line);border-radius:20px;padding:18px}
+  .box canvas{width:100%;aspect-ratio:1;display:block;border-radius:8px}
+  .hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:13px;margin-top:12px}
+  .hud b{color:var(--text);font-weight:500}
+  .panel{display:flex;flex-direction:column;gap:14px}
   label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
-  input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#060a09;color:var(--text);font-size:15px}
-  input[type=text]:focus{outline:none;border-color:var(--green-dim)}
-  .drop{border:1px dashed var(--green-dim);border-radius:12px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}
-  .drop:hover,.drop.over{border-color:var(--green);color:var(--text)}
-  .note{font-size:12px;color:var(--muted);line-height:1.5}
-  .err{color:var(--amber);font-size:13px;min-height:1em}
+  input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #262626;background:#080808;color:var(--text);font-size:15px}
+  input[type=text]:focus{outline:none;border-color:var(--orange)}
+  .drop{border:1px dashed #3a3a3a;border-radius:12px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}
+  .drop:hover,.drop.over{border-color:var(--orange);color:var(--text)}
+  .drop.has{border-style:solid;border-color:var(--orange);color:var(--orange2)}
+  .note{font-size:12px;color:var(--muted);line-height:1.55;margin:0}
+  .err{color:var(--orange2);font-size:13px;min-height:1em}
+  .panel .btn{font-size:16px;padding:14px}
+
   .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-  .card .n{font-family:ui-monospace,monospace;color:var(--green);font-size:13px;letter-spacing:.15em}
-  .card h3{margin:10px 0 8px;font-size:20px}
+  .card{background:rgba(14,14,14,.92);border:1px solid var(--line);border-radius:18px;padding:24px}
+  .card .n{font-family:ui-monospace,monospace;color:var(--orange);font-size:12px;letter-spacing:.18em}
+  .card h3{margin:12px 0 8px;font-size:21px;letter-spacing:-.01em}
   .card p{margin:0;color:var(--muted);line-height:1.55}
-  footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:13px;line-height:1.6}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green);color:#03140b;padding:10px 16px;
-         border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;font-size:12px;color:var(--muted)}
+  .tile img{width:100%;display:block;border-radius:6px;image-rendering:pixelated}
+  .tile div{display:flex;justify-content:space-between;margin-top:8px}
+  .tile b{color:var(--text);font-weight:500}
+  .empty{color:var(--muted);font-size:15px}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--muted);font-size:13px;line-height:1.65}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--orange);color:#1a0d00;padding:10px 18px;
+         border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
   @media (max-width:860px){
-    header.hero,.plot{grid-template-columns:1fr}
+    .plot{grid-template-columns:1fr}
     .steps{grid-template-columns:1fr}
-    .scope-mini{max-width:300px}
+    .pill.ca{display:none}
+    .corner{display:none}
   }
 </style>
 </head>
 <body>
+<canvas id="bgfx"></canvas>
 <div class="wrap">
   <nav>
     <div class="brand">
-      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <circle cx="20" cy="20" r="18" stroke="#39ff88" stroke-width="2"/>
-        <circle cx="20" cy="20" r="11" stroke="#1f8f52" stroke-width="1.5"/>
-        <path d="M20 20 L34 9" stroke="#39ff88" stroke-width="2.5" stroke-linecap="round"/>
-        <circle cx="27" cy="25" r="2.6" fill="#39ff88"/>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="9" fill="#f7931a"/>
+        <g fill="#1a0d00">
+          <rect x="9" y="9" width="6" height="6"/><rect x="17" y="9" width="6" height="6"/><rect x="25" y="9" width="6" height="6"/>
+          <rect x="9" y="17" width="6" height="6"/><rect x="25" y="17" width="6" height="6"/>
+          <rect x="9" y="25" width="6" height="6"/><rect x="17" y="25" width="6" height="6"/><rect x="25" y="25" width="6" height="6" opacity=".35"/>
+          <rect x="30" y="30" width="5" height="5"/>
+        </g>
       </svg>
-      <span id="brandName">RADAR</span>
+      <span id="brandName">QBLOX</span>
     </div>
-    <div class="navlinks">
-      <a class="btn" id="xLink" href="#" target="_blank" rel="noopener">X</a>
-      <a class="btn primary" id="buyLink" href="#" target="_blank" rel="noopener">Buy on pump.fun</a>
-    </div>
+    <button class="pill ca" id="caPill" title="Copy contract address">CA soon</button>
+    <a class="pill" id="xLink" href="#" target="_blank" rel="noopener" aria-label="X">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.1L4.5 22H1.4l8.1-9.3L1 2h7.2l5 6.6L18.9 2zm-1.2 18h1.7L7.4 3.9H5.6L17.7 20z"/></svg>
+    </a>
+    <a class="pill white" id="buyTop" href="#" target="_blank" rel="noopener">Buy $QBLOX</a>
   </nav>
 
   <header class="hero">
-    <div>
-      <h1>Every coin gets<br><span>picked up.</span></h1>
-      <p class="lead">Launch on pump.fun and <b id="tickerInline">$RADAR</b> puts your coin on the scope. The sweep comes round and draws your logo onto the radar one pixel at a time.</p>
-      <div class="ca">
-        <span class="label mono">CA</span>
-        <code class="mono" id="caText">Contract address drops at launch</code>
-        <button class="btn" id="copyCa" style="padding:7px 12px;font-size:13px">Copy</button>
-      </div>
-      <div class="ctas">
-        <a class="btn primary" href="#plot">Plot your coin</a>
-        <a class="btn" id="buyLink2" href="#" target="_blank" rel="noopener">Chart</a>
-      </div>
+    <div class="blockwrap">
+      <span class="corner tr"></span><span class="corner bl"></span>
+      <canvas id="heroBlock" width="720" height="720"></canvas>
     </div>
-    <canvas class="scope-mini" id="mini" width="840" height="840" aria-label="Animated radar sweep"></canvas>
+    <div class="meta mono">
+      <span>block <b id="heroHeight">…</b> · <span id="heroTicker">$QBLOX</span></span>
+      <span class="state" id="heroState">superposed</span>
+    </div>
+
+    <h1>Every coin gets its own<br><span class="g">quantum Bitcoin block.</span></h1>
+    <p class="lead">Launch on pump.fun and <span id="leadName">QBLOX</span> holds your logo in superposition, then collapses it pixel by pixel into a block stamped with the live Bitcoin block height. The empty space is tinted by live Bitcoin fee rates.</p>
+    <div class="ctas">
+      <a class="btn primary" href="#collapse">Collapse a coin</a>
+      <a class="btn" href="#blocks">See the blocks</a>
+    </div>
+    <div class="ticker mono">
+      <span><span class="dot" id="liveDot"></span><span id="liveLabel">connecting to Bitcoin…</span></span>
+      <span>tip <b id="tkHeight">—</b></span>
+      <span>next block fees <b id="tkFees">—</b></span>
+    </div>
   </header>
 
-  <section id="plot">
-    <h2>Plot your coin</h2>
-    <p class="sub">Drop your coin's logo and the scope paints it in as the beam passes. Save the result and post it.</p>
+  <section id="collapse">
+    <h2>Collapse your coin</h2>
+    <p class="sub">Paste your pump.fun mint address and drop your logo. No logo? The mint address is hashed with SHA-256 into a unique pattern, so every coin still gets a block of its own.</p>
     <div class="plot">
-      <div class="scope-box">
-        <canvas id="scope" width="1200" height="1200"></canvas>
+      <div class="box">
+        <canvas id="block" width="1152" height="1152"></canvas>
         <div class="hud mono">
-          <span>TARGET: <b id="hudName">—</b></span>
-          <span>PIXELS: <b id="hudPx">0</b> / <span id="hudTotal">0</span></span>
+          <span>block <b id="hudHeight">—</b></span>
+          <span>id <b id="hudId">—</b></span>
+          <span class="state" id="hudState">idle</span>
         </div>
       </div>
-      <div class="panel">
+      <div class="box panel">
         <div>
-          <label for="coinName">Coin ticker</label>
-          <input type="text" id="coinName" placeholder="$YOURCOIN" maxlength="16">
+          <label for="mint">pump.fun mint address</label>
+          <input type="text" id="mint" class="mono" placeholder="…pump" spellcheck="false" autocomplete="off">
         </div>
         <div>
-          <label>Logo</label>
+          <label for="ticker">Ticker</label>
+          <input type="text" id="ticker" placeholder="$YOURCOIN" maxlength="14">
+        </div>
+        <div>
+          <label>Logo (optional)</label>
           <div class="drop" id="drop">Tap to upload, or drop an image here</div>
           <input type="file" id="file" accept="image/*" hidden>
         </div>
-        <div>
-          <label for="imgUrl">…or an image URL</label>
-          <input type="text" id="imgUrl" placeholder="https://…/logo.png">
-        </div>
         <div class="err" id="err"></div>
-        <button class="btn primary" id="go">Start the sweep</button>
+        <button class="btn primary" id="go">Collapse it</button>
         <button class="btn" id="save">Save PNG</button>
-        <p class="note">Everything runs in your browser. Your image is not uploaded anywhere. Some image links block the canvas; if a link fails, download the image and upload it instead.</p>
+        <p class="note">This is generative art made in your browser. Nothing is written to the Bitcoin blockchain. The block height and fee rates are read live from mempool.space. Your image never leaves your device.</p>
       </div>
     </div>
   </section>
 
   <section>
     <h2>How it works</h2>
-    <p class="sub">Three steps.</p>
+    <p class="sub">Three states, like a qubit that gets measured.</p>
     <div class="steps">
-      <div class="card"><div class="n">01 / LAUNCH</div><h3>Launch on pump.fun</h3><p>Launch your coin the normal way. Nothing changes about how it trades.</p></div>
-      <div class="card"><div class="n">02 / LOCK ON</div><h3>Drop your logo</h3><p>Add your logo and ticker above. The scope cuts the image into a pixel grid.</p></div>
-      <div class="card"><div class="n">03 / SWEEP</div><h3>Get painted</h3><p>Each pixel appears as the beam passes over it. Save the PNG and post it.</p></div>
+      <div class="card"><div class="n">01 · SUPERPOSED</div><h3>Every colour at once</h3><p>Your coin enters a 24×24 block where each pixel flickers through every possible colour.</p></div>
+      <div class="card"><div class="n">02 · MEASURED</div><h3>Stamped by Bitcoin</h3><p>We read the current Bitcoin tip height and next-block fee range. The block ID is a SHA-256 of your mint plus that height.</p></div>
+      <div class="card"><div class="n">03 · COLLAPSED</div><h3>Pixel by pixel</h3><p>Pixels collapse one by one into your logo. The empty space settles into colours set by live fee rates.</p></div>
     </div>
   </section>
 
+  <section id="blocks">
+    <h2>The blocks</h2>
+    <p class="sub">Blocks you've collapsed on this device.</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
   <footer>
-    <div><b id="brandFoot">RADAR</b> · <span id="tickerFoot">$RADAR</span></div>
-    <p>$RADAR is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing on this site is financial advice. Crypto is highly volatile and you can lose everything you put in. Always verify the contract address from official links before buying.</p>
+    <div><b id="brandFoot">QBLOX</b> · <span id="tickerFoot">$QBLOX</span> on pump.fun</div>
+    <p><span id="tickerFoot2">$QBLOX</span> is a memecoin with no intrinsic value and no expectation of financial return. It is not an investment, and nothing here is financial advice. QBLOX blocks are visual art: they are not Bitcoin blocks, are not written to any blockchain, and are not quantum-secured. Crypto is extremely volatile; only use what you can afford to lose. Always check the contract address against official links.</p>
   </footer>
 </div>
 <div class="toast" id="toast">Copied</div>
 
 <script>
-/* ===================== EDIT THIS BEFORE / AT LAUNCH ===================== */
+/* ===================== EDIT THIS AT LAUNCH ===================== */
 const CONFIG = {
-  name:   "RADAR",
-  ticker: "$RADAR",
-  ca:     "",                          // paste the mint address here once it's live
-  x:      "https://x.com/",            // your X profile
+  name:   "QBLOX",
+  ticker: "$QBLOX",
+  ca:     "",                    // paste your pump.fun mint address here once live
+  x:      "https://x.com/",      // your X profile
 };
-/* ======================================================================== */
+/* =============================================================== */
 
 const $ = id => document.getElementById(id);
 const pumpUrl = CONFIG.ca ? `https://pump.fun/coin/${CONFIG.ca}` : "https://pump.fun";
-for (const id of ["brandName","brandFoot"]) $(id).textContent = CONFIG.name;
-for (const id of ["tickerInline","tickerFoot"]) $(id).textContent = CONFIG.ticker;
-if (CONFIG.ca) $("caText").textContent = CONFIG.ca;
+["brandName","brandFoot","leadName"].forEach(i => $(i).textContent = CONFIG.name);
+["heroTicker","tickerFoot","tickerFoot2"].forEach(i => $(i).textContent = CONFIG.ticker);
+$("buyTop").textContent = "Buy " + CONFIG.ticker; $("buyTop").href = pumpUrl;
 $("xLink").href = CONFIG.x;
-$("buyLink").href = pumpUrl; $("buyLink2").href = pumpUrl;
-document.title = `${CONFIG.name} — every coin gets picked up`;
+if (CONFIG.ca) $("caPill").textContent = CONFIG.ca.slice(0,4) + "…" + CONFIG.ca.slice(-4);
+document.title = `${CONFIG.name} — every coin gets its own quantum block`;
 
-const toast = msg => { const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1400); };
-$("copyCa").onclick = async () => {
-  if (!CONFIG.ca) return toast("CA not live yet");
-  try { await navigator.clipboard.writeText(CONFIG.ca); toast("Copied"); } catch { toast("Copy failed"); }
+const toast = m => { const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1400); };
+$("caPill").onclick = async () => {
+  if (!CONFIG.ca) return toast("CA drops at launch");
+  try { await navigator.clipboard.writeText(CONFIG.ca); toast("CA copied"); } catch { toast("Copy failed"); }
 };
 
-/* ---------- radar renderer ---------- */
-function makeScope(canvas, {grid=56, sweepMs=3200, label=true} = {}) {
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, C = W/2, R = W/2 - 8;
-  let cells = [], revealed = 0, total = 0, angle = -Math.PI/2, paintStart = null, title = "", onProgress = null;
-  const cellSize = (2*R)/grid;
-
-  function load(img, name) {
-    title = name || "";
-    const off = document.createElement("canvas"); off.width = off.height = grid;
-    const o = off.getContext("2d");
-    // cover-fit the logo into a square
-    const s = Math.min(img.width, img.height);
-    o.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, grid, grid);
-    const data = o.getImageData(0,0,grid,grid).data;
-    cells = [];
-    for (let y=0;y<grid;y++) for (let x=0;x<grid;x++) {
-      const px = C - R + (x+.5)*cellSize, py = C - R + (y+.5)*cellSize;
-      const dx = px-C, dy = py-C;
-      if (Math.hypot(dx,dy) > R - cellSize*.5) continue;
-      const i = (y*grid+x)*4;
-      if (data[i+3] < 40) continue;
-      let a = Math.atan2(dy,dx) - (-Math.PI/2); a = (a + 4*Math.PI) % (2*Math.PI);
-      cells.push({x:px-cellSize/2, y:py-cellSize/2, a, c:`rgb(${data[i]},${data[i+1]},${data[i+2]})`, on:false});
+/* ---------- live Bitcoin data (mempool.space) ---------- */
+const BTC = { height:null, feeRange:null };
+async function refreshBTC(){
+  try {
+    const [h, mb] = await Promise.all([
+      fetch("https://mempool.space/api/blocks/tip/height").then(r => { if(!r.ok) throw 0; return r.text(); }),
+      fetch("https://mempool.space/api/v1/fees/mempool-blocks").then(r => { if(!r.ok) throw 0; return r.json(); }),
+    ]);
+    BTC.height = parseInt(h,10);
+    BTC.feeRange = (mb[0] && mb[0].feeRange && mb[0].feeRange.length) ? mb[0].feeRange : null;
+    $("liveDot").className = "dot live"; $("liveLabel").textContent = "live Bitcoin";
+    $("tkHeight").textContent = BTC.height.toLocaleString();
+    $("heroHeight").textContent = BTC.height.toLocaleString();
+    if (BTC.feeRange) {
+      const lo = BTC.feeRange[0], hi = BTC.feeRange[BTC.feeRange.length-1];
+      $("tkFees").textContent = `${lo.toFixed(1)}–${hi.toFixed(0)} sat/vB`;
     }
-    total = cells.length; revealed = 0; paintStart = performance.now(); angle = -Math.PI/2;
-    onProgress && onProgress(0,total);
+  } catch {
+    $("liveDot").className = "dot"; $("liveLabel").textContent = "Bitcoin feed offline";
+    if (BTC.height === null) $("heroHeight").textContent = "offline";
   }
+}
+refreshBTC(); setInterval(refreshBTC, 30000);
 
-  function frame(now) {
-    if (paintStart === null) angle += 0.018;
-    else {
-      const t = (now - paintStart)/sweepMs;
-      angle = -Math.PI/2 + t*2*Math.PI;
-      const swept = Math.min(t,1)*2*Math.PI;
-      let n = 0;
-      for (const cl of cells) { if (!cl.on && cl.a <= swept) cl.on = true; if (cl.on) n++; }
-      if (n !== revealed) { revealed = n; onProgress && onProgress(revealed,total); }
-      if (t >= 1) { paintStart = null; }
-    }
-    draw(); requestAnimationFrame(frame);
-  }
-
-  function draw() {
-    ctx.clearRect(0,0,W,W);
-    ctx.save(); ctx.beginPath(); ctx.arc(C,C,R,0,2*Math.PI); ctx.clip();
-    ctx.fillStyle = "#030705"; ctx.fillRect(0,0,W,W);
-    // painted cells
-    for (const cl of cells) if (cl.on) { ctx.fillStyle = cl.c; ctx.fillRect(cl.x, cl.y, cellSize+0.6, cellSize+0.6); }
-    // pixel grid overlay when painted
-    if (cells.length) {
-      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i=0;i<=grid;i++){ const p = C-R+i*cellSize; ctx.moveTo(p,0); ctx.lineTo(p,W); ctx.moveTo(0,p); ctx.lineTo(W,p); }
-      ctx.stroke();
-    }
-    // rings + crosshair
-    ctx.strokeStyle = "rgba(57,255,136,.35)"; ctx.lineWidth = Math.max(1, W/600);
-    for (let k=1;k<=4;k++){ ctx.beginPath(); ctx.arc(C,C,R*k/4,0,2*Math.PI); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(C-R,C); ctx.lineTo(C+R,C); ctx.moveTo(C,C-R); ctx.lineTo(C,C+R); ctx.stroke();
-    // beam
-    if (ctx.createConicGradient) {
-      const g = ctx.createConicGradient(angle - Math.PI/2.2, C, C);
-      g.addColorStop(0, "rgba(57,255,136,0)");
-      g.addColorStop(0.27, "rgba(57,255,136,.28)");
-      g.addColorStop(0.2775, "rgba(57,255,136,0)");
-      g.addColorStop(1, "rgba(57,255,136,0)");
-      ctx.fillStyle = g; ctx.fillRect(0,0,W,W);
-    }
-    ctx.strokeStyle = "#39ff88"; ctx.lineWidth = Math.max(2, W/300);
-    ctx.beginPath(); ctx.moveTo(C,C); ctx.lineTo(C+Math.cos(angle)*R, C+Math.sin(angle)*R); ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = "#39ff88"; ctx.lineWidth = Math.max(2, W/350);
-    ctx.beginPath(); ctx.arc(C,C,R,0,2*Math.PI); ctx.stroke();
-    if (label && title && revealed === total && total) {
-      ctx.font = `700 ${W/22}px ui-monospace,Menlo,monospace`; ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(3,7,5,.8)";
-      const w = ctx.measureText(title).width + W/20;
-      ctx.fillRect(C-w/2, C+R*0.72, w, W/16);
-      ctx.fillStyle = "#39ff88"; ctx.fillText(title, C, C+R*0.72 + W/22);
-    }
-  }
-
-  requestAnimationFrame(frame);
-  return { load, set onProgress(f){ onProgress=f; }, canvas };
+/* fee (sat/vB) -> colour: low fee deep green, high fee orange */
+function feeColor(f){
+  const t = Math.max(0, Math.min(1, Math.log2(1 + f) / Math.log2(1 + 60)));
+  const a = [32,120,72], b = [247,147,26];
+  const c = a.map((v,i) => Math.round(v + (b[i]-v)*t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function sampleFee(rand){
+  if (!BTC.feeRange) return null;
+  const r = BTC.feeRange, x = rand() * (r.length - 1), i = Math.floor(x);
+  return r[i] + (r[Math.min(i+1, r.length-1)] - r[i]) * (x - i);
 }
 
-/* hero: idle scope with blips */
-(function hero(){
-  const s = makeScope($("mini"), {grid:42, label:false});
-  // tiny built-in demo logo: the RADAR mark
-  const c = document.createElement("canvas"); c.width = c.height = 120; const x = c.getContext("2d");
-  x.fillStyle="#39ff88"; x.beginPath(); x.arc(60,60,36,0,7); x.fill();
-  x.fillStyle="#03140b"; x.beginPath(); x.arc(60,60,24,0,7); x.fill();
-  x.fillStyle="#39ff88"; x.beginPath(); x.arc(60,60,10,0,7); x.fill();
-  const replay = () => s.load(c, ""); replay(); setInterval(replay, 9000);
+/* ---------- hashing / deterministic randomness ---------- */
+async function sha256Hex(s){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+function rng(seedHex){
+  let s = parseInt(seedHex.slice(0,8),16) || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; };
+}
+/* mint -> symmetric identicon logo */
+function identicon(hex){
+  const c = document.createElement("canvas"); c.width = c.height = 12; const x = c.getContext("2d");
+  const hue = parseInt(hex.slice(8,12),16) % 360;
+  x.fillStyle = `hsl(${hue},85%,58%)`;
+  for (let y=0;y<10;y++) for (let i=0;i<5;i++) {
+    const bit = parseInt(hex[(y*5+i) % 64],16) & 1;
+    if (bit) { x.fillRect(1+i,1+y,1,1); x.fillRect(10-i,1+y,1,1); }
+  }
+  return c;
+}
+
+/* ---------- block renderer: superposition -> collapse ---------- */
+const N = 24;
+function makeBlock(canvas, onState){
+  const ctx = canvas.getContext("2d"), W = canvas.width, cs = W / N, gap = Math.max(2, cs*0.09);
+  let cells = [], t0 = 0, phase = "idle", order = [];
+  const SUPER = 1400, COLLAPSE = 3000;
+
+  function prepare(img, seedHex){
+    const rand = rng(seedHex);
+    const off = document.createElement("canvas"); off.width = off.height = N;
+    const o = off.getContext("2d"); o.imageSmoothingEnabled = true;
+    const s = Math.min(img.width, img.height), pad = N * 0.16;
+    o.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, pad, pad, N-2*pad, N-2*pad);
+    const d = o.getImageData(0,0,N,N).data;
+    cells = [];
+    for (let i=0;i<N*N;i++){
+      const a = d[i*4+3];
+      let col;
+      if (a > 90) col = `rgb(${d[i*4]},${d[i*4+1]},${d[i*4+2]})`;
+      else { const f = sampleFee(rand); col = f === null ? (rand() < .5 ? "#2a7a4a" : "#256b41") : feeColor(f); }
+      cells.push({ col, logo: a > 90, at: 0 });
+    }
+    order = cells.map((_,i)=>i).sort(() => rand() - .5);
+    order.forEach((ci, k) => cells[ci].at = SUPER + (k / cells.length) * COLLAPSE);
+    t0 = performance.now(); setPhase("superposed");
+  }
+  function setPhase(p){ if (p !== phase){ phase = p; onState && onState(p); } }
+
+  function draw(now){
+    const t = now - t0;
+    ctx.fillStyle = "#121212"; ctx.fillRect(0,0,W,W);
+    let done = cells.length > 0;
+    for (let i=0;i<N*N;i++){
+      const x = (i % N) * cs, y = Math.floor(i / N) * cs, c = cells[i];
+      let fill;
+      if (!c) fill = `hsl(${(i*37 + now/9) % 360},60%,${12 + (Math.sin(i*1.7 + now/240)+1)*6}%)`;
+      else if (t >= c.at) fill = c.col;
+      else { done = false; fill = `hsl(${(Math.random()*360)|0},80%,${30 + Math.random()*35}%)`; }
+      ctx.fillStyle = fill; ctx.fillRect(x + gap/2, y + gap/2, cs - gap, cs - gap);
+    }
+    if (cells.length){
+      if (done) setPhase("collapsed");
+      else if (t > SUPER) setPhase("collapsing…");
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  return { prepare, get done(){ return phase === "collapsed"; } };
+}
+function stateEl(el){ return p => { el.textContent = p; el.className = "state" + (p === "collapsed" ? "" : " busy"); }; }
+
+/* ---------- hero demo ---------- */
+const hero = makeBlock($("heroBlock"), stateEl($("heroState")));
+(async function heroLoop(){
+  const demoSeeds = [CONFIG.ca || "QBLOX-genesis", "satoshi", "superposition", "qubit"];
+  let k = 0;
+  const run = async () => { const h = await sha256Hex(demoSeeds[k++ % demoSeeds.length]); hero.prepare(identicon(h), h); };
+  await run(); setInterval(run, 8000);
 })();
 
-/* plotter */
-const scope = makeScope($("scope"), {grid:64, sweepMs:4200});
-scope.onProgress = (n,t) => { $("hudPx").textContent = n; $("hudTotal").textContent = t; };
-let currentImg = null;
+/* ---------- collapse tool ---------- */
+const blk = makeBlock($("block"), p => { stateEl($("hudState"))(p); if (p === "collapsed") remember(); });
+let logo = null, lastMeta = null;
 
-function setImage(src, revoke) {
-  $("err").textContent = "";
-  const img = new Image(); img.crossOrigin = "anonymous";
-  img.onload = () => {
-    currentImg = img; if (revoke) URL.revokeObjectURL(src);
-    try { start(); } catch { $("err").textContent = "That host blocks canvas access. Download the image and upload it instead."; }
-  };
-  img.onerror = () => { $("err").textContent = "Couldn't load that image."; };
-  img.src = src;
+function setLogo(file){
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { logo = img; URL.revokeObjectURL(url); $("drop").textContent = "Logo loaded ✓ " + file.name.slice(0,24); $("drop").classList.add("has"); };
+  img.onerror = () => { $("err").textContent = "Couldn't read that image."; };
+  img.src = url;
 }
-function start() {
-  if (!currentImg) { $("err").textContent = "Add a logo first."; return; }
-  let name = $("coinName").value.trim().toUpperCase();
-  if (name && !name.startsWith("$")) name = "$" + name;
-  $("hudName").textContent = name || "UNKNOWN";
-  scope.load(currentImg, name);
-}
-
 const drop = $("drop"), file = $("file");
 drop.onclick = () => file.click();
-file.onchange = () => file.files[0] && setImage(URL.createObjectURL(file.files[0]), true);
+file.onchange = () => file.files[0] && setLogo(file.files[0]);
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) setImage(URL.createObjectURL(f), true); };
-$("go").onclick = () => {
-  const u = $("imgUrl").value.trim();
-  if (u && (!currentImg || currentImg.src !== u)) return setImage(u, false);
-  try { start(); } catch { $("err").textContent = "That host blocks canvas access. Download the image and upload it instead."; }
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && setLogo(e.dataTransfer.files[0]); };
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  const mint = $("mint").value.trim();
+  if (!mint && !logo) { $("err").textContent = "Add a mint address or a logo."; return; }
+  if (mint && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) { $("err").textContent = "That doesn't look like a Solana mint address."; return; }
+  let tk = $("ticker").value.trim().toUpperCase(); if (tk && !tk.startsWith("$")) tk = "$" + tk;
+  const height = BTC.height;
+  const id = await sha256Hex((mint || "logo:" + (logo && logo.src)) + ":" + (height ?? "offline"));
+  $("hudHeight").textContent = height ? height.toLocaleString() : "offline";
+  $("hudId").textContent = id.slice(0,8);
+  lastMeta = { tk: tk || "$???", height, id: id.slice(0,8) };
+  blk.prepare(logo || identicon(await sha256Hex(mint)), id);
 };
+
+function exportPNG(){
+  const src = $("block"), out = document.createElement("canvas"); out.width = 1200; out.height = 1320;
+  const x = out.getContext("2d");
+  x.fillStyle = "#060606"; x.fillRect(0,0,1200,1320);
+  x.drawImage(src, 24, 24, 1152, 1152);
+  x.font = "500 40px ui-monospace,Menlo,monospace"; x.fillStyle = "#8a8a8a";
+  const m = lastMeta || { tk:"", height:null, id:"" };
+  x.fillText(`block ${m.height ? m.height.toLocaleString() : "—"} · ${m.tk}`, 32, 1250);
+  x.textAlign = "right"; x.fillStyle = "#7ef3e1"; x.fillText("collapsed", 1168, 1250);
+  x.textAlign = "left"; x.fillStyle = "#f7931a"; x.font = "800 30px ui-sans-serif,system-ui"; x.fillText(CONFIG.name, 32, 1298);
+  return out;
+}
 $("save").onclick = () => {
-  try {
-    const a = document.createElement("a");
-    a.download = (($("coinName").value.trim() || "radar").replace(/[^a-z0-9]/gi,"") || "radar") + "-radar.png";
-    a.href = $("scope").toDataURL("image/png"); a.click();
-  } catch { $("err").textContent = "Can't export: that image host blocks it. Upload the file instead."; }
+  if (!blk.done) { $("err").textContent = "Collapse a block first."; return; }
+  const a = document.createElement("a");
+  a.download = `${CONFIG.name.toLowerCase()}-${(lastMeta?.tk || "block").replace(/[^a-z0-9]/gi,"")}.png`;
+  a.href = exportPNG().toDataURL("image/png"); a.click();
 };
+
+/* ---------- local gallery ---------- */
+const KEY = "qblox.blocks";
+function remember(){
+  if (!lastMeta) return;
+  const thumb = document.createElement("canvas"); thumb.width = thumb.height = 240;
+  thumb.getContext("2d").drawImage($("block"), 0, 0, 240, 240);
+  const list = JSON.parse(localStorage.getItem(KEY) || "[]");
+  list.unshift({ ...lastMeta, img: thumb.toDataURL("image/png") });
+  try { localStorage.setItem(KEY, JSON.stringify(list.slice(0,24))); } catch {}
+  lastMeta = { ...lastMeta }; renderGallery();
+}
+function renderGallery(){
+  const g = $("gallery"), list = JSON.parse(localStorage.getItem(KEY) || "[]");
+  g.innerHTML = list.length ? "" : '<p class="empty">No blocks yet. Collapse a coin above.</p>';
+  for (const b of list){
+    const d = document.createElement("div"); d.className = "tile mono";
+    const img = document.createElement("img"); img.src = b.img; img.alt = b.tk;
+    const row = document.createElement("div");
+    const l = document.createElement("span"); l.innerHTML = "<b></b>"; l.firstChild.textContent = b.tk;
+    const r = document.createElement("span"); r.textContent = b.height ? "#" + b.height : b.id;
+    row.append(l, r); d.append(img, row); g.append(d);
+  }
+}
+renderGallery();
+
+/* ---------- background pixel field ---------- */
+(function bg(){
+  const c = $("bgfx"), x = c.getContext("2d"); let w, h, cells;
+  const S = 34;
+  function size(){ w = c.width = innerWidth; h = c.height = innerHeight;
+    cells = Array.from({length: Math.ceil(w/S)*Math.ceil(h/S)}, () => Math.random()); }
+  size(); addEventListener("resize", size);
+  function tick(now){
+    x.clearRect(0,0,w,h);
+    const cols = Math.ceil(w/S);
+    cells.forEach((v,i) => {
+      const a = (Math.sin(v*50 + now/1800) + 1) / 2;
+      if (a < .72) return;
+      const px = (i % cols) * S, py = Math.floor(i / cols) * S;
+      x.fillStyle = v > .8 ? `rgba(247,147,26,${(a-.72)*.35})` : `rgba(255,255,255,${(a-.72)*.12})`;
+      x.fillRect(px+3, py+3, S-6, S-6);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
 </script>
 </body>
 </html>
