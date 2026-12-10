@@ -1,0 +1,383 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: G; src: url(fonts/Geist-Regular.woff2); font-weight: 400; }
+@font-face { font-family: G; src: url(fonts/Geist-Medium.woff2); font-weight: 500; }
+@font-face { font-family: G; src: url(fonts/Geist-SemiBold.woff2); font-weight: 600; }
+@font-face { font-family: GM; src: url(fonts/GeistMono-Regular.woff2); }
+html, body { margin: 0; background: #060708; overflow: hidden; }
+canvas { display: block; }
+</style></head>
+<body><canvas id="c" width="1080" height="1080"></canvas>
+<script>
+const W = 1080, H = 1080, CX = 540, CY = 540;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const LIME = "#c5f04a", LIME2 = "#eaff9c", FG = "#ededee", MUTED = "#8a8c94";
+const BLADES = [[[33.5,29.5],[37,9],[45.5,15.5]],[[34.84,32.65],[55.42,29.65],[51.86,39.74]],[[32.26,34.9],[41.47,53.55],[30.78,53.28]],[[29.32,33.14],[14.44,47.67],[11.38,37.41]],[[30.09,29.8],[11.67,20.14],[20.48,14.06]]];
+const BANG = BLADES.map((b) => { const mx = (b[0][0] + b[1][0] + b[2][0]) / 3 - 32, my = (b[0][1] + b[1][1] + b[2][1]) / 3 - 32; return Math.atan2(my, mx); });
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eo5 = (x) => 1 - Math.pow(1 - x, 5);
+const ei = (x) => x * x * x;
+const eio = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const back = (x) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const lime = (a) => `rgba(197,240,74,${a})`;
+const pale = (a) => `rgba(234,255,156,${a})`;
+
+const R = rng(42);
+const STARS = Array.from({ length: 160 }, () => ({ x: R() * W, y: R() * H, z: .2 + R() * .8, s: .6 + R() * 1.8 }));
+const BURST = Array.from({ length: 140 }, () => ({ a: R() * Math.PI * 2, v: 250 + R() * 900, s: 1.5 + R() * 3.5, l: .6 + R() * .9 }));
+const R2 = rng(7);
+const CONTRIB = Array.from({ length: 46 }, (_, i) => ({ a: R2() * Math.PI * 2, t0: 7.7 + (i / 46) * 2.3 + R2() * .12, d: .45 + R2() * .25 }));
+const HOLDERS = Array.from({ length: 28 }, (_, i) => ({ a: (i / 28) * Math.PI * 2 + R2() * .1, r: 400 + R2() * 70 }));
+const R3 = rng(99);
+const COMMUNITY = Array.from({ length: 70 }, (_, i) => ({ a: (i / 70) * Math.PI * 2, r: 440 + R3() * 60, d: R3() * .6 }));
+const HUES = [160, 30, 280, 200, 340, 100];
+
+// ---------- primitives ----------
+function glowCircle(x, y, r, color, blur) { ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+function bladeGrad(size) { const g = ctx.createLinearGradient(0, size / 2, 0, -size / 2); g.addColorStop(0, "#8fb83a"); g.addColorStop(1, LIME2); return g; }
+/** draw the mark; per-blade offset (0 = assembled, 1 = far) */
+function logo(x, y, size, rot, alpha = 1, spread = (i) => 0, glow = 40) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+  const k = size / 64; ctx.shadowColor = lime(.8); ctx.shadowBlur = glow; ctx.fillStyle = bladeGrad(size);
+  BLADES.forEach((b, i) => {
+    const s = spread(i); const dx = Math.cos(BANG[i]) * s * size * 1.6, dy = Math.sin(BANG[i]) * s * size * 1.6;
+    ctx.save(); ctx.translate(dx, dy);
+    ctx.translate((32 - 32) * k, 0); ctx.rotate(s * -1.6);
+    ctx.beginPath(); b.forEach(([px, py], j) => (j ? ctx.lineTo : ctx.moveTo).call(ctx, (px - 32) * k, (py - 32) * k)); ctx.closePath(); ctx.fill(); ctx.restore();
+  });
+  ctx.restore();
+}
+function text(str, x, y, { size = 100, weight = 600, color = FG, font = "G", align = "center", alpha = 1, track = -.03 } = {}) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.letterSpacing = `${track * size}px`; ctx.fillText(str, x, y); ctx.restore();
+}
+/** per-letter kinetic text: fn(i, n) -> {dx, dy, s, r, a} */
+function letters(str, x, y, opts, fn) {
+  const { size = 100, weight = 600, color = FG, font = "G", track = -.03 } = opts;
+  ctx.save(); ctx.font = `${weight} ${size}px ${font}`; ctx.letterSpacing = `${track * size}px`; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  const total = ctx.measureText(str).width; let cx = x - total / 2; const n = str.length;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i], w = ctx.measureText(ch).width; const m = fn(i, n);
+    if (m.a > 0.001) { ctx.save(); ctx.globalAlpha = m.a; ctx.translate(cx + w / 2 + (m.dx || 0), y + (m.dy || 0)); ctx.rotate(m.r || 0); ctx.scale(m.sx ?? m.s ?? 1, m.sy ?? m.s ?? 1);
+      ctx.fillStyle = typeof color === "function" ? color(i) : color; ctx.fillText(ch, -w / 2, 0); ctx.restore(); }
+    cx += w;
+  }
+  ctx.restore(); return total;
+}
+function ring(x, y, r, a0, a1, width, color, blur = 0) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke(); ctx.restore(); }
+function hexPath(x, y, r, rot) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3; (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
+function coin(x, y, r, hue, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, `hsl(${hue} 75% 70%)`); g.addColorStop(1, `hsl(${hue} 60% 28%)`);
+  ctx.fillStyle = g; ctx.shadowColor = `hsla(${hue} 80% 60% / .6)`; ctx.shadowBlur = r * .6; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = Math.max(1, r * .06); ctx.beginPath(); ctx.arc(x, y, r * .72, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+function flash(a) { if (a <= 0) return; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(120,150,40,${a})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+function shock(x, y, p, maxR, w = 6) { if (p <= 0 || p >= 1) return; ring(x, y, eo(p) * maxR, 0, Math.PI * 2, w * (1 - p) + .5, pale((1 - p) * .8), 20); }
+
+// ---------- background ----------
+function background(t, speed = 0) {
+  ctx.fillStyle = "#060708"; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(CX + Math.sin(t * .4) * 60, CY + Math.cos(t * .3) * 40, 0, CX, CY, 620);
+  g.addColorStop(0, lime(.10)); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // star field with warp streaks when speed > 0
+  STARS.forEach((s) => {
+    const dx = s.x - CX, dy = s.y - CY; const d = Math.hypot(dx, dy) || 1;
+    const drift = ((t * 22 * s.z) % 2000);
+    const k = 1 + (drift / 2000) * .25; let x = CX + dx * k, y = CY + dy * k;
+    const a = .25 + s.z * .5;
+    if (speed > 0) {
+      const len = speed * 160 * s.z; ctx.strokeStyle = pale(a * .8); ctx.lineWidth = s.s;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx / d * len, y + dy / d * len); ctx.stroke();
+    } else { ctx.fillStyle = pale(a * .6); ctx.fillRect(x, y, s.s, s.s); }
+  });
+}
+
+// ---------- scenes ----------
+function S1(t) { // spark -> logo burst  (0 - 2.7)
+  const pt = eo(P(t, 0, .35));
+  if (t < 1.05) glowCircle(CX, CY, 3 + pt * 6 + Math.sin(t * 30) * 1.5, pale(pt), 40);
+  // laser lines
+  BANG.forEach((a, i) => {
+    const out = eo5(P(t, .35 + i * .04, .85 + i * .04)), back = eio(P(t, .95, 1.25));
+    const head = out * 520, tail = back * 520; if (head - tail <= 1) return;
+    ctx.save(); const g = ctx.createLinearGradient(CX + Math.cos(a) * tail, CY + Math.sin(a) * tail, CX + Math.cos(a) * head, CY + Math.sin(a) * head);
+    g.addColorStop(0, lime(0)); g.addColorStop(1, pale(.95)); ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = LIME; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.moveTo(CX + Math.cos(a) * tail, CY + Math.sin(a) * tail); ctx.lineTo(CX + Math.cos(a) * head, CY + Math.sin(a) * head); ctx.stroke(); ctx.restore();
+    glowCircle(CX + Math.cos(a) * head, CY + Math.sin(a) * head, 6, pale(1 - back), 30);
+  });
+  // blades fly in along the lasers
+  if (t > .9) {
+    const zoom = ei(P(t, 2.25, 2.7));
+    const size = 360 * (1 + zoom * 9);
+    logo(CX, CY, size, (1 - eo(P(t, .9, 1.45))) * -2.2 + t * .25, 1 - P(t, 2.45, 2.7), (i) => 1.6 * (1 - eo5(P(t, .9 + i * .05, 1.4 + i * .05))), 50);
+  }
+  // impact
+  flash(.55 * (1 - P(t, 1.45, 1.8)) * (t > 1.45 ? 1 : 0));
+  shock(CX, CY, P(t, 1.45, 2.3), 820, 10); shock(CX, CY, P(t, 1.6, 2.5), 620, 5);
+  if (t > 1.45) BURST.forEach((b) => {
+    const p = P(t, 1.45, 1.45 + b.l); if (p <= 0 || p >= 1) return; const d = eo(p) * b.v;
+    glowCircle(CX + Math.cos(b.a) * d, CY + Math.sin(b.a) * d, b.s * (1 - p), pale(1 - p), 10);
+  });
+}
+
+function S2(t) { // kinetic type (2.6 - 7.3)
+  // "Got an idea?" letters drop with overshoot, exit flying up
+  if (t < 4.05) {
+    const exit = P(t, 3.75, 4.05);
+    letters("Got an idea?", CX, CY, { size: 128 }, (i, n) => {
+      const p = back(P(t, 2.7 + i * .035, 3.15 + i * .035)); const e = ei(clamp(exit * 1.6 - i / n * .6));
+      return { dy: (1 - p) * -160 - e * 700, r: (1 - p) * .5 - e * (i % 2 ? .6 : -.6), a: clamp(P(t, 2.7 + i * .035, 2.85 + i * .035)) * (1 - e), s: 1 };
+    });
+    const u = eo(P(t, 3.2, 3.6)); ctx.fillStyle = LIME; ctx.globalAlpha = 1 - exit; ctx.fillRect(CX - 380, CY + 92, 760 * u, 8); ctx.globalAlpha = 1;
+  }
+  // "Launch it." slammed in with a wipe, exits by splitting
+  if (t > 3.95 && t < 5.5) {
+    const wipe = eo5(P(t, 3.95, 4.35)), split = ei(P(t, 5.15, 5.5)), z = 1 + P(t, 4.0, 5.3) * .08;
+    ctx.save(); ctx.translate(CX, CY); ctx.scale(z, z); ctx.translate(-CX, -CY);
+    for (const half of [0, 1]) {
+      ctx.save(); ctx.beginPath(); ctx.rect(CX - 540 + (half ? 1 : -1) * split * 1200, half ? CY : CY - 200, 1080 * wipe, 200); ctx.clip();
+      text("Launch it.", CX + (half ? 1 : -1) * split * 1200, CY, { size: 210, color: LIME }); ctx.restore();
+    }
+    ctx.restore();
+    // wipe bar
+    if (wipe < 1) { ctx.fillStyle = pale(.95); ctx.fillRect(CX - 540 + 1080 * wipe - 14, CY - 130, 14, 260); }
+    flash(.25 * (1 - P(t, 4.3, 4.6)) * (t > 4.3 ? 1 : 0));
+  }
+  // "On Elysium." letters flip in on Y, warp-speed background, exits by zooming through
+  if (t > 5.35 && t < 7.35) {
+    const exit = ei(P(t, 6.95, 7.35)); ctx.save(); ctx.translate(CX, CY); ctx.scale(1 + exit * 6, 1 + exit * 6); ctx.translate(-CX, -CY);
+    letters("On Elysium.", CX, CY, { size: 168, color: (i) => (i >= 3 && i <= 9 ? FG : FG) }, (i) => {
+      const p = eo(P(t, 5.4 + i * .045, 5.85 + i * .045)); return { sy: p, sx: 1, dy: (1 - p) * 60, a: p * (1 - exit) };
+    });
+    // underline sweeps then turns into a lime glint
+    const sweep = eo(P(t, 6.0, 6.5)); ctx.fillStyle = lime(1 - exit); ctx.fillRect(CX - 440, CY + 110, 880 * sweep, 6);
+    ctx.restore();
+  }
+}
+
+function S3(t) { // raise -> lock -> launch (7.2 - 12.9)
+  const inA = eo(P(t, 7.2, 7.7)), outA = 1 - eio(P(t, 12.5, 12.9)); const A = inA * outA; if (A <= 0) return;
+  ctx.save(); ctx.globalAlpha = A;
+  const RR = 230, fill = eio(P(t, 7.8, 10.15));
+  // track + ticks
+  ring(CX, CY, RR, 0, Math.PI * 2, 3, "rgba(255,255,255,.08)");
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; const on = i / 60 < fill; ctx.strokeStyle = on ? lime(.6) : "rgba(255,255,255,.08)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(CX + Math.cos(a) * (RR + 26), CY + Math.sin(a) * (RR + 26)); ctx.lineTo(CX + Math.cos(a) * (RR + (i % 5 ? 36 : 46)), CY + Math.sin(a) * (RR + (i % 5 ? 36 : 46))); ctx.stroke(); }
+  ring(CX, CY, RR, -Math.PI / 2, -Math.PI / 2 + fill * Math.PI * 2, 14, LIME, 30);
+  // soft cap marker at 40%
+  const sc = -Math.PI / 2 + .4 * Math.PI * 2, hit = P(t, 7.8 + .4 * 2.35, 7.8 + .4 * 2.35 + .5);
+  glowCircle(CX + Math.cos(sc) * RR, CY + Math.sin(sc) * RR, 9 + (hit > 0 && hit < 1 ? (1 - hit) * 14 : 0), pale(1), 24);
+  if (hit > 0 && hit < 1) shock(CX + Math.cos(sc) * RR, CY + Math.sin(sc) * RR, hit, 120, 4);
+  // incoming contributions: streaks from offscreen to ring
+  CONTRIB.forEach((c) => { const p = P(t, c.t0, c.t0 + c.d); if (p <= 0 || p >= 1) return; const e = ei(p);
+    const r0 = 760, r = lerp(r0, RR, e), r2 = lerp(r0, RR, ei(clamp(p - .18)));
+    ctx.strokeStyle = pale(.9); ctx.lineWidth = 3; ctx.shadowColor = LIME; ctx.shadowBlur = 10; ctx.beginPath();
+    ctx.moveTo(CX + Math.cos(c.a) * r2, CY + Math.sin(c.a) * r2); ctx.lineTo(CX + Math.cos(c.a) * r, CY + Math.sin(c.a) * r); ctx.stroke(); ctx.shadowBlur = 0; });
+  // completion
+  const done = P(t, 10.15, 10.9); if (done > 0 && done < 1) { shock(CX, CY, done, 560, 10); }
+  flash(.3 * (1 - P(t, 10.15, 10.45)) * (t > 10.15 ? 1 : 0));
+  // token core
+  const pulse = 1 + .04 * Math.sin(t * 6);
+  const split = eio(P(t, 10.4, 11.0));
+  coin(CX, CY, 110 * pulse * (1 - split * .3), 80);
+  logo(CX, CY, 120 * (1 - split * .3), t * .6, 1, () => 0, 10);
+  // padlock: forms bottom, shackle closes
+  const lk = eo(P(t, 10.5, 11.0)), close = back(P(t, 11.0, 11.35));
+  if (lk > 0) { const lx = CX, ly = CY + 400 - 20 * lk; ctx.save(); ctx.globalAlpha = A * lk;
+    ctx.fillStyle = "#15161a"; ctx.strokeStyle = LIME; ctx.lineWidth = 6; ctx.shadowColor = LIME; ctx.shadowBlur = 20;
+    // shackle first (body covers its feet); open = lifted with the right leg free
+    const lift = (1 - clamp(close, 0, 1.2)) * 34, top = ly - 20 - 40 - lift, legEnd = close > .92 ? ly - 14 : top + 16;
+    ctx.lineCap = "round"; ctx.lineWidth = 9; ctx.beginPath();
+    ctx.moveTo(lx - 32, ly - 14); ctx.lineTo(lx - 32, top); ctx.arc(lx, top, 32, Math.PI, 0); ctx.lineTo(lx + 32, legEnd); ctx.stroke();
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(lx - 56, ly - 20, 112, 84, 16); ctx.fill(); ctx.stroke();
+    glowCircle(lx, ly + 14, 8, LIME, 14); ctx.fillStyle = LIME; ctx.beginPath(); ctx.roundRect(lx - 3.5, ly + 16, 7, 22, 3); ctx.fill();
+    ctx.restore();
+    // liquidity flow from core to lock
+    const fl = P(t, 10.55, 11.0); if (fl > 0 && fl < 1) for (let k = 0; k < 6; k++) { const q = clamp(fl * 1.4 - k * .07); if (q <= 0 || q >= 1) continue; glowCircle(CX, lerp(CY + 80, ly, eio(q)), 6, pale(1 - q * .5), 14); }
+    if (t > 11.0 && t < 11.6) shock(lx, ly, P(t, 11.05, 11.6), 160, 4);
+  }
+  // launch: tokens fly out to holders
+  HOLDERS.forEach((h, i) => { const p = P(t, 11.45 + i * .012, 12.1 + i * .012); if (p <= 0) return; const r = lerp(60, h.r, eo5(p));
+    glowCircle(CX + Math.cos(h.a) * r, CY + Math.sin(h.a) * r, 7, p < 1 ? pale(.95) : lime(.85), 16);
+    if (p >= 1) ring(CX + Math.cos(h.a) * r, CY + Math.sin(h.a) * r, 14 + 4 * Math.sin(t * 5 + i), 0, Math.PI * 2, 1.5, lime(.35)); });
+  // slot-machine label
+  const words = [["RAISE", 7.75], ["LOCK", 10.45], ["LAUNCH", 11.45]];
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 70, W, 140); ctx.clip();
+  words.forEach(([w, t0], i) => { const nxt = words[i + 1]; const pin = eo5(P(t, t0, t0 + .35)), pout = nxt ? eio(P(t, nxt[1], nxt[1] + .3)) : 0;
+    if (pin <= 0 || pout >= 1) return; text(w, CX, 140 + (1 - pin) * 140 - pout * 140, { size: 96, font: "GM", weight: 400, color: LIME, track: .18 }); });
+  ctx.restore();
+  ctx.restore();
+}
+
+function S4(t) { // Elysium Index (12.7 - 18.6)
+  const A = eo(P(t, 12.7, 13.3)); if (A <= 0) return;
+  const collapse = ei(P(t, 17.9, 18.55));
+  ctx.save(); ctx.globalAlpha = A * (1 - P(t, 18.4, 18.6));
+  ctx.translate(CX, CY - 30); ctx.scale(.82, .82); ctx.translate(-CX, -CY);
+  const orbitR = 330 * (1 - collapse), spin = t * .35 + collapse * 4;
+  // orbit path
+  ring(CX, CY, orbitR, 0, Math.PI * 2, 1.5, "rgba(255,255,255,.07)");
+  // community ring lights up
+  const com = P(t, 16.3, 17.3);
+  COMMUNITY.forEach((c) => { const p = clamp((com - c.d * .4) / .6); if (p <= 0) return; const r = c.r * (1 - collapse);
+    glowCircle(CX + Math.cos(c.a + t * .05) * r, CY + Math.sin(c.a + t * .05) * r, 4 + p * 2, lime(.25 + .6 * p), 10 * p); });
+  // rays vault -> community
+  if (com > 0 && com < 1) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2 + t * .2; const len = eo(com) * 460;
+    ctx.strokeStyle = lime(.35 * (1 - com)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(CX + Math.cos(a) * 120, CY + Math.sin(a) * 120); ctx.lineTo(CX + Math.cos(a) * len, CY + Math.sin(a) * len); ctx.stroke(); }
+  // vault
+  const vr = 118 * (1 - collapse) + 6, fillLv = eio(P(t, 13.9, 16.6));
+  ctx.save(); hexPath(CX, CY, vr, t * .3); ctx.fillStyle = "#101208"; ctx.fill(); ctx.clip();
+  const lg = ctx.createLinearGradient(0, CY + vr, 0, CY - vr); lg.addColorStop(0, lime(.85)); lg.addColorStop(1, pale(.6));
+  ctx.fillStyle = lg; const lvY = CY + vr - fillLv * vr * 1.7; ctx.beginPath(); ctx.moveTo(CX - vr, CY + vr);
+  for (let x = -vr; x <= vr; x += 8) ctx.lineTo(CX + x, lvY + Math.sin(x * .05 + t * 6) * 6); ctx.lineTo(CX + vr, CY + vr); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.save(); hexPath(CX, CY, vr, t * .3); ctx.strokeStyle = LIME; ctx.lineWidth = 5; ctx.shadowColor = LIME; ctx.shadowBlur = 30 + 20 * Math.max(0, Math.sin(t * 9)) * (t > 13.9 && t < 16.6 ? 1 : 0); ctx.stroke(); ctx.restore();
+  // orbiting launches, each releasing 1% slivers that spiral into the vault
+  for (let i = 0; i < 6; i++) {
+    const a = spin + i * Math.PI / 3, x = CX + Math.cos(a) * orbitR, y = CY + Math.sin(a) * orbitR;
+    const pin = back(P(t, 12.9 + i * .1, 13.4 + i * .1));
+    coin(x, y, 50 * pin * (1 - collapse * .6), HUES[i]);
+    for (let k = 0; k < 4; k++) { const t0 = 13.9 + i * .18 + k * .62; const p = P(t, t0, t0 + .85); if (p <= 0 || p >= 1) continue;
+      const e = eio(p), ang = a - e * 1.4, r = lerp(orbitR - 40, 30, e);
+      ctx.save(); ctx.translate(CX + Math.cos(ang) * r, CY + Math.sin(ang) * r); ctx.rotate(ang + t * 4); ctx.fillStyle = pale(1 - p * .3); ctx.shadowColor = LIME; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(7, 7); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // copy
+  const kick = eo(P(t, 13.0, 13.4)); text("ELYSIUM INDEX", CX, 70 + (1 - kick) * 20, { size: 30, font: "GM", weight: 400, color: LIME, track: .3, alpha: kick * (1 - collapse) });
+  const l1 = P(t, 14.1, 14.5), l1o = P(t, 15.8, 16.1), l2 = P(t, 16.0, 16.4);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 930, W, 120); ctx.clip();
+  if (l1 > 0 && l1o < 1) text("1% of every launch", CX, 990 + (1 - eo5(l1)) * 100 - eio(l1o) * 100, { size: 64 });
+  if (l2 > 0) text("goes to the community.", CX, 990 + (1 - eo5(l2)) * 100 + collapse * 100, { size: 64, color: LIME });
+  ctx.restore();
+  ctx.restore();
+  if (collapse > .85) glowCircle(CX, CY - 30, 20 * (1 - P(t, 18.4, 18.6)) + 4, pale(1), 60);
+}
+
+function S5(t) { // outro (18.5 - 23)
+  if (t < 18.5) return;
+  const p = P(t, 18.5, 19.3);
+  flash(.5 * (1 - P(t, 18.5, 18.85)));
+  shock(CX, 400, P(t, 18.5, 19.4), 900, 10);
+  // god rays behind
+  ctx.save(); ctx.translate(CX, 400); ctx.rotate(t * .08);
+  for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); const g = ctx.createLinearGradient(0, 0, 700, 0); g.addColorStop(0, lime(.12 * eo(p))); g.addColorStop(1, lime(0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(700, -50); ctx.lineTo(700, 50); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  logo(CX, 390, 380, (1 - eo5(p)) * 3 + (t - 18.5) * .12, eo(P(t, 18.5, 18.7)), (i) => .8 * (1 - eo5(P(t, 18.5 + i * .04, 19.2 + i * .04))), 60);
+  // headline: line mask reveals
+  const reveal = (str, y, t0, color) => { const q = eo5(P(t, t0, t0 + .55)); ctx.save(); ctx.beginPath(); ctx.rect(0, y - 50, W, 100); ctx.clip(); text(str, CX, y + (1 - q) * 100, { size: 74, color }); ctx.restore(); };
+  reveal("Built on Elysium.", 690, 19.25, FG);
+  reveal("Owned by its people.", 778, 19.5, LIME);
+  // url typed
+  const url = "aetherpad.click", n = Math.floor(clamp(P(t, 20.3, 21.2)) * url.length);
+  if (t > 20.25) { ctx.save(); ctx.font = "400 46px GM"; ctx.textBaseline = "middle"; const w = ctx.measureText(url).width; const x0 = CX - w / 2;
+    ctx.fillStyle = MUTED; ctx.fillText(url.slice(0, n), x0, 900); const cw = ctx.measureText(url.slice(0, n)).width;
+    if (Math.floor(t * 2.5) % 2 === 0 || n < url.length) { ctx.fillStyle = LIME; ctx.fillRect(x0 + cw + 4, 878, 22, 44); } ctx.restore(); }
+  if (t > 21.2) { const q = eo(P(t, 21.2, 21.6)); ctx.save(); ctx.globalAlpha = q; ctx.font = "400 46px GM"; ctx.textBaseline = "middle"; const w = ctx.measureText(url).width;
+    ctx.fillStyle = LIME; ctx.fillText(url, CX - w / 2, 900); ctx.restore(); }
+}
+
+
+const ASSETS = [["HYPE", 160, "H"], ["kHYPE", 190, "k"], ["KNTQ", 80, "K"], ["USDC", 215, "U"]];
+function SA(t) { // raise in four assets (10.2 - 16.2)
+  const u = t - 10.2; if (u < 0 || u > 6) return;
+  const out = eio(P(u, 5.4, 6));
+  const kick = eo(P(u, .2, .6)); text("RAISE IN", CX, 250 - (1 - kick) * 30, { size: 34, font: "GM", weight: 400, color: LIME, track: .3, alpha: kick * (1 - out) });
+  // centre mark while orbiting
+  const orbit = 1 - eio(P(u, 2.4, 3.1));
+  logo(CX, CY, 150 * orbit, u * 1.2, orbit * (1 - out), () => 0, 30);
+  ASSETS.forEach(([sym, hue, glyph], i) => {
+    const pin = eo5(P(u, .3 + i * .15, 1.6 + i * .15));
+    const a = i * Math.PI / 2 + u * 1.6 + (1 - pin) * 3, rad = lerp(820, 230, pin);
+    const ox = CX + Math.cos(a) * rad, oy = CY + Math.sin(a) * rad;
+    const snap = back(P(u, 2.5 + i * .08, 3.2 + i * .08));
+    const rx = CX + (i - 1.5) * 225, ry = CY;
+    const x = lerp(ox, rx, clamp(snap, 0, 1.15)), y = lerp(oy, ry, clamp(snap, 0, 1.15));
+    const flip = eio(P(u, 5.4 + i * .06, 5.75 + i * .06));
+    const rr = lerp(52, 74, clamp(snap)) * (1 + .04 * Math.sin(u * 5 + i));
+    ctx.save(); ctx.translate(x, y + Math.sin(u * 3 + i) * 6 * clamp(snap)); ctx.scale(1 - flip, 1);
+    coin(0, 0, rr, hue, pin); text(glyph, 0, 3, { size: rr * .9, color: "rgba(8,9,10,.85)", alpha: pin });
+    ctx.restore();
+    const lab = eo(P(u, 3.1 + i * .1, 3.5 + i * .1));
+    text(sym, rx, CY + 140 + (1 - lab) * 20, { size: 36, font: "GM", weight: 400, color: FG, track: .04, alpha: lab * (1 - out) });
+  });
+  // connector sweep
+  const sw = eo(P(u, 3.3, 4.1)); ctx.fillStyle = lime(.6 * (1 - out)); ctx.fillRect(CX - 340, CY + 200, 680 * sw, 3);
+  if (u > 3.2 && u < 3.9) shock(CX, CY, P(u, 3.2, 3.9), 600, 6);
+}
+
+function SF(t) { // fair by design (24 - 31.2)
+  const u = t - 24; if (u < 0 || u > 7.2) return;
+  const kick = eo(P(u, .1, .5)), kout = eio(P(u, 6.8, 7.2));
+  text("FAIR BY DESIGN", CX, 120 - (1 - kick) * 30, { size: 32, font: "GM", weight: 400, color: LIME, track: .3, alpha: kick * (1 - kout) });
+  if (u < 3.7) { // refund
+    const A = eo(P(u, 0, .4)) * (1 - eio(P(u, 3.3, 3.7))); ctx.save(); ctx.globalAlpha = A;
+    const RR = 210, fill = eio(P(u, .4, 1.7)) * .28, fail = P(u, 2.0, 2.3);
+    ring(CX, CY - 20, RR, 0, Math.PI * 2, 3, "rgba(255,255,255,.08)");
+    const col = fail > 0 ? `rgba(${Math.round(lerp(197, 140, fail))},${Math.round(lerp(240, 140, fail))},${Math.round(lerp(74, 148, fail))},1)` : LIME;
+    ring(CX, CY - 20, RR, -Math.PI / 2, -Math.PI / 2 + fill * Math.PI * 2 * (1 - eio(P(u, 2.2, 2.9))), 14, col, fail > 0 ? 0 : 26);
+    // clock hand sweeps the sale window
+    const hand = -Math.PI / 2 + eio(P(u, .4, 2.0)) * Math.PI * 2; ctx.strokeStyle = "rgba(237,237,238,.55)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(CX, CY - 20); ctx.lineTo(CX + Math.cos(hand) * 150, CY - 20 + Math.sin(hand) * 150); ctx.stroke(); glowCircle(CX, CY - 20, 8, FG, 0);
+    // soft-cap marker
+    const sc = -Math.PI / 2 + .4 * Math.PI * 2; glowCircle(CX + Math.cos(sc) * RR, CY - 20 + Math.sin(sc) * RR, 9, pale(1), 20);
+    text("SOFT CAP", CX + Math.cos(sc) * (RR + 40) + 70, CY - 20 + Math.sin(sc) * (RR + 40), { size: 20, font: "GM", weight: 400, color: MUTED, track: .15 });
+    // contributions in, then refunded back out
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + .3;
+      const pin = P(u, .4 + k * .08, .9 + k * .08), pout = P(u, 2.3 + k * .03, 3.0 + k * .03);
+      let r; if (pout > 0) r = lerp(RR, 620, eo(pout)); else if (pin > 0 && pin < 1) r = lerp(620, RR, eio(pin)); else continue;
+      glowCircle(CX + Math.cos(a) * r, CY - 20 + Math.sin(a) * r, 7, pout > 0 ? lime(1 - pout * .6) : pale(.9), 14); }
+    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 830, W, 190); ctx.clip();
+    const l1 = eo5(P(u, 2.0, 2.35)), l2 = eo5(P(u, 2.5, 2.85)), lo = eio(P(u, 3.3, 3.7));
+    text("Missed the soft cap?", CX, 880 + (1 - l1) * 120 + lo * 190, { size: 58 });
+    text("Everyone gets refunded.", CX, 960 + (1 - l2) * 120 + lo * 190, { size: 58, color: LIME });
+    ctx.restore();
+  } else { // vesting
+    const v = u - 3.6, A = eo(P(v, 0, .35)) * (1 - kout); ctx.save(); ctx.globalAlpha = A;
+    const x0 = 170, x1 = 910, y = CY - 40, h = 30, wd = (x1 - x0);
+    const grow = eo(P(v, 0, .5)); ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.beginPath(); ctx.roundRect(CX - wd / 2 * grow, y - h / 2, wd * grow, h, 15); ctx.fill();
+    for (let m = 0; m <= 12; m++) { const x = x0 + m / 12 * wd; ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(x - 1, y + 30, 2, m % 3 ? 10 : 18); }
+    const tge = back(P(v, .45, .8)) * .2, lin = eio(P(v, 1.0, 3.0)) * .8, f = clamp(tge, 0, .23) + lin;
+    const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, "#8fb83a"); g.addColorStop(1, LIME2);
+    ctx.fillStyle = g; ctx.shadowColor = LIME; ctx.shadowBlur = 24; ctx.beginPath(); ctx.roundRect(x0, y - h / 2, Math.max(h, wd * f), h, 15); ctx.fill(); ctx.shadowBlur = 0;
+    if (v > .45 && v < 1.1) shock(x0 + wd * .2, y, P(v, .45, 1.1), 160, 5);
+    glowCircle(x0 + wd * f, y, 12 + 3 * Math.sin(v * 12), pale(1), 30);
+    // tokens dropping from the head
+    for (let k = 0; k < 14; k++) { const t0 = 1.0 + k * .14, q = P(v, t0, t0 + .7); if (q <= 0 || q >= 1) continue;
+      const hx = x0 + wd * (.2 + .8 * eio(P(t0, 1.0, 3.0))); glowCircle(hx, y + 30 + eo(q) * 150, 5, lime(1 - q), 10); }
+    text("TGE", x0, y - 62, { size: 22, font: "GM", weight: 400, color: LIME, align: "left", track: .15 });
+    text("FULLY VESTED", x1, y - 62, { size: 22, font: "GM", weight: 400, color: MUTED, align: "right", track: .15 });
+    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 830, W, 190); ctx.clip();
+    const l1 = eo5(P(v, .5, .85)), l2 = eo5(P(v, .8, 1.15)), lo = eio(P(u, 6.8, 7.2));
+    text("Tokens unlock on-chain,", CX, 880 + (1 - l1) * 120 + lo * 190, { size: 58 });
+    text("on a fixed schedule.", CX, 960 + (1 - l2) * 120 + lo * 190, { size: 58, color: LIME });
+    ctx.restore();
+  }
+}
+
+window.render = function (t) {
+  const bump = (a, b, k) => Math.max(0, Math.sin(clamp(P(t, a, b)) * Math.PI)) * k;
+  background(t, bump(3.0, 4.0, .8) + bump(7.6, 10.6, 1) + bump(15.6, 16.4, .6) + bump(30.6, 31.4, .7) + bump(38.3, 39.3, .9));
+  if (t < 3.9) S1(t * .725);
+  if (t > 3.6 && t < 10.45) S2(2.6 + (t - 3.6) * (4.8 / 6.8));
+  SA(t);
+  if (t > 15.95 && t < 24.05) S3(7.15 + (t - 16) * .725);
+  SF(t);
+  if (t > 30.95 && t < 39.05) S4(12.65 + (t - 31) * .75);
+  if (t >= 39) S5(18.5 + (t - 39) * .75);
+  // vignette
+  const v = ctx.createRadialGradient(CX, CY, 380, CX, CY, 780); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+};
+window.ready = Promise.all(["400 20px G", "500 20px G", "600 20px G", "400 20px GM"].map((f) => document.fonts.load(f)));
+</script></body></html>
