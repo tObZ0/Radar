@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$BRINK</title>
-<meta name="claude:search" content="Landing site for $BRINK, a pump.fun meme token whose lore is the word 'brink' in Bitcoin's genesis block message. A red hero with the gold coin logo, the genesis sentence with every word struck out except brink, a contract address box with copy and buy buttons, a board of pinned receipts showing everywhere the line was written, and how-to-buy steps.">
+<meta name="claude:search" content="Landing site for $BRINK, a pump.fun meme token whose lore is the word 'brink' in Bitcoin's genesis block message. A full-width sunset cliff scene with a gold coin teetering on the edge, a contract address box with copy and buy buttons, a board of pinned receipts showing everywhere the line was written, and how-to-buy steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -36,22 +36,23 @@ nav .links a:not(.btn):hover{opacity:1;color:var(--gold)}
 .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 .btn.ghost:hover{background:#fff;color:var(--rock)}
 
-.hero{position:relative;background:radial-gradient(ellipse at 50% 30%,#ff6a2e 0%,var(--red) 45%,var(--deep) 100%);color:#fff;overflow:hidden;text-align:center}
-.hero .wrap{position:relative;display:flex;flex-direction:column;align-items:center}
-.bgword{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:400 clamp(140px,34vw,460px)/1 "Archivo Black",Impact,sans-serif;color:#fff;opacity:.06;pointer-events:none;white-space:nowrap}
-.mark{width:clamp(140px,20vw,220px);height:auto;border-radius:50%;box-shadow:0 0 0 6px rgba(255,255,255,.15),0 24px 50px rgba(60,5,0,.45);animation:float 4s ease-in-out infinite;position:relative}
-@keyframes float{50%{transform:translateY(-10px) rotate(-3deg)}}
-.hero h1{font-size:clamp(64px,12vw,150px);letter-spacing:-.02em;margin:18px 0 10px;position:relative}
-.sent{font:400 clamp(20px,2.8vw,32px)/1.3 "Archivo Black",Impact,sans-serif;max-width:24ch;margin:0 auto 14px;position:relative}
-.sent s{text-decoration-thickness:3px;opacity:.55}
-.sent mark{background:var(--gold);color:var(--rock);padding:0 .2em;border-radius:6px}
-.intro{font-size:clamp(17px,1.6vw,19px);opacity:.92;margin:0 auto 4px;position:relative}
-.ca{margin:22px auto 16px;background:rgba(20,13,12,.55);border-radius:16px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;width:min(100%,560px);text-align:left;position:relative}
+.hero{position:relative;min-height:min(92vh,860px);background:#3a0a12;color:#fff;overflow:hidden;display:flex}
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.htxt{position:relative;z-index:2;width:100%;max-width:1240px;margin:0 auto;padding:clamp(36px,7vh,80px) max(5vw,16px) 0;align-self:flex-start}
+.hero h1{font-size:clamp(64px,11vw,150px);letter-spacing:-.02em;text-shadow:0 6px 30px rgba(40,0,0,.35)}
+.hero .sub{font:400 clamp(24px,3.2vw,40px)/1.1 "Archivo Black",Impact,sans-serif;margin:6px 0 16px}
+.hero p{font-size:clamp(17px,1.6vw,19px);max-width:46ch;opacity:.95}
+.hero mark{background:var(--gold);color:var(--rock);padding:0 .2em;border-radius:5px;font-weight:700}
+.ca{margin:20px 0 14px;background:rgba(20,8,8,.55);border-radius:16px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;width:min(100%,520px)}
 .ca .l{font-size:13px;opacity:.75;display:block}
 .ca code{font-size:15px;word-break:break-all;display:block}
 .ca button{background:#fff;color:var(--rock);margin-left:auto;flex:none}
 .ca button:hover{background:var(--gold)}
-.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;position:relative}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.coin{transform-box:view-box;transform-origin:1180px 640px;animation:teeter 3.4s ease-in-out infinite}
+@keyframes teeter{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(7deg)}}
+@media(max-width:700px){.hero{min-height:880px}}
+@media(max-width:900px){.birds{display:none}}
 .ticker{background:var(--rock);color:var(--gold);overflow:hidden;white-space:nowrap;padding:14px 0;font-family:"Archivo Black",Impact,sans-serif;font-size:20px}
 .ticker div{display:inline-block;animation:run 40s linear infinite}
 @keyframes run{to{transform:translateX(-50%)}}
@@ -109,21 +110,49 @@ footer p{max-width:80ch;opacity:.85;margin:0}
   </div>
 </div></nav>
 
-<header class="hero band" id="top"><div class="wrap">
-  <div class="bgword" aria-hidden="true">BRINK</div>
-  <img class="mark" src="assets/logo.png" alt="$BRINK logo: a gold B coin on the edge of a cliff" width="220" height="220">
-  <h1>$BRINK</h1>
-  <p class="sent">The Times 03/Jan/2009 <s>Chancellor</s> on <mark>brink</mark> of second <s>bailout</s> for <s>banks</s></p>
-  <p class="intro">The one sentence Satoshi wrote into Bitcoin's first block. Every word is the old system, except one.</p>
-  <div class="ca">
-    <div><span class="l">Contract address (Solana)</span><code class="mono" id="ca">Launching on pump.fun</code></div>
-    <button id="copyca" type="button">Copy</button>
+<header class="hero" id="top">
+  <svg class="scene" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0a12"/><stop offset=".35" stop-color="#a3161a"/><stop offset=".62" stop-color="#ef3b1d"/><stop offset=".8" stop-color="#ff8a3a"/></linearGradient>
+      <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#ffc35a"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3a" stop-opacity="0"/><stop offset="1" stop-color="#ffb063" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset=".5" stop-color="#f7b500"/><stop offset="1" stop-color="#c98500"/></linearGradient>
+      <linearGradient id="rock" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d0807"/><stop offset="1" stop-color="#1e1311"/></linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <circle cx="1370" cy="640" r="330" fill="url(#sun)"/>
+    <circle cx="1370" cy="640" r="120" fill="#ffe6a3"/>
+    <path d="M0 640 Q180 590 360 625 T760 610 T1160 640 T1600 615 L1600 900 L0 900Z" fill="#c2331c" opacity=".55"/>
+    <path d="M0 700 Q260 650 520 690 T1040 680 T1600 700 L1600 900 L0 900Z" fill="#7d1610" opacity=".8"/>
+    <path d="M1100 760 Q1300 730 1600 750 L1600 900 L1100 900Z" fill="#4a0b08"/>
+    <rect y="600" width="1600" height="300" fill="url(#haze)"/>
+    <g class="birds" fill="#2a0806" opacity=".7"><path d="M980 300 q10 -9 20 0 q10 -9 20 0" stroke="#2a0806" stroke-width="3" fill="none"/><path d="M1040 260 q8 -7 16 0 q8 -7 16 0" stroke="#2a0806" stroke-width="3" fill="none"/><path d="M920 350 q7 -6 14 0 q7 -6 14 0" stroke="#2a0806" stroke-width="3" fill="none"/></g>
+    <path d="M0 640 L1150 640 Q1175 642 1186 656 L1174 700 L1196 742 L1168 790 L1190 840 L1172 900 L0 900Z" fill="url(#rock)"/>
+    <path d="M0 640 L1150 640 Q1175 642 1186 656 L0 660Z" fill="#3a2421"/>
+    <path d="M1100 660 L1186 656 L1174 700 L1150 690Z" fill="#2a1a17"/>
+    <path d="M0 700 L600 690 M200 760 L900 750 M0 820 L700 830" stroke="#241614" stroke-width="3"/>
+    <ellipse cx="1176" cy="642" rx="70" ry="7" fill="#000" opacity=".45"/>
+    <g class="coin">
+      <circle cx="1188" cy="558" r="84" fill="url(#gold)"/>
+      <circle cx="1188" cy="558" r="66" fill="none" stroke="#a86d00" stroke-width="8"/>
+      <path d="M1130 515 A72 72 0 0 1 1240 508" fill="none" stroke="#fff6cf" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+      <text x="1188" y="592" text-anchor="middle" font-family="Archivo Black,Impact,sans-serif" font-size="96" fill="#140d0c">B</text>
+    </g>
+  </svg>
+  <div class="htxt">
+    <h1>$BRINK</h1>
+    <div class="sub">Bitcoin was born on the brink.</div>
+    <p>Block 0, 3 January 2009: "Chancellor on <mark>brink</mark> of second bailout for banks." Satoshi didn't write "bitcoin" or "money". He wrote <strong>brink</strong>.</p>
+    <div class="ca">
+      <div><span class="l">Contract address (Solana)</span><code class="mono" id="ca">Launching on pump.fun</code></div>
+      <button id="copyca" type="button">Copy</button>
+    </div>
+    <div class="cta">
+      <a class="btn gold" data-buy href="https://pump.fun" rel="noopener">Buy on pump.fun</a>
+      <a class="btn ghost" id="xlink2" href="https://x.com" rel="noopener">Follow on X</a>
+    </div>
   </div>
-  <div class="cta">
-    <a class="btn gold" data-buy href="https://pump.fun" rel="noopener">Buy on pump.fun</a>
-    <a class="btn ghost" id="xlink2" href="https://x.com" rel="noopener">Follow on X</a>
-  </div>
-</div></header>
+</header>
 
 <div class="ticker" aria-hidden="true"><div id="tick"></div></div>
 
@@ -202,6 +231,10 @@ footer p{max-width:80ch;opacity:.85;margin:0}
   document.getElementById('steps').innerHTML=steps.map((s,i)=>'<div class="step"><b>'+(i+1)+'</b><h3>'+s[0]+'</h3><p>'+s[1]+'</p></div>').join('');
   const facts=[['Ticker','$BRINK'],['Chain','Solana'],['Launch','pump.fun fair launch'],['Supply','1,000,000,000']];
   document.getElementById('facts').innerHTML=facts.map(f=>'<div><span>'+f[0]+'</span><strong>'+f[1]+'</strong></div>').join('');
+
+  const sc=document.getElementById('scene');
+  const fit=()=>{const r=sc.clientWidth/sc.clientHeight;const vw=Math.min(1600,900*r);const x=Math.max(0,Math.min(1600-vw,1188-vw*.6));sc.setAttribute('viewBox',x+' 0 '+vw+' 900')};
+  const sro=new ResizeObserver(fit);sro.observe(sc);fit();
 
   const toast=document.getElementById('toast');let tm;
   const show=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>toast.classList.remove('on'),1600)};
