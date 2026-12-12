@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$BRINK</title>
-<meta name="claude:search" content="Landing site for $BRINK, a Robinhood Chain meme token launched on Pons, whose lore is the word 'brink' in Bitcoin's genesis block message and the Robin Hood legend. A full-width sunset cliff scene with a gold coin teetering on the edge, a contract address box with copy and buy buttons, a board of pinned receipts showing everywhere the line was written, and how-to-buy steps.">
+<meta name="claude:search" content="Landing site for $BRINK, a Solana meme token launched on pump.fun, whose lore is the word 'brink' in Bitcoin's genesis block message. A full-width sunset cliff scene with a gold coin teetering on the edge, a contract address box with copy and buy buttons, a board of pinned receipts showing everywhere the line was written, and how-to-buy steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -106,7 +106,7 @@ footer p{max-width:80ch;opacity:.85;margin:0}
   <div class="links">
     <a href="#lore">Lore</a><a href="#receipts">Receipts</a><a href="#buy">How to buy</a>
     <a class="btn ghost" id="xlink" href="https://x.com" rel="noopener">X</a>
-    <a class="btn gold" data-buy href="#buy" rel="noopener">Buy</a>
+    <a class="btn gold" data-buy href="https://pump.fun" rel="noopener">Buy</a>
   </div>
 </div></nav>
 
@@ -132,7 +132,6 @@ footer p{max-width:80ch;opacity:.85;margin:0}
     <path d="M1100 660 L1186 656 L1174 700 L1150 690Z" fill="#2a1a17"/>
     <path d="M0 700 L600 690 M200 760 L900 750 M0 820 L700 830" stroke="#241614" stroke-width="3"/>
     <ellipse cx="1176" cy="642" rx="70" ry="7" fill="#000" opacity=".45"/>
-    <g class="arrow"><line x1="1046" y1="646" x2="1090" y2="572" stroke="#6b4420" stroke-width="6" stroke-linecap="round"/><path d="M1090 572 l-4 -24 l14 18z M1084 582 l-4 -24 l14 18z" fill="#f6efe9"/><path d="M1090 572 l18 -10 l-6 22z M1084 582 l18 -10 l-6 22z" fill="#e8291c"/></g>
     <g class="coin">
       <circle cx="1188" cy="558" r="84" fill="url(#gold)"/>
       <circle cx="1188" cy="558" r="66" fill="none" stroke="#a86d00" stroke-width="8"/>
@@ -142,14 +141,14 @@ footer p{max-width:80ch;opacity:.85;margin:0}
   </svg>
   <div class="htxt">
     <h1>$BRINK</h1>
-    <div class="sub">Born on the brink. Living on Robinhood.</div>
-    <p>Block 0, 3 January 2009: "Chancellor on <mark>brink</mark> of second bailout for banks." Satoshi wrote that the banks were getting rescued again. Robin Hood never rescued a bank. $BRINK lives on Robinhood Chain.</p>
+    <div class="sub">Bitcoin was born on the brink.</div>
+    <p>Block 0, 3 January 2009: "Chancellor on <mark>brink</mark> of second bailout for banks." Satoshi didn't write "bitcoin" or "money". He wrote <strong>brink</strong>.</p>
     <div class="ca">
-      <div><span class="l">Contract address (Robinhood Chain)</span><code class="mono" id="ca">Launching on Pons</code></div>
+      <div><span class="l">Contract address (Solana)</span><code class="mono" id="ca">Launching on pump.fun</code></div>
       <button id="copyca" type="button">Copy</button>
     </div>
     <div class="cta">
-      <a class="btn gold" data-buy href="#buy" rel="noopener">Buy on Pons</a>
+      <a class="btn gold" data-buy href="https://pump.fun" rel="noopener">Buy on pump.fun</a>
       <a class="btn ghost" id="xlink2" href="https://x.com" rel="noopener">Follow on X</a>
     </div>
   </div>
@@ -163,8 +162,6 @@ footer p{max-width:80ch;opacity:.85;margin:0}
     <p>Every Bitcoin block starts with a coinbase transaction, and miners can write anything in it. In block 0, Satoshi wrote the front-page headline of that morning's Times. It proves the block wasn't mined before that day. It also says why Bitcoin exists.</p>
     <p class="line">"The Times 03/Jan/2009 Chancellor on <mark>brink</mark> of second bailout for banks"</p>
     <p>Read the sentence word by word. Every word belongs to the old system, except one.</p>
-    <h3 style="font-size:clamp(24px,3vw,32px);margin:28px 0 10px">Then the legend picked a side.</h3>
-    <p>In 2009 the banks got bailed out with everyone else's money. Robin Hood is the oldest story about the opposite: take it back from the ones who got rescued and hand it to everyone else. Bitcoin was born on the brink. $BRINK lives on Robinhood Chain, which is where that story belongs.</p>
   </div>
   <div class="words" id="words"></div>
 </div></section>
@@ -190,23 +187,22 @@ footer p{max-width:80ch;opacity:.85;margin:0}
 <script>
 {
   // ===== Fill these in at launch =====
-  const CA = '';            // token contract address on Robinhood Chain, e.g. '0xAbC...'
-  const BUY_URL = '';       // your token's page on Pons (copy it from the browser after launch)
+  const CA = '';            // pump.fun mint address, e.g. 'AbC...pump'
   const X_HANDLE = 'brink0_btc'; // X handle (no @)
   // ===================================
 
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const buyUrl=BUY_URL||'#buy';
+  const buyUrl=CA?'https://pump.fun/coin/'+encodeURIComponent(CA):'https://pump.fun';
   document.querySelectorAll('[data-buy]').forEach(a=>a.href=buyUrl);
   if(CA)document.getElementById('ca').textContent=CA;
   const xl=document.getElementById('xlink');
   const xl2=document.getElementById('xlink2');
   if(X_HANDLE){xl2.href='https://x.com/'+encodeURIComponent(X_HANDLE);xl.href='https://x.com/'+encodeURIComponent(X_HANDLE);xl.textContent='@'+X_HANDLE}
 
-  const tickText='CHANCELLOR · BANKS · BAILOUT · <span style="color:#fff">BRINK</span> · BLOCK 0 · 03/JAN/2009 · ROBIN HOOD · ';
+  const tickText='CHANCELLOR · BANKS · BAILOUT · <span style="color:#fff">BRINK</span> · BLOCK 0 · 03/JAN/2009 · ';
   document.getElementById('tick').innerHTML=tickText.repeat(12);
 
-  const words=[['Chancellor','the old system'],['Banks','the old system'],['Bailout','the old system'],['Brink','the way out',1],['Robin Hood','takes it back',1]];
+  const words=[['Chancellor','the old system'],['Banks','the old system'],['Bailout','the old system'],['Brink','the way out',1]];
   document.getElementById('words').innerHTML=words.map(w=>'<div class="word'+(w[2]?' hot':'')+'"><b>'+w[0]+'</b><span>'+w[1]+'</span></div>').join('');
 
   const hl=s=>esc(s).replace(/brink/gi,m=>'<mark>'+m+'</mark>');
@@ -226,13 +222,13 @@ footer p{max-width:80ch;opacity:.85;margin:0}
   document.getElementById('board').innerHTML=clips.map((c,n)=>'<div class="clip" style="--r:'+rot[n%rot.length]+'deg"><div class="k"><i>'+esc(c.i)+'</i>'+esc(c.k)+'</div>'+(c.raw?'<div class="code">'+c.code+'</div>':'<q>'+hl(c.q)+'</q>')+'<a href="'+esc(c.u)+'" rel="noopener">'+esc(c.l)+' →</a></div>').join('');
 
   const steps=[
-    ['Get a wallet','Use MetaMask or Rabby and add Robinhood Chain (chain ID 4663). Write your recovery phrase down offline.'],
-    ['Get ETH on Robinhood Chain','Gas and buys are paid in ETH. Bridge ETH to Robinhood Chain from Ethereum or another chain.'],
-    ['Open Pons','Use the Buy button here, or paste the contract address above into Pons search.'],
-    ['Swap for $BRINK','Connect your wallet, enter an amount of ETH, and confirm.']
+    ['Get a wallet','Download Phantom or Solflare and write down your recovery phrase somewhere offline.'],
+    ['Get SOL','Buy SOL on an exchange and send it to your wallet address.'],
+    ['Open pump.fun','Use the Buy button here, or paste the contract address above into pump.fun search.'],
+    ['Swap for $BRINK','Connect your wallet, enter an amount of SOL, and confirm.']
   ];
   document.getElementById('steps').innerHTML=steps.map((s,i)=>'<div class="step"><b>'+(i+1)+'</b><h3>'+s[0]+'</h3><p>'+s[1]+'</p></div>').join('');
-  const facts=[['Ticker','$BRINK'],['Chain','Robinhood Chain'],['Launch','Pons fair launch'],['Liquidity','Locked by Pons']];
+  const facts=[['Ticker','$BRINK'],['Chain','Solana'],['Launch','pump.fun fair launch'],['Supply','1,000,000,000']];
   document.getElementById('facts').innerHTML=facts.map(f=>'<div><span>'+f[0]+'</span><strong>'+f[1]+'</strong></div>').join('');
 
   const sc=document.getElementById('scene');
