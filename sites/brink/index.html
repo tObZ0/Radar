@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$BRINK</title>
-<meta name="claude:search" content="Landing site for $BRINK, a pump.fun meme token whose lore is the word 'brink' in Bitcoin's genesis block message. A red sky over a black cliff with a gold coin tipping off the edge, a contract address box with copy and buy buttons, a board of pinned receipts showing everywhere the line was written, and how-to-buy steps.">
+<meta name="claude:search" content="Landing site for $BRINK, a pump.fun meme token whose lore is the word 'brink' in Bitcoin's genesis block message. A red hero with the gold coin logo, the genesis sentence with every word struck out except brink, a contract address box with copy and buy buttons, a board of pinned receipts showing everywhere the line was written, and how-to-buy steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -36,21 +36,22 @@ nav .links a:not(.btn):hover{opacity:1;color:var(--gold)}
 .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 .btn.ghost:hover{background:#fff;color:var(--rock)}
 
-.hero{position:relative;background:linear-gradient(180deg,#ff5a2a 0%,var(--red) 45%,var(--deep) 100%);color:#fff;overflow:hidden;padding-bottom:0}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;position:relative;z-index:2}
-.hero .txt{padding-bottom:clamp(40px,6vw,90px)}
-.hero h1{font-size:clamp(64px,13vw,168px);letter-spacing:-.02em;margin-bottom:6px}
-.hero .sub{font:400 clamp(26px,3.4vw,40px)/1.1 "Archivo Black",Impact,sans-serif;margin-bottom:18px}
-.hero p{font-size:clamp(17px,1.6vw,20px);opacity:.95}
-.ca{margin:22px 0 16px;background:rgba(20,13,12,.55);border-radius:16px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;max-width:560px}
+.hero{position:relative;background:radial-gradient(ellipse at 50% 30%,#ff6a2e 0%,var(--red) 45%,var(--deep) 100%);color:#fff;overflow:hidden;text-align:center}
+.hero .wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.bgword{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:400 clamp(140px,34vw,460px)/1 "Archivo Black",Impact,sans-serif;color:#fff;opacity:.06;pointer-events:none;white-space:nowrap}
+.mark{width:clamp(140px,20vw,220px);height:auto;border-radius:50%;box-shadow:0 0 0 6px rgba(255,255,255,.15),0 24px 50px rgba(60,5,0,.45);animation:float 4s ease-in-out infinite;position:relative}
+@keyframes float{50%{transform:translateY(-10px) rotate(-3deg)}}
+.hero h1{font-size:clamp(64px,12vw,150px);letter-spacing:-.02em;margin:18px 0 10px;position:relative}
+.sent{font:400 clamp(20px,2.8vw,32px)/1.3 "Archivo Black",Impact,sans-serif;max-width:24ch;margin:0 auto 14px;position:relative}
+.sent s{text-decoration-thickness:3px;opacity:.55}
+.sent mark{background:var(--gold);color:var(--rock);padding:0 .2em;border-radius:6px}
+.intro{font-size:clamp(17px,1.6vw,19px);opacity:.92;margin:0 auto 4px;position:relative}
+.ca{margin:22px auto 16px;background:rgba(20,13,12,.55);border-radius:16px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;width:min(100%,560px);text-align:left;position:relative}
 .ca .l{font-size:13px;opacity:.75;display:block}
 .ca code{font-size:15px;word-break:break-all;display:block}
 .ca button{background:#fff;color:var(--rock);margin-left:auto;flex:none}
 .ca button:hover{background:var(--gold)}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.scene{align-self:end;margin:0 calc(-1*max(5vw,16px)) 0 0}
-.scene svg{display:block;width:100%;height:auto}
-
+.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;position:relative}
 .ticker{background:var(--rock);color:var(--gold);overflow:hidden;white-space:nowrap;padding:14px 0;font-family:"Archivo Black",Impact,sans-serif;font-size:20px}
 .ticker div{display:inline-block;animation:run 40s linear infinite}
 @keyframes run{to{transform:translateX(-50%)}}
@@ -93,9 +94,7 @@ footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;
 footer p{max-width:80ch;opacity:.85;margin:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:var(--rock);font-weight:700;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .toast.on{opacity:1}
-.coin{transform-origin:478px 298px;animation:teeter 3.2s ease-in-out infinite}
-@keyframes teeter{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(9deg)}}
-@media(max-width:860px){.hero .wrap,.lore .wrap{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}.scene{margin:0 calc(-1*max(5vw,16px))}nav .links a:not(.btn){display:none}}
+@media(max-width:860px){.lore .wrap{grid-template-columns:minmax(0,1fr)}nav .links a:not(.btn){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -111,41 +110,18 @@ footer p{max-width:80ch;opacity:.85;margin:0}
 </div></nav>
 
 <header class="hero band" id="top"><div class="wrap">
-  <div class="txt">
-    <h1>$BRINK</h1>
-    <div class="sub">Bitcoin was born on the brink.</div>
-    <p>On 3 January 2009 Satoshi wrote one sentence into Bitcoin's first block. Not "bitcoin". Not "money". The word in the middle of it is <strong>brink</strong>. It's been on every node on earth ever since.</p>
-    <div class="ca">
-      <div><span class="l">Contract address (Solana)</span><code class="mono" id="ca">Launching on pump.fun</code></div>
-      <button id="copyca" type="button">Copy</button>
-    </div>
-    <div class="cta">
-      <a class="btn gold" data-buy href="https://pump.fun" rel="noopener">Buy on pump.fun</a>
-      <a class="btn ghost" href="#receipts">See the receipts</a>
-    </div>
+  <div class="bgword" aria-hidden="true">BRINK</div>
+  <img class="mark" src="assets/logo.png" alt="$BRINK logo: a gold B coin on the edge of a cliff" width="220" height="220">
+  <h1>$BRINK</h1>
+  <p class="sent">The Times 03/Jan/2009 <s>Chancellor</s> on <mark>brink</mark> of second <s>bailout</s> for <s>banks</s></p>
+  <p class="intro">The one sentence Satoshi wrote into Bitcoin's first block. Every word is the old system, except one.</p>
+  <div class="ca">
+    <div><span class="l">Contract address (Solana)</span><code class="mono" id="ca">Launching on pump.fun</code></div>
+    <button id="copyca" type="button">Copy</button>
   </div>
-  <div class="scene">
-    <svg viewBox="0 0 640 520" role="img" aria-label="A gold B coin teetering on the edge of a black cliff under a red sky">
-      <defs>
-        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff7a2a"/></linearGradient>
-        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd34d"/><stop offset="1" stop-color="#e09a00"/></linearGradient>
-      </defs>
-      <circle cx="330" cy="330" r="150" fill="url(#sun)" opacity=".55"/>
-      <path d="M0 420 Q160 360 300 400 T640 380 L640 520 L0 520Z" fill="#9c1a10" opacity=".8"/>
-      <path d="M0 460 Q200 420 380 450 T640 440 L640 520 L0 520Z" fill="#5c0c07"/>
-      <path d="M0 300 L470 300 L488 318 L476 360 L498 400 L470 452 L486 520 L0 520Z" fill="#140d0c"/>
-      <path d="M0 300 L470 300 L488 318 L0 318Z" fill="#2c1d1a"/>
-      <path d="M380 300 L470 300 L488 318 L476 360 L440 330Z" fill="#241815"/>
-      <ellipse cx="478" cy="302" rx="46" ry="6" fill="#000" opacity=".35"/>
-      <g class="coin">
-        <circle cx="478" cy="232" r="64" fill="url(#gold)"/>
-        <circle cx="478" cy="232" r="50" fill="none" stroke="#b97800" stroke-width="6"/>
-        <path d="M478 200 A60 60 0 0 1 560 196" fill="none" stroke="#fff3c4" stroke-width="5" stroke-linecap="round" opacity=".8"/>
-        <text x="478" y="258" text-anchor="middle" font-family="Archivo Black,Impact,sans-serif" font-size="72" fill="#140d0c">B</text>
-      </g>
-      <text x="40" y="360" font-family="JetBrains Mono,monospace" font-size="15" fill="#f7b500" opacity=".85">block 0 · 03/Jan/2009</text>
-      <text x="40" y="384" font-family="JetBrains Mono,monospace" font-size="15" fill="#fff" opacity=".6">...Chancellor on brink of second bailout...</text>
-    </svg>
+  <div class="cta">
+    <a class="btn gold" data-buy href="https://pump.fun" rel="noopener">Buy on pump.fun</a>
+    <a class="btn ghost" id="xlink2" href="https://x.com" rel="noopener">Follow on X</a>
   </div>
 </div></header>
 
@@ -192,7 +168,8 @@ footer p{max-width:80ch;opacity:.85;margin:0}
   document.querySelectorAll('[data-buy]').forEach(a=>a.href=buyUrl);
   if(CA)document.getElementById('ca').textContent=CA;
   const xl=document.getElementById('xlink');
-  if(X_HANDLE){xl.href='https://x.com/'+encodeURIComponent(X_HANDLE);xl.textContent='@'+X_HANDLE}
+  const xl2=document.getElementById('xlink2');
+  if(X_HANDLE){xl2.href='https://x.com/'+encodeURIComponent(X_HANDLE);xl.href='https://x.com/'+encodeURIComponent(X_HANDLE);xl.textContent='@'+X_HANDLE}
 
   const tickText='CHANCELLOR · BANKS · BAILOUT · <span style="color:#fff">BRINK</span> · BLOCK 0 · 03/JAN/2009 · ';
   document.getElementById('tick').innerHTML=tickText.repeat(12);
