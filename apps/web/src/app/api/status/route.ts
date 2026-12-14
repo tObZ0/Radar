@@ -1,12 +1,15 @@
+import { kickIndexer } from "@/lib/server/indexer";
 import { prisma } from "@rune/db";
 import { indexTip, latestBtcPrice } from "@rune/intel";
 import { route } from "@/lib/server/api";
 import { env } from "@/lib/server/env";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /** Index coverage, freshness, worker and provider health. */
 export const GET = route({ rpm: 240 }, async () => {
+  kickIndexer();
   const [tip, hb, providers, btc, blocks] = await Promise.all([
     indexTip(),
     prisma.workerHeartbeat.findUnique({ where: { name: "worker" } }),

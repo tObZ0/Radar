@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm --filter @rune/db generate && pnpm --filter @rune/web build",
-  "regions": ["iad1"]
+  "buildCommand": "cd ../.. && pnpm --filter @rune/db generate && if [ -n \"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" ]; then DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" pnpm --filter @rune/db migrate:deploy; fi && pnpm --filter @rune/web build",
+  "regions": [
+    "iad1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/index",
+      "schedule": "17 5 * * *"
+    }
+  ]
 }

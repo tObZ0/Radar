@@ -23,7 +23,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@rune/intel", "@rune/protocol", "@rune/providers", "@rune/db"],
+  transpilePackages: ["@rune/intel", "@rune/protocol", "@rune/providers", "@rune/db", "@rune/worker"],
   serverExternalPackages: ["@prisma/client", ".prisma/client", "pino", "ioredis", "@anthropic-ai/sdk"],
   poweredByHeader: false,
   async headers() {

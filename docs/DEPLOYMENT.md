@@ -37,6 +37,18 @@ Compose runs `postgres`, `redis`, a one-shot `migrate`, `worker` (with a healthc
    - market and alert variables
 4. **Verify:** open `/status` and confirm the worker heartbeat is fresh and the lag is near 0.
 
+## Vercel only (no worker host): the embedded indexer
+
+Set `EMBEDDED_INDEXER=true` (and `CRON_SECRET`) on the Vercel project and skip the worker entirely. The web app then runs the same indexer, alerts, delivery and periodic jobs in bursts of at most 50 seconds. Two things start a burst:
+- **Vercel Cron:** `/api/cron/index`, scheduled daily in `vercel.json`, which is the Hobby limit. On Pro, change the schedule to `* * * * *`.
+- **Site traffic:** after the response is sent, any request to `/api/status`, `/api/overview` or `/api/blocks` starts a burst if the last one is more than 45 seconds old.
+
+A lease row guarantees that only one burst runs at a time. Bursts also stand down whenever a dedicated worker is heartbeating, so adding a worker later needs no change.
+
+Trade-off: with no visitors and no frequent cron, the index and alerts pause, then catch up on the next burst. `/status` shows the real lag, so a pause is visible. For continuous alerting, run the worker (below) or use a per-minute cron.
+
+Migrations run during the Vercel build (`vercel.json`), over `DATABASE_URL_UNPOOLED` when it is set (Neon adds it).
+
 ## Reference setup: Vercel (web) + Fly.io (worker) + Neon (Postgres)
 
 This is the setup the repo is configured for (`apps/web/vercel.json`, `fly.toml`, `.github/workflows/deploy-worker.yml`).
