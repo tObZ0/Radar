@@ -828,3 +828,54 @@ export async function compareRunes(a: string, b: string, db: DB = prisma) {
 }
 
 export { spike };
+
+export interface RecentBlock {
+  height: number;
+  hash: string;
+  time: string;
+  txCount: number;
+  runestones: number;
+  cenotaphs: number;
+  etchings: number;
+  mints: number;
+  runeTxs: number;
+  /** Rune transactions containing a valid mint. */
+  mintTxs: number;
+  transfers: number;
+  topRune: { id: string; spacedName: string; symbol: string | null; txs: number } | null;
+}
+
+/** The latest indexed blocks with their rune activity (all counts from the index). */
+export async function recentBlocks(limit = 24, db: DB = prisma): Promise<RecentBlock[]> {
+  const n = Math.max(1, Math.min(100, Math.floor(limit)));
+  const rows = await db.$queryRaw<{ height: number; hash: string; time: Date; txCount: number; runestones: number; cenotaphs: number; etchings: number; mints: number; runeTxs: number; mintTxs: number; transfers: number; topId: string | null; topName: string | null; topSymbol: string | null; topTxs: number | null }[]>`
+    WITH b AS (SELECT * FROM "Block" ORDER BY height DESC LIMIT ${n}),
+    t AS (
+      SELECT x.height, count(DISTINCT x.txid)::int AS "runeTxs",
+        count(DISTINCT x.txid) FILTER (WHERE x."isMint")::int AS "mintTxs",
+        count(DISTINCT x.txid) FILTER (WHERE NOT x."isMint" AND NOT x."isEtching" AND x.moved > 0)::int AS transfers
+      FROM "RuneTx" x JOIN b ON b.height = x.height GROUP BY x.height),
+    top AS (
+      SELECT DISTINCT ON (x.height) x.height, x."runeId", count(*)::int AS txs
+      FROM "RuneTx" x JOIN b ON b.height = x.height
+      GROUP BY x.height, x."runeId" ORDER BY x.height, count(*) DESC, x."runeId")
+    SELECT b.height, b.hash, b.time, b."txCount", b.runestones, b.cenotaphs, b.etchings, b.mints,
+      coalesce(t."runeTxs", 0) AS "runeTxs", coalesce(t."mintTxs", 0) AS "mintTxs", coalesce(t.transfers, 0) AS transfers,
+      top."runeId" AS "topId", r."spacedName" AS "topName", r.symbol AS "topSymbol", top.txs AS "topTxs"
+    FROM b LEFT JOIN t ON t.height = b.height LEFT JOIN top ON top.height = b.height LEFT JOIN "Rune" r ON r.id = top."runeId"
+    ORDER BY b.height DESC`;
+  return rows.map((r) => ({
+    height: r.height,
+    hash: r.hash,
+    time: r.time.toISOString(),
+    txCount: r.txCount,
+    runestones: r.runestones,
+    cenotaphs: r.cenotaphs,
+    etchings: r.etchings,
+    mints: r.mints,
+    runeTxs: r.runeTxs,
+    mintTxs: r.mintTxs,
+    transfers: r.transfers,
+    topRune: r.topId ? { id: r.topId, spacedName: r.topName ?? r.topId, symbol: r.topSymbol, txs: r.topTxs ?? 0 } : null,
+  }));
+}

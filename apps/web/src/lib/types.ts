@@ -58,3 +58,4 @@ export interface Status {
 export interface Me {
   user: { id: string; email: string; displayName: string | null; preferences: { dashboard?: { widgets: string[] }; webhookUrl?: string | null; telegramChatId?: string | null }; createdAt: string } | null;
 }
+export type Blocks = { blocks: Jsonify<I.RecentBlock>[] };

@@ -1,6 +1,6 @@
 # Deployment
 
-Rune Intelligence is two processes that share one PostgreSQL database:
+Runecast is two processes that share one PostgreSQL database:
 
 - **web**: Next.js. Stateless and horizontally scalable. Can run on Vercel.
 - **worker**: the indexer and alert engine. A single long-running instance. It must **not** run on serverless and must not run as more than one replica.

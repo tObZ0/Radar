@@ -8,12 +8,14 @@ import { ago, etchedAgo, compact, dateTime, int, pct, sats, signedPct, usd } fro
 import type { Overview } from "@/lib/types";
 import { WIDGETS, type WidgetId } from "@/lib/widgets";
 import { TimeChart } from "../charts";
+import { BlockRing, BlockTable, RingLegend } from "../block-ring";
+import { Eyebrow } from "../brand";
 import { Amount, CoverageNote, RuneLink, TxLink } from "../entities";
 import { useMe } from "../providers";
 import { Badge, Button, Card, Empty, ErrorState, PageHeader, Rows, Segmented, Skeleton, Stat, Table, Td, Th, Unavailable } from "../ui";
 
 const DEFAULT: WidgetId[] = WIDGETS.map((w) => w.id);
-const LOCAL_KEY = "ri.dashboard.widgets";
+const LOCAL_KEY = "rc.dashboard.widgets";
 
 function useLayout() {
   const me = useMe();
@@ -41,6 +43,7 @@ export function OverviewView() {
   const d = q.data;
 
   const body: Record<WidgetId, React.ReactNode> = {
+    cast: <CastWidget />,
     kpis: <Kpis d={d} />,
     activity: <ActivityWidget d={d} />,
     trending: <TrendingWidget d={d} />,
@@ -49,12 +52,12 @@ export function OverviewView() {
     unusual: <UnusualWidget d={d} />,
     movers: <MoversWidget d={d} />,
   };
-  const wide: WidgetId[] = ["kpis", "activity"];
+  const wide: WidgetId[] = ["cast", "kpis", "activity"];
 
   return (
     <div>
       <PageHeader
-        title="Overview"
+        title={<span className="flex flex-wrap items-center gap-3">Dashboard {d?.index && <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-normal tracking-normal text-muted hairline"><span className="rc-live-dot size-1.5 rounded-full bg-up" />Live</span>}</span>}
         sub={d?.index ? <>Runes activity from the platform&apos;s own index · window ends at block {int(d.index.height)} ({ago(d.index.time)}){d.index.mode === "window" && <> · indexing from block {int(d.index.startHeight)}</>}</> : "Runes activity from the platform's own index"}
         actions={<Button size="sm" variant="ghost" onClick={() => setEditing((e) => !e)}><Settings2 className="size-3.5" /> Customize</Button>}
       />
@@ -246,6 +249,30 @@ function MoversWidget({ d }: { d?: Overview }) {
         </div>
       )}
       {d?.btcUsd && <div className="mt-3 text-[11px] text-faint">BTC/USD {usd(d.btcUsd.usd)} · {d.btcUsd.source} · {dateTime(d.btcUsd.at)}</div>}
+    </Card>
+  );
+}
+
+function CastWidget() {
+  return (
+    <Card bodyClass="p-0">
+      <div className="grid lg:grid-cols-[minmax(300px,420px)_1fr]">
+        <div className="relative border-b border-line p-5 lg:border-r lg:border-b-0">
+          <div className="rune-pattern fade-edges pointer-events-none absolute inset-0" aria-hidden />
+          <div className="relative">
+            <Eyebrow>The cast</Eyebrow>
+            <BlockRing count={36} className="mx-auto mt-2 max-w-[380px]" />
+            <RingLegend className="mt-1 justify-center" />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col p-5">
+          <div className="mb-3">
+            <h2 className="text-sm font-semibold text-ink">Latest indexed blocks</h2>
+            <p className="mt-0.5 text-xs text-muted">The ring shows the last 36 blocks (about six hours), newest at the top. Bar length is the block&apos;s rune transactions; hover a bar to read it.</p>
+          </div>
+          <BlockTable count={8} />
+        </div>
+      </div>
     </Card>
   );
 }

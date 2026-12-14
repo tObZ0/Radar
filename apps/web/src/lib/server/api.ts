@@ -57,7 +57,7 @@ export function route<P = Record<string, string>>(opts: Opts, handler: (c: Ctx<P
 }
 
 async function currentUserIfCookie(req: NextRequest) {
-  return req.cookies.has("ri_session") ? currentUser() : null;
+  return req.cookies.has("rc_session") ? currentUser() : null;
 }
 
 function assertSameOrigin(req: NextRequest) {

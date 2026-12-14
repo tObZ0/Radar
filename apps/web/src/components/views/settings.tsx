@@ -47,8 +47,8 @@ export function SettingsView() {
       </Card>
       {save.isError && <p className="text-sm text-down">{(save.error as ApiError).message}</p>}
       {save.isSuccess && <p className="text-sm text-up">Saved.</p>}
-      <Card title="Dashboard"><p className="text-sm text-muted">Choose and order Overview widgets with <Link href="/" className="text-accent">Customize</Link> on the Overview page. Your layout is saved to this account.</p></Card>
-      <Card title="Security"><p className="text-sm text-muted">Sessions are HttpOnly cookies valid for 30 days; signing out revokes the session server-side. Passwords are stored as scrypt hashes. Rune Intelligence never asks for private keys or seed phrases. Only public addresses are needed.</p></Card>
+      <Card title="Dashboard"><p className="text-sm text-muted">Choose and order Overview widgets with <Link href="/dashboard" className="text-accent">Customize</Link> on the Dashboard. Your layout is saved to this account.</p></Card>
+      <Card title="Security"><p className="text-sm text-muted">Sessions are HttpOnly cookies valid for 30 days; signing out revokes the session server-side. Passwords are stored as scrypt hashes. Runecast never asks for private keys or seed phrases. Only public addresses are needed.</p></Card>
     </div>
   );
 }

@@ -1,6 +1,8 @@
-# Rune Intelligence
+# Runecast
 
-Onchain intelligence for Bitcoin Runes. Rune Intelligence indexes Runes directly from Bitcoin blocks and turns them into research tools: rune analytics, wallet behaviour classification, smart-money tracking, an etching monitor, flow graphs, alerts, watchlists and an AI analyst that answers only from indexed data.
+**Read the runes before they move.**
+
+Onchain intelligence for Bitcoin Runes. Runecast indexes Runes directly from Bitcoin blocks and turns them into research tools: rune analytics, wallet behaviour classification, smart-money tracking, an etching monitor, flow graphs, alerts, watchlists and an AI analyst that answers only from indexed data.
 
 Every figure on the platform comes from the indexer or a named provider. If a source is down or a metric cannot be measured, the page says so and shows nothing in its place. The platform never estimates, back-fills or invents values, and it never asks for private keys or seed phrases.
 
@@ -12,11 +14,31 @@ Every figure on the platform comes from the indexer or a named provider. If a so
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Local setup, Docker, Vercel and worker hosting, production checklist |
 | [.env.example](.env.example) | Every environment variable |
 
+## Site and identity
+
+| Page | Path | What it is |
+| --- | --- | --- |
+| Landing | `/` | Hero with the live **Block Ring**, live 24h figures from the index, the instruments, how the index works, a ticker of fresh etchings |
+| Features tour | `/features` | One section per instrument, each beside a live panel built from real index data |
+| Dashboard | `/dashboard` | The product, with the sidebar app shell |
+
+**Brand:**
+- **Mark:** an open ring with a cast stone and the rune ᚱ (Raidho, "journey").
+- **Instrument glyphs:** each instrument carries an Elder Futhark rune chosen for its meaning: ᚠ wealth for the Explorer, ᛗ people for Wallets, ᛊ victory for Smart Money, ᚲ torch for Etchings, ᚱ journey for Flow, ᚨ wisdom for the Analyst, ᛉ protection for Alerts and ᛟ heritage for Watchlists.
+- **Drawing:** glyphs are drawn as SVG strokes (`components/brand.tsx`), so they render without a runic font.
+
+**The Block Ring** (`components/block-ring.tsx`):
+- **Layout:** the latest 36 indexed blocks are arranged around a dial, newest at 12 o'clock.
+- **Bars:** each bar's length is the block's rune transactions, split into mint transactions and transfers. A dot marks blocks with etchings.
+- **Live behaviour:** the ring turns one step when a new block is indexed.
+- **Reading a block:** hover, or move keyboard focus onto a bar, and the centre shows that block's details.
+- **Table view:** the dashboard pairs the ring with a table of the same numbers.
+
 ## Features
 
 | Area | What it does |
 | --- | --- |
-| **Overview** | A configurable dashboard (saved per user) with index status, onchain activity, trending runes, largest transfers, new etchings, smart-money flows and live updates. |
+| **Dashboard** | A configurable dashboard (saved per user) with the Block Ring, index status, onchain activity, trending runes, largest transfers, new etchings, smart-money flows and live updates. |
 | **Rune Explorer** | Filters and sorts (recently etched, holders, volume, supply, active, trending, recently distributed). Rune pages show supply, mint terms, holders, concentration (top-10, HHI, Gini), activity charts, flows, transfers and market data when available. |
 | **Wallet Intelligence** | Balances, activity and labels: Whale, Early Buyer, Accumulator, Distributor, Active Trader, Long-term Holder, New Market Participant. Each label shows its rule, its score and the transactions that satisfy it. A label the index cannot evaluate is shown as not evaluable, with the reason. |
 | **Smart Money** | Wallets ranked by labels and net flows, plus large transfers in runes with a real holder base. |

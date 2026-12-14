@@ -65,6 +65,20 @@ describe("intel queries on block 840000", () => {
     expect(seen.size).toBe(1196);
   });
 
+  it("summarises the block's rune activity for the block ring", async () => {
+    const [b] = await q.recentBlocks(5);
+    expect(b!.height).toBe(840000);
+    // every UNCOMMON•GOODS mint is its own transaction in this block
+    expect(b!.mintTxs).toBeGreaterThanOrEqual(1196);
+    expect(b!.mintTxs).toBeLessThanOrEqual(b!.runeTxs);
+    expect(b!.etchings).toBeGreaterThan(0);
+    expect(b!.topRune?.id).toBe("1:0");
+    // 1196 mints plus any transaction that spent a fresh UNCOMMON•GOODS output in the same block
+    const touching = await prisma.runeTx.count({ where: { runeId: "1:0", height: 840000 } });
+    expect(b!.topRune?.txs).toBe(touching);
+    expect(touching).toBeGreaterThanOrEqual(1196);
+  });
+
   it("lists, searches and describes transactions", async () => {
     const recent = await q.listRunes({ sort: "recent", limit: 5, offset: 0 });
     expect(recent.total).toBe(690);

@@ -9,7 +9,7 @@ All endpoints return JSON. Rune amounts are decimal strings in base units, and `
 - 429 `RATE_LIMITED`, with a `Retry-After` header
 - 503 `PROVIDER_UNAVAILABLE` / `DATABASE_UNAVAILABLE`
 
-**Writes** (POST, PATCH, DELETE) require a session cookie (`ri_session`) and an `Origin` header that matches `APP_URL`.
+**Writes** (POST, PATCH, DELETE) require a session cookie (`rc_session`) and an `Origin` header that matches `APP_URL`.
 
 **Rate limits** apply per user, or per IP when signed out, per route group per minute. The default is 120; the overrides are listed below.
 
@@ -21,6 +21,7 @@ All endpoints return JSON. Rune amounts are decimal strings in base units, and `
 | --- | --- | --- |
 | GET | `/api/status` | Index coverage, chain tip, lag, worker heartbeat and jobs, provider health (240/min) |
 | GET | `/api/overview` | Dashboard data anchored to the latest indexed block |
+| GET | `/api/blocks?limit=` | Latest indexed blocks (≤100) with rune txs, mint txs, transfers, etchings and the most active rune per block |
 | GET | `/api/search?q=` | Runes (name, spaced name, id), addresses, txids (180/min) |
 | GET | `/api/runes` | `sort=recent\|holders\|volume\|supply\|active\|trending\|distributed`, `q`, `mintable`, `complete`, `page`, `limit` |
 | GET | `/api/runes/{id or name}` | Detail, terms, concentration, distribution, market (or the reason it is unavailable) |

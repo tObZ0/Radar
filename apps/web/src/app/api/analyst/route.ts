@@ -9,8 +9,9 @@ export const maxDuration = 300;
 
 let client: AnalystClient | null | undefined;
 
-export const GET = route({ auth: true }, async ({ user }) => {
-  const history = await prisma.aiQuery.findMany({ where: { userId: user!.id }, orderBy: { createdAt: "desc" }, take: 30 });
+/** Whether the analyst is configured (public), plus the signed-in user's history. */
+export const GET = route({}, async ({ user }) => {
+  const history = user ? await prisma.aiQuery.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 30 }) : [];
   return { configured: Boolean(analystClientFromEnv()), history };
 });
 

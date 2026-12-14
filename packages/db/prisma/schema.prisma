@@ -1,4 +1,4 @@
-// Rune Intelligence database schema.
+// Runecast database schema.
 //
 // Rune amounts are raw u128 integers (before divisibility) stored as
 // NUMERIC(40,0). Everything in the "Index" section is written only by the

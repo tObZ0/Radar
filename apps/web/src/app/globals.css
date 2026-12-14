@@ -43,6 +43,23 @@
 @utility card { background: var(--color-surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 @utility pop { background: var(--color-raised); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
 
+/* ── Runecast identity ─────────────────────────────────────────── */
+@utility rune-pattern { background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='160' fill='none' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1.3' stroke-linecap='square'%3E%3Cpath transform='translate(14 12)' d='M3 0v16M3 3.5L8.5 0M3 8.5L8.5 5'/%3E%3Cpath transform='translate(62 8)' d='M3 0v16M3 0l5.5 3.5L3 7l6 9'/%3E%3Cpath transform='translate(104 22)' d='M7.5 2L2.5 8l5 6'/%3E%3Cpath transform='translate(36 52)' d='M5 16V0M5 7L1 1M5 7l4-6'/%3E%3Cpath transform='translate(84 46)' d='M7.5 0L2 6l6 4-5.5 6'/%3E%3Cpath transform='translate(128 58)' d='M5 0v16M1 5l4-5 4 5'/%3E%3Cpath transform='translate(10 92)' d='M2.5 0v16M2.5 0l5 4-5 4 5 4-5 4'/%3E%3Cpath transform='translate(56 98)' d='M3 16V0l5.5 5'/%3E%3Cpath transform='translate(100 90)' d='M1 1v14l8-14v14z'/%3E%3Cpath transform='translate(30 134)' d='M2 16V0l6 6M8 16V0L2 6'/%3E%3Cpath transform='translate(78 138)' d='M3 0v16M3 0l5.5 4M3 5l5.5 4'/%3E%3Cpath transform='translate(122 128)' d='M1.5 2l7 12M8.5 2l-7 12'/%3E%3C/svg%3E"); background-size: 150px 160px; }
+@utility fade-edges { mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%); }
+@utility hairline { box-shadow: inset 0 0 0 1px var(--color-line); }
+
+@keyframes rc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes rc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rc-pulse { 0% { box-shadow: 0 0 0 0 rgb(109 187 135 / 0.55); } 70% { box-shadow: 0 0 0 7px rgb(109 187 135 / 0); } 100% { box-shadow: 0 0 0 0 rgb(109 187 135 / 0); } }
+@keyframes rc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.rc-block-in { animation: rc-in 500ms cubic-bezier(.2,.7,.2,1) backwards; }
+.rc-ring-slot { animation: rc-fade 700ms ease-out backwards; }
+.rc-ring-slot:focus-visible path:first-child { fill: rgb(255 255 255 / 0.04); }
+.rc-live-dot { animation: rc-pulse 2.2s ease-out infinite; }
+.rc-marquee { animation: rc-marquee 60s linear infinite; }
+.rc-marquee:hover { animation-play-state: paused; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .rc-marquee { animation: none; }
 }

@@ -8,9 +8,10 @@ import { api, qs } from "@/lib/client";
 import { cn } from "@/lib/cn";
 import type { SearchResult } from "@/lib/types";
 import { useLive, useMe } from "./providers";
+import { Wordmark } from "./brand";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/runes", label: "Rune Explorer", icon: Coins },
   { href: "/wallets", label: "Wallet Intelligence", icon: Wallet },
   { href: "/smart-money", label: "Smart Money", icon: Sparkles },
@@ -29,13 +30,12 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-surface transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-        <Link href="/" className="flex h-14 items-center gap-2.5 px-5">
-          <img src="/icon.svg" alt="" className="size-6" />
-          <span className="text-[15px] font-semibold tracking-tight">Rune Intelligence</span>
+        <Link href="/" className="flex h-14 items-center px-5" aria-label="Runecast home">
+          <Wordmark />
         </Link>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
           {NAV.map((n) => {
-            const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
+            const active = path.startsWith(n.href);
             return (
               <Link key={n.href} href={n.href} className={cn("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors", active ? "bg-hover text-ink" : "text-muted hover:bg-hover/60 hover:text-ink")}>
                 <n.icon className={cn("size-4", active ? "text-accent" : "text-faint")} />
@@ -89,7 +89,7 @@ function UserArea() {
   if (!data) return null;
   if (!data.user)
     return (
-      <Link href="/login" className="rounded-md bg-raised px-3 py-1.5 text-xs font-medium shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover">
+      <Link href="/login" className="shrink-0 whitespace-nowrap rounded-md bg-raised px-3 py-1.5 text-xs font-medium shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover">
         Sign in
       </Link>
     );
