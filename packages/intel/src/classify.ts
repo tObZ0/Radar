@@ -25,6 +25,7 @@ export const RULES = {
   whaleShare: 0.01, // ≥1% of a rune's circulating supply
   whaleTopRank: 10, // or top-10 holder of a rune with ≥ whaleMinHolders holders
   whaleMinHolders: 50,
+  whaleShareMinHolders: 10, // the share test only counts in runes with a real holder base (an etcher owning 100% of a 1-holder rune is not a whale)
   earlyBlocks: BLOCKS_PER_DAY, // acquired within 1 day of etching
   earlyRank: 50, // or among the first 50 receivers
   windowBlocks: 30 * BLOCKS_PER_DAY,
@@ -139,13 +140,13 @@ export function classifyWallet(w: WalletInput): ClassificationResult {
       if (!r || p.balance <= 0n || r.circulating <= 0n) continue;
       const share = ratio(p.balance, r.circulating);
       const topRanked = p.rank !== null && p.rank <= RULES.whaleTopRank && r.holders >= RULES.whaleMinHolders;
-      if (share >= RULES.whaleShare || topRanked) {
+      if ((share >= RULES.whaleShare && r.holders >= RULES.whaleShareMinHolders) || topRanked) {
         best = Math.max(best, Math.min(1, share / 0.1), topRanked ? 0.6 + (RULES.whaleTopRank - p.rank!) * 0.04 : 0);
         ev.push({ runeId: p.runeId, text: `Holds ${(share * 100).toFixed(2)}% of ${r.spacedName} circulating supply${p.rank ? ` (rank #${p.rank} of ${r.holders} holders)` : ""}${r.complete ? "" : " — partial coverage"}` });
       }
     }
     if (ev.length)
-      labels.push({ label: "WHALE", name: LABEL_NAMES.WHALE, score: clamp(40 + best * 60), criteria: `≥${RULES.whaleShare * 100}% of a rune's circulating supply, or top-${RULES.whaleTopRank} holder of a rune with ≥${RULES.whaleMinHolders} holders`, evidence: ev.slice(0, 8) });
+      labels.push({ label: "WHALE", name: LABEL_NAMES.WHALE, score: clamp(40 + best * 60), criteria: `≥${RULES.whaleShare * 100}% of the circulating supply of a rune with ≥${RULES.whaleShareMinHolders} holders, or top-${RULES.whaleTopRank} holder of a rune with ≥${RULES.whaleMinHolders} holders`, evidence: ev.slice(0, 8) });
   }
 
   // ── Early buyer

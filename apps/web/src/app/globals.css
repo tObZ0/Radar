@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg: #0e0e10;
+  --color-surface: #141416;
+  --color-raised: #19191c;
+  --color-hover: #1f1f23;
+  --color-line: #25252a;
+  --color-line-strong: #323238;
+  --color-ink: #e8e6e1;
+  --color-muted: #a19e97;
+  --color-faint: #6e6c67;
+  --color-accent: #c9a24a;
+  --color-accent-strong: #ddb65c;
+  --color-accent-ink: #1a1408;
+  --color-up: #6dbb87;
+  --color-down: #e07a72;
+  --color-warn: #d9a441;
+  --color-info: #7fa3cf;
+
+  /* chart series (validated for the dark surface) */
+  --color-s1: #b8903f;
+  --color-s2: #338ced;
+  --color-s3: #00a888;
+
+  --radius-card: 10px;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.035) inset, 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 30px -18px rgb(0 0 0 / 0.75);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.05) inset, 0 12px 40px -8px rgb(0 0 0 / 0.8), 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-bg); }
+  body { @apply bg-bg text-ink antialiased; font-feature-settings: "ss01", "cv11"; }
+  ::selection { background: rgb(201 162 74 / 0.3); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+  * { scrollbar-width: thin; scrollbar-color: #2c2c32 transparent; }
+}
+
+@utility tnum { font-variant-numeric: tabular-nums; }
+@utility card { background: var(--color-surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+@utility pop { background: var(--color-raised); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

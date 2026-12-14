@@ -449,14 +449,14 @@ export async function movers(db: DB = prisma) {
 }
 
 /** Largest movements by share of the rune's circulating supply (excludes mints and etchings). */
-export async function largestTransfers(o: { runeId?: string; hours: number; limit: number; minShare?: number }, db: DB = prisma) {
+export async function largestTransfers(o: { runeId?: string; hours: number; limit: number; minShare?: number; minHolders?: number }, db: DB = prisma) {
   const a = await anchor(db);
   const since = new Date(a.time.getTime() - o.hours * 3600_000);
   const rf = o.runeId ? Prisma.sql`AND t."runeId" = ${o.runeId}` : Prisma.empty;
   const rows = await db.$queryRaw<Prisma.RuneTxGetPayload<object>[]>`
     SELECT t.* FROM "RuneTx" t JOIN "Rune" r ON r.id = t."runeId"
     WHERE t.time > ${since} AND NOT t."isMint" AND NOT t."isEtching" AND t.moved > 0 AND t.senders > 0 ${rf}
-      AND t.moved >= (r.minted - r.burned) * ${o.minShare ?? 0}
+      AND t.moved >= (r.minted - r.burned) * ${o.minShare ?? 0} AND r.holders >= ${o.minHolders ?? 0}
     ORDER BY t.moved / NULLIF(r.minted - r.burned, 0) DESC NULLS LAST LIMIT ${o.limit}`;
   return { window: { from: since.toISOString(), to: a.time.toISOString() }, items: await decorate(rows, db) };
 }
