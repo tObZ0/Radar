@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const csp = [
@@ -26,6 +27,12 @@ const config: NextConfig = {
   transpilePackages: ["@rune/intel", "@rune/protocol", "@rune/providers", "@rune/db", "@rune/worker"],
   serverExternalPackages: ["@prisma/client", ".prisma/client", "pino", "ioredis", "@anthropic-ai/sdk"],
   poweredByHeader: false,
+  // pnpm keeps Prisma's generated client (and its native query engine) outside
+  // apps/web, where Next's file tracing does not look, so ship it explicitly.
+  outputFileTracingRoot: path.join(process.cwd(), "../.."),
+  outputFileTracingIncludes: {
+    "/**": ["../../node_modules/.pnpm/@prisma+client@*/node_modules/.prisma/client/**/*"],
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
