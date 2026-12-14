@@ -1,0 +1,33 @@
+"use client";
+/**
+ * Envelopes you've sent, saved only in this browser (localStorage) so you can re-share
+ * them or take the money back. Each entry holds the envelope's key, so treat this
+ * device like a wallet: anyone using it can open these envelopes.
+ */
+import type { Asset } from "./envelope";
+
+export type SentEnvelope = {
+  seed: string; // base58
+  address: string;
+  asset: Asset;
+  amount: string; // as typed, for display; the chain is the source of truth
+  to?: string;
+  from?: string;
+  note?: string;
+  createdAt: number;
+  fundSignature?: string;
+};
+
+const KEY = "sealpay.sent.v1";
+
+export function listSent(): SentEnvelope[] {
+  if (typeof window === "undefined") return [];
+  try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; }
+}
+export function saveSent(e: SentEnvelope) {
+  const all = listSent().filter((x) => x.address !== e.address);
+  localStorage.setItem(KEY, JSON.stringify([e, ...all]));
+}
+export function removeSent(address: string) {
+  localStorage.setItem(KEY, JSON.stringify(listSent().filter((x) => x.address !== address)));
+}
