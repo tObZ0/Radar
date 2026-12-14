@@ -1,0 +1,48 @@
+# Fly.io config for the Runecast indexing worker (apps/worker).
+# The web app runs on Vercel; both share one Postgres (Neon).
+#
+#   fly apps create <app-name>            # once; then set `app` below
+#   fly secrets set DATABASE_URL=...      # Neon *direct* (unpooled) URL, see docs/DEPLOYMENT.md
+#   fly deploy                            # builds Dockerfile.worker, runs migrations, starts 1 machine
+#   fly scale count 1                     # the indexer must never run as more than one replica
+#
+# No [http_service]: the worker takes no public traffic, so Fly never auto-stops it.
+
+app = "runecast-worker"
+primary_region = "iad"   # next to Neon (aws us-east-1) and Vercel (iad1)
+
+[build]
+  dockerfile = "Dockerfile.worker"
+
+[deploy]
+  # Applies pending Prisma migrations before the new machine starts. A failure aborts the deploy.
+  release_command = "pnpm --filter @rune/db migrate:deploy"
+  strategy = "immediate"   # stop the old indexer before starting the new one (single writer)
+
+[env]
+  NODE_ENV = "production"
+  BITCOIN_NETWORK = "mainnet"
+  ESPLORA_URL = "https://mempool.space/api"
+  INDEX_MODE = "window"
+  INDEX_WINDOW_BLOCKS = "144"
+  INDEX_INTERVAL_MS = "30000"
+  ALERT_INTERVAL_MS = "30000"
+  MARKET_PROVIDER = "magiceden"
+  WORKER_PORT = "8787"
+  LOG_LEVEL = "info"
+
+[[restart]]
+  policy = "always"
+
+[checks]
+  [checks.worker_health]
+    type = "http"
+    port = 8787
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "120s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
