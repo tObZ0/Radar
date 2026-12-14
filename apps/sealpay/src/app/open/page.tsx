@@ -14,6 +14,7 @@ import { friendlyError } from "@/lib/errors";
 import { type PacketLink, parsePacketHash } from "@/lib/packet";
 import { PacketOpen } from "@/components/packet-open";
 import { TimedOpen } from "@/components/timed-open";
+import { ShareCardButton } from "@/components/share-card";
 import { parseTimedHash } from "@/lib/timelock";
 
 export default function OpenPage() {
@@ -168,6 +169,7 @@ function SingleOpen({ hash }: { hash: string }) {
               <div className="text-lg">Sent to your wallet</div>
               <p className="mt-1 font-mono text-xs text-muted">{done.to.slice(0, 6)}…{done.to.slice(-6)}</p>
               <a href={explorerTx(done.signature)} target="_blank" rel="noreferrer noopener" className="mt-4 inline-block text-sm text-brass hover:underline">See the transaction ↗</a>
+              {sealed && <div className="mt-5"><ShareCardButton label="Share card" spec={{ kind: "caught", amount, asset: sealed.asset, from: data?.from }} /></div>}
               <div className="mt-6 border-t border-line pt-5 text-sm text-muted">Want to send one back? <Link href="/send" className="text-ink hover:underline">Seal an envelope →</Link></div>
             </div>
           )}

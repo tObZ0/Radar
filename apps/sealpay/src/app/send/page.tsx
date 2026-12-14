@@ -16,6 +16,7 @@ import {
 import { friendlyError, isEmail } from "@/lib/errors";
 import { MAX_SHARES, MIN_SHARES, type Split, buildPacketFundTransactions, packetLink, packetReserveLamports, readPacket, shareKeypairs, splitAmounts, validatePacket } from "@/lib/packet";
 import { removeSent, saveSent } from "@/lib/sent-store";
+import { ShareCardButton } from "@/components/share-card";
 import { lockUntil, roundForTime, timeForRound, timedLink } from "@/lib/timelock";
 
 const MIN_DELAY = 2 * 60_000, MAX_DELAY = 366 * 86_400_000;
@@ -330,6 +331,8 @@ export default function SendPage() {
                 <a href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${link}`)}`} target="_blank" rel="noreferrer noopener" className="rounded-full border border-line-strong px-5 py-2.5 text-sm hover:border-brass/60">WhatsApp</a>
                 <a href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer noopener" className="rounded-full border border-line-strong px-5 py-2.5 text-sm hover:border-brass/60">Telegram</a>
                 {isPacket && <a href={`https://x.com/intent/post?text=${encodeURIComponent(`${shareText}\n\n${link}`)}`} target="_blank" rel="noreferrer noopener" className="rounded-full border border-line-strong px-5 py-2.5 text-sm hover:border-brass/60">Post on X</a>}
+                <ShareCardButton label="Share card" link={isPacket ? link : undefined}
+                  spec={{ kind: "sealed", amount, asset, from: from.trim() || undefined, to: isPacket ? undefined : to.trim() || undefined, group: isPacket ? people : undefined, opensAt: opensAt ?? undefined }} />
                 {typeof navigator !== "undefined" && "share" in navigator && (
                   <button type="button" onClick={() => navigator.share({ title: "A sealed envelope for you", text: shareText, url: link }).catch(() => {})} className="rounded-full border border-line-strong px-5 py-2.5 text-sm hover:border-brass/60">More…</button>
                 )}

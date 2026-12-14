@@ -10,6 +10,7 @@ import { type EnvelopeState, decimalsOf, envelopeKeypair, envelopeLink, formatUn
 import { friendlyError } from "@/lib/errors";
 import { type PacketState, packetLink, readPacket, shareKeypairs, takeBackPacket } from "@/lib/packet";
 import { type SentEnvelope, listSent, removeSent } from "@/lib/sent-store";
+import { ShareCardButton } from "@/components/share-card";
 
 /** A group envelope's state, shaped like an envelope's for the list (plus the counts). */
 type Row = EnvelopeState | (PacketState & { status: "packet" });
@@ -124,6 +125,15 @@ export default function SentPage() {
                           className="rounded-full border border-line-strong px-4 py-2 hover:border-wax-hi disabled:opacity-40">{busy === it.address ? "Taking back…" : pk ? "Take back the rest" : "Take back"}</button>
                       </>
                     )}
+                    {pk && pk.opened > 0 && (() => {
+                      const got = pk.shares.filter((x) => x.status === "opened" && x.units !== undefined && x.recipient && x.recipient !== publicKey?.toBase58()); // not what you took back
+                      const dec = decimalsOf(it.asset), md = it.asset === "SOL" ? 4 : 2;
+                      const total = got.reduce((a, x) => a + (x.units ?? 0n), 0n);
+                      const best = got.reduce((a, x) => (x.units! > a ? x.units! : a), 0n);
+                      if (!got.length) return null;
+                      return <ShareCardButton label="Recap card" className="rounded-full border border-line-strong px-4 py-2 hover:border-brass/60"
+                        spec={{ kind: "recap", total: formatUnits(total, dec, md), asset: it.asset, grabbed: got.length, shares: it.shares!, best: got.length > 1 ? formatUnits(best, dec, md) : undefined, from: it.from }} />;
+                    })()}
                     <button type="button" onClick={() => forget(it)} className="px-2 py-2 text-faint hover:text-ink">Remove</button>
                   </div>
                 </li>

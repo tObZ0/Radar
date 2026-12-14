@@ -11,6 +11,7 @@ import { Envelope } from "@/components/envelope";
 import { Flecks } from "@/components/flecks";
 import { Letter } from "@/components/letter";
 import { WalletButton } from "@/components/wallet";
+import { ShareCardButton } from "@/components/share-card";
 import { USDC_MINT, explorerTx } from "@/lib/config";
 import { type Asset, decimalsOf, formatUnits } from "@/lib/envelope";
 import { friendlyError } from "@/lib/errors";
@@ -186,6 +187,7 @@ export function PacketOpen({ link }: { link: PacketLink }) {
             <div className="text-lg">{fmt(BigInt(mine.units), mine.asset)} {mine.asset} sent to your wallet</div>
             <p className="mt-1 font-mono text-xs text-muted">{short(mine.to)}</p>
             <a href={explorerTx(mine.signature)} target="_blank" rel="noreferrer noopener" className="mt-4 inline-block text-sm text-brass hover:underline">See the transaction ↗</a>
+            <div className="mt-5"><ShareCardButton label="Brag about it" spec={{ kind: "caught", amount: fmt(BigInt(mine.units), mine.asset), asset: mine.asset, from: link.from, luckiest, group: link.n }} /></div>
             <div className="mt-6 border-t border-line pt-5 text-sm text-muted">Your turn. <Link href="/send" className="text-ink hover:underline">Send one to your group →</Link></div>
           </div>
         )}
