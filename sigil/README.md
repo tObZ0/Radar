@@ -27,8 +27,8 @@ commit tx ──6 blocks──▶ reveal tx
 ## What is real and what is simulated
 
 - **Real:** runestone encipher/decipher (ord-compatible tags, LEB128 varints, 520-byte pushes; `UNCOMMON•GOODS` → `2055900680524219742`), the rune name commitment, the name unlock schedule, the ord inscription envelope for the manifest, HMAC-chained macaroons with caveats, preimage/payment-hash checks, the HTTP 402 flow and the MCP endpoint.
-- **Simulated:** the chain (`SimChain`), the Lightning wallet (`SimLightning`, whose invoices start with `lnsim` so they can't be paid by mistake) and holder signatures (`verifyHolder` accepts anything in sim mode).
-- **To go live:** swap in an LND or CLN adapter for `createInvoice` and settlement, a Runes indexer (ord, or an indexer API) for balances and etchings, and a BIP-322 verifier for `verifyHolder`. Commit/reveal transactions are built by the etcher's wallet from the `runestone`, `commitment` and `inscription.envelope` that `/api/etch` returns.
+- **Real when you connect a node:** Lightning. `SIGIL_LIGHTNING=lnd|cln|lnbits` issues real BOLT11 invoices and checks settlement (see below). The chain view then defaults to mainnet tip and fee rate from mempool.space.
+- **Still simulated:** holder balances and signatures. On a real-money altar, minting and free holder casts are switched off (`501 holders_unavailable`) until a Runes indexer and a BIP-322 verifier are plugged into `verifyHolder`. Commit/reveal transactions are built by the etcher's wallet from the `runestone`, `commitment` and `inscription.envelope` that `/api/etch` returns. In the browser-only simulation, invoices start with `lnsim` so they can't be paid by mistake.
 
 ## Run it
 
@@ -48,6 +48,45 @@ curl -s -XPOST localhost:8402/api/pay -d '{"invoice":"lnsim…"}'       # sim wa
 curl -s localhost:8402/s/BLOCKOMENS -H 'Authorization: L402 <macaroon>:<preimage>'
 ```
 
+## Bill real sats
+
+Pick one backend. In every case, give Sigil a key that can **only create and read invoices**. It never needs to spend.
+
+```bash
+# LND (REST). Use invoice.macaroon, not admin.macaroon.
+SIGIL_LIGHTNING=lnd LND_REST_URL=https://127.0.0.1:8080 \
+LND_MACAROON_PATH=~/.lnd/data/chain/bitcoin/mainnet/invoice.macaroon \
+LND_TLS_CERT_PATH=~/.lnd/tls.cert \
+SIGIL_ROOT_KEY=$(openssl rand -hex 32) SIGIL_ADMIN_TOKEN=$(openssl rand -hex 16) node server.js
+```
+
+```bash
+# Core Lightning (clnrest plugin). Make a rune limited to invoices:
+#   lightning-cli createrune restrictions='[["method=invoice","method=listinvoices"]]'
+SIGIL_LIGHTNING=cln CLN_REST_URL=https://127.0.0.1:3010 CLN_RUNE=<rune> CLN_TLS_CERT_PATH=~/.lightning/bitcoin/ca.pem \
+SIGIL_ROOT_KEY=… SIGIL_ADMIN_TOKEN=… node server.js
+```
+
+```bash
+# LNbits (self-hosted or hosted). Use the wallet's Invoice/read key, never the Admin key.
+SIGIL_LIGHTNING=lnbits LNBITS_URL=https://your-lnbits.example LNBITS_INVOICE_KEY=<invoice key> \
+SIGIL_ROOT_KEY=… SIGIL_ADMIN_TOKEN=… node server.js
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `SIGIL_ROOT_KEY` | Signs L402 macaroons. Set it, or paid tokens break on restart. |
+| `SIGIL_ADMIN_TOKEN` | Required as `Authorization: Bearer …` to etch on your altar. Without it anyone can add spells, including oracle spells that spend your model credits. |
+| `SIGIL_CHAIN` | `mempool` (default with a real node) or `sim`. `MEMPOOL_API` points at another mempool.space-compatible instance. |
+| `SIGIL_SEED=0` | Start without the sample spells. |
+
+How payment works once the server is on a real node:
+- **Machines** get the standard L402 challenge, pay the BOLT11 invoice with their own wallet, and retry with `Authorization: L402 <macaroon>:<preimage>`. The server checks `sha256(preimage)` against the hash inside the signed macaroon, so a paid call needs no round trip to the node.
+- **People** see a QR code. The page polls `POST /api/settle {macaroon}`. Once the node reports the invoice settled, the server returns the preimage (LND, CLN and LNbits all expose it) and the call goes through. Only the holder of the macaroon can collect it. If a backend doesn't share preimages, the page asks you to paste the one your wallet shows.
+- Sats land in your node or wallet. The 80/15/5 split is bookkeeping in the altar for now; paying out the hoard is a later step.
+
+Limits worth knowing before you charge real money: spells, token use counts and the revenue ledger live in memory, so a restart forgets them. A spent token could be replayed once after a restart, and spells etched through the API must be etched again. This setup was tested against mock LND, CLN and LNbits servers that follow each API's format, not yet against a live node.
+
 `public/` also runs on its own as a static page. If no server answers, the same `Altar` runs inside the browser.
 
 ## Layout
@@ -58,5 +97,8 @@ public/lib/l402.js    macaroons, L402 verification, simulated Lightning
 public/lib/altar.js   spells, mana, pricing, splits, HTTP + MCP router (Web Request/Response)
 public/app.js         the altar UI (stone preview, 402 console, spells, echoes)
 server.js             Node HTTP adapter + optional Claude oracle
+lightning.js          LND, Core Lightning and LNbits invoice backends
+chain.js              mainnet tip and fee rate from a mempool.space API
+public/lib/vendor/    qrcode-generator 1.4.4 (MIT), for invoice QR codes
 test/                 node:test suite
 ```

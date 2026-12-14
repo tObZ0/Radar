@@ -52,6 +52,16 @@ export function readMacaroon(token) {
   return m;
 }
 
+/** Check a macaroon's signature and expiry only (no preimage). Returns its payment hash and caveats. */
+export async function verifyMacaroon(rootKey, token, { now = Date.now() } = {}) {
+  const mac = readMacaroon(token);
+  const expect = await chain(rootKey, mac.id, mac.c);
+  if (!timingSafeEqual(expect, unhex(mac.s))) throw new Error('macaroon signature invalid');
+  const caveats = Object.fromEntries(mac.c.map((c) => c.split('=', 2)));
+  if (caveats.expires && now > Number(caveats.expires)) throw new Error('macaroon expired');
+  return { paymentHash: mac.id.slice(3), caveats };
+}
+
 /** Verify macaroon + preimage. Returns the caveat map on success, throws on failure. */
 export async function verifyL402(rootKey, header, { now = Date.now() } = {}) {
   const m = /^L402\s+([A-Za-z0-9_-]+):([0-9a-f]{64})$/i.exec(header ?? '');
@@ -67,18 +77,27 @@ export async function verifyL402(rootKey, header, { now = Date.now() } = {}) {
 }
 
 /**
- * Lightning backends. `SimLightning` is a self-contained regtest-style wallet
- * so the whole 402 dance runs with no node. Swap in an LND/CLN adapter with the
- * same two methods (createInvoice, and settlement happens out of band).
+ * Lightning backend interface (see ../../lightning.js for LND, CLN and LNbits):
+ *   name, simulated
+ *   createInvoice(sats, memo) -> { invoice, paymentHash }      paymentHash: hex
+ *   lookup(paymentHash)       -> { settled, preimage? }         preimage: hex, once settled
+ * `SimLightning` is a self-contained wallet so the 402 dance runs with no node;
+ * it alone also has pay(invoice).
  */
 export class SimLightning {
-  constructor() { this.invoices = new Map(); }
+  constructor() { this.invoices = new Map(); this.byHash = new Map(); this.name = 'sim'; this.simulated = true; }
+  async lookup(paymentHash) {
+    const inv = this.byHash.get(paymentHash);
+    return inv?.paid ? { settled: true, preimage: inv.preimage } : { settled: false };
+  }
   async createInvoice(sats, memo) {
     const preimage = randomBytes(32);
     const paymentHash = hex(await sha256(preimage));
     // "lnsim" prefix: deliberately not a payable BOLT11 string.
     const invoice = `lnsim${sats}n1${paymentHash.slice(0, 40)}`;
-    this.invoices.set(invoice, { sats, memo, paymentHash, preimage: hex(preimage), paid: false });
+    const rec = { sats, memo, paymentHash, preimage: hex(preimage), paid: false };
+    this.invoices.set(invoice, rec);
+    this.byHash.set(paymentHash, rec);
     return { invoice, paymentHash };
   }
   // Simulated "pay": returns the preimage, as a real wallet would on settlement.

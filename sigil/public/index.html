@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sigil rune altar</title>
-<meta name="claude:search" content="Sigil is a Bitcoin Runes altar where etching a rune also deploys a pay-per-call HTTP 402 API. You type a rune name, pick a spell school and price, watch the real runestone bytes get carved onto a standing stone, then call the endpoint, pay a simulated Lightning invoice or mint the rune to cast for free each block. Looks like a carved granite monolith with orange glyphs; similar to a token launchpad or L402 API marketplace.">
+<meta name="claude:search" content="Sigil is a Bitcoin Runes altar where etching a rune also deploys a pay-per-call HTTP 402 API. You type a rune name, pick a spell school and price, watch the real runestone bytes get carved onto a standing stone, then call the endpoint and pay a Lightning invoice (simulated in the browser, a real BOLT11 with a QR code on a self-hosted altar) or mint the rune to cast for free each block. Looks like a carved granite monolith with orange glyphs; similar to a token launchpad or L402 API marketplace.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -44,6 +44,7 @@
         <label>Mana: hold this many for 1 free call per block<input id="f-mana" inputmode="numeric" value="1000"></label>
       </div>
       <label class="check"><input id="f-tide" type="checkbox" checked> Tidal price: rises with the mempool fee rate</label>
+      <label id="w-admin" hidden>Admin token for this altar<input id="f-admin" type="password" autocomplete="off"></label>
       <button id="etch-btn" type="submit">Etch and bind</button>
       <p class="err" id="etch-err" role="alert"></p>
     </form>
@@ -99,7 +100,7 @@
     <div><h3>Bind</h3><p>The altar's indexer sees the etching and opens <code>/s/RUNE</code>. It is also listed as an MCP tool at <code>/mcp</code>, so agents find it.</p></div>
     <div><h3>Cast</h3><p>Strangers get <code>402 Payment Required</code> with an L402 macaroon and invoice. Holders sign with their address and spend mana instead. Fees go 80% to the etcher, 15% to the holders' hoard, 5% to the altar.</p></div>
   </div>
-  <p class="note fine" id="honesty">The runestone bytes and the name rules match the Runes protocol. On this page the chain, the Lightning wallet and holder signatures are simulated, so nothing here spends real bitcoin. The spells and calls you see are sample data.</p>
+  <p class="note fine" id="honesty">The runestone bytes and the name rules match the Runes protocol. In the browser simulation, the chain, the Lightning wallet and holder signatures are simulated, so nothing spends real bitcoin, and the spells and calls are sample data. A self-hosted altar can bill real sats through LND, Core Lightning or LNbits.</p>
 </section>
 </main>
 

@@ -6,7 +6,7 @@ import {
   parseSpaced, spaced, runeToBigInt, encipher, runestoneScript, decipher,
   commitment, minimumLength, estimateHeight, toHex,
 } from './runes.js';
-import { mintMacaroon, verifyL402, SimLightning, sha256, hex } from './l402.js';
+import { mintMacaroon, verifyL402, verifyMacaroon, SimLightning, sha256, hex } from './l402.js';
 
 export const SCHOOLS = {
   oracle: 'Answers with a model, steered by the etcher\'s incantation',
@@ -18,7 +18,7 @@ const FEEDS = ['fees', 'tip', 'leyline'];
 const enc = new TextEncoder();
 
 export class SimChain {
-  constructor(height = estimateHeight()) { this.height = height; this.minedAt = Date.now(); }
+  constructor(height = estimateHeight()) { this.height = height; this.minedAt = Date.now(); this.name = 'sim'; }
   tip() { return this.height; }
   feeRate() { return 3 + Math.round(13 * (1 + Math.sin(this.height / 3))); } // sat/vB, a slow tide
   mine(n = 1) { this.height += n; this.minedAt = Date.now(); return this.height; }
@@ -55,10 +55,11 @@ export function inscriptionEnvelope(contentType, body, metaprotocol) {
 }
 
 export class Altar {
-  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, verifyHolder } = {}) {
+  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, verifyHolder, adminToken = null } = {}) {
     if (!rootKey) throw new Error('rootKey required');
-    Object.assign(this, { rootKey, lightning, chain, oracle, sim });
+    Object.assign(this, { rootKey, lightning, chain, oracle, sim, adminToken });
     this.verifyHolder = verifyHolder ?? (async () => sim); // swap for BIP-322 in production
+    this.holderVerifierSet = Boolean(verifyHolder);
     this.spells = new Map();
     this.balances = new Map(); // `${rune}|${address}` -> bigint
     this.mana = new Map();     // `${rune}|${address}` -> { block, used }
@@ -230,6 +231,7 @@ export class Altar {
       const address = auth.split(/\s+/)[1];
       const sig = request.headers.get('x-rune-signature') ?? '';
       const tip = this.chain.tip();
+      if (!this.sim && !this.holderVerifierSet) return fail(501, 'holders_unavailable', { detail: 'holder casting needs a Runes indexer and a BIP-322 verifier on this altar; pay with L402 instead' });
       if (!(await this.verifyHolder(address, sig, `sigil:${spell.name}:${tip}`))) return fail(401, 'bad_signature', { sign: `sigil:${spell.name}:${tip}` });
       const m = this.manaFor(spell, address);
       if (m.left < 1) return this.paywall(spell, m.perBlock ? `mana spent for block ${tip}; refills next block` : `no ${spell.symbol} held by ${address}`);
@@ -261,6 +263,18 @@ export class Altar {
       'x-sigil-price': String(c.sats),
       'x-sigil-mana': `${spell.manaPer} ${spell.name}/call/block`,
     });
+  }
+
+  // For people paying from a phone wallet: whoever holds the macaroon can ask
+  // whether its invoice settled and collect the preimage the node recorded.
+  async settle(macaroon) {
+    if (typeof macaroon !== 'string' || !macaroon) throw new Error('macaroon required');
+    let v;
+    try { v = await verifyMacaroon(this.rootKey, macaroon); } catch (e) { throw Object.assign(e, { status: 401 }); }
+    const r = await this.lightning.lookup(v.paymentHash);
+    if (!r.settled) return { settled: false, paymentHash: v.paymentHash };
+    if (!r.preimage) return { settled: true, paymentHash: v.paymentHash, note: 'paid; this backend does not expose preimages, so copy it from your wallet' };
+    return { settled: true, paymentHash: v.paymentHash, preimage: r.preimage, authorization: `L402 ${macaroon}:${r.preimage}` };
   }
 
   // ---------- MCP (JSON-RPC over HTTP) ----------
@@ -298,13 +312,17 @@ export class Altar {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-rune-signature', 'access-control-expose-headers': 'www-authenticate, x-sigil-price, x-sigil-mana' } });
       if (p === '/api/state') {
         const tip = this.chain.tip();
-        return json({ sim: this.sim, tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
+        return json({ sim: this.sim, lightning: { backend: this.lightning.name ?? 'custom', simulated: Boolean(this.lightning.simulated) }, chain: this.chain.name ?? 'sim', etchNeedsAdmin: Boolean(this.adminToken), tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
       }
-      if (p === '/api/etch' && request.method === 'POST') return json(await this.etch(await body()), 201);
-      if (p === '/api/mint' && request.method === 'POST') { const b = await body(); return json(this.mint(b.rune, b.address)); }
+      if (p === '/api/etch' && request.method === 'POST') {
+        if (this.adminToken && request.headers.get('authorization') !== `Bearer ${this.adminToken}`) return fail(401, 'admin_only', { detail: 'etching on this altar needs Authorization: Bearer <SIGIL_ADMIN_TOKEN>' });
+        return json(await this.etch(await body()), 201);
+      }
+      if (this.sim && p === '/api/mint' && request.method === 'POST') { const b = await body(); return json(this.mint(b.rune, b.address)); }
       if (p === '/api/balance') { const s = this.find(url.searchParams.get('rune')); const a = url.searchParams.get('address'); return json({ rune: s.spaced, address: a, balance: this.balance(s.name, a), mana: this.manaFor(s, a) }); }
-      if (this.sim && p === '/api/mine' && request.method === 'POST') return json({ tip: this.chain.mine(), feeRate: this.chain.feeRate() });
-      if (this.sim && p === '/api/pay' && request.method === 'POST') return json(await this.lightning.pay((await body()).invoice));
+      if (this.sim && this.chain.mine && p === '/api/mine' && request.method === 'POST') return json({ tip: this.chain.mine(), feeRate: this.chain.feeRate() });
+      if (this.lightning.pay && p === '/api/pay' && request.method === 'POST') return json(await this.lightning.pay((await body()).invoice));
+      if (p === '/api/settle' && request.method === 'POST') return json(await this.settle((await body()).macaroon));
       if (p === '/mcp' && request.method === 'POST') return this.mcp(request);
       const m = /^\/s\/([^/]+)(\/manifest)?$/.exec(p);
       if (m) {

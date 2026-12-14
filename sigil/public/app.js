@@ -23,7 +23,8 @@ async function boot() {
     if (!/^https?:$/.test(location.protocol)) throw 0;
     const r = await fetch('/api/state', { cache: 'no-store' });
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw 0;
-    $('mode').textContent = 'live altar';
+    const st = await r.clone().json();
+    $('mode').textContent = st.lightning.simulated ? 'live altar · simulated Lightning' : `live altar · ${st.lightning.backend} · real sats`;
   } catch {
     local = new Altar({ rootKey: hex(randomBytes(32)) });
     await seed(local);
@@ -53,6 +54,10 @@ async function refresh() {
   const r = await api('/api/state');
   if (r.status !== 200) return;
   state = r.body;
+  const real = !state.lightning.simulated;
+  $('b-pay').textContent = real ? 'Show invoice' : 'Pay invoice';
+  for (const id of ['b-mint', 'b-hold', 'b-mine']) $(id).hidden = real || !state.sim;
+  $('w-admin').hidden = !state.etchNeedsAdmin;
   $('tip').textContent = state.tip.toLocaleString();
   $('fee').textContent = state.feeRate;
   $('minlen').textContent = `· ${state.minimumNameLength}+ letters at this block`;
@@ -179,15 +184,68 @@ async function call() {
   const q = encodeURIComponent($('c-input').value);
   const r = await api(`/s/${spell()}?q=${q}`);
   if (r.status === 402) {
-    challenge = { ...r.body.pay, name: spell(), q };
+    challenge = { ...r.body.pay, name: spell(), q, sats: r.body.price.sats };
     log(`GET /s/${spell()}: payment required, ${r.body.price.sats} sats`, 402,
       `WWW-Authenticate: L402 macaroon="${short(r.body.pay.macaroon)}", invoice="${r.body.pay.invoice}"\nOr ${r.body.hold.rule}`);
     $('b-pay').disabled = false; $('b-retry').disabled = true;
   } else log(`GET /s/${spell()}`, r.status, JSON.stringify(r.body, null, 2));
 }
 
+let poller = null;
+async function qrSvg(text) {
+  if (!window.qrcode) {
+    await new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = 'lib/vendor/qrcode.js'; // qrcode-generator 1.4.4, MIT
+      s.onload = ok; s.onerror = no; document.head.append(s);
+    });
+  }
+  const q = window.qrcode(0, 'M');
+  q.addData(text.toUpperCase(), 'Alphanumeric');
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+
+async function showInvoice() {
+  const c = challenge;
+  const li = document.createElement('li');
+  li.className = 's402 invoice';
+  li.innerHTML = `<div class="h"><span class="st">invoice</span><span>Pay ${esc(c.sats)} sats from any Lightning wallet</span></div>
+    <div class="inv"><div class="qr">Loading QR…</div><div>
+      <p class="mono inv-text">${esc(c.invoice)}</p>
+      <div class="btns"><a class="btn" href="lightning:${esc(c.invoice)}">Open in wallet</a><button class="ghost" type="button" data-copy>Copy invoice</button></div>
+      <p class="note" data-status>Waiting for payment…</p>
+      <label class="note">Wallet shows the preimage but this node doesn't share it? Paste it here<input data-pre spellcheck="false" placeholder="64 hex characters"></label>
+    </div></div>`;
+  $('log').prepend(li);
+  qrSvg(c.invoice).then((svg) => (li.querySelector('.qr').innerHTML = svg)).catch(() => (li.querySelector('.qr').textContent = 'QR unavailable; copy the invoice instead.'));
+  li.querySelector('[data-copy]').addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(c.invoice); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copy blocked'; }
+  });
+  li.querySelector('[data-pre]').addEventListener('input', (e) => {
+    const v = e.target.value.trim().toLowerCase();
+    if (/^[0-9a-f]{64}$/.test(v)) { c.preimage = v; $('b-retry').disabled = false; li.querySelector('[data-status]').textContent = 'Preimage entered. Call with token.'; }
+  });
+  clearInterval(poller);
+  const started = Date.now();
+  poller = setInterval(async () => {
+    if (challenge !== c || Date.now() - started > 3600_000) return clearInterval(poller);
+    const r = await api('/api/settle', post({ macaroon: c.macaroon }));
+    if (r.status !== 200 || !r.body.settled) return;
+    clearInterval(poller);
+    const status = li.querySelector('[data-status]');
+    if (r.body.preimage) {
+      c.preimage = r.body.preimage;
+      status.textContent = `Paid. Preimage ${r.body.preimage.slice(0, 16)}… received.`;
+      $('b-retry').disabled = false;
+      retry();
+    } else status.textContent = r.body.note;
+  }, 2000);
+}
+
 async function pay() {
   if (!challenge) return;
+  if (!state.lightning.simulated) { $('b-pay').disabled = true; return showInvoice(); }
   const r = await api('/api/pay', post({ invoice: challenge.invoice }));
   if (r.status !== 200) return log('Wallet could not pay', r.status, JSON.stringify(r.body));
   challenge.preimage = r.body.preimage;
@@ -225,6 +283,7 @@ async function mine() {
 
 async function walletLine() {
   if (!spell()) return;
+  if (state && !state.lightning.simulated) { $('wallet').textContent = 'Real sats: invoices come from this altar\'s Lightning node. Holder casting turns on once a Runes indexer and BIP-322 verifier are connected.'; return; }
   const r = await api(`/api/balance?rune=${spell()}&address=${WALLET}`);
   if (r.status === 200) $('wallet').textContent = `Your wallet ${WALLET} holds ${r.body.balance} of this rune: ${r.body.mana.left} of ${r.body.mana.perBlock} free casts left in block ${r.body.mana.block}.`;
 }
@@ -234,7 +293,8 @@ async function walletLine() {
   $('etch').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('etch-btn').disabled = true;
-    const r = await api('/api/etch', post(form()));
+    const token = $('f-admin').value.trim();
+    const r = await api('/api/etch', post(form(), token ? { authorization: `Bearer ${token}` } : {}));
     $('etch-btn').disabled = false;
     if (r.status !== 201) { $('etch-err').textContent = r.body?.detail ?? 'Etching failed'; return; }
     $('etch-err').textContent = '';

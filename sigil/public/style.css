@@ -96,3 +96,11 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .intro{width:100%}
 .card{display:flex;flex-direction:column}
 .card button{margin-top:auto;align-self:flex-start}
+
+.inv{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;margin-top:10px;align-items:start}
+@media(max-width:520px){.inv{grid-template-columns:minmax(0,1fr)}}
+.qr{background:#fff;border-radius:4px;padding:4px;aspect-ratio:1;display:grid;place-items:center;color:#333;font-size:13px;max-width:220px}
+.qr svg{width:100%;height:auto;display:block}
+.inv-text{font-size:12px;word-break:break-all;margin:0 0 10px;color:var(--mute)}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:4px;background:var(--ochre);color:#fff;font-weight:600;text-decoration:none}
+.log li.invoice label{display:block;margin-top:8px}
