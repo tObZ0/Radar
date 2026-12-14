@@ -1,21 +1,25 @@
 name: CI
 on: [push, pull_request]
+permissions: { contents: read }
 jobs:
   test:
     runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16
-        env: { POSTGRES_USER: radar, POSTGRES_PASSWORD: radar, POSTGRES_DB: radar }
+        env: { POSTGRES_USER: rune, POSTGRES_PASSWORD: rune, POSTGRES_DB: rune_test }
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
       redis:
         image: redis:7
         ports: ["6379:6379"]
     env:
-      DATABASE_URL: postgresql://radar:radar@localhost:5432/radar
+      # Integration tests refuse to run unless the database name contains "test".
+      DATABASE_URL: postgresql://rune:rune@localhost:5432/rune_test
       REDIS_URL: redis://localhost:6379
       APP_URL: http://localhost:3000
+      ESPLORA_URL: https://mempool.space/api
+      MARKET_PROVIDER: none
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -24,10 +28,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate && pnpm db:migrate
       - run: pnpm typecheck
+      # Unit tests plus worker integration tests that index real mainnet blocks (840000…) from Esplora.
       - run: pnpm test
-      - run: pnpm --filter @radar/web build
-      - run: pnpm --filter @radar/web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
-        env: { LIVE_RPC: "1" }
+      - run: pnpm build
+      # E2E: a small real index (last 3 blocks), then the production server.
+      - run: pnpm --filter @rune/worker index:once 3
+        env: { INDEX_MODE: window, INDEX_WINDOW_BLOCKS: "3" }
+      - run: pnpm --filter @rune/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e -- --trace off
       - run: pnpm audit --prod --audit-level high
         continue-on-error: true

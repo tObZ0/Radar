@@ -1,4 +1,4 @@
-# RADAR web (Next.js). For production, Vercel is the primary target; this image is for local/self-hosting.
+# Rune Intelligence web app (Next.js). Vercel is the primary target; this image is for self-hosting.
 FROM node:22-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
@@ -8,15 +8,16 @@ FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages packages
 COPY apps/web apps/web
-RUN pnpm install --frozen-lockfile --filter @radar/web...
-RUN pnpm --filter @radar/db generate
-ARG NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=
-ARG NEXT_PUBLIC_RADAR_TOKEN_ADDRESS=
+RUN pnpm install --frozen-lockfile --filter @rune/web...
+RUN pnpm --filter @rune/db generate
 ENV NEXT_TELEMETRY_DISABLED=1
-# Build-time env validation is lazy; DATABASE_URL is only needed at runtime.
-RUN pnpm --filter @radar/web build
+# Env is validated lazily at request time, so the build needs no secrets.
+RUN pnpm --filter @rune/web build
 
 FROM build AS run
-ENV NODE_ENV=production
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+RUN useradd --system --uid 1001 app && chown -R app /app/apps/web/.next
+USER app
 EXPOSE 3000
-CMD ["pnpm", "--filter", "@radar/web", "start"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD node -e "fetch('http://localhost:3000/api/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["pnpm", "--filter", "@rune/web", "start"]
