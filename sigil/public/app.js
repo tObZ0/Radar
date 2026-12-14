@@ -152,7 +152,7 @@ function preview() {
     const { name, spacers } = parseSpaced(f.rune);
     const tip = state?.tip ?? 0;
     const sym = [...(f.symbol || '¤')][0];
-    const payload = encipher({ name, spacers, symbol: sym, turbo: true, terms: { amount: BigInt(f.amount || 0), cap: BigInt(f.cap || 0), height: [BigInt(tip), BigInt(tip + 52560)] } });
+    const payload = encipher({ name, spacers, symbol: sym, turbo: true, terms: { amount: BigInt(f.amount || 0), cap: BigInt(f.cap || 0), offset: [0n, 52560n] } });
     const script = runestoneScript(payload);
     drawStone(name, spacers, sym, toHex(script));
     $('hex').innerHTML = prettyHex(script);

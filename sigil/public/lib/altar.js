@@ -39,7 +39,7 @@ function big(v, field, dflt = 0n) {
 }
 
 // ord inscription envelope: OP_FALSE OP_IF "ord" <tags...> OP_0 <body> OP_ENDIF
-export function inscriptionEnvelope(contentType, body, metaprotocol) {
+export function inscriptionEnvelope(contentType, body, metaprotocol, runeCommitment) {
   const bytes = typeof body === 'string' ? enc.encode(body) : body;
   const s = [0x00, 0x63];
   const push = (d) => {
@@ -50,10 +50,54 @@ export function inscriptionEnvelope(contentType, body, metaprotocol) {
   push(enc.encode('ord'));
   push([1]); push(enc.encode(contentType));
   if (metaprotocol) { push([7]); push(enc.encode(metaprotocol)); }
+  // Tag 13 names the rune this inscription etches; its value is the commitment
+  // push that ord looks for in the reveal input's tapscript.
+  if (runeCommitment) { push([13]); push(runeCommitment); }
   s.push(0x00);
   for (let i = 0; i < bytes.length; i += 520) push(bytes.slice(i, i + 520));
   s.push(0x68);
   return Uint8Array.from(s);
+}
+
+// Everything needed to etch a spell, as bytes. Pure: the altar and the
+// transaction builder (etch.js) both call it, so they can never disagree.
+export function blueprint(input, tip) {
+  const { name, spacers } = parseSpaced(input.rune ?? '');
+  const min = minimumLength(tip);
+  if (name.length < min) throw new Error(`at block ${tip} names need ${min}+ letters`);
+  const school = input.school ?? 'oracle';
+  if (!SCHOOLS[school]) throw new Error(`school must be one of ${Object.keys(SCHOOLS).join(', ')}`);
+  const symbol = [...(input.symbol || '¤')][0];
+  const divisibility = Number(input.divisibility ?? 0);
+  if (!Number.isInteger(divisibility) || divisibility < 0 || divisibility > 38) throw new Error('divisibility must be 0-38');
+  const premine = big(input.premine, 'premine');
+  const amount = big(input.amount, 'amount', 1000n);
+  const cap = big(input.cap, 'cap', 21000n);
+  const price = Number(input.price ?? 21);
+  if (!Number.isInteger(price) || price < 1 || price > 100000) throw new Error('price must be 1-100000 sats');
+  const manaPer = big(input.manaPer, 'manaPer', amount);
+  if (manaPer < 1n) throw new Error('manaPer must be at least 1');
+  const prompt = String(input.prompt ?? '').slice(0, 2000);
+  const feed = input.feed ?? 'fees';
+  if (school === 'scry' && !FEEDS.includes(feed)) throw new Error(`feed must be one of ${FEEDS.join(', ')}`);
+  if (school === 'oracle' && !prompt.trim()) throw new Error('an oracle needs an incantation (prompt)');
+  const tide = Boolean(input.tide);
+
+  // Mint opens in the etching block and stays open for a year of blocks.
+  const etching = { name, spacers, symbol, divisibility, premine, turbo: true, terms: { amount, cap, offset: [0n, 52560n] } };
+  const payload = encipher(etching);
+  const script = runestoneScript(payload);
+  const manifest = {
+    p: 'sigil', op: 'bind', rune: spaced(name, spacers), school,
+    ...(school === 'oracle' ? { prompt } : {}), ...(school === 'scry' ? { feed } : {}),
+    price, tide, mana: { per: manaPer.toString(), calls: 1 }, split: SPLIT,
+  };
+  const commit = commitment(name);
+  const envelope = inscriptionEnvelope('application/json', JSON.stringify(manifest), 'sigil', commit);
+  return {
+    fields: { name, spacers, symbol, divisibility, premine, amount, cap, manaPer, school, prompt, feed, price, tide },
+    etching, payload, script, manifest, commitment: commit, envelope,
+  };
 }
 
 export class Altar {
@@ -77,44 +121,14 @@ export class Altar {
 
   // ---------- etching ----------
   async etch(input) {
-    const { name, spacers } = parseSpaced(input.rune ?? '');
     const tip = this.chain.tip();
-    const min = minimumLength(tip);
-    if (name.length < min) throw new Error(`at block ${tip} names need ${min}+ letters`);
+    const b = blueprint(input, tip);
+    const { name, spacers, symbol, divisibility, premine, amount, cap, manaPer, school, prompt, feed, price, tide } = b.fields;
     if (this.spells.has(name)) throw new Error(`${spaced(name, spacers)} is already etched`);
-    const school = input.school ?? 'oracle';
-    if (!SCHOOLS[school]) throw new Error(`school must be one of ${Object.keys(SCHOOLS).join(', ')}`);
-    const symbol = [...(input.symbol || '¤')][0];
-    const divisibility = Number(input.divisibility ?? 0);
-    const premine = big(input.premine, 'premine');
-    const amount = big(input.amount, 'amount', 1000n);
-    const cap = big(input.cap, 'cap', 21000n);
-    const price = Number(input.price ?? 21);
-    if (!Number.isInteger(price) || price < 1 || price > 100000) throw new Error('price must be 1-100000 sats');
-    const manaPer = big(input.manaPer, 'manaPer', amount);
-    if (manaPer < 1n) throw new Error('manaPer must be at least 1');
-    const prompt = String(input.prompt ?? '').slice(0, 2000);
-    const feed = input.feed ?? 'fees';
-    if (school === 'scry' && !FEEDS.includes(feed)) throw new Error(`feed must be one of ${FEEDS.join(', ')}`);
-    if (school === 'oracle' && !prompt.trim()) throw new Error('an oracle needs an incantation (prompt)');
-
-    const etching = {
-      name, spacers, symbol, divisibility, premine, turbo: true,
-      terms: { amount, cap, height: [BigInt(tip), BigInt(tip + 52560)] },
-    };
-    const payload = encipher(etching);
-    const script = runestoneScript(payload);
-    const manifest = {
-      p: 'sigil', op: 'bind', rune: spaced(name, spacers), school,
-      ...(school === 'oracle' ? { prompt } : {}), ...(school === 'scry' ? { feed } : {}),
-      price, tide: Boolean(input.tide), mana: { per: manaPer.toString(), calls: 1 }, split: SPLIT,
-    };
-    const manifestJson = JSON.stringify(manifest);
-    const envelope = inscriptionEnvelope('application/json', manifestJson, 'sigil');
 
     const spell = {
       name, spacers, spaced: spaced(name, spacers), symbol, divisibility, school, prompt, feed,
-      price, tide: Boolean(input.tide), manaPer, premine, amount, cap, minted: 0n,
+      price, tide, manaPer, premine, amount, cap, minted: 0n,
       etcher: String(input.etcher || 'bc1p…etcher'), etchedAt: tip,
       calls: 0, revenue: { etcher: 0, hoard: 0, altar: 0 }, freeCalls: 0,
     };
@@ -123,10 +137,10 @@ export class Altar {
     return {
       spell: this.view(spell),
       endpoint: `/s/${name}`,
-      runestone: { script: toHex(script), payload: toHex(payload), bytes: script.length, decoded: decipher(script) },
-      commitment: toHex(commitment(name)),
-      inscription: { manifest, envelope: toHex(envelope), bytes: envelope.length },
-      reveal: 'Put the commitment and the inscription envelope in one taproot tapscript; reveal it at least 6 blocks after the commit, with the runestone as an OP_RETURN output of the same transaction.',
+      runestone: { script: toHex(b.script), payload: toHex(b.payload), bytes: b.script.length, decoded: decipher(b.script) },
+      commitment: toHex(b.commitment),
+      inscription: { manifest: b.manifest, envelope: toHex(b.envelope), bytes: b.envelope.length },
+      reveal: 'Build the commit and reveal transactions with `node etch.js plan` (see README). The envelope already carries the rune commitment.',
     };
   }
 

@@ -15,6 +15,9 @@
     "@anthropic-ai/sdk": "^1.21.0"
   },
   "dependencies": {
-    "bip322-js": "^4.0.1"
+    "@bitcoinerlab/secp256k1": "^1.2.0",
+    "bip322-js": "^4.0.1",
+    "bitcoinjs-lib": "^7.0.5",
+    "ecpair": "^3.0.2"
   }
 }
