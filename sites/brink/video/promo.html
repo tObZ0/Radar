@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1080px;overflow:hidden;background:#0c0706}
+body{position:relative;color:#fff;font-family:Inter,sans-serif}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 90px;opacity:0;animation-fill-mode:both;animation-timing-function:linear}
+.mono{font-family:"JetBrains Mono",monospace}
+.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.05}
+@keyframes in{from{opacity:0}to{opacity:1}}
+@keyframes out{from{opacity:1}to{opacity:0}}
+@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* scene 1: block 0 */
+#s1{animation:in .4s 0s both,out .4s 2.9s forwards}
+#s1 .lbl{font:700 30px Inter;color:#f7b500;letter-spacing:.2em;animation:up .5s .2s both}
+#s1 .date{font-size:84px;margin:10px 0 40px;animation:up .5s .5s both}
+#s1 .hash{font-size:27px;color:#b6a9a3;word-break:break-all;animation:type 1s steps(64) .9s both}
+#s1 .hex{font-size:27px;line-height:1.6;color:#7d6f69;margin-top:24px;word-break:break-all;animation:in .5s 1.8s both}
+#s1 .hex b{color:#140d0c;background:#f7b500;font-weight:500;animation:in .2s 2.3s both}
+
+/* scene 2: headline */
+#s2{animation:in .3s 3.2s both,out .4s 8.1s forwards}
+#s2 .src{font:700 30px Inter;color:#f7b500;letter-spacing:.12em;margin-bottom:28px;animation:up .4s 3.3s both}
+#s2 .hl{font-size:100px}
+#s2 .hl span{display:inline-block;margin-right:.22em;animation:up .35s both,dim .5s 5.9s forwards}
+#s2 .hl span.k{animation:up .35s both,pop .5s 5.9s forwards}
+@keyframes dim{to{opacity:.16}}
+@keyframes pop{to{background:#e8291c;color:#fff;transform:scale(1.12) rotate(-2deg)}}
+#s2 .hl span.k{padding:0 .12em;border-radius:12px;transform-origin:center}
+#s2 .cap{font:600 40px/1.3 Inter;margin-top:44px;color:#f6efe9;animation:up .5s 6.6s both}
+#s2 .cap strong{color:#f7b500}
+
+/* scene 3+4: cliff */
+#s3{padding:0;animation:in .6s 8.3s both}
+#s3 svg{position:absolute;inset:0;width:100%;height:100%}
+.move{animation:roll 2.2s cubic-bezier(.2,.7,.3,1) 8.7s both}
+@keyframes roll{from{transform:translateX(-1000px)}to{transform:none}}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 2.2s cubic-bezier(.2,.7,.3,1) 8.7s both}
+@keyframes spin{from{transform:rotate(-540deg)}to{transform:none}}
+.teeter{transform-box:view-box;transform-origin:1180px 640px;animation:teeter 1.8s ease-in-out 10.9s infinite}
+@keyframes teeter{0%,100%{transform:rotate(0)}25%{transform:rotate(9deg)}75%{transform:rotate(-3deg)}}
+#s3 .t1{position:absolute;left:90px;right:90px;top:110px;font-size:76px;text-shadow:0 6px 30px rgba(40,0,0,.4);animation:up .6s 10.3s both,out .4s 12.4s forwards}
+
+/* scene 5: end card */
+#s5{padding:0 90px;justify-content:flex-start;padding-top:110px;animation:in .01s 12.8s both}
+#s5 h1{font-size:190px;letter-spacing:-.02em;text-shadow:0 8px 36px rgba(40,0,0,.45);animation:up .6s 12.8s both}
+#s5 .sub{font-size:52px;margin:6px 0 0;animation:up .6s 13.1s both}
+#s5 .bot{position:absolute;left:60px;right:60px;bottom:56px;background:rgba(20,8,8,.78);border-radius:26px;padding:26px 32px;animation:up .6s 13.6s both}
+#s5 .bot .l{font:700 22px Inter;color:#f7b500;letter-spacing:.14em}
+#s5 .bot .ca{font-size:30px;margin:8px 0 14px;word-break:break-all}
+#s5 .bot .row{display:flex;justify-content:space-between;font:700 28px Inter}
+#s5 .bot .row span:last-child{color:#f7b500}
+</style></head>
+<body>
+
+<div class="s" id="s1">
+  <div class="lbl">BITCOIN · BLOCK 0</div>
+  <div class="date big">3 January 2009</div>
+  <div class="hash mono">000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f</div>
+  <div class="hex mono">5468652054696d65732030332f4a616e2f32303039204368616e63656c6c6f72206f6e20<b>6272696e6b</b>206f66207365636f6e64206261696c6f757420666f722062616e6b73</div>
+</div>
+
+<div class="s" id="s2">
+  <div class="src">THE TIMES · 03/JAN/2009</div>
+  <div class="hl big" id="hl"></div>
+  <div class="cap">Satoshi didn't write bitcoin.<br>He wrote <strong>brink</strong>.</div>
+</div>
+
+<div class="s" id="s3">
+  <svg viewBox="600 0 900 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0a12"/><stop offset=".35" stop-color="#a3161a"/><stop offset=".62" stop-color="#ef3b1d"/><stop offset=".8" stop-color="#ff8a3a"/></linearGradient>
+      <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#ffc35a"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3a" stop-opacity="0"/><stop offset="1" stop-color="#ffb063" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset=".5" stop-color="#f7b500"/><stop offset="1" stop-color="#c98500"/></linearGradient>
+      <linearGradient id="rock" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d0807"/><stop offset="1" stop-color="#1e1311"/></linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <circle cx="1370" cy="640" r="330" fill="url(#sun)"/>
+    <circle cx="1370" cy="640" r="120" fill="#ffe6a3"/>
+    <path d="M0 640 Q180 590 360 625 T760 610 T1160 640 T1600 615 L1600 900 L0 900Z" fill="#c2331c" opacity=".55"/>
+    <path d="M0 700 Q260 650 520 690 T1040 680 T1600 700 L1600 900 L0 900Z" fill="#7d1610" opacity=".8"/>
+    <path d="M1100 760 Q1300 730 1600 750 L1600 900 L1100 900Z" fill="#4a0b08"/>
+    <rect y="600" width="1600" height="300" fill="url(#haze)"/>
+    <path d="M0 640 L1150 640 Q1175 642 1186 656 L1174 700 L1196 742 L1168 790 L1190 840 L1172 900 L0 900Z" fill="url(#rock)"/>
+    <path d="M0 640 L1150 640 Q1175 642 1186 656 L0 660Z" fill="#3a2421"/>
+    <path d="M1100 660 L1186 656 L1174 700 L1150 690Z" fill="#2a1a17"/>
+    <path d="M600 700 L1000 690 M700 760 L1100 750 M600 820 L1000 830" stroke="#241614" stroke-width="3"/>
+    <g class="move">
+      <g class="teeter">
+        <g class="spin">
+          <circle cx="1188" cy="558" r="84" fill="url(#gold)"/>
+          <circle cx="1188" cy="558" r="66" fill="none" stroke="#a86d00" stroke-width="8"/>
+          <path d="M1130 515 A72 72 0 0 1 1240 508" fill="none" stroke="#fff6cf" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+          <text x="1188" y="592" text-anchor="middle" font-family="Archivo Black,Impact,sans-serif" font-size="96" fill="#140d0c">B</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  <div class="t1 big">Bitcoin was born<br>on the brink.</div>
+</div>
+
+<div class="s" id="s5">
+  <h1 class="big">$BRINK</h1>
+  <div class="sub big">Bitcoin was born on the brink.</div>
+  <div class="bot">
+    <div class="l">LIVE ON SOLANA · CA</div>
+    <div class="ca mono">GNkTiCo8PAwTpnQuhak58vhd14ENYnBKEBnikGXspump</div>
+    <div class="row"><span>brink0.xyz</span><span>@brink0_btc</span></div>
+  </div>
+</div>
+
+<script>
+const words=['Chancellor','on','brink','of','second','bailout','for','banks.'];
+document.getElementById('hl').innerHTML=words.map((w,i)=>'<span class="'+(w==='brink'?'k':'')+'" style="animation-delay:'+(3.6+i*.22)+'s,5.9s">'+w+'</span>').join('');
+</script>
+</body></html>
