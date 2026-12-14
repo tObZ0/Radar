@@ -13,6 +13,17 @@ Amounts, assets and "opened" status are always read from the chain, never from t
 
 **Safety model:** a link is a bearer instrument, like cash in an envelope. Whoever has it can open it. The UI says this wherever links are shared.
 
+## Red packets
+
+One link for a group: the first N people to open it (2 to 20) each get a share, either a random "lucky draw" split or equal amounts.
+
+- A packet is N ordinary envelopes. Each share's key is `sha256("sealpay/packet/v1" ‖ master seed ‖ i)`, and the link carries only the master seed and N (`/open#p=…&n=…`).
+- When sealing, the split is decided and every share is funded with its own amount, so amounts can't change afterwards. A large USDC packet is funded in two or three transactions (Solana's size limit); wallets that support it sign them all at once.
+- Grabbing opens one random sealed share. If two people pick the same share at the same moment, the loser is detected within seconds and moved on to another share.
+- "Who got what" and "N left" are read from the chain: share balances in one `getMultipleAccounts` call, and each opening transaction for its recipient and amount.
+- One share per wallet is checked against the chain before each grab. Someone with the link and several wallets can still take more than one share, so a packet is for a group you trust, like handing out cash in a room.
+- The sender can take back every unclaimed share from **Sent**.
+
 ## Run
 
 ```sh

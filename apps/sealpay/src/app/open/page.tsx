@@ -11,8 +11,19 @@ import { WalletButton } from "@/components/wallet";
 import { USDC_MINT, explorerTx } from "@/lib/config";
 import { type EnvelopeState, type LinkData, decimalsOf, envelopeKeypair, formatUnits, openEnvelope, parseEnvelopeHash, readEnvelope } from "@/lib/envelope";
 import { friendlyError } from "@/lib/errors";
+import { type PacketLink, parsePacketHash } from "@/lib/packet";
+import { PacketOpen } from "@/components/packet-open";
 
 export default function OpenPage() {
+  // A red packet link carries `p=`; a single envelope carries `k=`.
+  const [packet, setPacket] = useState<PacketLink | null | undefined>(undefined);
+  useEffect(() => { setPacket(parsePacketHash(window.location.hash)); }, []);
+  if (packet === undefined) return <Shell><div className="py-24" /></Shell>;
+  if (packet) return <Shell><PacketOpen link={packet} /></Shell>;
+  return <SingleOpen />;
+}
+
+function SingleOpen() {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
   const [data, setData] = useState<LinkData | null | undefined>(undefined);

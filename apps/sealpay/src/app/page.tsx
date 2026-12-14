@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Footer, Nav } from "@/components/site";
 import { HeroEnvelope } from "@/components/hero-envelope";
+import { PacketTeaser } from "@/components/packet-teaser";
 import { WaxSeal } from "@/components/seal";
 
 const STEPS = [
@@ -51,6 +52,23 @@ export default function Home() {
               <p className="mt-3 leading-relaxed text-muted">{s.d}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="packets" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-20">
+        <div className="grid items-center gap-14 overflow-hidden rounded-3xl border border-wax/30 bg-[radial-gradient(ellipse_at_top_right,rgba(161,42,42,.22),transparent_60%)] p-8 md:p-14 lg:grid-cols-[1fr_1.1fr]">
+          <div>
+            <div className="eyebrow text-brass">New · Red packets</div>
+            <h2 className="mt-4 font-serif text-5xl leading-[1.05]">One link.<br />The whole group chat<br /><span className="italic text-wax-hi">fighting over it.</span></h2>
+            <p className="mt-6 max-w-md leading-relaxed text-muted">Seal 50 USDC for the first 10 people. Drop the link anywhere. Everyone taps the gold seal, grabs a random share, and watches who got the most. Every amount is fixed on-chain the moment you seal it.</p>
+            <ul className="mt-6 space-y-2 text-sm text-muted">
+              <li><span className="text-brass">◆</span> 2 to 20 people · lucky draw or equal split</li>
+              <li><span className="text-brass">◆</span> One share per wallet, no SOL needed to grab</li>
+              <li><span className="text-brass">◆</span> Whatever nobody grabs, you take back</li>
+            </ul>
+            <Link href="/send" className="mt-8 inline-block rounded-full bg-wax px-7 py-3.5 font-medium text-ink hover:bg-wax-hi">Drop a red packet</Link>
+          </div>
+          <PacketTeaser />
         </div>
       </section>
 

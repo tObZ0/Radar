@@ -66,3 +66,58 @@ describe("funding", () => {
     expect(u.startsWith(`solana:${envelope.toBase58()}?amount=1.00002`)).toBe(true);
   });
 });
+
+import { packetLink, parsePacketHash, shareKeypairs, splitAmounts, validatePacket, buildPacketFundTransactions } from "../src/lib/packet";
+import { Keypair as Kp } from "@solana/web3.js";
+
+describe("red packets", () => {
+  it("splits exactly, never below the minimum", () => {
+    for (let t = 0; t < 200; t++) {
+      const n = 2 + (t % 19);
+      const total = 10_000n * BigInt(n) + BigInt(t * 7919);
+      const s = splitAmounts(total, n, "random", 10_000n);
+      expect(s).toHaveLength(n);
+      expect(s.reduce((a, b) => a + b, 0n)).toBe(total);
+      expect(s.every((x) => x >= 10_000n)).toBe(true);
+    }
+    expect(splitAmounts(10n, 3, "equal", 1n)).toEqual([4n, 3n, 3n]);
+    expect(() => splitAmounts(5n, 3, "random", 2n)).toThrow();
+  });
+
+  it("derives the same shares from the same link, and different ones per share", async () => {
+    const master = new Uint8Array(32).fill(7);
+    const a = await shareKeypairs(master, 4), b = await shareKeypairs(master, 4);
+    expect(a.map((k) => k.publicKey.toBase58())).toEqual(b.map((k) => k.publicKey.toBase58()));
+    expect(new Set(a.map((k) => k.publicKey.toBase58())).size).toBe(4);
+  });
+
+  it("round-trips the link and keeps the key in the fragment", () => {
+    const master = new Uint8Array(32).fill(9);
+    const l = packetLink("https://sealpay.test", { master, n: 8, from: "Ada", note: "Happy new year" });
+    expect(l.startsWith("https://sealpay.test/open#p=")).toBe(true);
+    const back = parsePacketHash(new URL(l).hash)!;
+    expect(back).toMatchObject({ n: 8, from: "Ada", note: "Happy new year" });
+    expect(Array.from(back.master)).toEqual(Array.from(master));
+    expect(parsePacketHash("#p=abc&n=8")).toBeNull();
+    expect(parsePacketHash(new URL(l.replace("n=8", "n=99")).hash)).toBeNull();
+  });
+
+  it("checks there's enough for everyone", () => {
+    expect(validatePacket("USDC", "0.05", 10).ok).toBe(false);
+    expect(validatePacket("USDC", "1", 10)).toMatchObject({ ok: true, units: 1_000_000n });
+    expect(validatePacket("SOL", "1", 1).ok).toBe(false);
+  });
+
+  it("keeps every funding transaction under Solana's size limit", () => {
+    const sender = Kp.generate().publicKey, mint = Kp.generate().publicKey;
+    const shares = Array.from({ length: 20 }, () => Kp.generate().publicKey);
+    for (const asset of ["SOL", "USDC"] as const) {
+      const txs = buildPacketFundTransactions({ sender, shares, amounts: shares.map(() => 1_000_000n), asset, usdcMint: mint });
+      for (const tx of txs) {
+        tx.recentBlockhash = "11111111111111111111111111111111";
+        expect(tx.serialize({ requireAllSignatures: false, verifySignatures: false }).length).toBeLessThanOrEqual(1232);
+      }
+      if (asset === "USDC") expect(txs.length).toBeGreaterThan(1);
+    }
+  });
+});

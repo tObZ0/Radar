@@ -126,6 +126,22 @@ export function validateAmount(asset: Asset, amount: string): { ok: true; units:
 
 // ---------- funding (sender's wallet signs) ----------
 
+/** The instructions that move `units` of `asset` (plus its network reserve) from the sender into an envelope. */
+export function fundInstructions(sender: PublicKey, envelope: PublicKey, asset: Asset, units: bigint, usdcMint: PublicKey): TransactionInstruction[] {
+  if (asset === "SOL") {
+    return [SystemProgram.transfer({ fromPubkey: sender, toPubkey: envelope, lamports: units + BigInt(SOL_CLAIM_RESERVE) })];
+  }
+  const from = getAssociatedTokenAddressSync(usdcMint, sender, true);
+  const to = getAssociatedTokenAddressSync(usdcMint, envelope, true);
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(sender, to, envelope, usdcMint),
+    createTransferCheckedInstruction(from, usdcMint, to, sender, units, USDC_DECIMALS),
+    SystemProgram.transfer({ fromPubkey: sender, toPubkey: envelope, lamports: USDC_SOL_RESERVE }),
+  ];
+}
+
+export const priorityFeeInstruction = () => ComputeBudgetProgram.setComputeUnitPrice({ microLamports: CU_PRICE_MICROLAMPORTS });
+
 export function buildFundTransaction(opts: {
   sender: PublicKey;
   envelope: PublicKey;
@@ -134,19 +150,7 @@ export function buildFundTransaction(opts: {
   usdcMint: PublicKey;
 }): Transaction {
   const { sender, envelope, asset, units, usdcMint } = opts;
-  const tx = new Transaction();
-  tx.add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: CU_PRICE_MICROLAMPORTS }));
-  if (asset === "SOL") {
-    tx.add(SystemProgram.transfer({ fromPubkey: sender, toPubkey: envelope, lamports: units + BigInt(SOL_CLAIM_RESERVE) }));
-  } else {
-    const from = getAssociatedTokenAddressSync(usdcMint, sender, true);
-    const to = getAssociatedTokenAddressSync(usdcMint, envelope, true);
-    tx.add(
-      createAssociatedTokenAccountIdempotentInstruction(sender, to, envelope, usdcMint),
-      createTransferCheckedInstruction(from, usdcMint, to, sender, units, USDC_DECIMALS),
-      SystemProgram.transfer({ fromPubkey: sender, toPubkey: envelope, lamports: USDC_SOL_RESERVE }),
-    );
-  }
+  const tx = new Transaction().add(priorityFeeInstruction(), ...fundInstructions(sender, envelope, asset, units, usdcMint));
   tx.feePayer = sender;
   return tx;
 }
@@ -257,9 +261,13 @@ export async function buildOpenTransaction(
  * Waits for a transaction by polling its status (no websocket, which some RPCs and
  * networks block). Gives up once the blockhash has expired.
  */
-export async function confirmSignature(conn: Connection, signature: string, lastValidBlockHeight: number, timeoutMs = 90_000) {
+export async function confirmSignature(
+  conn: Connection, signature: string, lastValidBlockHeight: number, timeoutMs = 90_000,
+  /** Checked every few seconds; throwing from it stops the wait (e.g. someone else got there first). */
+  watch?: () => Promise<void>,
+) {
   const start = Date.now();
-  for (;;) {
+  for (let n = 1; ; n++) {
     const { value } = await conn.getSignatureStatuses([signature], { searchTransactionHistory: false });
     const st = value[0];
     if (st?.err) throw new Error(`The network rejected the transaction: ${JSON.stringify(st.err)}`);
@@ -269,6 +277,7 @@ export async function confirmSignature(conn: Connection, signature: string, last
       if (again && !again.err && again.confirmationStatus) return;
       throw new Error("The transaction expired before it was confirmed. Nothing moved; please try again.");
     }
+    if (watch && n % 3 === 0) await watch();
     await new Promise((r) => setTimeout(r, 1000));
   }
 }
@@ -276,7 +285,16 @@ export async function confirmSignature(conn: Connection, signature: string, last
 export async function openEnvelope(conn: Connection, envelope: Keypair, recipient: PublicKey, usdcMint: PublicKey) {
   const { tx, lastValidBlockHeight, asset, units } = await buildOpenTransaction(conn, envelope, recipient, usdcMint);
   const signature = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false, maxRetries: 5 });
-  await confirmSignature(conn, signature, lastValidBlockHeight);
+  // If two people open the same envelope at once, the loser's transaction can't even pay
+  // its fee and silently never lands. Spot that instead of waiting for it to expire.
+  await confirmSignature(conn, signature, lastValidBlockHeight, undefined, async () => {
+    if ((await conn.getBalance(envelope.publicKey, "confirmed")) >= SOL_CLAIM_RESERVE) return; // still full
+    const [latest] = await conn.getSignaturesForAddress(envelope.publicKey, { limit: 1 }, "confirmed");
+    if (latest && latest.signature !== signature && !latest.err) {
+      const st = await conn.getSignatureStatuses([signature], { searchTransactionHistory: true });
+      if (!st.value[0]?.confirmationStatus) throw new Error("This envelope has already been opened.");
+    }
+  });
   return { signature, asset, units };
 }
 

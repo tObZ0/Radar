@@ -8,32 +8,53 @@ import { WalletButton } from "@/components/wallet";
 import { USDC_MINT, explorerTx } from "@/lib/config";
 import { type EnvelopeState, decimalsOf, envelopeKeypair, envelopeLink, formatUnits, openEnvelope, readEnvelope, seedFromString } from "@/lib/envelope";
 import { friendlyError } from "@/lib/errors";
+import { type PacketState, packetLink, readPacket, shareKeypairs, takeBackPacket } from "@/lib/packet";
 import { type SentEnvelope, listSent, removeSent } from "@/lib/sent-store";
+
+/** A red packet's state, shaped like an envelope's for the list (plus the counts). */
+type Row = EnvelopeState | (PacketState & { status: "packet" });
+const isPacket = (it: SentEnvelope) => it.kind === "packet" && !!it.shares;
 
 export default function SentPage() {
   const { connection } = useConnection();
   const { publicKey } = useWallet();
   const [items, setItems] = useState<SentEnvelope[]>([]);
-  const [states, setStates] = useState<Record<string, EnvelopeState | "error">>({});
+  const [states, setStates] = useState<Record<string, Row | "error">>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
 
   const refresh = useCallback(async (list: SentEnvelope[]) => {
     for (const it of list) { // one at a time: public RPCs rate-limit bursts
-      const st = await readEnvelope(connection, envelopeKeypair(seedFromString(it.seed)!).publicKey, USDC_MINT).catch(() => "error" as const);
+      const st: Row | "error" = isPacket(it)
+        ? await shareKeypairs(seedFromString(it.seed)!, it.shares!)
+            .then((k) => readPacket(connection, k.map((x) => x.publicKey), USDC_MINT))
+            .then((p) => ({ ...p, status: "packet" as const }))
+            .catch(() => "error" as const)
+        : await readEnvelope(connection, envelopeKeypair(seedFromString(it.seed)!).publicKey, USDC_MINT).catch(() => "error" as const);
       setStates((s) => ({ ...s, [it.address]: st }));
     }
   }, [connection]);
 
   useEffect(() => { const l = listSent(); setItems(l); refresh(l); }, [refresh]);
 
-  const linkOf = (it: SentEnvelope) => envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, to: it.to, from: it.from, note: it.note });
+  const linkOf = (it: SentEnvelope) => isPacket(it)
+    ? packetLink(window.location.origin, { master: seedFromString(it.seed)!, n: it.shares!, from: it.from, note: it.note })
+    : envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, to: it.to, from: it.from, note: it.note });
 
   async function takeBack(it: SentEnvelope) {
     if (!publicKey) return;
     setBusy(it.address); setMsg((m) => ({ ...m, [it.address]: "" }));
     try {
+      const st = states[it.address];
+      if (isPacket(it) && st && st !== "error" && st.status === "packet") {
+        const kps = await shareKeypairs(seedFromString(it.seed)!, it.shares!);
+        const sigs = await takeBackPacket(connection, kps, st, publicKey, USDC_MINT);
+        setMsg((m) => ({ ...m, [it.address]: `Took back ${sigs.length} unclaimed share${sigs.length === 1 ? "" : "s"}.` }));
+        const next = await readPacket(connection, kps.map((k) => k.publicKey), USDC_MINT).catch(() => null);
+        if (next) setStates((s) => ({ ...s, [it.address]: { ...next, status: "packet" } }));
+        return;
+      }
       const kp = envelopeKeypair(seedFromString(it.seed)!);
       const res = await openEnvelope(connection, kp, publicKey, USDC_MINT);
       setMsg((m) => ({ ...m, [it.address]: `Returned to your wallet. ${res.signature}` }));
@@ -45,7 +66,8 @@ export default function SentPage() {
 
   function forget(it: SentEnvelope) {
     const st = states[it.address];
-    if (st && st !== "error" && st.status === "sealed" && !confirm("This envelope still holds money. If you remove it, this device can no longer take it back. Remove anyway?")) return;
+    const holding = st && st !== "error" && (st.status === "sealed" || (st.status === "packet" && st.sealed > 0));
+    if (holding && !confirm("This envelope still holds money. If you remove it, this device can no longer take it back. Remove anyway?")) return;
     removeSent(it.address); setItems(listSent());
   }
 
@@ -72,29 +94,33 @@ export default function SentPage() {
           <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-line">
             {items.map((it) => {
               const st = states[it.address];
+              const pk = st && st !== "error" && st.status === "packet" ? st : null;
               const sealed = st && st !== "error" && st.status === "sealed" ? st : null;
-              const label = !st ? "Checking…" : st === "error" ? "Couldn't check" : sealed ? "Sealed · waiting to be opened" : st.status === "opened" ? "Opened" : "Not sealed";
+              const live = !!sealed || (!!pk && pk.sealed > 0);
+              const label = !st ? "Checking…" : st === "error" ? "Couldn't check"
+                : pk ? (pk.sealed > 0 ? `Red packet · ${pk.opened} of ${it.shares} grabbed` : pk.opened > 0 ? `Red packet · all ${it.shares} grabbed` : "Not sealed")
+                : sealed ? "Sealed · waiting to be opened" : st.status === "opened" ? "Opened" : "Not sealed";
               return (
                 <li key={it.address} className="flex flex-col gap-4 bg-night-2 p-5 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-serif text-3xl">{sealed ? formatUnits(sealed.units, decimalsOf(sealed.asset), 4) : it.amount}</span>
+                      <span className="font-serif text-3xl">{sealed ? formatUnits(sealed.units, decimalsOf(sealed.asset), sealed.asset === "SOL" ? 4 : 2) : it.amount}</span>
                       <span className="font-serif text-xl italic text-wax-hi">{sealed?.asset ?? it.asset}</span>
-                      <span className="truncate text-sm text-muted">to {it.to || "—"}</span>
+                      <span className="truncate text-sm text-muted">{isPacket(it) ? `split ${it.shares} ways${pk && pk.sealed > 0 ? ` · ${formatUnits(pk.remaining, decimalsOf(it.asset), it.asset === "SOL" ? 4 : 2)} left` : ""}` : `to ${it.to || "—"}`}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-faint">
-                      <span className={sealed ? "text-brass" : ""}>{label}</span>
+                      <span className={live ? "text-brass" : ""}>{label}</span>
                       <span>{new Date(it.createdAt).toLocaleString()}</span>
                       {st && st !== "error" && st.status === "opened" && <a href={explorerTx(st.signature)} target="_blank" rel="noreferrer noopener" className="hover:text-ink">Opening tx ↗</a>}
                     </div>
                     {msg[it.address] && <p className="mt-2 break-all text-xs text-muted">{msg[it.address]}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    {sealed && (
+                    {live && (
                       <>
                         <button type="button" onClick={() => { navigator.clipboard.writeText(linkOf(it)); setCopied(it.address); setTimeout(() => setCopied(null), 1500); }} className="rounded-full border border-line-strong px-4 py-2 hover:border-brass/60">{copied === it.address ? "Copied" : "Copy link"}</button>
                         <button type="button" disabled={!publicKey || busy === it.address} onClick={() => takeBack(it)} title={publicKey ? "" : "Connect a wallet first"}
-                          className="rounded-full border border-line-strong px-4 py-2 hover:border-wax-hi disabled:opacity-40">{busy === it.address ? "Taking back…" : "Take back"}</button>
+                          className="rounded-full border border-line-strong px-4 py-2 hover:border-wax-hi disabled:opacity-40">{busy === it.address ? "Taking back…" : pk ? "Take back the rest" : "Take back"}</button>
                       </>
                     )}
                     <button type="button" onClick={() => forget(it)} className="px-2 py-2 text-faint hover:text-ink">Remove</button>
