@@ -1,0 +1,351 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Sealpay: how it works</title>
+<style>
+  @font-face { font-family: Geist; font-weight: 400; src: url(../../apps/web/src/assets/og/Geist-Regular.ttf); }
+  @font-face { font-family: Geist; font-weight: 600; src: url(../../apps/web/src/assets/og/Geist-SemiBold.ttf); }
+  @font-face { font-family: GeistMono; font-weight: 500; src: url(../../apps/web/src/assets/og/GeistMono-Medium.ttf); }
+  @font-face { font-family: Serif; font-style: normal; src: url(../../apps/sealpay/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2); }
+  @font-face { font-family: Serif; font-style: italic; src: url(../../apps/sealpay/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2); }
+  :root { --night: #0d0b0a; --ink: #f3ece0; --muted: #a79b8a; --faint: #6f6558; --paper: #efe5d3; --paper2: #e3d6bf; --paper-ink: #2a211b; --wax: #a12a2a; --waxhi: #d0473f; --brass: #cfa86a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--night); }
+  #v { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: var(--ink); font-family: Geist; }
+  .abs { position: absolute; }
+  .glow { inset: 0; background: radial-gradient(ellipse 1100px 700px at var(--gx, 62%) 48%, #2b1d16 0%, rgba(13,11,10,0) 70%); }
+  .grain { inset: 0; opacity: .5; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>"); }
+  .paper { background-color: var(--paper); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .15  0 0 0 .08 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>"); }
+
+  /* captions */
+  .cap { left: 150px; top: 330px; width: 640px; }
+  .cap .n { font-family: GeistMono; font-size: 22px; letter-spacing: .24em; color: var(--brass); }
+  .cap h2 { font-family: Serif; font-weight: 400; font-size: 112px; line-height: .95; margin-top: 22px; letter-spacing: -.01em; }
+  .cap h2 i { color: var(--waxhi); }
+  .cap p { font-size: 30px; line-height: 1.4; color: var(--muted); margin-top: 28px; max-width: 560px; }
+
+  /* envelope */
+  #stage { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #env { width: 760px; height: 476px; left: -380px; top: -238px; perspective: 2200px; }
+  #envwrap { left: 1240px; top: 640px; }
+  .inner { inset: 0; border-radius: 10px; background: #cdbb9c; box-shadow: 0 60px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.25); }
+  #letter { left: 42px; width: 676px; height: 420px; border-radius: 6px; background: #f6efe2; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 40px 48px; color: var(--paper-ink); overflow: hidden; }
+  #letter .k { font-family: GeistMono; font-size: 15px; letter-spacing: .26em; color: #8a7a64; display: flex; justify-content: space-between; }
+  #letter .tag { border: 1.5px solid #b9a888; border-radius: 99px; padding: 4px 14px; font-size: 13px; }
+  #letter .amt { font-family: Serif; font-size: 132px; line-height: 1; margin-top: 34px; }
+  #letter .amt i { color: var(--wax); }
+  #letter .note { font-family: Serif; font-style: italic; font-size: 46px; margin-top: 26px; min-height: 56px; }
+  #letter .from { font-family: Serif; font-style: italic; font-size: 30px; color: #7b6c58; position: absolute; left: 48px; bottom: 34px; }
+  .caret { display: inline-block; width: 3px; height: 44px; background: var(--wax); vertical-align: -6px; margin-left: 3px; }
+  #pocket { inset: 0; }
+  #flap { left: 0; top: 0; width: 760px; height: 286px; transform-origin: 50% 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  #flapface { inset: 0; }
+  #seal { left: 380px; top: 284px; width: 0; height: 0; }
+  #seal svg { position: absolute; left: -92px; top: -92px; }
+  #ripple { left: 380px; top: 284px; width: 0; height: 0; }
+  #ripple div { position: absolute; border: 3px solid var(--waxhi); border-radius: 50%; }
+  #flecks { left: 380px; top: 0; width: 0; height: 0; }
+  #flecks i { position: absolute; width: 10px; height: 6px; border-radius: 1px; }
+
+  /* link chip */
+  #chip { left: 1240px; top: 960px; transform: translateX(-50%); white-space: nowrap; font-family: GeistMono; font-size: 26px; background: #15110f; border: 1px solid #3a2f27; border-radius: 16px; padding: 18px 26px; color: var(--muted); }
+  #chip b { color: var(--ink); font-weight: 500; }
+  #chip .key { color: var(--brass); }
+
+  /* phone */
+  #phone { left: 1015px; top: 90px; width: 470px; height: 900px; border-radius: 64px; background: #110e0c; border: 2px solid #2c241e; box-shadow: 0 60px 140px rgba(0,0,0,.6), inset 0 0 0 10px #0a0807; overflow: hidden; }
+  #phone .hd { height: 130px; border-bottom: 1px solid #241d18; display: flex; align-items: flex-end; gap: 16px; padding: 0 34px 22px; }
+  #phone .av { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #6d5a48, #3b3029); display: grid; place-items: center; font-weight: 600; font-size: 22px; }
+  #phone .nm { font-size: 24px; font-weight: 600; } #phone .st { font-size: 16px; color: var(--faint); margin-top: 2px; }
+  .msgs { position: absolute; left: 24px; right: 24px; top: 160px; bottom: 30px; }
+  .b { position: absolute; max-width: 330px; font-size: 22px; line-height: 1.35; padding: 16px 20px; border-radius: 26px; transform-origin: var(--o, left) bottom; }
+  .them { left: 0; background: #241d18; color: var(--ink); border-bottom-left-radius: 8px; }
+  .me { right: 0; background: #3a1716; color: var(--ink); border-bottom-right-radius: 8px; --o: right; }
+  .card { width: 330px; padding: 0; overflow: hidden; }
+  .card .pv { height: 176px; display: grid; place-items: center; position: relative; }
+  .card .pv svg { position: relative; z-index: 1; }
+  .card .tx { padding: 16px 20px 18px; } .card .tx .t { font-weight: 600; } .card .tx .u { font-family: GeistMono; font-size: 16px; color: #d39d95; margin-top: 6px; }
+  .dots span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); margin: 0 3px; }
+
+  /* features */
+  .feat { width: 470px; height: 300px; border-radius: 28px; background: #15110f; border: 1px solid #2c241e; padding: 40px 40px; }
+  .feat .ic { height: 64px; }
+  .feat h3 { font-family: Serif; font-weight: 400; font-size: 52px; margin-top: 22px; }
+  .feat p { font-size: 24px; line-height: 1.4; color: var(--muted); margin-top: 12px; }
+  #chains { left: 960px; top: 900px; transform: translateX(-50%); display: flex; gap: 18px; }
+  #chains span { white-space: nowrap; font-family: GeistMono; font-size: 24px; letter-spacing: .14em; border: 1px solid #3a2f27; border-radius: 99px; padding: 14px 28px; color: var(--ink); }
+  #chains span.c { color: var(--brass); border-color: #5b4630; }
+
+  /* end */
+  #end { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #end .wm { font-family: Serif; font-size: 150px; line-height: 1; margin-top: 30px; letter-spacing: -.01em; }
+  #end .tl { font-family: Serif; font-style: italic; font-size: 52px; color: var(--muted); margin-top: 18px; }
+  #end .url { font-family: GeistMono; font-size: 30px; letter-spacing: .14em; color: var(--brass); margin-top: 52px; }
+
+  /* intro */
+  #intro { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #intro h1 { font-family: Serif; font-weight: 400; font-size: 150px; line-height: .95; letter-spacing: -.015em; }
+  #intro h1 i { color: var(--waxhi); }
+  #intro .w { display: inline-block; }
+  #intro .eb { font-family: GeistMono; font-size: 24px; letter-spacing: .3em; color: var(--brass); margin-bottom: 40px; }
+</style>
+</head>
+<body>
+<div id="v">
+  <div class="abs glow" id="glow"></div>
+
+  <!-- intro -->
+  <div class="abs" id="intro">
+    <div class="eb" id="ieb">SEALPAY</div>
+    <h1><span class="w">Money</span> <span class="w">that</span> <span class="w">arrives</span><br /><span class="w">like</span> <span class="w">a</span> <span class="w"><i>letter.</i></span></h1>
+  </div>
+
+  <!-- captions -->
+  <div class="abs cap" id="c1"><div class="n">01 — WRITE</div><h2>Write it.</h2><p>Who it's for, how much, and a note. USDC, SOL, ETH or BTC.</p></div>
+  <div class="abs cap" id="c2"><div class="n">02 — SEAL</div><h2>Seal it.</h2><p>Your wallet funds a one-time envelope. Its key lives only inside the link.</p></div>
+  <div class="abs cap" id="c3"><div class="n">03 — SEND</div><h2>Send it<br/><i>anywhere.</i></h2><p>Email, WhatsApp, Telegram, DMs. Anywhere a link can go.</p></div>
+  <div class="abs cap" id="c4"><div class="n">04 — OPEN</div><h2>They break<br/>the <i>seal.</i></h2><p>The money lands in their wallet. No account. No app. Nothing held by us.</p></div>
+
+  <!-- envelope -->
+  <div class="abs" id="stage">
+    <div class="abs" id="envwrap">
+      <div class="abs" id="env">
+        <div class="abs inner"></div>
+        <div class="abs paper" id="letter">
+          <div class="k"><span>SEALPAY</span><span class="tag" id="ltag">SEALED</span></div>
+          <div class="amt"><span id="amt">0</span> <i>USDC</i></div>
+          <div class="note"><span id="note"></span><span class="caret" id="caret"></span></div>
+          <div class="from" id="lfrom">— Tobi</div>
+        </div>
+        <svg class="abs" id="pocket" width="760" height="476" viewBox="0 0 760 476">
+          <defs>
+            <linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece1cd"/><stop offset="1" stop-color="#e2d5bd"/></linearGradient>
+            <filter id="pn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .15  0 0 0 .07 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+          </defs>
+          <path d="M0 10 Q0 0 10 0 L380 264 L750 0 Q760 0 760 10 L760 466 Q760 476 750 476 L10 476 Q0 476 0 466 Z" fill="url(#pk)"/>
+          <path d="M0 10 Q0 0 10 0 L380 264 L750 0 Q760 0 760 10 L760 466 Q760 476 750 476 L10 476 Q0 476 0 466 Z" fill="#000" filter="url(#pn)"/>
+          <path d="M6 470 L380 250 L754 470" fill="none" stroke="#c9b48f" stroke-width="2"/>
+          <path d="M10 0 L380 264 L750 0" fill="none" stroke="#c4ad86" stroke-width="2"/>
+        </svg>
+        <div class="abs" id="flap"><div class="abs" id="flapface"></div></div>
+        <div class="abs" id="ripple"><div id="r1"></div><div id="r2"></div></div>
+        <div class="abs" id="seal"></div>
+        <div class="abs" id="flecks"></div>
+      </div>
+    </div>
+    <div class="abs" id="chip"><b>sealpay.fun</b>/open#k=<span class="key">7Gx9aQ2mVkPz…</span></div>
+  </div>
+
+  <!-- phone -->
+  <div class="abs" id="phone">
+    <div class="hd"><div class="av">A</div><div><div class="nm">Ada</div><div class="st">online</div></div></div>
+    <div class="msgs">
+      <div class="b them" id="m1" style="top:20px">dinner was so good last night</div>
+      <div class="b me" id="m2" style="top:116px">my treat. open this</div>
+      <div class="b me card" id="m3" style="top:212px">
+        <div class="pv paper" id="pv"></div>
+        <div class="tx"><div class="t">Tobi sent you an envelope</div><div class="u">sealpay.fun · tap the seal to open</div></div>
+      </div>
+      <div class="b them" id="m4" style="top:556px"><span class="dots"><span></span><span></span><span></span></span></div>
+      <div class="b them" id="m5" style="top:556px">no way. opening it rn</div>
+    </div>
+  </div>
+
+  <!-- features -->
+  <div class="abs" id="ftitle" style="left:0;width:1920px;top:150px;text-align:center;font-family:Serif;font-size:96px">And that's just one envelope.</div>
+  <div class="abs feat" id="f1" style="left:215px;top:400px"><div class="ic" id="ic1"></div><h3>Group envelopes</h3><p>One link in the group chat. The first N to open it each grab a share.</p></div>
+  <div class="abs feat" id="f2" style="left:725px;top:400px"><div class="ic" id="ic2"></div><h3>Timed envelopes</h3><p>Locked until the moment you pick. Nobody can open it early.</p></div>
+  <div class="abs feat" id="f3" style="left:1235px;top:400px"><div class="ic" id="ic3"></div><h3>Take it back</h3><p>Not opened yet? Pull the money back to your wallet any time.</p></div>
+  <div class="abs" id="chains"><span class="c">SOLANA</span><span class="c">BASE</span><span class="c">BITCOIN</span><span>USDC · SOL · ETH · BTC</span></div>
+
+  <!-- end -->
+  <div class="abs" id="end">
+    <div id="endseal" style="position:relative;width:260px;height:260px"></div>
+    <div class="wm" id="ewm">Sealpay</div>
+    <div class="tl" id="etl">Money that arrives like a letter.</div>
+    <div class="url" id="eurl">SEALPAY.FUN</div>
+  </div>
+
+  <div class="abs grain"></div>
+</div>
+
+<script>
+const DURATION = 36;
+// ---------- seal svg ----------
+function blob(cx, cy, r) { const p = []; for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; const rr = r + 2.6 * Math.sin(5 * a) + 1.8 * Math.sin(9 * a + 1.3) + 1.2 * Math.sin(14 * a + 2.1) + (Math.sin(3 * a + 0.4) > 0.85 ? 3 : 0); p.push(`${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`); } return `M${p.join("L")}Z`; }
+const BLOB = blob(60, 60, 50);
+const CRACK = "M58 0 L63 18 L55 31 L64 46 L54 60 L66 74 L57 88 L63 104 L58 120";
+function sealSvg(size, id, halves) {
+  const dots = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2; return `<circle cx="${60 + 31 * Math.cos(a)}" cy="${60 + 31 * Math.sin(a)}" r="1.25" fill="#4a1012" opacity=".8"/>`; }).join("");
+  const face = `<path d="${BLOB}" fill="url(#w${id})"/><path d="${BLOB}" fill="none" stroke="#3d0d0f" stroke-opacity=".5"/>
+    <circle cx="60" cy="60" r="37" fill="url(#p${id})"/><circle cx="60" cy="60" r="37" fill="none" stroke="#4a1012" stroke-width="2.2"/>
+    <circle cx="60.6" cy="60.8" r="37" fill="none" stroke="#e0665c" stroke-opacity=".35"/>${dots}
+    <text x="61" y="76" text-anchor="middle" font-family="Serif" font-style="italic" font-size="50" fill="#e0665c" fill-opacity=".35">S</text>
+    <text x="60" y="75" text-anchor="middle" font-family="Serif" font-style="italic" font-size="50" fill="#4a1012">S</text>
+    <ellipse cx="44" cy="34" rx="16" ry="7" transform="rotate(-30 44 34)" fill="#fff" opacity=".13"/>`;
+  const body = halves
+    ? `<g id="${id}L" clip-path="url(#l${id})">${face}</g><g id="${id}R" clip-path="url(#r${id})">${face}</g>`
+    : face;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" style="overflow:visible"><defs>
+    <radialGradient id="w${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#d0473f"/><stop offset=".55" stop-color="#a12a2a"/><stop offset="1" stop-color="#5e1517"/></radialGradient>
+    <radialGradient id="p${id}" cx="58%" cy="62%" r="60%"><stop offset="0" stop-color="#b3332f"/><stop offset="1" stop-color="#7a1d1f"/></radialGradient>
+    <clipPath id="l${id}"><path d="${CRACK} L0 120 L0 0 Z"/></clipPath><clipPath id="r${id}"><path d="${CRACK} L120 120 L120 0 Z"/></clipPath>
+    <filter id="s${id}" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter></defs>
+    <g filter="url(#s${id})">${body}</g></svg>`;
+}
+document.getElementById("seal").innerHTML = sealSvg(184, "s", true);
+document.getElementById("endseal").innerHTML = sealSvg(260, "e", false);
+document.getElementById("pv").innerHTML = `<div style="position:absolute;inset:26px 40px;border-radius:6px;background:#e9dcc5;box-shadow:0 8px 20px rgba(0,0,0,.25)"><svg width="250" height="124" viewBox="0 0 250 124" style="position:absolute;inset:0"><path d="M0 0 L125 72 L250 0" fill="#e1d2b7" stroke="#c4ad86" stroke-width="1.5"/></svg></div>` + sealSvg(64, "p", false);
+const icons = {
+  ic1: `<svg width="140" height="64" viewBox="0 0 140 64">${[0, 1, 2].map((i) => `<g transform="translate(${i * 38} ${i % 2 ? 6 : 0})"><rect x="0" y="10" width="64" height="42" rx="4" fill="#e9dcc5"/><path d="M0 10 L32 34 L64 10" fill="none" stroke="#b8a079" stroke-width="2"/><circle cx="32" cy="34" r="8" fill="#a12a2a"/></g>`).join("")}</svg>`,
+  ic2: `<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="34" r="26" fill="none" stroke="#cfa86a" stroke-width="3"/><path d="M32 18 L32 34 L44 40" fill="none" stroke="#f3ece0" stroke-width="3" stroke-linecap="round"/><rect x="26" y="2" width="12" height="5" rx="2" fill="#cfa86a"/></svg>`,
+  ic3: `<svg width="64" height="64" viewBox="0 0 64 64"><path d="M50 30 A20 20 0 1 1 38 13" fill="none" stroke="#cfa86a" stroke-width="3" stroke-linecap="round"/><path d="M30 6 L40 13 L32 22" fill="none" stroke="#f3ece0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+for (const [k, v] of Object.entries(icons)) document.getElementById(k).innerHTML = v;
+
+// flecks: deterministic confetti of wax and brass
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const FL = Array.from({ length: 56 }, () => ({ a: -Math.PI / 2 + (rnd() - .5) * 2.4, v: 650 + rnd() * 750, s: .6 + rnd() * .9, r: rnd() * 720 - 360, c: ["#d0473f", "#cfa86a", "#a12a2a", "#efe5d3"][Math.floor(rnd() * 4)], d: rnd() * .25 }));
+const flecks = document.getElementById("flecks");
+flecks.innerHTML = FL.map((f) => `<i style="background:${f.c}"></i>`).join("");
+const flEls = [...flecks.children];
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eo = (p) => 1 - Math.pow(1 - p, 3);
+const eio = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const back = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const st = (el, o) => { el = typeof el === "string" ? $(el) : el; for (const k in o) el.style[k] = o[k]; };
+/** fade in over [a, a+d], hold, fade out over [b-d, b] */
+const win = (t, a, b, d = .5) => Math.min(eo(seg(t, a, a + d)), 1 - eio(seg(t, b - d, b)));
+function showCap(id, t, a, b) {
+  const o = win(t, a, b, .55), p = eo(seg(t, a, a + .9));
+  st(id, { opacity: o, transform: `translateY(${(1 - p) * 40}px)` });
+}
+
+const NOTE = "Dinner's on me.";
+function render(t) {
+  // ----- intro 0–4.6 -----
+  const io = 1 - eio(seg(t, 3.9, 4.6));
+  st("intro", { opacity: io });
+  st("ieb", { opacity: eo(seg(t, .2, 1)), transform: `translateY(${(1 - eo(seg(t, .2, 1))) * 14}px)`, letterSpacing: `${lerp(.6, .3, eo(seg(t, .2, 1.4)))}em` });
+  [...document.querySelectorAll("#intro .w")].forEach((w, i) => {
+    const p = eo(seg(t, .5 + i * .14, 1.3 + i * .14));
+    st(w, { opacity: p, transform: `translateY(${(1 - p) * 60}px)`, filter: `blur(${(1 - p) * 10}px)` });
+  });
+  $("v").style.setProperty("--gx", `${lerp(50, 62, eio(seg(t, 3.6, 5)))}%`);
+
+  // ----- captions -----
+  showCap("c1", t, 4.6, 10.2);
+  showCap("c2", t, 10.2, 15.8);
+  showCap("c3", t, 15.9, 21.6);
+  showCap("c4", t, 21.7, 27.8);
+
+  // ----- envelope stage -----
+  // visible 4.6–16.6 (then flies to the phone) and 21.4–27.9
+  const sIn1 = eo(seg(t, 4.5, 5.4));
+  const toPhone = eio(seg(t, 15.9, 16.9));
+  const sIn2 = eo(seg(t, 21.3, 22.1));
+  const sOut2 = eio(seg(t, 27.3, 28));
+  let envO, envS = 1, envX = 0, envY = 0, envR = 0;
+  if (t < 21) { envO = sIn1 * (1 - toPhone); envS = lerp(.92, 1, sIn1) * lerp(1, .32, toPhone); envX = lerp(0, 10, toPhone); envY = lerp(60 * (1 - sIn1), -260, toPhone); envR = lerp(-2, 3, toPhone); }
+  else { envO = sIn2 * (1 - sOut2); envS = lerp(.9, 1, sIn2) * lerp(1, .94, sOut2); envY = (1 - sIn2) * 50; envR = 0; }
+  st("envwrap", { opacity: envO, transform: `translate(${envX}px, ${envY}px) scale(${envS}) rotate(${envR}deg)` });
+
+  // letter: up during write, down into envelope when sealing; up again on open
+  const down = eio(seg(t, 10.4, 11.4));
+  const up = eo(seg(t, 23.3, 24.6));
+  const letterUp = t < 21 ? 1 - down : up;
+  const ly = lerp(34, -330, letterUp);
+  st("letter", { top: `${ly}px` });
+  // typing
+  const amt = t < 21 ? Math.round(25 * eo(seg(t, 5.6, 6.6))) : 25;
+  $("amt").textContent = amt;
+  const n = t < 21 ? Math.floor(NOTE.length * seg(t, 6.9, 8.6)) : NOTE.length;
+  $("note").textContent = NOTE.slice(0, n);
+  $("caret").style.opacity = t > 5.6 && t < 10.2 && Math.floor(t * 2.2) % 2 === 0 ? 1 : 0;
+  $("lfrom").style.opacity = t < 21 ? eo(seg(t, 8.8, 9.4)) : 1;
+  $("ltag").textContent = t < 21 ? "SEALED" : "RECEIVED";
+  $("ltag").style.opacity = t < 21 ? 0 : eo(seg(t, 24.6, 25.2));
+
+  // flap: open (180) during write, closes when sealing, opens on open
+  const close = eio(seg(t, 11.2, 12.1));
+  const reopen = eio(seg(t, 22.9, 23.8));
+  const ang = t < 21 ? lerp(180, 0, close) : lerp(0, 180, reopen);
+  const flapOpenSide = ang > 90;
+  st("flap", { transform: `rotateX(${ang}deg)`, zIndex: flapOpenSide ? 0 : 3 });
+  $("letter").style.zIndex = 1; $("pocket").style.zIndex = 2;
+  st("flapface", { background: flapOpenSide ? "linear-gradient(180deg,#c9b694,#d8c7a8)" : `linear-gradient(180deg,#e6d8bf,#ddcdb1)`, filter: `brightness(${1 - Math.sin((ang / 180) * Math.PI) * .18})` });
+  // the flap's inner face sits under everything once open: draw it behind the inner card
+  $("flap").style.zIndex = flapOpenSide ? 0 : 3;
+  document.querySelector(".inner").style.zIndex = flapOpenSide ? 0 : 0;
+  if (flapOpenSide) { $("flap").style.zIndex = -1; }
+
+  // seal: stamps at 12.0, cracks at 22.3
+  const stamp = seg(t, 12.0, 12.55);
+  const crack = eo(seg(t, 22.25, 23.3));
+  const sealVis = t < 21 ? (t >= 12 ? 1 : 0) : 1;
+  const sSc = t < 21 ? lerp(2.4, 1, eo(stamp)) * (1 + Math.sin(seg(t, 12.45, 12.9) * Math.PI) * .06) : 1 + Math.sin(seg(t, 21.9, 22.3) * Math.PI) * .08;
+  st("seal", { opacity: sealVis * (t < 21 ? eo(seg(t, 12, 12.2)) : 1), transform: `scale(${sSc})`, zIndex: 5 });
+  const L = $("sL"), R = $("sR");
+  L.setAttribute("transform", `translate(${-crack * 46} ${crack * crack * 140}) rotate(${-crack * 32} 40 70)`);
+  R.setAttribute("transform", `translate(${crack * 46} ${crack * crack * 140}) rotate(${crack * 32} 80 70)`);
+  $("seal").style.opacity = t < 21 ? $("seal").style.opacity : 1 - eio(seg(t, 22.7, 23.4));
+  // ripple after stamp
+  [["r1", 12.4], ["r2", 12.6]].forEach(([id, a]) => {
+    const p = seg(t, a, a + .9), r = lerp(80, 260, eo(p));
+    st(id, { left: `${-r}px`, top: `${-r}px`, width: `${2 * r}px`, height: `${2 * r}px`, opacity: t < 21 && p > 0 && p < 1 ? (1 - p) * .8 : 0 });
+  });
+
+  // flecks burst on open
+  const ft = t - 23.5;
+  flEls.forEach((el, i) => {
+    const f = FL[i], tt = ft - f.d;
+    if (t < 21 || tt <= 0 || tt > 2.4) { el.style.opacity = 0; return; }
+    const x = Math.cos(f.a) * f.v * tt * .55, y = Math.sin(f.a) * f.v * tt * .55 + 700 * tt * tt + 60;
+    st(el, { opacity: 1 - seg(tt, 1.6, 2.4), transform: `translate(${x}px, ${y}px) rotate(${f.r * tt}deg) scale(${f.s})` });
+  });
+
+  // link chip
+  const chipO = win(t, 13.3, 16.1, .5);
+  st("chip", { opacity: chipO, transform: `translateX(-50%) translateY(${(1 - eo(seg(t, 13.3, 14.1))) * 24}px)` });
+
+  // ----- phone 16.2–21.6 -----
+  const ph = win(t, 16.2, 21.6, .6);
+  st("phone", { opacity: ph, transform: `translateY(${(1 - eo(seg(t, 16.2, 17))) * 60}px)` });
+  const pop = (id, a, b = 99) => { const p = back(seg(t, a, a + .45)); const o = clamp(seg(t, a, a + .2)) * (1 - seg(t, b, b + .15)); st(id, { opacity: o, transform: `scale(${lerp(.7, 1, clamp(p, 0, 1.2))})` }); };
+  pop("m1", 16.5); pop("m2", 17.1); pop("m3", 17.6); pop("m4", 18.9, 19.9); pop("m5", 20.0);
+  document.querySelectorAll("#m4 .dots span").forEach((d, i) => { d.style.transform = `translateY(${Math.sin((t * 8) - i * .8) * 3}px)`; });
+
+  // ----- features 27.9–32.4 -----
+  const fo = win(t, 27.9, 32.5, .5);
+  st("ftitle", { opacity: fo, transform: `translateY(${(1 - eo(seg(t, 27.9, 28.7))) * 30}px)` });
+  ["f1", "f2", "f3"].forEach((id, i) => {
+    const p = eo(seg(t, 28.3 + i * .22, 29.1 + i * .22));
+    st(id, { opacity: Math.min(p, 1 - eio(seg(t, 32, 32.5))), transform: `translateY(${(1 - p) * 70}px)` });
+  });
+  const cp = eo(seg(t, 29.6, 30.4));
+  st("chains", { opacity: Math.min(cp, 1 - eio(seg(t, 32, 32.5))), transform: `translateX(-50%) translateY(${(1 - cp) * 24}px)` });
+
+  // ----- end 32.6–36 -----
+  const es = seg(t, 32.6, 33.15);
+  st("endseal", { opacity: eo(seg(t, 32.6, 32.8)), transform: `scale(${lerp(2.6, 1, eo(es)) * (1 + Math.sin(seg(t, 33.05, 33.5) * Math.PI) * .05)})` });
+  [["ewm", 33.2], ["etl", 33.55], ["eurl", 33.95]].forEach(([id, a]) => { const p = eo(seg(t, a, a + .7)); st(id, { opacity: p, transform: `translateY(${(1 - p) * 22}px)` }); });
+  st("end", { opacity: t > 32.5 ? 1 : 0 });
+}
+window.render = render;
+window.DURATION = DURATION;
+render(0);
+// Live preview when opened directly; the renderer sets ?capture to drive it frame by frame.
+if (!location.search.includes("capture")) {
+  const start = performance.now();
+  const loop = (now) => { render(((now - start) / 1000) % DURATION); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
