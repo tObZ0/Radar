@@ -1,0 +1,15 @@
+{
+  "name": "sigil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Etch a rune, summon an API. Runes on Bitcoin where every etching owns an HTTP-402 endpoint.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}

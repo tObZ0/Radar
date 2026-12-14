@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sigil rune altar</title>
+<meta name="claude:search" content="Sigil is a Bitcoin Runes altar where etching a rune also deploys a pay-per-call HTTP 402 API. You type a rune name, pick a spell school and price, watch the real runestone bytes get carved onto a standing stone, then call the endpoint, pay a simulated Lightning invoice or mint the rune to cast for free each block. Looks like a carved granite monolith with orange glyphs; similar to a token launchpad or L402 API marketplace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top band">
+  <a class="mark" href="#">SIGIL</a>
+  <div class="chain" id="chain"><span>block <b id="tip">…</b></span><span><b id="fee">…</b> sat/vB</span><span id="mode">connecting</span></div>
+</header>
+
+<main>
+<section class="hero band">
+  <div class="intro">
+    <h1>Etch a rune and it becomes an API that bills machines</h1>
+    <p>On Sigil, the transaction that etches a rune also binds a spell: an HTTP 402 endpoint that AI agents and bots pay per call in sats over Lightning. Anyone who holds the rune casts it free, with mana that refills every Bitcoin block.</p>
+  </div>
+  <div class="altar">
+    <figure class="stone-wrap">
+      <svg id="stone" viewBox="0 0 420 560" role="img" aria-label="Runestone preview"></svg>
+      <figcaption id="stonecap">Live preview of the runestone</figcaption>
+    </figure>
+    <form id="etch" class="panel" autocomplete="off">
+      <h2>Etch a spell</h2>
+      <label>Rune name <small id="minlen"></small><input id="f-rune" value="WHISPERING•TIDES" maxlength="40" spellcheck="false"></label>
+      <div class="row">
+        <label>Symbol<input id="f-symbol" value="ᚹ" maxlength="2"></label>
+        <label>School<select id="f-school"><option value="oracle">Oracle</option><option value="scry">Scry</option><option value="omen">Omen</option></select></label>
+      </div>
+      <label id="w-prompt">Incantation<textarea id="f-prompt" rows="3">You read the tides of the mempool. Answer like a lighthouse keeper: two short sentences, then a warning.</textarea></label>
+      <label id="w-feed" hidden>Feed<select id="f-feed"><option value="fees">Fee rate</option><option value="tip">Chain tip</option><option value="leyline">Leyline (busiest spells)</option></select></label>
+      <div class="row">
+        <label>Price, sats per call<input id="f-price" type="number" min="1" max="100000" value="21"></label>
+        <label>Mint amount<input id="f-amount" inputmode="numeric" value="1000"></label>
+      </div>
+      <div class="row">
+        <label>Mint cap<input id="f-cap" inputmode="numeric" value="21000"></label>
+        <label>Mana: hold this many for 1 free call per block<input id="f-mana" inputmode="numeric" value="1000"></label>
+      </div>
+      <label class="check"><input id="f-tide" type="checkbox" checked> Tidal price: rises with the mempool fee rate</label>
+      <button id="etch-btn" type="submit">Etch and bind</button>
+      <p class="err" id="etch-err" role="alert"></p>
+    </form>
+  </div>
+  <div class="bytes panel">
+    <div class="bytes-head"><h3>Runestone output</h3><span id="bytecount"></span><button class="ghost" id="copy-hex" type="button">Copy</button></div>
+    <pre><code id="hex"></code></pre>
+    <p class="note" id="decoded"></p>
+  </div>
+</section>
+
+<section class="rite band" id="rite">
+  <h2>Call a spell the way a machine would</h2>
+  <p class="lede">Pick a spell, send a request, and follow the 402 handshake: the challenge, the Lightning payment, the paid call. Or mint the rune and cast as a holder.</p>
+  <div class="console">
+    <div class="controls panel">
+      <label>Spell<select id="c-spell"></select></label>
+      <label>Input<input id="c-input" value="Is now a good time to etch?"></label>
+      <div class="btns">
+        <button id="b-call" type="button">Call</button>
+        <button id="b-pay" type="button" disabled>Pay invoice</button>
+        <button id="b-retry" type="button" disabled>Call with token</button>
+      </div>
+      <div class="btns">
+        <button class="ghost" id="b-mint" type="button">Mint to my wallet</button>
+        <button class="ghost" id="b-hold" type="button">Cast as holder</button>
+        <button class="ghost" id="b-mine" type="button">Mine a block</button>
+      </div>
+      <p class="note" id="wallet"></p>
+    </div>
+    <ol class="log" id="log" aria-live="polite"></ol>
+  </div>
+</section>
+
+<section class="spells band">
+  <div class="spells-head">
+    <h2>Spells bound to this altar</h2>
+    <p class="note">Each paid call splits <b id="split"></b>.</p>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="echoes band">
+  <h2>Echoes</h2>
+  <ul id="echoes"></ul>
+</section>
+
+<section class="how band">
+  <h2>One transaction carves the coin and the endpoint</h2>
+  <div class="steps">
+    <div><h3>Commit</h3><p>A taproot output commits to the rune name's bytes. Six blocks later the name can be revealed, so nobody can front-run it.</p></div>
+    <div><h3>Reveal</h3><p>The reveal spends that output. Its OP_RETURN runestone etches the rune; the same witness carries a <code>sigil</code> inscription with the spell's manifest: school, incantation, price, mana rule.</p></div>
+    <div><h3>Bind</h3><p>The altar's indexer sees the etching and opens <code>/s/RUNE</code>. It is also listed as an MCP tool at <code>/mcp</code>, so agents find it.</p></div>
+    <div><h3>Cast</h3><p>Strangers get <code>402 Payment Required</code> with an L402 macaroon and invoice. Holders sign with their address and spend mana instead. Fees go 80% to the etcher, 15% to the holders' hoard, 5% to the altar.</p></div>
+  </div>
+  <p class="note fine" id="honesty">The runestone bytes and the name rules match the Runes protocol. On this page the chain, the Lightning wallet and holder signatures are simulated, so nothing here spends real bitcoin. The spells and calls you see are sample data.</p>
+</section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

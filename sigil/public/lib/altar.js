@@ -1,0 +1,336 @@
+// The Altar: spell registry, mana, pricing, revenue split, and the HTTP surface.
+// `altar.handle(Request) -> Response` uses only Web-standard APIs, so the same
+// code serves real HTTP in Node and runs fully inside the browser demo.
+
+import {
+  parseSpaced, spaced, runeToBigInt, encipher, runestoneScript, decipher,
+  commitment, minimumLength, estimateHeight, toHex,
+} from './runes.js';
+import { mintMacaroon, verifyL402, SimLightning, sha256, hex } from './l402.js';
+
+export const SCHOOLS = {
+  oracle: 'Answers with a model, steered by the etcher\'s incantation',
+  scry: 'Reads live chain state: fees, tip, the leyline of busiest spells',
+  omen: 'Block-seeded randomness: every block casts new lots',
+};
+export const SPLIT = { etcher: 80, hoard: 15, altar: 5 }; // percent of each paid call
+const FEEDS = ['fees', 'tip', 'leyline'];
+const enc = new TextEncoder();
+
+export class SimChain {
+  constructor(height = estimateHeight()) { this.height = height; this.minedAt = Date.now(); }
+  tip() { return this.height; }
+  feeRate() { return 3 + Math.round(13 * (1 + Math.sin(this.height / 3))); } // sat/vB, a slow tide
+  mine(n = 1) { this.height += n; this.minedAt = Date.now(); return this.height; }
+}
+
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body, (_, v) => (typeof v === 'bigint' ? v.toString() : v), 2), {
+    status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...headers },
+  });
+const fail = (status, error, extra = {}) => json({ error, ...extra }, status);
+
+function big(v, field, dflt = 0n) {
+  if (v === undefined || v === null || v === '') return dflt;
+  if (!/^\d+$/.test(String(v))) throw new Error(`${field} must be a whole number`);
+  return BigInt(v);
+}
+
+// ord inscription envelope: OP_FALSE OP_IF "ord" <tags...> OP_0 <body> OP_ENDIF
+export function inscriptionEnvelope(contentType, body, metaprotocol) {
+  const bytes = typeof body === 'string' ? enc.encode(body) : body;
+  const s = [0x00, 0x63];
+  const push = (d) => {
+    const n = d.length;
+    if (n <= 75) s.push(n); else if (n <= 255) s.push(0x4c, n); else s.push(0x4d, n & 0xff, n >> 8);
+    s.push(...d);
+  };
+  push(enc.encode('ord'));
+  push([1]); push(enc.encode(contentType));
+  if (metaprotocol) { push([7]); push(enc.encode(metaprotocol)); }
+  s.push(0x00);
+  for (let i = 0; i < bytes.length; i += 520) push(bytes.slice(i, i + 520));
+  s.push(0x68);
+  return Uint8Array.from(s);
+}
+
+export class Altar {
+  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, verifyHolder } = {}) {
+    if (!rootKey) throw new Error('rootKey required');
+    Object.assign(this, { rootKey, lightning, chain, oracle, sim });
+    this.verifyHolder = verifyHolder ?? (async () => sim); // swap for BIP-322 in production
+    this.spells = new Map();
+    this.balances = new Map(); // `${rune}|${address}` -> bigint
+    this.mana = new Map();     // `${rune}|${address}` -> { block, used }
+    this.tokens = new Map();   // macaroon -> uses
+    this.echoes = [];          // recent calls, newest first
+  }
+
+  // ---------- etching ----------
+  async etch(input) {
+    const { name, spacers } = parseSpaced(input.rune ?? '');
+    const tip = this.chain.tip();
+    const min = minimumLength(tip);
+    if (name.length < min) throw new Error(`at block ${tip} names need ${min}+ letters`);
+    if (this.spells.has(name)) throw new Error(`${spaced(name, spacers)} is already etched`);
+    const school = input.school ?? 'oracle';
+    if (!SCHOOLS[school]) throw new Error(`school must be one of ${Object.keys(SCHOOLS).join(', ')}`);
+    const symbol = [...(input.symbol || '¤')][0];
+    const divisibility = Number(input.divisibility ?? 0);
+    const premine = big(input.premine, 'premine');
+    const amount = big(input.amount, 'amount', 1000n);
+    const cap = big(input.cap, 'cap', 21000n);
+    const price = Number(input.price ?? 21);
+    if (!Number.isInteger(price) || price < 1 || price > 100000) throw new Error('price must be 1-100000 sats');
+    const manaPer = big(input.manaPer, 'manaPer', amount);
+    if (manaPer < 1n) throw new Error('manaPer must be at least 1');
+    const prompt = String(input.prompt ?? '').slice(0, 2000);
+    const feed = input.feed ?? 'fees';
+    if (school === 'scry' && !FEEDS.includes(feed)) throw new Error(`feed must be one of ${FEEDS.join(', ')}`);
+    if (school === 'oracle' && !prompt.trim()) throw new Error('an oracle needs an incantation (prompt)');
+
+    const etching = {
+      name, spacers, symbol, divisibility, premine, turbo: true,
+      terms: { amount, cap, height: [BigInt(tip), BigInt(tip + 52560)] },
+    };
+    const payload = encipher(etching);
+    const script = runestoneScript(payload);
+    const manifest = {
+      p: 'sigil', op: 'bind', rune: spaced(name, spacers), school,
+      ...(school === 'oracle' ? { prompt } : {}), ...(school === 'scry' ? { feed } : {}),
+      price, tide: Boolean(input.tide), mana: { per: manaPer.toString(), calls: 1 }, split: SPLIT,
+    };
+    const manifestJson = JSON.stringify(manifest);
+    const envelope = inscriptionEnvelope('application/json', manifestJson, 'sigil');
+
+    const spell = {
+      name, spacers, spaced: spaced(name, spacers), symbol, divisibility, school, prompt, feed,
+      price, tide: Boolean(input.tide), manaPer, premine, amount, cap, minted: 0n,
+      etcher: String(input.etcher || 'bc1p…etcher'), etchedAt: tip,
+      calls: 0, revenue: { etcher: 0, hoard: 0, altar: 0 }, freeCalls: 0,
+    };
+    this.spells.set(name, spell);
+    if (premine > 0n) this.credit(name, spell.etcher, premine);
+    return {
+      spell: this.view(spell),
+      endpoint: `/s/${name}`,
+      runestone: { script: toHex(script), payload: toHex(payload), bytes: script.length, decoded: decipher(script) },
+      commitment: toHex(commitment(name)),
+      inscription: { manifest, envelope: toHex(envelope), bytes: envelope.length },
+      reveal: 'Put the commitment and the inscription envelope in one taproot tapscript; reveal it at least 6 blocks after the commit, with the runestone as an OP_RETURN output of the same transaction.',
+    };
+  }
+
+  credit(name, address, amt) {
+    const k = `${name}|${address}`;
+    this.balances.set(k, (this.balances.get(k) ?? 0n) + amt);
+  }
+
+  mint(runeInput, address) {
+    const spell = this.find(runeInput);
+    if (!address) throw new Error('address required');
+    const tip = this.chain.tip();
+    if (spell.minted >= spell.cap) throw new Error('mint cap reached');
+    if (tip < spell.etchedAt) throw new Error('mint not open yet');
+    spell.minted += 1n;
+    this.credit(spell.name, address, spell.amount);
+    return { rune: spell.spaced, address, balance: this.balance(spell.name, address), minted: spell.minted, cap: spell.cap };
+  }
+
+  balance(name, address) { return this.balances.get(`${name}|${address}`) ?? 0n; }
+
+  find(runeInput) {
+    const { name } = parseSpaced(decodeURIComponent(String(runeInput)));
+    const spell = this.spells.get(name);
+    if (!spell) throw Object.assign(new Error(`no spell bound to ${name}`), { status: 404 });
+    return spell;
+  }
+
+  price(spell) {
+    if (!spell.tide) return spell.price;
+    return Math.ceil(spell.price * Math.max(1, this.chain.feeRate() / 10));
+  }
+
+  manaFor(spell, address) {
+    const per = Number(this.balance(spell.name, address) / spell.manaPer);
+    const tip = this.chain.tip();
+    const m = this.mana.get(`${spell.name}|${address}`);
+    const used = m && m.block === tip ? m.used : 0;
+    return { perBlock: per, left: Math.max(0, per - used), block: tip };
+  }
+
+  view(spell) {
+    const holders = [...this.balances.entries()].filter(([k, v]) => k.startsWith(spell.name + '|') && v > 0n).length;
+    return {
+      rune: spell.spaced, name: spell.name, symbol: spell.symbol, school: spell.school,
+      ...(spell.school === 'oracle' ? { prompt: spell.prompt } : {}), ...(spell.school === 'scry' ? { feed: spell.feed } : {}),
+      price: this.price(spell), basePrice: spell.price, tide: spell.tide,
+      mana: `hold ${spell.manaPer} ${spell.symbol} for 1 free call every block`,
+      supply: { premine: spell.premine, amount: spell.amount, cap: spell.cap, minted: spell.minted },
+      etchedAt: spell.etchedAt, calls: spell.calls, freeCalls: spell.freeCalls, revenue: spell.revenue, holders,
+    };
+  }
+
+  // ---------- casting ----------
+  async cast(spell, input, caller) {
+    const tip = this.chain.tip();
+    if (spell.school === 'scry') {
+      if (spell.feed === 'tip') return { height: tip, minimumNameLength: minimumLength(tip) };
+      if (spell.feed === 'fees') {
+        const r = this.chain.feeRate();
+        return { feeRate: r, unit: 'sat/vB', mood: r < 8 ? 'low tide: etch now' : r < 20 ? 'steady' : 'storm: wait' };
+      }
+      return { leyline: [...this.spells.values()].sort((a, b) => b.calls - a.calls).slice(0, 5).map((s) => ({ rune: s.spaced, calls: s.calls, sats: s.revenue.etcher + s.revenue.hoard + s.revenue.altar })) };
+    }
+    if (spell.school === 'omen') {
+      const h = hex(await sha256(`${tip}|${spell.name}|${input}|${caller}`));
+      const roll = parseInt(h.slice(0, 8), 16);
+      return { block: tip, seed: h, d20: (roll % 20) + 1, lot: ['fortune', 'patience', 'peril', 'silence', 'harvest', 'the void'][roll % 6] };
+    }
+    const question = String(input ?? '').slice(0, 2000);
+    if (this.oracle) {
+      const answer = await this.oracle({ system: spell.prompt, input: question, rune: spell.spaced });
+      return { answer, model: 'live' };
+    }
+    return {
+      answer: `The oracle sleeps (no model bound on this altar). Asked "${question || '…'}", under the incantation: "${spell.prompt.slice(0, 160)}"`,
+      model: 'offline',
+    };
+  }
+
+  async challenge(spell, calls = 1) {
+    const sats = this.price(spell) * calls;
+    const { invoice, paymentHash } = await this.lightning.createInvoice(sats, `${spell.spaced} ×${calls}`);
+    const macaroon = await mintMacaroon(this.rootKey, {
+      paymentHash,
+      caveats: [`rune=${spell.name}`, `calls=${calls}`, `sats=${sats}`, `expires=${Date.now() + 3600_000}`],
+    });
+    return { sats, invoice, macaroon };
+  }
+
+  async invoke(spell, request, input) {
+    const auth = request.headers.get('authorization') ?? '';
+    const caller = auth.split(/\s+/)[1]?.slice(0, 24) ?? 'anon';
+    let path;
+    if (/^L402\s/i.test(auth)) {
+      let v;
+      try { v = await verifyL402(this.rootKey, auth); } catch (e) { return fail(401, 'invalid_l402', { detail: e.message }); }
+      if (v.caveats.rune !== spell.name) return fail(401, 'invalid_l402', { detail: `token is bound to ${v.caveats.rune}` });
+      const used = this.tokens.get(v.macaroon) ?? 0;
+      const allowed = Number(v.caveats.calls ?? 1);
+      if (used >= allowed) return fail(401, 'token_spent', { detail: `all ${allowed} calls used` });
+      this.tokens.set(v.macaroon, used + 1);
+      if (used === 0) {
+        const sats = Number(v.caveats.sats ?? 0);
+        const hoard = Math.floor((sats * SPLIT.hoard) / 100), altar = Math.floor((sats * SPLIT.altar) / 100);
+        spell.revenue.hoard += hoard; spell.revenue.altar += altar; spell.revenue.etcher += sats - hoard - altar;
+      }
+      path = { via: 'l402', callsLeft: allowed - used - 1 };
+    } else if (/^Rune\s/i.test(auth)) {
+      const address = auth.split(/\s+/)[1];
+      const sig = request.headers.get('x-rune-signature') ?? '';
+      const tip = this.chain.tip();
+      if (!(await this.verifyHolder(address, sig, `sigil:${spell.name}:${tip}`))) return fail(401, 'bad_signature', { sign: `sigil:${spell.name}:${tip}` });
+      const m = this.manaFor(spell, address);
+      if (m.left < 1) return this.paywall(spell, m.perBlock ? `mana spent for block ${tip}; refills next block` : `no ${spell.symbol} held by ${address}`);
+      const k = `${spell.name}|${address}`;
+      const cur = this.mana.get(k);
+      this.mana.set(k, { block: tip, used: cur && cur.block === tip ? cur.used + 1 : 1 });
+      spell.freeCalls++;
+      path = { via: 'mana', manaLeft: m.left - 1, refillsAt: tip + 1 };
+    } else {
+      return this.paywall(spell, null, Number(new URL(request.url).searchParams.get('calls') ?? 1));
+    }
+    spell.calls++;
+    const result = await this.cast(spell, input, caller);
+    this.echoes.unshift({ rune: spell.spaced, symbol: spell.symbol, via: path.via, sats: path.via === 'l402' ? this.price(spell) : 0, block: this.chain.tip(), at: Date.now() });
+    this.echoes.length = Math.min(this.echoes.length, 40);
+    return json({ rune: spell.spaced, school: spell.school, ...path, result });
+  }
+
+  async paywall(spell, reason, calls = 1) {
+    calls = Math.min(Math.max(1, Math.floor(calls) || 1), 100);
+    const c = await this.challenge(spell, calls);
+    return json({
+      error: 'payment_required', rune: spell.spaced, reason,
+      price: { sats: c.sats, perCall: this.price(spell), calls, tide: spell.tide ? `${this.chain.feeRate()} sat/vB` : null },
+      pay: { invoice: c.invoice, macaroon: c.macaroon, then: 'Authorization: L402 <macaroon>:<preimage>' },
+      hold: { rule: `hold ${spell.manaPer} ${spell.symbol} = 1 free call per block`, then: 'Authorization: Rune <address> + X-Rune-Signature: BIP-322 sig of sigil:<RUNE>:<tip>' },
+    }, 402, {
+      'www-authenticate': `L402 macaroon="${c.macaroon}", invoice="${c.invoice}"`,
+      'x-sigil-price': String(c.sats),
+      'x-sigil-mana': `${spell.manaPer} ${spell.name}/call/block`,
+    });
+  }
+
+  // ---------- MCP (JSON-RPC over HTTP) ----------
+  async mcp(request) {
+    const msg = await request.json().catch(() => null);
+    if (!msg || msg.jsonrpc !== '2.0') return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }, 400);
+    const reply = (result) => json({ jsonrpc: '2.0', id: msg.id, result });
+    if (msg.method?.startsWith('notifications/')) return new Response(null, { status: 202 });
+    if (msg.method === 'initialize') {
+      return reply({ protocolVersion: '2025-06-18', capabilities: { tools: { listChanged: true } }, serverInfo: { name: 'sigil-altar', version: '0.1.0' } });
+    }
+    if (msg.method === 'tools/list') {
+      return reply({ tools: [...this.spells.values()].map((s) => ({
+        name: s.name.toLowerCase(),
+        description: `${s.spaced} ${s.symbol} (${s.school}). ${this.price(s)} sats/call or hold ${s.manaPer} for 1 free call per block. ${s.school === 'oracle' ? s.prompt.slice(0, 140) : SCHOOLS[s.school]}`,
+        inputSchema: { type: 'object', properties: { input: { type: 'string' } } },
+      })) });
+    }
+    if (msg.method === 'tools/call') {
+      let spell;
+      try { spell = this.find(String(msg.params?.name ?? '').toUpperCase()); } catch (e) { return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: e.message } }); }
+      const res = await this.invoke(spell, request, msg.params?.arguments?.input ?? '');
+      const body = await res.json();
+      return reply({ content: [{ type: 'text', text: JSON.stringify(body) }], isError: res.status !== 200, ...(res.status === 402 ? { _meta: { l402: body.pay } } : {}) });
+    }
+    return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: `unknown method ${msg.method}` } });
+  }
+
+  // ---------- router ----------
+  async handle(request) {
+    const url = new URL(request.url);
+    const p = url.pathname;
+    const body = async () => (request.method === 'POST' ? await request.json().catch(() => ({})) : {});
+    try {
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-rune-signature', 'access-control-expose-headers': 'www-authenticate, x-sigil-price, x-sigil-mana' } });
+      if (p === '/api/state') {
+        const tip = this.chain.tip();
+        return json({ sim: this.sim, tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
+      }
+      if (p === '/api/etch' && request.method === 'POST') return json(await this.etch(await body()), 201);
+      if (p === '/api/mint' && request.method === 'POST') { const b = await body(); return json(this.mint(b.rune, b.address)); }
+      if (p === '/api/balance') { const s = this.find(url.searchParams.get('rune')); const a = url.searchParams.get('address'); return json({ rune: s.spaced, address: a, balance: this.balance(s.name, a), mana: this.manaFor(s, a) }); }
+      if (this.sim && p === '/api/mine' && request.method === 'POST') return json({ tip: this.chain.mine(), feeRate: this.chain.feeRate() });
+      if (this.sim && p === '/api/pay' && request.method === 'POST') return json(await this.lightning.pay((await body()).invoice));
+      if (p === '/mcp' && request.method === 'POST') return this.mcp(request);
+      const m = /^\/s\/([^/]+)(\/manifest)?$/.exec(p);
+      if (m) {
+        const spell = this.find(m[1]);
+        if (m[2]) return json(this.view(spell));
+        const input = request.method === 'POST' ? (await body()).input : url.searchParams.get('q');
+        return this.invoke(spell, request, input ?? '');
+      }
+      return fail(404, 'not_found');
+    } catch (e) {
+      return fail(e.status ?? 400, 'bad_request', { detail: e.message });
+    }
+  }
+}
+
+// Sample spells for a fresh altar (simulation only).
+export async function seed(altar) {
+  const tip = altar.chain.tip();
+  const spells = [
+    { rune: 'FEE•WHISPERER', symbol: '≋', school: 'scry', feed: 'fees', price: 3, tide: true, amount: '500', manaPer: '500' },
+    { rune: 'MEMPOOL•ORACLE', symbol: 'ᛟ', school: 'oracle', price: 21, amount: '1000', manaPer: '2000',
+      prompt: 'You are an oracle that lives in the Bitcoin mempool. Answer in two sentences, plainly, then give one cryptic line.' },
+    { rune: 'BLOCK•OMENS', symbol: 'ᚱ', school: 'omen', price: 1, amount: '100', manaPer: '100' },
+    { rune: 'THE•LEYLINE', symbol: 'ᛝ', school: 'scry', feed: 'leyline', price: 2, amount: '250', manaPer: '250' },
+  ];
+  for (const s of spells) {
+    if (s.rune.replace(/•/g, '').length >= minimumLength(tip)) await altar.etch({ ...s, etcher: 'bc1p…sample' });
+  }
+}
