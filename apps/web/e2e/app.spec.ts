@@ -123,3 +123,18 @@ test("block API reports per-block rune activity", async ({ request }) => {
   for (let i = 1; i < blocks.length; i++) expect(blocks[i].height).toBeLessThan(blocks[i - 1].height);
   expect((await request.get("/api/blocks?limit=500")).status()).toBe(400);
 });
+
+test("share cards: pages advertise a real 1200×630 PNG", async ({ page, request }) => {
+  for (const path of ["/", "/features"]) {
+    await page.goto(path);
+    const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(og).toBeTruthy();
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    const res = await request.get(new URL(og!).pathname);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+    const buf = await res.body();
+    expect(buf.readUInt32BE(16)).toBe(1200);
+    expect(buf.readUInt32BE(20)).toBe(630);
+  }
+});

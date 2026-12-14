@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: { default: "Runecast · Bitcoin Runes intelligence", template: "%s · Runecast" },
   description: "Runecast reads every Bitcoin Runes transaction from the blocks themselves: wallets, flows, etchings and smart money, with nothing estimated.",
   applicationName: "Runecast",
+  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+  openGraph: { type: "website", siteName: "Runecast" },
+  twitter: { card: "summary_large_image" },
   icons: { icon: "/icon.svg" },
 };
 export const viewport: Viewport = { themeColor: "#0e0e10", colorScheme: "dark" };
