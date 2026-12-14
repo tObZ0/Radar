@@ -32,7 +32,7 @@ export function WalletsView() {
             <Input value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="bc1p… / bc1q… / 1… / 3…" aria-label="Bitcoin address" />
             <Button variant="primary">Open</Button>
           </form>
-          <p className="mt-2 text-xs text-faint">Only a public address is needed. Runecast never asks for keys or seed phrases.</p>
+          <p className="mt-2 text-xs text-faint">Only a public address is needed. Runelens never asks for keys or seed phrases.</p>
         </Card>
         <Card title="Compare two wallets">
           <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (a.trim() && b.trim()) setCmp([a.trim(), b.trim()]); }}>

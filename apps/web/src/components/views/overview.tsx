@@ -15,7 +15,7 @@ import { useMe } from "../providers";
 import { Badge, Button, Card, Empty, ErrorState, PageHeader, Rows, Segmented, Skeleton, Stat, Table, Td, Th, Unavailable } from "../ui";
 
 const DEFAULT: WidgetId[] = WIDGETS.map((w) => w.id);
-const LOCAL_KEY = "rc.dashboard.widgets";
+const LOCAL_KEY = "rl.dashboard.widgets";
 
 function useLayout() {
   const me = useMe();
@@ -260,7 +260,7 @@ function CastWidget() {
         <div className="relative border-b border-line p-5 lg:border-r lg:border-b-0">
           <div className="rune-pattern fade-edges pointer-events-none absolute inset-0" aria-hidden />
           <div className="relative">
-            <Eyebrow>The cast</Eyebrow>
+            <Eyebrow>Block ring</Eyebrow>
             <BlockRing count={36} className="mx-auto mt-2 max-w-[380px]" />
             <RingLegend className="mt-1 justify-center" />
           </div>

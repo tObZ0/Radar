@@ -84,7 +84,7 @@ export function FeaturesTour() {
             <dl className="grid gap-6 sm:grid-cols-2">
               {[
                 ["Blocks", "Bitcoin Core RPC or an Esplora node. Reorg-safe, with exact rollback."],
-                ["Rune state", "Computed by Runecast's own indexer from decoded runestones."],
+                ["Rune state", "Computed by Runelens's own indexer from decoded runestones."],
                 ["Market prices", "Shown only when a named provider returns them. Never estimated."],
                 ["Coverage", "Runes etched before the index window are flagged as partial coverage."],
               ].map(([t, d]) => (

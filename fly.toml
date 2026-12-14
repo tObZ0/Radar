@@ -1,4 +1,4 @@
-# Fly.io config for the Runecast indexing worker (apps/worker).
+# Fly.io config for the Runelens indexing worker (apps/worker).
 # The web app runs on Vercel; both share one Postgres (Neon).
 #
 #   fly apps create <app-name>            # once; then set `app` below
@@ -8,7 +8,7 @@
 #
 # No [http_service]: the worker takes no public traffic, so Fly never auto-stops it.
 
-app = "runecast-worker"
+app = "runelens-worker"
 primary_region = "iad"   # next to Neon (aws us-east-1) and Vercel (iad1)
 
 [build]

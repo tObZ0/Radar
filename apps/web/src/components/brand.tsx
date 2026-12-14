@@ -1,5 +1,5 @@
 /**
- * Runecast identity: the mark (an open ring with a cast stone and the
+ * Runelens identity: the mark (an open ring (the lens) with a glint and the
  * Raidho rune ᚱ, "journey"), the wordmark, and hand-drawn Elder Futhark glyphs
  * used for feature icons and quiet background patterns. Glyphs are drawn as
  * strokes so they render identically everywhere (no runic font needed).
@@ -20,7 +20,7 @@ export function Wordmark({ className, size = "md" }: { className?: string; size?
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <Mark className={size === "lg" ? "size-9" : size === "sm" ? "size-5" : "size-6"} />
-      <span className={cn("font-semibold tracking-[-0.02em] text-ink", size === "lg" ? "text-2xl" : size === "sm" ? "text-sm" : "text-[15px]")}>Runecast</span>
+      <span className={cn("font-semibold tracking-[-0.02em] text-ink", size === "lg" ? "text-2xl" : size === "sm" ? "text-sm" : "text-[15px]")}>Runelens</span>
     </span>
   );
 }

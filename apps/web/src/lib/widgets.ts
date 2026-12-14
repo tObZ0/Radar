@@ -1,6 +1,6 @@
 /** Overview dashboard widgets, in default order. Persisted per user in preferences.dashboard.widgets. */
 export const WIDGETS = [
-  { id: "cast", name: "The cast", description: "Live ring of the latest indexed blocks and their rune activity" },
+  { id: "cast", name: "Block ring", description: "Live ring of the latest indexed blocks and their rune activity" },
   { id: "kpis", name: "Key metrics", description: "Index-wide 24h totals" },
   { id: "activity", name: "Onchain activity", description: "Hourly rune transactions, mints and transfers" },
   { id: "trending", name: "Trending runes", description: "24h activity against the prior 24h" },

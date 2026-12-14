@@ -1,5 +1,5 @@
 /**
- * Runecast worker: a single long-running process that
+ * Runelens worker: a single long-running process that
  *   - indexes Runes from Bitcoin blocks (reorg-safe, resumable from the DB checkpoint)
  *   - syncs BTC price and rune market data
  *   - takes holder-distribution snapshots

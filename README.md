@@ -1,8 +1,8 @@
-# Runecast
+# Runelens
 
 **Read the runes before they move.**
 
-Onchain intelligence for Bitcoin Runes. Runecast indexes Runes directly from Bitcoin blocks and turns them into research tools: rune analytics, wallet behaviour classification, smart-money tracking, an etching monitor, flow graphs, alerts, watchlists and an AI analyst that answers only from indexed data.
+Onchain intelligence for Bitcoin Runes. Runelens indexes Runes directly from Bitcoin blocks and turns them into research tools: rune analytics, wallet behaviour classification, smart-money tracking, an etching monitor, flow graphs, alerts, watchlists and an AI analyst that answers only from indexed data.
 
 Every figure on the platform comes from the indexer or a named provider. If a source is down or a metric cannot be measured, the page says so and shows nothing in its place. The platform never estimates, back-fills or invents values, and it never asks for private keys or seed phrases.
 
@@ -23,7 +23,7 @@ Every figure on the platform comes from the indexer or a named provider. If a so
 | Dashboard | `/dashboard` | The product, with the sidebar app shell |
 
 **Brand:**
-- **Mark:** an open ring with a cast stone and the rune ᚱ (Raidho, "journey").
+- **Mark:** an open ring (the lens) with a glint and the rune ᚱ (Raidho, "journey").
 - **Instrument glyphs:** each instrument carries an Elder Futhark rune chosen for its meaning: ᚠ wealth for the Explorer, ᛗ people for Wallets, ᛊ victory for Smart Money, ᚲ torch for Etchings, ᚱ journey for Flow, ᚨ wisdom for the Analyst, ᛉ protection for Alerts and ᛟ heritage for Watchlists.
 - **Drawing:** glyphs are drawn as SVG strokes (`components/brand.tsx`), so they render without a runic font.
 

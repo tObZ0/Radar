@@ -22,7 +22,7 @@ export function AuthView({ mode }: { mode: "login" | "register" }) {
     <div className="relative flex min-h-dvh items-center justify-center px-4">
       <div className="rune-pattern fade-edges pointer-events-none absolute inset-0" aria-hidden />
       <div className="relative w-full max-w-sm">
-        <Link href="/" className="mb-8 flex justify-center" aria-label="Runecast home">
+        <Link href="/" className="mb-8 flex justify-center" aria-label="Runelens home">
           <Wordmark size="lg" />
         </Link>
         <form
@@ -55,7 +55,7 @@ export function AuthView({ mode }: { mode: "login" | "register" }) {
             {mode === "login" ? <>No account? <Link className="text-accent" href="/register">Create one</Link></> : <>Have an account? <Link className="text-accent" href="/login">Sign in</Link></>}
           </p>
         </form>
-        <p className="mt-4 text-center text-[11px] leading-relaxed text-faint">Your account stores watchlists, alerts and notes. Runecast never asks for wallet private keys or seed phrases.</p>
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-faint">Your account stores watchlists, alerts and notes. Runelens never asks for wallet private keys or seed phrases.</p>
       </div>
     </div>
   );

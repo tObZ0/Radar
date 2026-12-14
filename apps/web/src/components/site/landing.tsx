@@ -43,7 +43,7 @@ export function Landing() {
               <span className="text-accent">before they move.</span>
             </h1>
             <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-muted">
-              Runecast decodes every runestone in every Bitcoin block: mints, transfers, etchings and burns. It turns them into wallet intelligence, smart-money signals and live alerts. Nothing is estimated.
+              Runelens decodes every runestone in every Bitcoin block: mints, transfers, etchings and burns. It turns them into wallet intelligence, smart-money signals and live alerts. Nothing is estimated.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/dashboard" className="group inline-flex h-11 items-center gap-2 rounded-md bg-accent px-5 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-strong">
@@ -58,7 +58,7 @@ export function Landing() {
 
           <motion.figure initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.9, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }} className="card relative mx-auto w-full max-w-[480px] p-5 sm:p-7">
             <div className="mb-1 flex items-center justify-between">
-              <Eyebrow>The cast</Eyebrow>
+              <Eyebrow>Block ring</Eyebrow>
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">last 36 blocks</span>
             </div>
             <BlockRing count={36} />
@@ -112,7 +112,7 @@ export function Landing() {
       <section className="mx-auto max-w-6xl px-5 pt-28">
         <motion.div {...rise} className="max-w-2xl">
           <Eyebrow>From block to signal</Eyebrow>
-          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">Runecast reads the chain itself.</h2>
+          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">Runelens reads the chain itself.</h2>
         </motion.div>
         <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
           {[
@@ -154,7 +154,7 @@ export function Landing() {
               <div className="relative">
                 <Eyebrow>No guesswork</Eyebrow>
                 <h2 className="mt-3 text-3xl font-semibold tracking-[-0.025em]">If it can&apos;t be measured, it isn&apos;t shown.</h2>
-                <p className="mt-4 text-sm leading-relaxed text-muted">Runecast would rather show you a clear gap than a confident guess.</p>
+                <p className="mt-4 text-sm leading-relaxed text-muted">Runelens would rather show you a clear gap than a confident guess.</p>
               </div>
             </div>
             <dl className="divide-y divide-line">

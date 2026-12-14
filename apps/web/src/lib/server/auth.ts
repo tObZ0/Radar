@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@rune/db";
 
-export const SESSION_COOKIE = "rc_session";
+export const SESSION_COOKIE = "rl_session";
 const SESSION_DAYS = 30;
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

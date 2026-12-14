@@ -1,6 +1,6 @@
 # Deployment
 
-Runecast is two processes that share one PostgreSQL database:
+Runelens is two processes that share one PostgreSQL database:
 
 - **web**: Next.js. Stateless and horizontally scalable. Can run on Vercel.
 - **worker**: the indexer and alert engine. A single long-running instance. It must **not** run on serverless and must not run as more than one replica.
@@ -41,22 +41,22 @@ Compose runs `postgres`, `redis`, a one-shot `migrate`, `worker` (with a healthc
 
 This is the setup the repo is configured for (`apps/web/vercel.json`, `fly.toml`, `.github/workflows/deploy-worker.yml`).
 
-1. **Database (Neon via Vercel).** In the Vercel dashboard open the `runecast` project, then Storage, then Create Database, then Neon, region `iad1`, and connect it to the project. Vercel adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the project.
+1. **Database (Neon via Vercel).** In the Vercel dashboard open the `runelens` project, then Storage, then Create Database, then Neon, region `iad1`, and connect it to the project. Vercel adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the project.
    - The web app uses the pooled `DATABASE_URL`.
    - The worker and migrations use the **direct** URL. The worker holds long transactions while indexing, which a transaction pooler would break.
    - Cost note: the worker touches the database every few seconds, so Neon's compute never scales to zero. At the minimum size (0.25 CU) that is about 180 CU-hours a month. The free plan's 100 CU-hours run out partway through the month, so plan on Neon Launch (about $20/month at that size) for continuous operation.
 2. **Worker (Fly.io).**
    ```bash
    fly auth login
-   fly apps create runecast-worker          # or another name; update `app` in fly.toml
-   fly secrets set -a runecast-worker \
+   fly apps create runelens-worker          # or another name; update `app` in fly.toml
+   fly secrets set -a runelens-worker \
      DATABASE_URL="<Neon DATABASE_URL_UNPOOLED>" \
      WEBHOOK_SIGNING_SECRET="$(openssl rand -hex 32)" \
      MAGICEDEN_API_KEY="<optional>"
    fly deploy --remote-only --ha=false     # runs migrations, then starts one machine
    fly logs                                 # watch it catch up to the tip
    ```
-   For deploys from GitHub, add `FLY_API_TOKEN` (`fly tokens create deploy -a runecast-worker`) as a repository secret. `.github/workflows/deploy-worker.yml` then deploys on every push to `main` that touches the worker, and on demand.
+   For deploys from GitHub, add `FLY_API_TOKEN` (`fly tokens create deploy -a runelens-worker`) as a repository secret. `.github/workflows/deploy-worker.yml` then deploys on every push to `main` that touches the worker, and on demand.
 3. **Web (Vercel).** The project builds `apps/web` with the monorepo commands from `vercel.json`. Set `APP_URL` to the production origin. Writes from any other origin are refused. Optionally also set `ANTHROPIC_API_KEY` and `REDIS_URL`.
    - Vercel Authentication is on for `*.vercel.app` URLs by default. Turn it off, or add a custom domain, when the site should be public. Until then, link previews and visitors without a Vercel login can't load it.
 4. **Verify.** Open `/status`. The worker heartbeat should be under three minutes old and the lag near 0 once the window has been indexed (about 5 minutes for 144 blocks).

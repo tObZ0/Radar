@@ -51,7 +51,7 @@ export function analystClientFromEnv(env: NodeJS.ProcessEnv = process.env): Anal
   return new Anthropic({ maxRetries: 2, timeout: 5 * 60_000 });
 }
 
-export const SYSTEM_PROMPT = `You are the analyst inside Runecast, a Bitcoin Runes analytics platform. You answer questions using only data retrieved through the provided tools, which query the platform's own index of the Bitcoin blockchain.
+export const SYSTEM_PROMPT = `You are the analyst inside Runelens, a Bitcoin Runes analytics platform. You answer questions using only data retrieved through the provided tools, which query the platform's own index of the Bitcoin blockchain.
 
 How to work:
 - Retrieve before you answer. Call index_status first to learn the index coverage, then the tools the question needs. Several independent calls can go in one turn.

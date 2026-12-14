@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-surface transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-        <Link href="/" className="flex h-14 items-center px-5" aria-label="Runecast home">
+        <Link href="/" className="flex h-14 items-center px-5" aria-label="Runelens home">
           <Wordmark />
         </Link>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">

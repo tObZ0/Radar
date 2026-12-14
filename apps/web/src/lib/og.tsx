@@ -28,7 +28,7 @@ async function fonts() {
   ];
 }
 
-/** An evenly ticked dial (decorative, not data) around the Runecast mark. */
+/** An evenly ticked dial (decorative, not data) around the Runelens mark. */
 function Dial() {
   const size = 440, c = size / 2, r0 = 168, r1 = 196;
   const ticks = Array.from({ length: 72 }, (_, i) => {
@@ -67,7 +67,7 @@ export async function renderOg({ eyebrow, title, sub }: { eyebrow: string[]; tit
               <circle cx={25.19} cy={6.81} r={1.9} fill={C.accent} />
               <path d="M12.5 23V9l7 3.5-7 3.5 7.5 7" fill="none" stroke={C.ink} strokeWidth={2.1} strokeLinecap="square" strokeLinejoin="miter" />
             </svg>
-            <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.02em" }}>Runecast</div>
+            <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.02em" }}>Runelens</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontFamily: "GeistMono", fontSize: 18, letterSpacing: "0.14em", color: C.accent, marginBottom: 28 }}>

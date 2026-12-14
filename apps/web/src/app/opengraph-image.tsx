@@ -1,6 +1,6 @@
 import { OG_SIZE, renderOg } from "@/lib/og";
 
-export const alt = "Runecast: read the runes before they move. Bitcoin Runes intelligence from the blocks themselves.";
+export const alt = "Runelens: read the runes before they move. Bitcoin Runes intelligence from the blocks themselves.";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

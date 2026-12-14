@@ -82,7 +82,7 @@ export async function deliverPending(log: Logger, db: PrismaClient = prisma): Pr
           method: "POST",
           redirect: "error",
           signal: AbortSignal.timeout(10_000),
-          headers: { "content-type": "application/json", "user-agent": "Runecast-Webhook/1", ...(secret ? { "x-rune-signature": signPayload(secret, body) } : {}) },
+          headers: { "content-type": "application/json", "user-agent": "Runelens-Webhook/1", ...(secret ? { "x-rune-signature": signPayload(secret, body) } : {}) },
           body,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

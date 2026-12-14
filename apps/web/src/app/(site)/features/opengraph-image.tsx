@@ -1,6 +1,6 @@
 import { OG_SIZE, renderOg } from "@/lib/og";
 
-export const alt = "Runecast features: eight instruments for Bitcoin Runes, from the explorer to the grounded AI analyst.";
+export const alt = "Runelens features: eight instruments for Bitcoin Runes, from the explorer to the grounded AI analyst.";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

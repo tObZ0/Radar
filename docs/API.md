@@ -9,7 +9,7 @@ All endpoints return JSON. Rune amounts are decimal strings in base units, and `
 - 429 `RATE_LIMITED`, with a `Retry-After` header
 - 503 `PROVIDER_UNAVAILABLE` / `DATABASE_UNAVAILABLE`
 
-**Writes** (POST, PATCH, DELETE) require a session cookie (`rc_session`) and an `Origin` header that matches `APP_URL`.
+**Writes** (POST, PATCH, DELETE) require a session cookie (`rl_session`) and an `Origin` header that matches `APP_URL`.
 
 **Rate limits** apply per user, or per IP when signed out, per route group per minute. The default is 120; the overrides are listed below.
 

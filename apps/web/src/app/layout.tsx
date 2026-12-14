@@ -5,11 +5,11 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Runecast · Bitcoin Runes intelligence", template: "%s · Runecast" },
-  description: "Runecast reads every Bitcoin Runes transaction from the blocks themselves: wallets, flows, etchings and smart money, with nothing estimated.",
-  applicationName: "Runecast",
+  title: { default: "Runelens · Bitcoin Runes intelligence", template: "%s · Runelens" },
+  description: "Runelens reads every Bitcoin Runes transaction from the blocks themselves: wallets, flows, etchings and smart money, with nothing estimated.",
+  applicationName: "Runelens",
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  openGraph: { type: "website", siteName: "Runecast" },
+  openGraph: { type: "website", siteName: "Runelens" },
   twitter: { card: "summary_large_image" },
   icons: { icon: "/icon.svg" },
 };
