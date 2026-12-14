@@ -5,16 +5,22 @@ import { useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/site";
 import { WaxSeal } from "@/components/seal";
 import { WalletButton } from "@/components/wallet";
-import { USDC_MINT, explorerTx } from "@/lib/config";
-import { type EnvelopeState, decimalsOf, envelopeKeypair, envelopeLink, formatUnits, openEnvelope, readEnvelope, seedFromString } from "@/lib/envelope";
+import { BASE_CHAIN_ID, BASE_RPC_URL, BASE_USDC, USDC_MINT, baseExplorerTx, explorerTx } from "@/lib/config";
+import { type EvmAsset, type EvmState, evmAccount, evmChain, evmClient, formatEvm, openEvmEnvelope, readEvmEnvelope } from "@/lib/evm";
+import { friendlyEvmError } from "@/lib/evm-wallet";
+import { type Asset, type EnvelopeState, decimalsOf, envelopeKeypair, envelopeLink, formatUnits, openEnvelope, readEnvelope, seedFromString } from "@/lib/envelope";
 import { friendlyError } from "@/lib/errors";
 import { type PacketState, packetLink, readPacket, shareKeypairs, takeBackPacket } from "@/lib/packet";
 import { type SentEnvelope, listSent, removeSent } from "@/lib/sent-store";
 import { ShareCardButton } from "@/components/share-card";
 
 /** A group envelope's state, shaped like an envelope's for the list (plus the counts). */
-type Row = EnvelopeState | (PacketState & { status: "packet" });
+type Row = EnvelopeState | (PacketState & { status: "packet" }) | { status: "base"; evm: EvmState; hash?: string };
 const isPacket = (it: SentEnvelope) => it.kind === "packet" && !!it.shares;
+const isBase = (it: SentEnvelope) => it.chain === "base";
+let baseClientCache: ReturnType<typeof evmClient> | null = null;
+const baseClient = () => (baseClientCache ??= evmClient(evmChain(BASE_CHAIN_ID, BASE_RPC_URL)));
+const shortAddr = (a?: string) => a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "your wallet";
 
 export default function SentPage() {
   const { connection } = useConnection();
@@ -27,7 +33,11 @@ export default function SentPage() {
 
   const refresh = useCallback(async (list: SentEnvelope[]) => {
     for (const it of list) { // one at a time: public RPCs rate-limit bursts
-      const st: Row | "error" = isPacket(it)
+      const st: Row | "error" = isBase(it)
+        ? await readEvmEnvelope(baseClient(), evmAccount(seedFromString(it.seed)!).address, BASE_USDC, it.asset as EvmAsset)
+            .then((evm) => ({ status: "base" as const, evm }))
+            .catch(() => "error" as const)
+        : isPacket(it)
         ? await shareKeypairs(seedFromString(it.seed)!, it.shares!)
             .then((k) => readPacket(connection, k.map((x) => x.publicKey), USDC_MINT))
             .then((p) => ({ ...p, status: "packet" as const }))
@@ -41,9 +51,21 @@ export default function SentPage() {
 
   const linkOf = (it: SentEnvelope) => it.link ? it.link : isPacket(it)
     ? packetLink(window.location.origin, { master: seedFromString(it.seed)!, n: it.shares!, from: it.from, note: it.note })
-    : envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, to: it.to, from: it.from, note: it.note });
+    : envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, ...(isBase(it) ? { chain: "base" as const, asset: it.asset } : {}), to: it.to, from: it.from, note: it.note });
 
   async function takeBack(it: SentEnvelope) {
+    if (isBase(it)) {
+      if (!it.returnTo) return;
+      setBusy(it.address); setMsg((m) => ({ ...m, [it.address]: "" }));
+      try {
+        const res = await openEvmEnvelope(baseClient(), seedFromString(it.seed)!, it.returnTo as `0x${string}`, BASE_USDC);
+        setMsg((m) => ({ ...m, [it.address]: `Returned to ${shortAddr(it.returnTo)}.` }));
+        setStates((s) => ({ ...s, [it.address]: { status: "base", evm: { status: "opened" }, hash: res.hash } }));
+      } catch (e) {
+        setMsg((m) => ({ ...m, [it.address]: friendlyEvmError(e) }));
+      } finally { setBusy(null); }
+      return;
+    }
     if (!publicKey) return;
     setBusy(it.address); setMsg((m) => ({ ...m, [it.address]: "" }));
     try {
@@ -67,7 +89,7 @@ export default function SentPage() {
 
   function forget(it: SentEnvelope) {
     const st = states[it.address];
-    const holding = st && st !== "error" && (st.status === "sealed" || (st.status === "packet" && st.sealed > 0));
+    const holding = st && st !== "error" && (st.status === "sealed" || (st.status === "packet" && st.sealed > 0) || (st.status === "base" && st.evm.status === "sealed"));
     if (holding && !confirm("This envelope still holds money. If you remove it, this device can no longer take it back. Remove anyway?")) return;
     removeSent(it.address); setItems(listSent());
   }
@@ -97,23 +119,27 @@ export default function SentPage() {
               const st = states[it.address];
               const pk = st && st !== "error" && st.status === "packet" ? st : null;
               const sealed = st && st !== "error" && st.status === "sealed" ? st : null;
-              const live = !!sealed || (!!pk && pk.sealed > 0);
+              const bs = st && st !== "error" && st.status === "base" ? st : null;
+              const bsSealed = bs?.evm.status === "sealed" ? bs.evm : null;
+              const live = !!sealed || (!!pk && pk.sealed > 0) || !!bsSealed;
+              const openedTx = st && st !== "error" && st.status === "opened" ? explorerTx(st.signature) : bs?.hash ? baseExplorerTx(bs.hash) : null;
               const label = !st ? "Checking…" : st === "error" ? "Couldn't check"
+                : bs ? (bsSealed ? "Sealed on Base · waiting to be opened" : bs.evm.status === "opened" ? "Opened · Base" : "Not sealed · Base")
                 : pk ? (pk.sealed > 0 ? `Group · ${pk.opened} of ${it.shares} grabbed` : pk.opened > 0 ? `Group · all ${it.shares} grabbed` : "Not sealed")
                 : sealed ? "Sealed · waiting to be opened" : st.status === "opened" ? "Opened" : "Not sealed";
               return (
                 <li key={it.address} className="flex flex-col gap-4 bg-night-2 p-5 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-serif text-3xl">{sealed ? formatUnits(sealed.units, decimalsOf(sealed.asset), sealed.asset === "SOL" ? 4 : 2) : it.amount}</span>
-                      <span className="font-serif text-xl italic text-wax-hi">{sealed?.asset ?? it.asset}</span>
-                      <span className="truncate text-sm text-muted">{isPacket(it) ? `split ${it.shares} ways${pk && pk.sealed > 0 ? ` · ${formatUnits(pk.remaining, decimalsOf(it.asset), it.asset === "SOL" ? 4 : 2)} left` : ""}` : `to ${it.to || "—"}`}</span>
+                      <span className="font-serif text-3xl">{sealed ? formatUnits(sealed.units, decimalsOf(sealed.asset), sealed.asset === "SOL" ? 4 : 2) : bsSealed ? formatEvm(bsSealed.units, bsSealed.asset) : it.amount}</span>
+                      <span className="font-serif text-xl italic text-wax-hi">{sealed?.asset ?? bsSealed?.asset ?? it.asset}</span>
+                      <span className="truncate text-sm text-muted">{isPacket(it) ? `split ${it.shares} ways${pk && pk.sealed > 0 ? ` · ${formatUnits(pk.remaining, decimalsOf(it.asset as Asset), it.asset === "SOL" ? 4 : 2)} left` : ""}` : `to ${it.to || "—"}`}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-faint">
                       <span className={live ? "text-brass" : ""}>{label}</span>
                       <span>{new Date(it.createdAt).toLocaleString()}</span>
                       {it.opensAt && it.opensAt > Date.now() && live && <span className="text-brass">Locked until {new Date(it.opensAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>}
-                      {st && st !== "error" && st.status === "opened" && <a href={explorerTx(st.signature)} target="_blank" rel="noreferrer noopener" className="hover:text-ink">Opening tx ↗</a>}
+                      {openedTx && <a href={openedTx} target="_blank" rel="noreferrer noopener" className="hover:text-ink">Opening tx ↗</a>}
                     </div>
                     {msg[it.address] && <p className="mt-2 break-all text-xs text-muted">{msg[it.address]}</p>}
                   </div>
@@ -121,13 +147,13 @@ export default function SentPage() {
                     {live && (
                       <>
                         <button type="button" onClick={() => { navigator.clipboard.writeText(linkOf(it)); setCopied(it.address); setTimeout(() => setCopied(null), 1500); }} className="rounded-full border border-line-strong px-4 py-2 hover:border-brass/60">{copied === it.address ? "Copied" : "Copy link"}</button>
-                        <button type="button" disabled={!publicKey || busy === it.address} onClick={() => takeBack(it)} title={publicKey ? "" : "Connect a wallet first"}
+                        <button type="button" disabled={(bs ? !it.returnTo : !publicKey) || busy === it.address} onClick={() => takeBack(it)} title={bs ? `Back to ${shortAddr(it.returnTo)}` : publicKey ? "" : "Connect a wallet first"}
                           className="rounded-full border border-line-strong px-4 py-2 hover:border-wax-hi disabled:opacity-40">{busy === it.address ? "Taking back…" : pk ? "Take back the rest" : "Take back"}</button>
                       </>
                     )}
                     {pk && pk.opened > 0 && (() => {
                       const got = pk.shares.filter((x) => x.status === "opened" && x.units !== undefined && x.recipient && x.recipient !== publicKey?.toBase58()); // not what you took back
-                      const dec = decimalsOf(it.asset), md = it.asset === "SOL" ? 4 : 2;
+                      const dec = decimalsOf(it.asset as Asset), md = it.asset === "SOL" ? 4 : 2;
                       const total = got.reduce((a, x) => a + (x.units ?? 0n), 0n);
                       const best = got.reduce((a, x) => (x.units! > a ? x.units! : a), 0n);
                       if (!got.length) return null;

@@ -14,6 +14,7 @@ import { friendlyError } from "@/lib/errors";
 import { type PacketLink, parsePacketHash } from "@/lib/packet";
 import { PacketOpen } from "@/components/packet-open";
 import { TimedOpen } from "@/components/timed-open";
+import { EvmOpen } from "@/components/evm-open";
 import { ShareCardButton } from "@/components/share-card";
 import { parseTimedHash } from "@/lib/timelock";
 
@@ -26,6 +27,8 @@ export default function OpenPage() {
   if (hash === null) return <Shell><div className="py-24" /></Shell>;
   if (timed) return <Shell><TimedOpen link={timed} onUnlocked={setHash} /></Shell>;
   if (packet) return <Shell><PacketOpen link={packet} /></Shell>;
+  const single = parseEnvelopeHash(hash);
+  if (single?.chain === "base") return <Shell><EvmOpen data={single} /></Shell>;
   return <SingleOpen hash={hash} />;
 }
 

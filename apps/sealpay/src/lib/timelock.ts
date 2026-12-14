@@ -86,7 +86,7 @@ export async function unlock(s: Sealed, client: ChainClient = drandClient(), now
 
 // ---------- timed links ----------
 
-export type TimedLink = { sealed: Sealed; n?: number; to?: string; from?: string; note?: string };
+export type TimedLink = { sealed: Sealed; n?: number; chain?: string; asset?: string; to?: string; from?: string; note?: string };
 
 /**
  * `/open#t=<ciphertext>&r=<round>&…`. The ciphertext hides "k:<envelope seed>" or
@@ -97,6 +97,8 @@ export function timedLink(origin: string, d: TimedLink): string {
   p.set("t", d.sealed.ciphertext);
   p.set("r", String(d.sealed.round));
   if (d.n) p.set("n", String(d.n));
+  if (d.chain && d.chain !== "solana") p.set("c", d.chain);
+  if (d.asset && d.chain && d.chain !== "solana") p.set("a", d.asset);
   if (d.to) p.set("to", d.to);
   if (d.from) p.set("from", d.from);
   if (d.note) p.set("note", d.note);
@@ -110,7 +112,7 @@ export function parseTimedHash(hash: string): TimedLink | null {
   if (!/^[A-Za-z0-9_-]{40,}$/.test(ciphertext) || !Number.isInteger(round) || round < 1) return null;
   const n = p.get("n") ? Number(p.get("n")) : undefined;
   const clip = (v: string | null, k: number) => (v ? v.slice(0, k) : undefined);
-  return { sealed: { round, ciphertext }, n, to: clip(p.get("to"), 120), from: clip(p.get("from"), 60), note: clip(p.get("note"), 140) };
+  return { sealed: { round, ciphertext }, n, chain: clip(p.get("c"), 10), asset: clip(p.get("a"), 8), to: clip(p.get("to"), 120), from: clip(p.get("from"), 60), note: clip(p.get("note"), 140) };
 }
 
 /** After unlocking: the ordinary (untimed) link fragment this timed link stands for. */
@@ -120,6 +122,8 @@ export function revealedHash(t: TimedLink, secret: string): string | null {
   const p = new URLSearchParams();
   if (m[1] === "k") p.set("k", m[2]);
   else { p.set("p", m[2]); p.set("n", String(t.n ?? 0)); }
+  if (t.chain) p.set("c", t.chain);
+  if (t.asset) p.set("a", t.asset);
   if (t.to) p.set("to", t.to);
   if (t.from) p.set("from", t.from);
   if (t.note) p.set("note", t.note);

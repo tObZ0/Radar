@@ -8,7 +8,10 @@ import { Envelope } from "@/components/envelope";
 import { Letter } from "@/components/letter";
 import { Nav } from "@/components/site";
 import { WalletButton } from "@/components/wallet";
-import { USDC_MINT, explorerTx } from "@/lib/config";
+import { BASE_CHAIN_ID, BASE_RPC_URL, BASE_USDC, USDC_MINT, baseExplorerTx, explorerTx } from "@/lib/config";
+import { type EvmAsset, evmAccount, evmChain, evmClient, formatEvm, fundCalls, gasReserve, readEvmEnvelope, validateEvmAmount } from "@/lib/evm";
+import { type InjectedWallet, connect as connectEvm, discoverWallets, ensureChain, friendlyEvmError, sendTx } from "@/lib/evm-wallet";
+import { type Address, erc20Abi } from "viem";
 import {
   type Asset, buildFundTransaction, confirmSignature, decimalsOf, envelopeKeypair, envelopeLink, formatUnits, minOf, newEnvelopeSeed, readEnvelope,
   seedToString, solanaPayUrl, toBaseUnits, USDC_DECIMALS, USDC_SOL_RESERVE, validateAmount,
@@ -24,6 +27,10 @@ const MIN_DELAY = 2 * 60_000, MAX_DELAY = 366 * 86_400_000;
 const localInput = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000); return d.toISOString().slice(0, 16); };
 
 type Step = "write" | "sealing" | "qr" | "sealed";
+type Net = "solana" | "base";
+
+let baseClientCache: ReturnType<typeof evmClient> | null = null;
+const baseClient = () => (baseClientCache ??= evmClient(evmChain(BASE_CHAIN_ID, BASE_RPC_URL)));
 
 export default function SendPage() {
   const { connection } = useConnection();
@@ -34,7 +41,14 @@ export default function SendPage() {
   const [timing, setTiming] = useState<"now" | "later">("now");
   const [openAt, setOpenAt] = useState("");
   const [opensAt, setOpensAt] = useState<number | null>(null);
-  const [asset, setAsset] = useState<Asset>("USDC");
+  const [net, setNet] = useState<Net>("solana");
+  const [solAsset, setAsset] = useState<Asset>("USDC");
+  const [evmAsset, setEvmAsset] = useState<EvmAsset>("USDC");
+  const [evmWallets, setEvmWallets] = useState<InjectedWallet[]>([]);
+  const [evmWallet, setEvmWallet] = useState<InjectedWallet | null>(null);
+  const [evmFrom, setEvmFrom] = useState<Address | null>(null);
+  const isBase = net === "base";
+  const asset: string = isBase ? evmAsset : solAsset;
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
@@ -59,10 +73,22 @@ export default function SendPage() {
   useEffect(() => {
     let off = false;
     setBalance(null);
+    if (isBase) {
+      if (!evmFrom) return;
+      (async () => {
+        try {
+          const c = baseClient();
+          const units = evmAsset === "ETH" ? await c.getBalance({ address: evmFrom })
+            : await c.readContract({ address: BASE_USDC, abi: erc20Abi, functionName: "balanceOf", args: [evmFrom] });
+          if (!off) setBalance(`${formatEvm(units, evmAsset, evmAsset === "ETH" ? 5 : 2)} ${evmAsset}`);
+        } catch { if (!off) setBalance(null); }
+      })();
+      return () => { off = true; };
+    }
     if (!publicKey) return;
     (async () => {
       try {
-        if (asset === "SOL") {
+        if (solAsset === "SOL") {
           const l = await connection.getBalance(publicKey);
           if (!off) setBalance(`${formatUnits(BigInt(l), 9, 4)} SOL`);
         } else {
@@ -72,12 +98,27 @@ export default function SendPage() {
       } catch { if (!off) setBalance(null); }
     })();
     return () => { off = true; };
-  }, [publicKey, asset, connection, step]);
+  }, [publicKey, solAsset, connection, step, isBase, evmFrom, evmAsset]);
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+  useEffect(() => discoverWallets(setEvmWallets), []);
+
+  async function pickEvmWallet(wl: InjectedWallet) {
+    setError(null);
+    try {
+      const addr = await connectEvm(wl);
+      await ensureChain(wl, BASE_CHAIN_ID, BASE_RPC_URL);
+      setEvmWallet(wl); setEvmFrom(addr);
+    } catch (e) { setError(friendlyEvmError(e)); }
+  }
+
+  function pickNet(n: Net) {
+    setNet(n);
+    if (n === "base") setKind("single"); // group envelopes are Solana-only for now
+  }
 
   const isPacket = kind === "packet";
-  const check = isPacket ? validatePacket(asset, amount || "0", people) : validateAmount(asset, amount || "0");
+  const check = isBase ? validateEvmAmount(evmAsset, amount || "0") : isPacket ? validatePacket(solAsset, amount || "0", people) : validateAmount(solAsset, amount || "0");
   const openAtMs = timing === "later" && openAt ? new Date(openAt).getTime() : null;
   const timingError = timing === "later"
     ? !openAtMs ? "Pick a date and time" : openAtMs < Date.now() + MIN_DELAY ? "Pick a time at least a few minutes from now" : openAtMs > Date.now() + MAX_DELAY ? "Up to a year from now" : null
@@ -85,13 +126,13 @@ export default function SendPage() {
   const ready = amount !== "" && check.ok && !timingError;
 
   /** For a timed envelope: lock the key until the chosen moment and build the timed link. */
-  async function timed(secret: string, extra: { n?: number }) {
+  async function timed(secret: string, extra: { n?: number; chain?: "base"; asset?: string }) {
     if (timing !== "later" || !openAtMs) return null;
     const round = roundForTime(openAtMs);
     const sealed = await lockUntil(secret, round);
     const at = timeForRound(round);
     setOpensAt(at);
-    return { link: timedLink(window.location.origin, { sealed, n: extra.n, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined }), opensAt: at };
+    return { link: timedLink(window.location.origin, { sealed, n: extra.n, chain: extra.chain, asset: extra.asset, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined }), opensAt: at };
   }
 
   const finish = useCallback((sig: string | null) => {
@@ -106,7 +147,7 @@ export default function SendPage() {
     const kp = envelopeKeypair(seed);
     const t = await timed(`k:${seedToString(seed)}`, {});
     const l = t?.link ?? envelopeLink(window.location.origin, { seed, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined });
-    const entry = { seed: seedToString(seed), address: kp.publicKey.toBase58(), asset, amount, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
+    const entry = { seed: seedToString(seed), address: kp.publicKey.toBase58(), asset: solAsset, amount, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
     // Saved before any money moves, so a closed tab can never strand funds.
     saveSent(entry);
     setLink(l);
@@ -119,7 +160,7 @@ export default function SendPage() {
     const { kp, entry } = await prepare();
     setStep("sealing");
     try {
-      const tx = buildFundTransaction({ sender: publicKey, envelope: kp.publicKey, asset, units: check.units, usdcMint: USDC_MINT });
+      const tx = buildFundTransaction({ sender: publicKey, envelope: kp.publicKey, asset: solAsset, units: check.units, usdcMint: USDC_MINT });
       const bh = await connection.getLatestBlockhash("confirmed");
       tx.recentBlockhash = bh.blockhash;
       const sig = await sendTransaction(tx, connection);
@@ -130,7 +171,7 @@ export default function SendPage() {
       const st = await readEnvelope(connection, kp.publicKey, USDC_MINT).catch(() => null);
       if (st?.status === "sealed") return finish(null); // it landed after all
       removeSent(kp.publicKey.toBase58());
-      setError(friendlyError(e, asset));
+      setError(friendlyError(e, solAsset));
       setStep("write");
     }
   }
@@ -143,13 +184,13 @@ export default function SendPage() {
     const shares = kps.map((k) => k.publicKey);
     const t = await timed(`p:${seedToString(master)}`, { n: people });
     const l = t?.link ?? packetLink(window.location.origin, { master, n: people, from: from.trim() || undefined, note: note.trim() || undefined });
-    const entry = { kind: "packet" as const, shares: people, split, seed: seedToString(master), address: shares[0].toBase58(), asset, amount, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
+    const entry = { kind: "packet" as const, shares: people, split, seed: seedToString(master), address: shares[0].toBase58(), asset: solAsset, amount, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
     saveSent(entry); // before any money moves, so a closed tab can never strand funds
     setLink(l);
     setStep("sealing");
     try {
-      const amounts = splitAmounts(check.units, people, split, toBaseUnits(String(minOf(asset)), decimalsOf(asset))!);
-      const txs = buildPacketFundTransactions({ sender: publicKey, shares, amounts, asset, usdcMint: USDC_MINT });
+      const amounts = splitAmounts(check.units, people, split, toBaseUnits(String(minOf(solAsset)), decimalsOf(solAsset))!);
+      const txs = buildPacketFundTransactions({ sender: publicKey, shares, amounts, asset: solAsset, usdcMint: USDC_MINT });
       const bh = await connection.getLatestBlockhash("confirmed");
       txs.forEach((tx) => { tx.recentBlockhash = bh.blockhash; });
       let sigs: string[] = [];
@@ -166,13 +207,13 @@ export default function SendPage() {
       const st = await readPacket(connection, shares, USDC_MINT).catch(() => null);
       if (st && st.sealed > 0) return finish(null); // (some of) it landed after all; Sent shows what's inside
       removeSent(shares[0].toBase58());
-      setError(friendlyError(e, asset));
+      setError(friendlyError(e, solAsset));
       setStep("write");
     }
   }
 
   async function sealWithQr() {
-    if (!check.ok || asset !== "SOL") return;
+    if (!check.ok || solAsset !== "SOL") return;
     setError(null);
     const { kp } = await prepare();
     const url = solanaPayUrl(kp.publicKey, check.units);
@@ -185,6 +226,44 @@ export default function SendPage() {
     }, 2500);
   }
 
+  async function sealBase() {
+    if (!check.ok || !evmWallet || !evmFrom) return;
+    setError(null);
+    setStep("sealing");
+    const seed = newEnvelopeSeed();
+    const env = evmAccount(seed).address;
+    const client = baseClient();
+    let saved = false;
+    try {
+      await ensureChain(evmWallet, BASE_CHAIN_ID, BASE_RPC_URL);
+      const reserve = await gasReserve(client, evmAsset, BASE_USDC);
+      const t = await timed(`k:${seedToString(seed)}`, { chain: "base", asset: evmAsset });
+      const l = t?.link ?? envelopeLink(window.location.origin, { seed, chain: "base", asset: evmAsset, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined });
+      const entry = { chain: "base" as const, seed: seedToString(seed), address: env, asset: evmAsset, amount, returnTo: evmFrom, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
+      saveSent(entry); // before any money moves, so a closed tab can never strand funds
+      saved = true;
+      setLink(l);
+      let last: string | null = null;
+      for (const call of fundCalls(env, evmAsset, check.units, reserve, BASE_USDC)) {
+        const hash = await sendTx(evmWallet, evmFrom, call);
+        const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120_000 });
+        if (receipt.status !== "success") throw new Error("The network rejected the transaction.");
+        last = hash;
+      }
+      saveSent({ ...entry, fundSignature: last ?? undefined });
+      finish(last);
+    } catch (e) {
+      if (saved) {
+        const st = await readEvmEnvelope(client, env, BASE_USDC, evmAsset).catch(() => null);
+        if (st?.status === "sealed") return finish(null); // it landed after all
+        const wei = await client.getBalance({ address: env }).catch(() => 1n);
+        if (wei === 0n) removeSent(env); // keep it if a gas reserve is inside, so it can be taken back
+      }
+      setError(friendlyEvmError(e));
+      setStep("write");
+    }
+  }
+
   function cancelQr() {
     if (pollRef.current) clearInterval(pollRef.current);
     if (qr) removeSent(qr.address);
@@ -192,7 +271,7 @@ export default function SendPage() {
   }
 
   function reset() {
-    setStep("write"); setAmount(""); setTo(""); setNote(""); setLink(""); setOpensAt(null); setFundSig(null); setStamped(false); setQr(null); setCopied(false);
+    setStep("write"); setError(null); setAmount(""); setTo(""); setNote(""); setLink(""); setOpensAt(null); setFundSig(null); setStamped(false); setQr(null); setCopied(false);
   }
 
   const shareText = isPacket
@@ -210,9 +289,16 @@ export default function SendPage() {
             <div className="rise">
               <div className="eyebrow">{isPacket ? "New group envelope" : "New envelope"}</div>
               <h1 className="mt-3 font-serif text-5xl">{isPacket ? "Drop it in the group." : "Write your letter."}</h1>
-              <div className="mt-6 flex gap-1 rounded-xl border border-line bg-night-2 p-1 text-sm" role="tablist">
+              <div className="mt-6 flex items-center gap-2 text-sm">
+                <span className="text-faint">Network</span>
+                {([["solana", "Solana"], ["base", "Base"]] as const).map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={net === k} disabled={step !== "write"} onClick={() => pickNet(k)}
+                    className={`rounded-full border px-3.5 py-1.5 ${net === k ? "border-brass/60 text-ink" : "border-line text-faint hover:text-ink"}`}>{label}</button>
+                ))}
+              </div>
+              <div className="mt-4 flex gap-1 rounded-xl border border-line bg-night-2 p-1 text-sm" role="tablist">
                 {([["single", "One person"], ["packet", "A group"]] as const).map(([k, label]) => (
-                  <button key={k} type="button" role="tab" aria-selected={kind === k} disabled={step !== "write"} onClick={() => setKind(k)}
+                  <button key={k} type="button" role="tab" aria-selected={kind === k} disabled={step !== "write" || (k === "packet" && isBase)} title={k === "packet" && isBase ? "Group envelopes are on Solana for now" : undefined} onClick={() => setKind(k)}
                     className={`flex-1 rounded-lg py-2.5 ${kind === k ? "bg-night-3 text-ink" : "text-faint hover:text-ink"}`}>{label}</button>
                 ))}
               </div>
@@ -244,15 +330,17 @@ export default function SendPage() {
                   <div className="flex overflow-hidden rounded-xl border border-line bg-night-2 focus-within:border-brass/60">
                     <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} placeholder="25" className="min-w-0 flex-1 bg-transparent px-4 py-3.5 font-serif text-3xl outline-none" disabled={step !== "write"} aria-label="Amount" />
                     <div className="flex items-center gap-1 p-1.5">
-                      {(["USDC", "SOL"] as Asset[]).map((a) => (
-                        <button key={a} type="button" onClick={() => setAsset(a)} disabled={step !== "write"}
+                      {(isBase ? ["USDC", "ETH"] : ["USDC", "SOL"]).map((a) => (
+                        <button key={a} type="button" onClick={() => (isBase ? setEvmAsset(a as EvmAsset) : setAsset(a as Asset))} disabled={step !== "write"}
                           className={`rounded-lg px-3 py-2 text-sm ${asset === a ? "bg-wax text-ink" : "text-muted hover:text-ink"}`}>{a}</button>
                       ))}
                     </div>
                   </div>
                   {amount !== "" && !check.ok && <p className="mt-2 text-sm text-wax-hi">{check.error}</p>}
-                  {isPacket ? (
-                    <p className="mt-2 text-xs text-faint">Plus {formatUnits(BigInt(packetReserveLamports(asset, people)), 9)} SOL in network deposits ({people} × {formatUnits(BigInt(packetReserveLamports(asset, 1)), 9)}) so nobody needs SOL to open their share. What&apos;s left goes to them.</p>
+                  {isBase ? (
+                    <p className="mt-2 text-xs text-faint">Plus a few cents of ETH for gas, so they can open it on Base without any ETH. What&apos;s left goes to them.</p>
+                  ) : isPacket ? (
+                    <p className="mt-2 text-xs text-faint">Plus {formatUnits(BigInt(packetReserveLamports(solAsset, people)), 9)} SOL in network deposits ({people} × {formatUnits(BigInt(packetReserveLamports(solAsset, 1)), 9)}) so nobody needs SOL to open their share. What&apos;s left goes to them.</p>
                   ) : asset === "USDC" && <p className="mt-2 text-xs text-faint">Includes a {formatUnits(BigInt(USDC_SOL_RESERVE), 9)} SOL network deposit so they can open it without any SOL. What&apos;s left goes to them.</p>}
                 </div>
                 <div>
@@ -295,7 +383,26 @@ export default function SendPage() {
                 </div>
               ) : (
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  {connected ? (
+                  {isBase ? (
+                    evmFrom ? (
+                      <>
+                        <button type="button" disabled={!ready || step !== "write"} onClick={sealBase}
+                          className="rounded-full bg-wax px-7 py-3.5 font-medium text-ink hover:bg-wax-hi disabled:cursor-not-allowed disabled:opacity-40">
+                          {step === "sealing" ? "Approve in your wallet…" : `Seal ${ready ? `${amount} ${asset}` : "it"} on Base`}
+                        </button>
+                        <span className="font-mono text-xs text-faint">{evmWallet?.name} · {evmFrom.slice(0, 6)}…{evmFrom.slice(-4)}</span>
+                      </>
+                    ) : evmWallets.length ? (
+                      evmWallets.map((wl) => (
+                        <button key={wl.rdns ?? wl.name} type="button" onClick={() => pickEvmWallet(wl)}
+                          className="flex items-center gap-2 rounded-full bg-wax px-6 py-3.5 font-medium text-ink hover:bg-wax-hi">
+                          {wl.icon && <img src={wl.icon} alt="" className="size-5 rounded" />}Connect {wl.name}
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted">No Ethereum wallet found in this browser. Install MetaMask, Coinbase Wallet or Rabby, or open this page in your wallet&apos;s browser.</p>
+                    )
+                  ) : connected ? (
                     <button type="button" disabled={!ready || step !== "write"} onClick={isPacket ? sealPacket : sealWithWallet}
                       className="rounded-full bg-wax px-7 py-3.5 font-medium text-ink hover:bg-wax-hi disabled:cursor-not-allowed disabled:opacity-40">
                       {step === "sealing" ? "Approve in your wallet…" : isPacket ? `Seal it for the group${ready ? ` · ${amount} ${asset}` : ""}` : `Seal ${ready ? `${amount} ${asset}` : "it"}`}
@@ -303,8 +410,8 @@ export default function SendPage() {
                   ) : (
                     <WalletButton label="Connect wallet to seal" className="!bg-wax !text-ink !px-7 !py-3.5 hover:!bg-wax-hi" />
                   )}
-                  {connected && <WalletButton />}
-                  {asset === "SOL" && !isPacket && step === "write" && (
+                  {connected && !isBase && <WalletButton />}
+                  {!isBase && asset === "SOL" && !isPacket && step === "write" && (
                     <button type="button" disabled={!ready} onClick={sealWithQr} className="px-3 py-3 text-sm text-muted hover:text-ink disabled:opacity-40">or pay with a QR code</button>
                   )}
                 </div>
@@ -345,7 +452,7 @@ export default function SendPage() {
                 )}
               </div>
               <div className="mt-8 flex gap-6 text-sm">
-                {fundSig && <a href={explorerTx(fundSig)} target="_blank" rel="noreferrer noopener" className="text-faint hover:text-ink">View on explorer ↗</a>}
+                {fundSig && <a href={isBase ? baseExplorerTx(fundSig) : explorerTx(fundSig)} target="_blank" rel="noreferrer noopener" className="text-faint hover:text-ink">View on explorer ↗</a>}
                 <button type="button" onClick={reset} className="text-faint hover:text-ink">Seal another</button>
               </div>
             </div>

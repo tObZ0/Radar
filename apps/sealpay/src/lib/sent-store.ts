@@ -4,7 +4,7 @@
  * them or take the money back. Each entry holds the envelope's key, so treat this
  * device like a wallet: anyone using it can open these envelopes.
  */
-import type { Asset } from "./envelope";
+import type { Network } from "./envelope";
 
 export type SentEnvelope = {
   /** "packet": a group envelope; `seed` is then its master seed and `address` its first share. */
@@ -13,7 +13,11 @@ export type SentEnvelope = {
   split?: "random" | "equal";
   seed: string; // base58
   address: string;
-  asset: Asset;
+  /** Chain (Solana when absent) and asset as shown, e.g. USDC, SOL, ETH, BTC. */
+  chain?: Network;
+  asset: string;
+  /** Base / Bitcoin: where "take back" returns the money (the wallet or address that funded it). */
+  returnTo?: string;
   amount: string; // as typed, for display; the chain is the source of truth
   to?: string;
   from?: string;

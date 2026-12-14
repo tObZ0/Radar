@@ -67,8 +67,14 @@ export function seedFromString(s: string): Uint8Array | null {
   }
 }
 
+export type Network = "solana" | "base" | "bitcoin";
+
 export type LinkData = {
   seed: Uint8Array;
+  /** Which chain the envelope lives on (Solana when absent). */
+  chain?: Network;
+  /** Asset hint for chains where it can't be told from the chain alone (Base: USDC or ETH). */
+  asset?: string;
   /** Who it's for, as the sender wrote it (shown on the envelope only). */
   to?: string;
   from?: string;
@@ -79,6 +85,8 @@ export type LinkData = {
 export function envelopeLink(origin: string, d: LinkData): string {
   const p = new URLSearchParams();
   p.set("k", seedToString(d.seed));
+  if (d.chain && d.chain !== "solana") p.set("c", d.chain);
+  if (d.asset && d.chain && d.chain !== "solana") p.set("a", d.asset);
   if (d.to) p.set("to", d.to);
   if (d.from) p.set("from", d.from);
   if (d.note) p.set("note", d.note);
@@ -90,7 +98,9 @@ export function parseEnvelopeHash(hash: string): LinkData | null {
   const seed = seedFromString(p.get("k") ?? "");
   if (!seed) return null;
   const clip = (v: string | null, n: number) => (v ? v.slice(0, n) : undefined);
-  return { seed, to: clip(p.get("to"), 120), from: clip(p.get("from"), 60), note: clip(p.get("note"), 140) };
+  const c = p.get("c");
+  const chain: Network = c === "base" || c === "bitcoin" ? c : "solana";
+  return { seed, chain, asset: clip(p.get("a"), 8), to: clip(p.get("to"), 120), from: clip(p.get("from"), 60), note: clip(p.get("note"), 140) };
 }
 
 // ---------- amounts ----------

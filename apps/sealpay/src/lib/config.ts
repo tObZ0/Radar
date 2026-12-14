@@ -16,3 +16,11 @@ export const USDC_MINT = new PublicKey(process.env.NEXT_PUBLIC_USDC_MINT || USDC
 
 export const explorerTx = (sig: string) => `https://solscan.io/tx/${sig}${CLUSTER === "devnet" ? "?cluster=devnet" : ""}`;
 export const explorerAccount = (a: string) => `https://solscan.io/account/${a}${CLUSTER === "devnet" ? "?cluster=devnet" : ""}`;
+
+// ---------- Base (Ethereum L2) ----------
+/** Base mainnet by default; a local test node can stand in via NEXT_PUBLIC_BASE_RPC + NEXT_PUBLIC_BASE_CHAIN_ID. */
+export const BASE_CHAIN_ID = Number(process.env.NEXT_PUBLIC_BASE_CHAIN_ID || 8453);
+export const BASE_RPC_URL = process.env.NEXT_PUBLIC_BASE_RPC || "https://mainnet.base.org";
+/** Native USDC on Base (issued by Circle). */
+export const BASE_USDC = (process.env.NEXT_PUBLIC_BASE_USDC || "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913") as `0x${string}`;
+export const baseExplorerTx = (hash: string) => `https://basescan.org/tx/${hash}`;
