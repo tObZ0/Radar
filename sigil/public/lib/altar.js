@@ -55,15 +55,15 @@ export function inscriptionEnvelope(contentType, body, metaprotocol) {
 }
 
 export class Altar {
-  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, verifyHolder, adminToken = null } = {}) {
+  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, verifyHolder, adminToken = null, store = null } = {}) {
     if (!rootKey) throw new Error('rootKey required');
-    Object.assign(this, { rootKey, lightning, chain, oracle, sim, adminToken });
+    Object.assign(this, { rootKey, lightning, chain, oracle, sim, adminToken, store });
     this.verifyHolder = verifyHolder ?? (async () => sim); // swap for BIP-322 in production
     this.holderVerifierSet = Boolean(verifyHolder);
     this.spells = new Map();
     this.balances = new Map(); // `${rune}|${address}` -> bigint
     this.mana = new Map();     // `${rune}|${address}` -> { block, used }
-    this.tokens = new Map();   // macaroon -> uses
+    this.tokens = new Map();   // paymentHash -> { uses, expires }
     this.echoes = [];          // recent calls, newest first
   }
 
@@ -120,6 +120,35 @@ export class Altar {
       inscription: { manifest, envelope: toHex(envelope), bytes: envelope.length },
       reveal: 'Put the commitment and the inscription envelope in one taproot tapscript; reveal it at least 6 blocks after the commit, with the runestone as an OP_RETURN output of the same transaction.',
     };
+  }
+
+  // ---------- persistence ----------
+  // Everything that must survive a restart, as plain JSON (bigints tagged).
+  snapshot() {
+    const now = Date.now();
+    return {
+      v: 1,
+      spells: [...this.spells.values()],
+      balances: [...this.balances.entries()],
+      mana: [...this.mana.entries()],
+      // Expired macaroons are refused anyway, so their spend records can go.
+      tokens: [...this.tokens.entries()].filter(([, t]) => !t.expires || t.expires > now),
+      echoes: this.echoes,
+    };
+  }
+
+  restore(data) {
+    if (!data || data.v !== 1) return false;
+    this.spells = new Map((data.spells ?? []).map((s) => [s.name, s]));
+    this.balances = new Map(data.balances ?? []);
+    this.mana = new Map(data.mana ?? []);
+    this.tokens = new Map(data.tokens ?? []);
+    this.echoes = data.echoes ?? [];
+    return true;
+  }
+
+  async persist() {
+    if (this.store) await this.store.save(this.snapshot());
   }
 
   credit(name, address, amt) {
@@ -217,15 +246,16 @@ export class Altar {
       let v;
       try { v = await verifyL402(this.rootKey, auth); } catch (e) { return fail(401, 'invalid_l402', { detail: e.message }); }
       if (v.caveats.rune !== spell.name) return fail(401, 'invalid_l402', { detail: `token is bound to ${v.caveats.rune}` });
-      const used = this.tokens.get(v.macaroon) ?? 0;
+      const used = this.tokens.get(v.paymentHash)?.uses ?? 0;
       const allowed = Number(v.caveats.calls ?? 1);
       if (used >= allowed) return fail(401, 'token_spent', { detail: `all ${allowed} calls used` });
-      this.tokens.set(v.macaroon, used + 1);
+      this.tokens.set(v.paymentHash, { uses: used + 1, expires: Number(v.caveats.expires ?? 0) });
       if (used === 0) {
         const sats = Number(v.caveats.sats ?? 0);
         const hoard = Math.floor((sats * SPLIT.hoard) / 100), altar = Math.floor((sats * SPLIT.altar) / 100);
         spell.revenue.hoard += hoard; spell.revenue.altar += altar; spell.revenue.etcher += sats - hoard - altar;
       }
+      await this.persist();
       path = { via: 'l402', callsLeft: allowed - used - 1 };
     } else if (/^Rune\s/i.test(auth)) {
       const address = auth.split(/\s+/)[1];
@@ -239,6 +269,7 @@ export class Altar {
       const cur = this.mana.get(k);
       this.mana.set(k, { block: tip, used: cur && cur.block === tip ? cur.used + 1 : 1 });
       spell.freeCalls++;
+      await this.persist();
       path = { via: 'mana', manaLeft: m.left - 1, refillsAt: tip + 1 };
     } else {
       return this.paywall(spell, null, Number(new URL(request.url).searchParams.get('calls') ?? 1));
@@ -247,6 +278,7 @@ export class Altar {
     const result = await this.cast(spell, input, caller);
     this.echoes.unshift({ rune: spell.spaced, symbol: spell.symbol, via: path.via, sats: path.via === 'l402' ? this.price(spell) : 0, block: this.chain.tip(), at: Date.now() });
     this.echoes.length = Math.min(this.echoes.length, 40);
+    await this.persist();
     return json({ rune: spell.spaced, school: spell.school, ...path, result });
   }
 
@@ -316,9 +348,11 @@ export class Altar {
       }
       if (p === '/api/etch' && request.method === 'POST') {
         if (this.adminToken && request.headers.get('authorization') !== `Bearer ${this.adminToken}`) return fail(401, 'admin_only', { detail: 'etching on this altar needs Authorization: Bearer <SIGIL_ADMIN_TOKEN>' });
-        return json(await this.etch(await body()), 201);
+        const etched = await this.etch(await body());
+        await this.persist();
+        return json(etched, 201);
       }
-      if (this.sim && p === '/api/mint' && request.method === 'POST') { const b = await body(); return json(this.mint(b.rune, b.address)); }
+      if (this.sim && p === '/api/mint' && request.method === 'POST') { const b = await body(); const r = this.mint(b.rune, b.address); await this.persist(); return json(r); }
       if (p === '/api/balance') { const s = this.find(url.searchParams.get('rune')); const a = url.searchParams.get('address'); return json({ rune: s.spaced, address: a, balance: this.balance(s.name, a), mana: this.manaFor(s, a) }); }
       if (this.sim && this.chain.mine && p === '/api/mine' && request.method === 'POST') return json({ tip: this.chain.mine(), feeRate: this.chain.feeRate() });
       if (this.lightning.pay && p === '/api/pay' && request.method === 'POST') return json(await this.lightning.pay((await body()).invoice));

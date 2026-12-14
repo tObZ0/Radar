@@ -57,25 +57,26 @@ Pick one backend. In every case, give Sigil a key that can **only create and rea
 SIGIL_LIGHTNING=lnd LND_REST_URL=https://127.0.0.1:8080 \
 LND_MACAROON_PATH=~/.lnd/data/chain/bitcoin/mainnet/invoice.macaroon \
 LND_TLS_CERT_PATH=~/.lnd/tls.cert \
-SIGIL_ROOT_KEY=$(openssl rand -hex 32) SIGIL_ADMIN_TOKEN=$(openssl rand -hex 16) node server.js
+SIGIL_ADMIN_TOKEN=$(openssl rand -hex 16) node server.js
 ```
 
 ```bash
 # Core Lightning (clnrest plugin). Make a rune limited to invoices:
 #   lightning-cli createrune restrictions='[["method=invoice","method=listinvoices"]]'
 SIGIL_LIGHTNING=cln CLN_REST_URL=https://127.0.0.1:3010 CLN_RUNE=<rune> CLN_TLS_CERT_PATH=~/.lightning/bitcoin/ca.pem \
-SIGIL_ROOT_KEY=… SIGIL_ADMIN_TOKEN=… node server.js
+SIGIL_ADMIN_TOKEN=… node server.js
 ```
 
 ```bash
 # LNbits (self-hosted or hosted). Use the wallet's Invoice/read key, never the Admin key.
 SIGIL_LIGHTNING=lnbits LNBITS_URL=https://your-lnbits.example LNBITS_INVOICE_KEY=<invoice key> \
-SIGIL_ROOT_KEY=… SIGIL_ADMIN_TOKEN=… node server.js
+SIGIL_ADMIN_TOKEN=… node server.js
 ```
 
 | Variable | Purpose |
 | --- | --- |
-| `SIGIL_ROOT_KEY` | Signs L402 macaroons. Set it, or paid tokens break on restart. |
+| `SIGIL_DATA_DIR` | Where state lives (default `sigil/data/`, git-ignored). Back it up. |
+| `SIGIL_ROOT_KEY` | Optional. Signs L402 macaroons; without it a key is generated once into `data/root.key`. |
 | `SIGIL_ADMIN_TOKEN` | Required as `Authorization: Bearer …` to etch on your altar. Without it anyone can add spells, including oracle spells that spend your model credits. |
 | `SIGIL_CHAIN` | `mempool` (default with a real node) or `sim`. `MEMPOOL_API` points at another mempool.space-compatible instance. |
 | `SIGIL_SEED=0` | Start without the sample spells. |
@@ -85,7 +86,11 @@ How payment works once the server is on a real node:
 - **People** see a QR code. The page polls `POST /api/settle {macaroon}`. Once the node reports the invoice settled, the server returns the preimage (LND, CLN and LNbits all expose it) and the call goes through. Only the holder of the macaroon can collect it. If a backend doesn't share preimages, the page asks you to paste the one your wallet shows.
 - Sats land in your node or wallet. The 80/15/5 split is bookkeeping in the altar for now; paying out the hoard is a later step.
 
-Limits worth knowing before you charge real money: spells, token use counts and the revenue ledger live in memory, so a restart forgets them. A spent token could be replayed once after a restart, and spells etched through the API must be etched again. This setup was tested against mock LND, CLN and LNbits servers that follow each API's format, not yet against a live node.
+### State survives restarts
+
+Spells, the revenue ledger, holder balances and mana, recent echoes and every spent token are saved to `data/altar-<backend>.json`. There is one file per Lightning backend, so simulated spells never show up on a real-money altar. The file is written atomically (temp file, fsync, rename), never interleaves writes, and is readable only by its owner. A token's spend is saved **before** the spell runs, so a crash can't hand back a call that was already used. Records for expired tokens are dropped, because expired macaroons are refused anyway, so the file doesn't grow forever. A single process owns the file: don't run two servers on the same data directory.
+
+Lightning support was tested against mock LND, CLN and LNbits servers that follow each API's format, not yet against a live node.
 
 `public/` also runs on its own as a static page. If no server answers, the same `Altar` runs inside the browser.
 
@@ -98,6 +103,7 @@ public/lib/altar.js   spells, mana, pricing, splits, HTTP + MCP router (Web Requ
 public/app.js         the altar UI (stone preview, 402 console, spells, echoes)
 server.js             Node HTTP adapter + optional Claude oracle
 lightning.js          LND, Core Lightning and LNbits invoice backends
+store.js              atomic JSON state file
 chain.js              mainnet tip and fee rate from a mempool.space API
 public/lib/vendor/    qrcode-generator 1.4.4 (MIT), for invoice QR codes
 test/                 node:test suite

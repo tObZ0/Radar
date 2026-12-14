@@ -7,6 +7,8 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { FileStore } from './store.js';
 import { Altar, seed } from './public/lib/altar.js';
 import { lightningFromEnv } from './lightning.js';
 import { MempoolChain } from './chain.js';
@@ -14,7 +16,20 @@ import { SimChain } from './public/lib/altar.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT ?? 8402);
-const rootKey = process.env.SIGIL_ROOT_KEY ?? randomBytes(32).toString('hex');
+const dataDir = process.env.SIGIL_DATA_DIR ?? join(here, 'data');
+
+// The macaroon signing key: env wins, else a private key file created once.
+function loadRootKey() {
+  if (process.env.SIGIL_ROOT_KEY) return process.env.SIGIL_ROOT_KEY;
+  const file = join(dataDir, 'root.key');
+  try { return readFileSync(file, 'utf8').trim(); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  const key = randomBytes(32).toString('hex');
+  writeFileSync(file, key + '\n', { mode: 0o600, flag: 'wx' });
+  console.log(`created ${file} (keep it private; it signs every L402 token)`);
+  return key;
+}
+const rootKey = loadRootKey();
 
 async function makeOracle() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return null;
@@ -36,9 +51,6 @@ async function makeOracle() {
   };
 }
 
-if (!process.env.SIGIL_ROOT_KEY && process.env.SIGIL_LIGHTNING && process.env.SIGIL_LIGHTNING !== 'sim') {
-  console.warn('SIGIL_ROOT_KEY is not set: paid L402 tokens stop working when the server restarts');
-}
 const lightning = lightningFromEnv();
 const sim = lightning.simulated;
 const chain = (process.env.SIGIL_CHAIN ?? (sim ? 'sim' : 'mempool')) === 'mempool'
@@ -46,8 +58,15 @@ const chain = (process.env.SIGIL_CHAIN ?? (sim ? 'sim' : 'mempool')) === 'mempoo
   : new SimChain();
 const adminToken = process.env.SIGIL_ADMIN_TOKEN ?? null;
 if (!sim && !adminToken) console.warn('SIGIL_ADMIN_TOKEN is not set: anyone can etch spells on this altar');
-const altar = new Altar({ rootKey, lightning, chain, sim, adminToken, oracle: await makeOracle() });
-if (process.env.SIGIL_SEED !== '0') await seed(altar);
+// One state file per Lightning backend, so simulated spells never mix with real-money ones.
+const store = new FileStore(join(dataDir, `altar-${lightning.name}.json`));
+const altar = new Altar({ rootKey, lightning, chain, sim, adminToken, store, oracle: await makeOracle() });
+if (altar.restore(await store.load())) {
+  console.log(`restored ${altar.spells.size} spells and ${altar.tokens.size} live tokens from ${store.path}`);
+} else if (process.env.SIGIL_SEED !== '0') {
+  await seed(altar);
+  await altar.persist();
+}
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
