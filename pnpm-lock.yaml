@@ -30,6 +30,9 @@ importers:
       '@fontsource/instrument-serif':
         specifier: ^5.3.1
         version: 5.3.1
+      '@scure/btc-signer':
+        specifier: 2.5.0
+        version: 2.5.0
       '@solana/spl-token':
         specifier: ^0.4.15
         version: 0.4.15(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.2)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.2)(utf-8-validate@6.1.0)
@@ -1568,11 +1571,17 @@ packages:
   '@scure/base@1.2.6':
     resolution: {integrity: sha512-g/nm5FgUa//MCj1gV09zTJTaM6KBAHqLN907YVQqf7zC49+DcO4B1so4ZX07Ef10Twr6nuqYEH9GEggFXA4Fmg==}
 
+  '@scure/base@2.5.1':
+    resolution: {integrity: sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==}
+
   '@scure/bip32@1.7.0':
     resolution: {integrity: sha512-E4FFX/N3f4B80AKWp5dP6ow+flD1LQZo/w8UnLGYZO674jS6YnYeepycOOksv+vLPSpgN35wgKgy+ybfTb2SMw==}
 
   '@scure/bip39@1.6.0':
     resolution: {integrity: sha512-+lF0BbLiJNwVlev4eKelw1WWLaiKXw7sSl8T6FvBlWkdX+94aGJ4o8XjUdlyhTCjd8c+B3KT3JfS8P0bLRNU6A==}
+
+  '@scure/btc-signer@2.5.0':
+    resolution: {integrity: sha512-NEc6GSeHjGEQUfU+pwBEcbujGdbYtnXr1+cJOJ4WL7PnRcYI3M9mkaRtYSlCRCdOVEj5oNIUQyxG0/XVcvc8LQ==}
 
   '@sinclair/typebox@0.27.12':
     resolution: {integrity: sha512-hhyNJ+nbR6ZR7pToHvllEFun9TL0sbL+tk/ON75lo+Xas054uez98qRbsuNt7MBCyZKK4+8Yli/OAGZhmfBZ/g==}
@@ -3270,6 +3279,10 @@ packages:
     resolution: {integrity: sha512-50zgYtEdV4R9XSn5zbfM/BWrbtQLcpj6Bhp73duORlgJzHX3LDkNwQylFPV2XopZXzBOsT046vkcoPP9dJcEAA==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
     hasBin: true
+
+  micro-packed@0.12.0:
+    resolution: {integrity: sha512-hVc6qYBGpcmgePzDHo1etYylcMuPI/rHkrWQ7RWnUz2ilKR3jDUN6YCDEqmnft+toqCChL6P4gnNrFPfB8GZ1w==}
+    engines: {node: '>= 20.19.0'}
 
   mime-db@1.54.0:
     resolution: {integrity: sha512-aU5EJuIN2WDemCcAp2vFBfp/m4EAhWJnUNSSw0ixs7/kXbd6Pg64EmwJkNdFhB8aWt1sH2CTXrLxo/iAGV3oPQ==}
@@ -5113,6 +5126,8 @@ snapshots:
 
   '@scure/base@1.2.6': {}
 
+  '@scure/base@2.5.1': {}
+
   '@scure/bip32@1.7.0':
     dependencies:
       '@noble/curves': 1.9.7
@@ -5123,6 +5138,13 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
+
+  '@scure/btc-signer@2.5.0':
+    dependencies:
+      '@noble/curves': 2.5.0
+      '@noble/hashes': 2.5.0
+      '@scure/base': 2.5.1
+      micro-packed: 0.12.0
 
   '@sinclair/typebox@0.27.12': {}
 
@@ -7109,6 +7131,10 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+
+  micro-packed@0.12.0:
+    dependencies:
+      '@scure/base': 2.5.1
 
   mime-db@1.54.0: {}
 

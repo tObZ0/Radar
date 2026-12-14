@@ -10,7 +10,7 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3100"),
   title: { default: "Sealpay · Money that arrives like a letter", template: "%s · Sealpay" },
-  description: "Send SOL or USDC to anyone with a link. They break the seal and it's theirs: no account, no app, nothing held by us.",
+  description: "Send USDC, SOL, ETH or BTC to anyone with a link. They break the seal and it's theirs: no account, no app, nothing held by us.",
   openGraph: { type: "website", siteName: "Sealpay" },
   twitter: { card: "summary_large_image" },
 };

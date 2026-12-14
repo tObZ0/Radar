@@ -5,8 +5,8 @@ import { PacketTeaser } from "@/components/packet-teaser";
 import { WaxSeal } from "@/components/seal";
 
 const STEPS = [
-  { n: "I", t: "Write it", d: "Who it's for, how much, and a note. SOL or USDC, from a few cents up." },
-  { n: "II", t: "Seal it", d: "Your wallet moves the money into a one-time envelope on Solana. Its key exists only inside the link you're given." },
+  { n: "I", t: "Write it", d: "Who it's for, how much, and a note. USDC, SOL, ETH or BTC, from a few cents up." },
+  { n: "II", t: "Seal it", d: "Your wallet moves the money into a one-time envelope on Solana, Base or Bitcoin. Its key exists only inside the link you're given." },
   { n: "III", t: "Send it", d: "Email it, WhatsApp it, text it. They tap the seal, it breaks, and the money moves to their wallet in seconds." },
 ];
 
@@ -14,7 +14,7 @@ const WHY = [
   { t: "Nothing to sign up for", d: "Your friend doesn't need an account, an app, or SOL for fees. The envelope pays its own way." },
   { t: "We never hold your money", d: "It sits on-chain in the envelope itself. Sealpay has no servers holding funds and never sees a key." },
   { t: "Take it back any time", d: "Until it's opened, the envelope is yours. One tap returns it to your wallet." },
-  { t: "Proof on every envelope", d: "Sealing and opening are Solana transactions anyone can check on an explorer." },
+  { t: "Proof on every envelope", d: "Sealing and opening are ordinary on-chain transactions anyone can check on an explorer." },
 ];
 
 export default function Home() {
@@ -30,7 +30,7 @@ export default function Home() {
             Send money<br />like a <em className="text-wax-hi">letter.</em>
           </h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-            Seal SOL or USDC in an envelope and send the link to anyone, by email or any chat. They break the seal and it&apos;s theirs. No account. No app. Nothing held by us.
+            Seal USDC, SOL, ETH or BTC in an envelope and send the link to anyone, by email or any chat. They break the seal and it&apos;s theirs. No account. No app. Nothing held by us.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <Link href="/send" className="rounded-full bg-wax px-7 py-3.5 font-medium text-ink shadow-[0_10px_30px_rgba(161,42,42,.35)] hover:bg-wax-hi">Seal an envelope</Link>

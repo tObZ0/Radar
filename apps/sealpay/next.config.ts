@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 // Envelope keys live in the URL fragment, which browsers never send to servers. These headers
 // make sure the page can't leak it either: no referrer, no framing, no third-party scripts.
 // Allow a plain-http RPC (a local test validator) only when one is configured explicitly.
-const localRpc = [process.env.NEXT_PUBLIC_SOLANA_RPC, process.env.NEXT_PUBLIC_BASE_RPC]
+const localRpc = [process.env.NEXT_PUBLIC_SOLANA_RPC, process.env.NEXT_PUBLIC_BASE_RPC, process.env.NEXT_PUBLIC_BTC_API]
   .filter((u): u is string => !!u && u.startsWith("http://"))
   .map((u) => ` ${new URL(u).origin}`)
   .join("");

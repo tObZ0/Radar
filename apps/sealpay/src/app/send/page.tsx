@@ -8,7 +8,8 @@ import { Envelope } from "@/components/envelope";
 import { Letter } from "@/components/letter";
 import { Nav } from "@/components/site";
 import { WalletButton } from "@/components/wallet";
-import { BASE_CHAIN_ID, BASE_RPC_URL, BASE_USDC, USDC_MINT, baseExplorerTx, explorerTx } from "@/lib/config";
+import { BASE_CHAIN_ID, BASE_RPC_URL, BASE_USDC, BTC_API, BTC_NET, USDC_MINT, baseExplorerTx, btcExplorerAddress, explorerTx } from "@/lib/config";
+import { bip21, btcAddress, esploraApi, isBtcAddress, readBtcEnvelope, validateBtcAmount } from "@/lib/bitcoin";
 import { type EvmAsset, evmAccount, evmChain, evmClient, formatEvm, fundCalls, gasReserve, readEvmEnvelope, validateEvmAmount } from "@/lib/evm";
 import { type InjectedWallet, connect as connectEvm, discoverWallets, ensureChain, friendlyEvmError, sendTx } from "@/lib/evm-wallet";
 import { type Address, erc20Abi } from "viem";
@@ -27,7 +28,7 @@ const MIN_DELAY = 2 * 60_000, MAX_DELAY = 366 * 86_400_000;
 const localInput = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000); return d.toISOString().slice(0, 16); };
 
 type Step = "write" | "sealing" | "qr" | "sealed";
-type Net = "solana" | "base";
+type Net = "solana" | "base" | "bitcoin";
 
 let baseClientCache: ReturnType<typeof evmClient> | null = null;
 const baseClient = () => (baseClientCache ??= evmClient(evmChain(BASE_CHAIN_ID, BASE_RPC_URL)));
@@ -48,7 +49,9 @@ export default function SendPage() {
   const [evmWallet, setEvmWallet] = useState<InjectedWallet | null>(null);
   const [evmFrom, setEvmFrom] = useState<Address | null>(null);
   const isBase = net === "base";
-  const asset: string = isBase ? evmAsset : solAsset;
+  const isBtc = net === "bitcoin";
+  const asset: string = isBtc ? "BTC" : isBase ? evmAsset : solAsset;
+  const [btcReturn, setBtcReturn] = useState("");
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
@@ -73,6 +76,7 @@ export default function SendPage() {
   useEffect(() => {
     let off = false;
     setBalance(null);
+    if (isBtc) return;
     if (isBase) {
       if (!evmFrom) return;
       (async () => {
@@ -98,7 +102,7 @@ export default function SendPage() {
       } catch { if (!off) setBalance(null); }
     })();
     return () => { off = true; };
-  }, [publicKey, solAsset, connection, step, isBase, evmFrom, evmAsset]);
+  }, [publicKey, solAsset, connection, step, isBase, isBtc, evmFrom, evmAsset]);
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
   useEffect(() => discoverWallets(setEvmWallets), []);
@@ -114,19 +118,19 @@ export default function SendPage() {
 
   function pickNet(n: Net) {
     setNet(n);
-    if (n === "base") setKind("single"); // group envelopes are Solana-only for now
+    if (n !== "solana") setKind("single"); // group envelopes are Solana-only for now
   }
 
   const isPacket = kind === "packet";
-  const check = isBase ? validateEvmAmount(evmAsset, amount || "0") : isPacket ? validatePacket(solAsset, amount || "0", people) : validateAmount(solAsset, amount || "0");
+  const check = isBtc ? validateBtcAmount(amount || "0") : isBase ? validateEvmAmount(evmAsset, amount || "0") : isPacket ? validatePacket(solAsset, amount || "0", people) : validateAmount(solAsset, amount || "0");
   const openAtMs = timing === "later" && openAt ? new Date(openAt).getTime() : null;
   const timingError = timing === "later"
     ? !openAtMs ? "Pick a date and time" : openAtMs < Date.now() + MIN_DELAY ? "Pick a time at least a few minutes from now" : openAtMs > Date.now() + MAX_DELAY ? "Up to a year from now" : null
     : null;
-  const ready = amount !== "" && check.ok && !timingError;
+  const ready = amount !== "" && check.ok && !timingError && (!isBtc || isBtcAddress(btcReturn, BTC_NET));
 
   /** For a timed envelope: lock the key until the chosen moment and build the timed link. */
-  async function timed(secret: string, extra: { n?: number; chain?: "base"; asset?: string }) {
+  async function timed(secret: string, extra: { n?: number; chain?: "base" | "bitcoin"; asset?: string }) {
     if (timing !== "later" || !openAtMs) return null;
     const round = roundForTime(openAtMs);
     const sealed = await lockUntil(secret, round);
@@ -264,9 +268,33 @@ export default function SendPage() {
     }
   }
 
-  function cancelQr() {
+  async function sealBtc() {
+    if (!check.ok || !isBtcAddress(btcReturn, BTC_NET)) return;
+    setError(null);
+    const seed = newEnvelopeSeed();
+    const addr = btcAddress(seed, BTC_NET);
+    const t = await timed(`k:${seedToString(seed)}`, { chain: "bitcoin", asset: "BTC" });
+    const l = t?.link ?? envelopeLink(window.location.origin, { seed, chain: "bitcoin", asset: "BTC", to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined });
+    saveSent({ chain: "bitcoin", seed: seedToString(seed), address: addr, asset: "BTC", amount, returnTo: btcReturn.trim(), to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) });
+    setLink(l);
+    const url = bip21(addr, check.units);
+    const img = await QRCode.toDataURL(url, { margin: 1, width: 560, color: { dark: "#2a211b", light: "#f8f2e6" } });
+    setQr({ img, url, address: addr });
+    setStep("qr");
+    const api = esploraApi(BTC_API);
+    pollRef.current = setInterval(async () => {
+      const st = await readBtcEnvelope(api, addr).catch(() => null);
+      if (st && st.status !== "empty") { if (pollRef.current) clearInterval(pollRef.current); finish(addr); }
+    }, 5000);
+  }
+
+  async function cancelQr() {
     if (pollRef.current) clearInterval(pollRef.current);
-    if (qr) removeSent(qr.address);
+    if (qr) {
+      // Only forget it if nothing has arrived: a payment in flight must stay takeable-back.
+      const st = isBtc ? await readBtcEnvelope(esploraApi(BTC_API), qr.address).catch(() => null) : null;
+      if (!isBtc || st?.status === "empty") removeSent(qr.address);
+    }
     setQr(null); setStep("write");
   }
 
@@ -291,14 +319,14 @@ export default function SendPage() {
               <h1 className="mt-3 font-serif text-5xl">{isPacket ? "Drop it in the group." : "Write your letter."}</h1>
               <div className="mt-6 flex items-center gap-2 text-sm">
                 <span className="text-faint">Network</span>
-                {([["solana", "Solana"], ["base", "Base"]] as const).map(([k, label]) => (
+                {([["solana", "Solana"], ["base", "Base"], ["bitcoin", "Bitcoin"]] as const).map(([k, label]) => (
                   <button key={k} type="button" aria-pressed={net === k} disabled={step !== "write"} onClick={() => pickNet(k)}
                     className={`rounded-full border px-3.5 py-1.5 ${net === k ? "border-brass/60 text-ink" : "border-line text-faint hover:text-ink"}`}>{label}</button>
                 ))}
               </div>
               <div className="mt-4 flex gap-1 rounded-xl border border-line bg-night-2 p-1 text-sm" role="tablist">
                 {([["single", "One person"], ["packet", "A group"]] as const).map(([k, label]) => (
-                  <button key={k} type="button" role="tab" aria-selected={kind === k} disabled={step !== "write" || (k === "packet" && isBase)} title={k === "packet" && isBase ? "Group envelopes are on Solana for now" : undefined} onClick={() => setKind(k)}
+                  <button key={k} type="button" role="tab" aria-selected={kind === k} disabled={step !== "write" || (k === "packet" && net !== "solana")} title={k === "packet" && net !== "solana" ? "Group envelopes are on Solana for now" : undefined} onClick={() => setKind(k)}
                     className={`flex-1 rounded-lg py-2.5 ${kind === k ? "bg-night-3 text-ink" : "text-faint hover:text-ink"}`}>{label}</button>
                 ))}
               </div>
@@ -330,14 +358,16 @@ export default function SendPage() {
                   <div className="flex overflow-hidden rounded-xl border border-line bg-night-2 focus-within:border-brass/60">
                     <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} placeholder="25" className="min-w-0 flex-1 bg-transparent px-4 py-3.5 font-serif text-3xl outline-none" disabled={step !== "write"} aria-label="Amount" />
                     <div className="flex items-center gap-1 p-1.5">
-                      {(isBase ? ["USDC", "ETH"] : ["USDC", "SOL"]).map((a) => (
-                        <button key={a} type="button" onClick={() => (isBase ? setEvmAsset(a as EvmAsset) : setAsset(a as Asset))} disabled={step !== "write"}
+                      {(isBtc ? ["BTC"] : isBase ? ["USDC", "ETH"] : ["USDC", "SOL"]).map((a) => (
+                        <button key={a} type="button" onClick={() => isBtc ? undefined : (isBase ? setEvmAsset(a as EvmAsset) : setAsset(a as Asset))} disabled={step !== "write"}
                           className={`rounded-lg px-3 py-2 text-sm ${asset === a ? "bg-wax text-ink" : "text-muted hover:text-ink"}`}>{a}</button>
                       ))}
                     </div>
                   </div>
                   {amount !== "" && !check.ok && <p className="mt-2 text-sm text-wax-hi">{check.error}</p>}
-                  {isBase ? (
+                  {isBtc ? (
+                    <p className="mt-2 text-xs text-faint">The Bitcoin network fee for opening (usually well under a dollar) comes out of this amount, so they need nothing to open it.</p>
+                  ) : isBase ? (
                     <p className="mt-2 text-xs text-faint">Plus a few cents of ETH for gas, so they can open it on Base without any ETH. What&apos;s left goes to them.</p>
                   ) : isPacket ? (
                     <p className="mt-2 text-xs text-faint">Plus {formatUnits(BigInt(packetReserveLamports(solAsset, people)), 9)} SOL in network deposits ({people} × {formatUnits(BigInt(packetReserveLamports(solAsset, 1)), 9)}) so nobody needs SOL to open their share. What&apos;s left goes to them.</p>
@@ -360,6 +390,12 @@ export default function SendPage() {
                     </>
                   )}
                 </div>
+                {isBtc && (
+                  <Field label="Your Bitcoin address" hint="Where take-backs go if it's never opened">
+                    <input value={btcReturn} onChange={(e) => setBtcReturn(e.target.value)} placeholder={BTC_NET === "mainnet" ? "bc1…" : "tb1…"} spellCheck={false} className="input font-mono text-sm" disabled={step !== "write"} />
+                    {btcReturn && !isBtcAddress(btcReturn, BTC_NET) && <p className="mt-2 text-sm text-wax-hi">That isn&apos;t a Bitcoin address.</p>}
+                  </Field>
+                )}
                 <Field label="A note" hint={`${note.length}/140`}>
                   <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} rows={2} placeholder={isPacket ? "Happy new year, fam." : "Dinner's on me."} className="input resize-none" disabled={step !== "write"} />
                 </Field>
@@ -371,10 +407,16 @@ export default function SendPage() {
               {step === "qr" && qr ? (
                 <div className="rise mt-8 rounded-2xl border border-line bg-night-2 p-6">
                   <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-                    <img src={qr.img} alt="Solana Pay QR code" className="size-44 rounded-lg" />
-                    <div>
-                      <div className="text-lg">Scan with your Solana wallet</div>
-                      <p className="mt-2 text-sm text-muted">It sends {amount} SOL (plus a tiny fee reserve) into the envelope. This page seals it the moment it lands.</p>
+                    <img src={qr.img} alt={isBtc ? "Bitcoin payment QR code" : "Solana Pay QR code"} className="size-44 rounded-lg" />
+                    <div className="min-w-0">
+                      <div className="text-lg">Scan with your {isBtc ? "Bitcoin" : "Solana"} wallet</div>
+                      <p className="mt-2 text-sm text-muted">{isBtc
+                        ? `Send exactly ${amount} BTC to this envelope from any Bitcoin wallet. This page seals it the moment the payment shows up.`
+                        : `It sends ${amount} SOL (plus a tiny fee reserve) into the envelope. This page seals it the moment it lands.`}</p>
+                      {isBtc && (
+                        <button type="button" onClick={() => navigator.clipboard.writeText(qr.address)} title="Copy address"
+                          className="mt-3 block max-w-full truncate rounded-lg border border-line px-3 py-2 text-left font-mono text-xs text-muted hover:text-ink">{qr.address}</button>
+                      )}
                       <a href={qr.url} className="mt-4 inline-block text-sm text-brass hover:underline">Open in wallet app →</a>
                       <div className="mt-4 flex items-center gap-2 text-sm text-faint"><span className="size-2 animate-pulse rounded-full bg-brass" />Waiting for payment…</div>
                       <button type="button" onClick={cancelQr} className="mt-4 text-sm text-faint hover:text-ink">Cancel</button>
@@ -383,7 +425,12 @@ export default function SendPage() {
                 </div>
               ) : (
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  {isBase ? (
+                  {isBtc ? (
+                    <button type="button" disabled={!ready || step !== "write"} onClick={sealBtc}
+                      className="rounded-full bg-wax px-7 py-3.5 font-medium text-ink hover:bg-wax-hi disabled:cursor-not-allowed disabled:opacity-40">
+                      {`Seal ${ready ? `${amount} BTC` : "it"}: get the payment QR`}
+                    </button>
+                  ) : isBase ? (
                     evmFrom ? (
                       <>
                         <button type="button" disabled={!ready || step !== "write"} onClick={sealBase}
@@ -410,8 +457,8 @@ export default function SendPage() {
                   ) : (
                     <WalletButton label="Connect wallet to seal" className="!bg-wax !text-ink !px-7 !py-3.5 hover:!bg-wax-hi" />
                   )}
-                  {connected && !isBase && <WalletButton />}
-                  {!isBase && asset === "SOL" && !isPacket && step === "write" && (
+                  {connected && net === "solana" && <WalletButton />}
+                  {net === "solana" && asset === "SOL" && !isPacket && step === "write" && (
                     <button type="button" disabled={!ready} onClick={sealWithQr} className="px-3 py-3 text-sm text-muted hover:text-ink disabled:opacity-40">or pay with a QR code</button>
                   )}
                 </div>
@@ -425,6 +472,9 @@ export default function SendPage() {
               <p className="mt-4 max-w-md text-muted">{isPacket
                 ? `Drop this link in a group chat. The first ${people} people to open it each get ${split === "random" ? "a random share" : "an equal share"}, straight to their wallet.`
                 : `Send this link to ${to.trim() || "them"}. When they open it, the ${asset} moves straight to their wallet.`}</p>
+              {isBtc && (
+                <p className="mt-3 max-w-md text-sm text-brass">Your payment is in. Bitcoin confirms it in about 10 minutes; the link works now and unlocks the moment it does.</p>
+              )}
               {opensAt && (
                 <p className="mt-3 max-w-md text-sm text-brass">Locked until {new Date(opensAt).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Until then the link shows a countdown.</p>
               )}
@@ -452,7 +502,7 @@ export default function SendPage() {
                 )}
               </div>
               <div className="mt-8 flex gap-6 text-sm">
-                {fundSig && <a href={isBase ? baseExplorerTx(fundSig) : explorerTx(fundSig)} target="_blank" rel="noreferrer noopener" className="text-faint hover:text-ink">View on explorer ↗</a>}
+                {fundSig && <a href={isBtc ? btcExplorerAddress(fundSig) : isBase ? baseExplorerTx(fundSig) : explorerTx(fundSig)} target="_blank" rel="noreferrer noopener" className="text-faint hover:text-ink">View on explorer ↗</a>}
                 <button type="button" onClick={reset} className="text-faint hover:text-ink">Seal another</button>
               </div>
             </div>

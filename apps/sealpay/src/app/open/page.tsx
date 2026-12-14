@@ -15,6 +15,7 @@ import { type PacketLink, parsePacketHash } from "@/lib/packet";
 import { PacketOpen } from "@/components/packet-open";
 import { TimedOpen } from "@/components/timed-open";
 import { EvmOpen } from "@/components/evm-open";
+import { BtcOpen } from "@/components/btc-open";
 import { ShareCardButton } from "@/components/share-card";
 import { parseTimedHash } from "@/lib/timelock";
 
@@ -29,6 +30,7 @@ export default function OpenPage() {
   if (packet) return <Shell><PacketOpen link={packet} /></Shell>;
   const single = parseEnvelopeHash(hash);
   if (single?.chain === "base") return <Shell><EvmOpen data={single} /></Shell>;
+  if (single?.chain === "bitcoin") return <Shell><BtcOpen data={single} /></Shell>;
   return <SingleOpen hash={hash} />;
 }
 

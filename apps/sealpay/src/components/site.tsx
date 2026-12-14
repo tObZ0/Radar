@@ -41,7 +41,7 @@ export function Footer() {
           <div className="space-y-2"><div className="eyebrow">Learn</div><Link href="/#how" className="block hover:text-ink">How it works</Link><Link href="/#safety" className="block hover:text-ink">Safety</Link></div>
         </div>
       </div>
-      <div className="mt-10 font-mono text-[11px] uppercase tracking-[.18em]">Solana · SOL & USDC · No account to receive</div>
+      <div className="mt-10 font-mono text-[11px] uppercase tracking-[.18em]">Solana · Base · Bitcoin · No account to receive</div>
     </footer>
   );
 }

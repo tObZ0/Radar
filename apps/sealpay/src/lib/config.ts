@@ -24,3 +24,13 @@ export const BASE_RPC_URL = process.env.NEXT_PUBLIC_BASE_RPC || "https://mainnet
 /** Native USDC on Base (issued by Circle). */
 export const BASE_USDC = (process.env.NEXT_PUBLIC_BASE_USDC || "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913") as `0x${string}`;
 export const baseExplorerTx = (hash: string) => `https://basescan.org/tx/${hash}`;
+
+// ---------- Bitcoin ----------
+/** Mainnet by default; NEXT_PUBLIC_BTC_NETWORK=signet|testnet for test coins. */
+export const BTC_NET: "mainnet" | "testnet" | "signet" =
+  process.env.NEXT_PUBLIC_BTC_NETWORK === "signet" ? "signet" : process.env.NEXT_PUBLIC_BTC_NETWORK === "testnet" ? "testnet" : "mainnet";
+const MEMPOOL = `https://mempool.space${BTC_NET === "mainnet" ? "" : "/" + (BTC_NET === "testnet" ? "testnet4" : BTC_NET)}`;
+/** Any Esplora API (mempool.space, blockstream.info, or your own). */
+export const BTC_API = process.env.NEXT_PUBLIC_BTC_API || `${MEMPOOL}/api`;
+export const btcExplorerTx = (txid: string) => `${MEMPOOL}/tx/${txid}`;
+export const btcExplorerAddress = (a: string) => `${MEMPOOL}/address/${a}`;

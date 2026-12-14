@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Nav } from "@/components/site";
 import { WaxSeal } from "@/components/seal";
 import { WalletButton } from "@/components/wallet";
-import { BASE_CHAIN_ID, BASE_RPC_URL, BASE_USDC, USDC_MINT, baseExplorerTx, explorerTx } from "@/lib/config";
+import { BASE_CHAIN_ID, BASE_RPC_URL, BASE_USDC, BTC_API, BTC_NET, USDC_MINT, baseExplorerTx, btcExplorerTx, explorerTx } from "@/lib/config";
+import { type BtcState, esploraApi, formatBtc, openBtcEnvelope, readBtcEnvelope } from "@/lib/bitcoin";
+import { friendlyBtcError } from "@/components/btc-open";
 import { type EvmAsset, type EvmState, evmAccount, evmChain, evmClient, formatEvm, openEvmEnvelope, readEvmEnvelope } from "@/lib/evm";
 import { friendlyEvmError } from "@/lib/evm-wallet";
 import { type Asset, type EnvelopeState, decimalsOf, envelopeKeypair, envelopeLink, formatUnits, openEnvelope, readEnvelope, seedFromString } from "@/lib/envelope";
@@ -15,9 +17,12 @@ import { type SentEnvelope, listSent, removeSent } from "@/lib/sent-store";
 import { ShareCardButton } from "@/components/share-card";
 
 /** A group envelope's state, shaped like an envelope's for the list (plus the counts). */
-type Row = EnvelopeState | (PacketState & { status: "packet" }) | { status: "base"; evm: EvmState; hash?: string };
+type Row = EnvelopeState | (PacketState & { status: "packet" }) | { status: "base"; evm: EvmState; hash?: string } | { status: "btc"; btc: BtcState };
 const isPacket = (it: SentEnvelope) => it.kind === "packet" && !!it.shares;
 const isBase = (it: SentEnvelope) => it.chain === "base";
+const isBtc = (it: SentEnvelope) => it.chain === "bitcoin";
+let btcApiCache: ReturnType<typeof esploraApi> | null = null;
+const btcApi = () => (btcApiCache ??= esploraApi(BTC_API));
 let baseClientCache: ReturnType<typeof evmClient> | null = null;
 const baseClient = () => (baseClientCache ??= evmClient(evmChain(BASE_CHAIN_ID, BASE_RPC_URL)));
 const shortAddr = (a?: string) => a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "your wallet";
@@ -33,7 +38,9 @@ export default function SentPage() {
 
   const refresh = useCallback(async (list: SentEnvelope[]) => {
     for (const it of list) { // one at a time: public RPCs rate-limit bursts
-      const st: Row | "error" = isBase(it)
+      const st: Row | "error" = isBtc(it)
+        ? await readBtcEnvelope(btcApi(), it.address).then((btc) => ({ status: "btc" as const, btc })).catch(() => "error" as const)
+        : isBase(it)
         ? await readEvmEnvelope(baseClient(), evmAccount(seedFromString(it.seed)!).address, BASE_USDC, it.asset as EvmAsset)
             .then((evm) => ({ status: "base" as const, evm }))
             .catch(() => "error" as const)
@@ -51,9 +58,21 @@ export default function SentPage() {
 
   const linkOf = (it: SentEnvelope) => it.link ? it.link : isPacket(it)
     ? packetLink(window.location.origin, { master: seedFromString(it.seed)!, n: it.shares!, from: it.from, note: it.note })
-    : envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, ...(isBase(it) ? { chain: "base" as const, asset: it.asset } : {}), to: it.to, from: it.from, note: it.note });
+    : envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, ...(isBase(it) || isBtc(it) ? { chain: it.chain, asset: it.asset } : {}), to: it.to, from: it.from, note: it.note });
 
   async function takeBack(it: SentEnvelope) {
+    if (isBtc(it)) {
+      if (!it.returnTo) return;
+      setBusy(it.address); setMsg((m) => ({ ...m, [it.address]: "" }));
+      try {
+        const res = await openBtcEnvelope(btcApi(), seedFromString(it.seed)!, BTC_NET, it.returnTo);
+        setMsg((m) => ({ ...m, [it.address]: `Returned ${formatBtc(res.sats)} BTC to ${shortAddr(it.returnTo)} (after a ${formatBtc(res.fee)} BTC network fee).` }));
+        setStates((s) => ({ ...s, [it.address]: { status: "btc", btc: { status: "opened", txid: res.txid } } }));
+      } catch (e) {
+        setMsg((m) => ({ ...m, [it.address]: friendlyBtcError(e) }));
+      } finally { setBusy(null); }
+      return;
+    }
     if (isBase(it)) {
       if (!it.returnTo) return;
       setBusy(it.address); setMsg((m) => ({ ...m, [it.address]: "" }));
@@ -89,7 +108,7 @@ export default function SentPage() {
 
   function forget(it: SentEnvelope) {
     const st = states[it.address];
-    const holding = st && st !== "error" && (st.status === "sealed" || (st.status === "packet" && st.sealed > 0) || (st.status === "base" && st.evm.status === "sealed"));
+    const holding = st && st !== "error" && (st.status === "sealed" || (st.status === "packet" && st.sealed > 0) || (st.status === "base" && st.evm.status === "sealed") || (st.status === "btc" && (st.btc.status === "sealed" || st.btc.status === "pending")));
     if (holding && !confirm("This envelope still holds money. If you remove it, this device can no longer take it back. Remove anyway?")) return;
     removeSent(it.address); setItems(listSent());
   }
@@ -121,9 +140,12 @@ export default function SentPage() {
               const sealed = st && st !== "error" && st.status === "sealed" ? st : null;
               const bs = st && st !== "error" && st.status === "base" ? st : null;
               const bsSealed = bs?.evm.status === "sealed" ? bs.evm : null;
-              const live = !!sealed || (!!pk && pk.sealed > 0) || !!bsSealed;
-              const openedTx = st && st !== "error" && st.status === "opened" ? explorerTx(st.signature) : bs?.hash ? baseExplorerTx(bs.hash) : null;
+              const bt = st && st !== "error" && st.status === "btc" ? st.btc : null;
+              const btSats = bt && (bt.status === "sealed" || bt.status === "pending") ? bt.sats : null;
+              const live = !!sealed || (!!pk && pk.sealed > 0) || !!bsSealed || bt?.status === "sealed";
+              const openedTx = st && st !== "error" && st.status === "opened" ? explorerTx(st.signature) : bs?.hash ? baseExplorerTx(bs.hash) : bt?.status === "opened" && bt.txid ? btcExplorerTx(bt.txid) : null;
               const label = !st ? "Checking…" : st === "error" ? "Couldn't check"
+                : bt ? (bt.status === "sealed" ? "Sealed on Bitcoin · waiting to be opened" : bt.status === "pending" ? "Paid · Bitcoin is confirming it" : bt.status === "opened" ? "Opened · Bitcoin" : "Not paid yet · Bitcoin")
                 : bs ? (bsSealed ? "Sealed on Base · waiting to be opened" : bs.evm.status === "opened" ? "Opened · Base" : "Not sealed · Base")
                 : pk ? (pk.sealed > 0 ? `Group · ${pk.opened} of ${it.shares} grabbed` : pk.opened > 0 ? `Group · all ${it.shares} grabbed` : "Not sealed")
                 : sealed ? "Sealed · waiting to be opened" : st.status === "opened" ? "Opened" : "Not sealed";
@@ -131,7 +153,7 @@ export default function SentPage() {
                 <li key={it.address} className="flex flex-col gap-4 bg-night-2 p-5 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-serif text-3xl">{sealed ? formatUnits(sealed.units, decimalsOf(sealed.asset), sealed.asset === "SOL" ? 4 : 2) : bsSealed ? formatEvm(bsSealed.units, bsSealed.asset) : it.amount}</span>
+                      <span className="font-serif text-3xl">{sealed ? formatUnits(sealed.units, decimalsOf(sealed.asset), sealed.asset === "SOL" ? 4 : 2) : bsSealed ? formatEvm(bsSealed.units, bsSealed.asset) : btSats !== null ? formatBtc(btSats) : it.amount}</span>
                       <span className="font-serif text-xl italic text-wax-hi">{sealed?.asset ?? bsSealed?.asset ?? it.asset}</span>
                       <span className="truncate text-sm text-muted">{isPacket(it) ? `split ${it.shares} ways${pk && pk.sealed > 0 ? ` · ${formatUnits(pk.remaining, decimalsOf(it.asset as Asset), it.asset === "SOL" ? 4 : 2)} left` : ""}` : `to ${it.to || "—"}`}</span>
                     </div>
@@ -144,10 +166,13 @@ export default function SentPage() {
                     {msg[it.address] && <p className="mt-2 break-all text-xs text-muted">{msg[it.address]}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-sm">
+                    {bt?.status === "pending" && (
+                      <button type="button" onClick={() => { navigator.clipboard.writeText(linkOf(it)); setCopied(it.address); setTimeout(() => setCopied(null), 1500); }} className="rounded-full border border-line-strong px-4 py-2 hover:border-brass/60">{copied === it.address ? "Copied" : "Copy link"}</button>
+                    )}
                     {live && (
                       <>
                         <button type="button" onClick={() => { navigator.clipboard.writeText(linkOf(it)); setCopied(it.address); setTimeout(() => setCopied(null), 1500); }} className="rounded-full border border-line-strong px-4 py-2 hover:border-brass/60">{copied === it.address ? "Copied" : "Copy link"}</button>
-                        <button type="button" disabled={(bs ? !it.returnTo : !publicKey) || busy === it.address} onClick={() => takeBack(it)} title={bs ? `Back to ${shortAddr(it.returnTo)}` : publicKey ? "" : "Connect a wallet first"}
+                        <button type="button" disabled={(bs || bt ? !it.returnTo : !publicKey) || busy === it.address} onClick={() => takeBack(it)} title={bs || bt ? `Back to ${shortAddr(it.returnTo)}` : publicKey ? "" : "Connect a wallet first"}
                           className="rounded-full border border-line-strong px-4 py-2 hover:border-wax-hi disabled:opacity-40">{busy === it.address ? "Taking back…" : pk ? "Take back the rest" : "Take back"}</button>
                       </>
                     )}
