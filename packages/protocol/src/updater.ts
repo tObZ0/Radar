@@ -83,6 +83,8 @@ export interface TxEffect {
   txIndex: number;
   artifact: { type: "runestone" | "cenotaph"; flaws: string[]; mint: string | null; etching: string | null; pointer: number | null; edicts: number } | null;
   runes: Map<string, TxRuneEffect>;
+  /** The runestone's mint was valid and counted. */
+  mintValid: boolean;
 }
 
 export interface EtchingInfo {
@@ -281,6 +283,7 @@ export async function processBlock(block: Block, height: number, ctx: IndexConte
 
     const allocated: Map<string, bigint>[] = tx.outputs.map(() => new Map());
     let etched: { id: string; rune: bigint } | null = null;
+    let mintValid = false;
 
     if (artifact) {
       if (artifact.type === "runestone") fx.runestones++;
@@ -293,6 +296,7 @@ export async function processBlock(block: Block, height: number, ctx: IndexConte
           const m = mintable(entry, H);
           if (m.ok) {
             entry.mints += 1n;
+            mintValid = true;
             fx.updated.set(id, entry);
             addTo(fx.mints, id, 1n);
             addTo(unallocated, id, m.amount);
@@ -459,6 +463,7 @@ export async function processBlock(block: Block, height: number, ctx: IndexConte
           }
         : null,
       runes: perRune,
+      mintValid,
     });
   }
 

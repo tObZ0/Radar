@@ -15,8 +15,6 @@
     "@rune/intel": "workspace:*",
     "@rune/protocol": "workspace:*",
     "@rune/providers": "workspace:*",
-    "bullmq": "5.58.5",
-    "ioredis": "5.7.0",
     "pino": "9.9.5",
     "tsx": "4.20.5",
     "zod": "3.25.76"

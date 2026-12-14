@@ -1,6 +1,9 @@
-// RADAR database schema. All onchain amounts are stored as raw integer units
-// in NUMERIC(78,0) (fits uint256). Natural keys (chainId, txHash, logIndex)
-// make ingestion idempotent.
+// Rune Intelligence database schema.
+//
+// Rune amounts are raw u128 integers (before divisibility) stored as
+// NUMERIC(40,0). Everything in the "Index" section is written only by the
+// Runes indexer (apps/worker) and is derived from Bitcoin blocks; every row
+// carries the height it came from so reorgs can be rolled back exactly.
 
 generator client {
   provider = "prisma-client-js"
@@ -11,39 +14,237 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ───────────────────────────── Index (written by the indexer)
+
+model IndexerState {
+  id            String   @id // "runes"
+  network       String
+  /// Mode the index was built in: "full" (from the first rune height, exact for all runes)
+  /// or "window" (from startHeight; exact only for runes etched at or after it).
+  mode          String
+  startHeight   Int
+  height        Int
+  hash          String
+  /// Number of runes etched so far (next rune number), including the genesis rune.
+  runeCount     Int
+  source        String
+  updatedAt     DateTime @updatedAt
+  lastError     String?
+  lastErrorAt   DateTime?
+}
+
+model Block {
+  height     Int      @id
+  hash       String   @unique
+  prevHash   String
+  time       DateTime
+  txCount    Int
+  runestones Int
+  cenotaphs  Int
+  etchings   Int
+  mints      Int
+  indexedAt  DateTime @default(now())
+
+  @@index([time])
+}
+
+model Rune {
+  /// "block:tx"
+  id               String    @id
+  block            Int
+  txIndex          Int
+  number           Int       @unique
+  /// u128 rune value (decimal string)
+  runeValue        String
+  /// Letters only, e.g. DOGGOTOTHEMOON
+  name             String    @unique
+  /// With spacers, e.g. DOG•GO•TO•THE•MOON
+  spacedName       String
+  spacers          Int
+  symbol           String?
+  divisibility     Int
+  premine          Decimal   @db.Decimal(40, 0)
+  termsAmount      Decimal?  @db.Decimal(40, 0)
+  termsCap         Decimal?  @db.Decimal(40, 0)
+  heightStart      BigInt?
+  heightEnd        BigInt?
+  offsetStart      BigInt?
+  offsetEnd        BigInt?
+  /// Effective mint window derived from terms (null = open)
+  mintStart        BigInt?
+  mintEnd          BigInt?
+  mintable         Boolean
+  turbo            Boolean
+  cenotaph         Boolean
+  etchingTx        String
+  etchedAt         DateTime
+  commitTx         String?
+  /// Address that funded the commit transaction (first input) — the most direct evidence of who etched it.
+  commitFunder     String?
+  mints            Decimal   @default(0) @db.Decimal(40, 0)
+  burned           Decimal   @default(0) @db.Decimal(40, 0)
+  /// premine + mints × amount (raw units)
+  minted           Decimal   @default(0) @db.Decimal(40, 0)
+  /// premine + cap × amount (raw units)
+  maxSupply        Decimal   @db.Decimal(40, 0)
+  holders          Int       @default(0)
+  txCount          Int       @default(0)
+  lastActivity     Int?
+  /// False when the index started after this rune existed (window mode): balances are partial.
+  complete         Boolean   @default(true)
+  updatedAt        DateTime  @updatedAt
+
+  @@index([block, txIndex])
+  @@index([etchedAt])
+  @@index([holders])
+  @@index([txCount])
+  @@index([lastActivity])
+  @@index([spacedName])
+}
+
+/// One row per (outpoint, rune): the UTXO-level truth for rune balances.
+model RuneOutput {
+  outpoint    String
+  runeId      String
+  txid        String
+  vout        Int
+  owner       String
+  amount      Decimal @db.Decimal(40, 0)
+  height      Int
+  spentTxid   String?
+  spentHeight Int?
+
+  @@id([outpoint, runeId])
+  @@index([owner, spentHeight])
+  @@index([runeId, spentHeight])
+  @@index([height])
+  @@index([spentHeight])
+}
+
+/// Per transaction × rune summary.
+model RuneTx {
+  txid     String
+  runeId   String
+  height   Int
+  txIndex  Int
+  time     DateTime
+  minted   Decimal  @db.Decimal(40, 0)
+  premine  Decimal  @db.Decimal(40, 0)
+  burned   Decimal  @db.Decimal(40, 0)
+  /// Σ positive net deltas (amount that changed hands, incl. mints and premine)
+  moved    Decimal  @db.Decimal(40, 0)
+  senders  Int
+  receivers Int
+  /// runestone | cenotaph | none (implicit transfer)
+  artifact String
+  isEtching Boolean @default(false)
+  /// A valid mint of this rune happened in the tx (counts toward `mints` even when the amount is 0)
+  isMint   Boolean @default(false)
+
+  @@id([txid, runeId])
+  @@index([runeId, height])
+  @@index([height])
+  @@index([time])
+  @@index([runeId, moved])
+}
+
+/// Net balance change of one owner for one rune in one transaction.
+model AddressDelta {
+  txid    String
+  runeId  String
+  owner   String
+  delta   Decimal  @db.Decimal(40, 0)
+  height  Int
+  txIndex Int
+  time    DateTime
+
+  @@id([txid, runeId, owner])
+  @@index([owner, height])
+  @@index([runeId, height])
+  @@index([height])
+}
+
+/// Materialized Σ deltas per owner and rune (kept in step by the indexer, reversed on reorg).
+model Holding {
+  owner      String
+  runeId     String
+  balance    Decimal @db.Decimal(40, 0)
+  firstHeight Int
+  lastHeight Int
+  txCount    Int
+
+  @@id([owner, runeId])
+  @@index([runeId, balance])
+  @@index([owner])
+}
+
+/// Periodic holder distribution snapshot per rune.
+model HolderSnapshot {
+  id        BigInt   @id @default(autoincrement())
+  runeId    String
+  height    Int
+  holders   Int
+  top1Share Float
+  top10Share Float
+  hhi       Float
+  gini      Float
+  takenAt   DateTime @default(now())
+
+  @@unique([runeId, height])
+  @@index([runeId, takenAt])
+}
+
+// ───────────────────────────── Market data (written by the market sync)
+
+model BtcPrice {
+  id     BigInt   @id @default(autoincrement())
+  usd    Float
+  source String
+  at     DateTime
+
+  @@index([at])
+}
+
+model MarketQuote {
+  id             BigInt   @id @default(autoincrement())
+  runeId         String
+  source         String
+  /// Price of 1 whole unit (after divisibility) in sats
+  priceSats      Float?
+  floorSats      Float?
+  volume24hSats  Float?
+  marketCapSats  Float?
+  listings       Int?
+  fetchedAt      DateTime @default(now())
+
+  @@index([runeId, fetchedAt])
+  @@index([fetchedAt])
+}
+
 // ───────────────────────────── Identity & auth
 
 model User {
-  id          String           @id @default(cuid())
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  preferences Json             @default("{}")
-  wallets     WalletIdentity[]
-  sessions    Session[]
-  watchlists  Watchlist[]
-  alertRules  AlertRule[]
-}
-
-model WalletIdentity {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Lowercased 0x address
-  address    String   @unique
-  lastChain  Int?
-  createdAt  DateTime @default(now())
-  lastSeenAt DateTime @default(now())
-
-  @@index([userId])
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  displayName  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  /// Dashboard layout, UI preferences.
+  preferences  Json          @default("{}")
+  sessions     Session[]
+  watchlists   Watchlist[]
+  alertRules   AlertRule[]
+  notes        ResearchNote[]
+  aiQueries    AiQuery[]
 }
 
 model Session {
   id        String    @id @default(cuid())
-  /// SHA-256 of the opaque session token; the raw token only lives in the cookie.
+  /// SHA-256 of the opaque token; the raw token only lives in an HttpOnly cookie.
   tokenHash String    @unique
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  address   String
   createdAt DateTime  @default(now())
   expiresAt DateTime
   revokedAt DateTime?
@@ -53,199 +254,16 @@ model Session {
   @@index([expiresAt])
 }
 
-/// SIWE nonces. A nonce is single-use: consumed atomically on verification.
-model AuthNonce {
-  nonce     String    @id
-  createdAt DateTime  @default(now())
-  expiresAt DateTime
-  usedAt    DateTime?
+model LoginAttempt {
+  id        BigInt   @id @default(autoincrement())
+  key       String
+  ok        Boolean
+  at        DateTime @default(now())
 
-  @@index([expiresAt])
+  @@index([key, at])
 }
 
-// ───────────────────────────── Chain data
-
-model Network {
-  chainId    Int      @id
-  slug       String   @unique
-  name       String
-  enabled    Boolean  @default(true)
-  updatedAt  DateTime @updatedAt
-}
-
-model Token {
-  id             String    @id @default(cuid())
-  chainId        Int
-  address        String
-  name           String?
-  symbol         String?
-  decimals       Int
-  totalSupply    Decimal   @db.Decimal(78, 0)
-  verified       Boolean?
-  deployer       String?
-  creationTx     String?
-  firstSeenBlock BigInt?
-  firstSeenAt    DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-
-  @@unique([chainId, address])
-  @@index([chainId, firstSeenAt])
-}
-
-enum DexKind {
-  UNISWAP_V2
-  UNISWAP_V3
-}
-
-model Pool {
-  id           String      @id @default(cuid())
-  chainId      Int
-  address      String
-  dexId        String
-  kind         DexKind
-  token0       String
-  token1       String
-  fee          Int?
-  createdBlock BigInt?
-  createdTx    String?
-  createdAt    DateTime?
-  reserve0     Decimal?    @db.Decimal(78, 0)
-  reserve1     Decimal?    @db.Decimal(78, 0)
-  lastEventAt  DateTime?
-  discoveredAt DateTime    @default(now())
-  events       PoolEvent[]
-
-  @@unique([chainId, address])
-  @@index([chainId, token0])
-  @@index([chainId, token1])
-  @@index([chainId, discoveredAt])
-}
-
-enum PoolEventType {
-  SWAP
-  MINT
-  BURN
-}
-
-model PoolEvent {
-  id          String        @id @default(cuid())
-  chainId     Int
-  poolId      String
-  pool        Pool          @relation(fields: [poolId], references: [id], onDelete: Cascade)
-  type        PoolEventType
-  txHash      String
-  logIndex    Int
-  blockNumber BigInt
-  blockHash   String
-  timestamp   DateTime
-  sender      String?
-  recipient   String?
-  /// Signed raw amounts from the pool's perspective (positive = into pool).
-  amount0     Decimal       @db.Decimal(78, 0)
-  amount1     Decimal       @db.Decimal(78, 0)
-  /// USD value when a reliable reference price existed at ingestion time.
-  amountUsd   Float?
-
-  @@unique([chainId, txHash, logIndex])
-  @@index([poolId, blockNumber])
-  @@index([chainId, type, timestamp])
-  @@index([chainId, amountUsd])
-}
-
-model IndexedBlock {
-  chainId    Int
-  number     BigInt
-  hash       String
-  parentHash String
-  timestamp  DateTime
-
-  @@id([chainId, number])
-}
-
-model IndexerCheckpoint {
-  chainId   Int
-  stream    String
-  lastBlock BigInt
-  lastHash  String?
-  updatedAt DateTime @updatedAt
-  lastError String?
-
-  @@id([chainId, stream])
-}
-
-model Transaction {
-  chainId     Int
-  hash        String
-  blockNumber BigInt
-  timestamp   DateTime
-  from        String
-  to          String?
-  value       Decimal  @db.Decimal(78, 0)
-  status      Int?
-  valueUsd    Float?
-
-  @@id([chainId, hash])
-  @@index([chainId, from])
-  @@index([chainId, to])
-  @@index([chainId, valueUsd])
-}
-
-model TokenTransfer {
-  id          String   @id @default(cuid())
-  chainId     Int
-  txHash      String
-  logIndex    Int
-  blockNumber BigInt
-  blockHash   String
-  timestamp   DateTime
-  token       String
-  from        String
-  to          String
-  value       Decimal  @db.Decimal(78, 0)
-  valueUsd    Float?
-
-  @@unique([chainId, txHash, logIndex])
-  @@index([chainId, token, blockNumber])
-  @@index([chainId, from])
-  @@index([chainId, to])
-  @@index([chainId, valueUsd])
-}
-
-enum DeploymentRelation {
-  /// Contract creation tx sent directly by the deployer (verified).
-  DIRECT
-  /// Contract created by a factory in a tx from the deployer (internal trace).
-  FACTORY_TRACE
-}
-
-model ContractDeployment {
-  id          String             @id @default(cuid())
-  chainId     Int
-  address     String
-  deployer    String
-  txHash      String
-  blockNumber BigInt?
-  timestamp   DateTime?
-  relation    DeploymentRelation
-  isToken     Boolean?
-  createdAt   DateTime           @default(now())
-
-  @@unique([chainId, address])
-  @@index([chainId, deployer])
-}
-
-model ContractAnalysis {
-  id        String   @id @default(cuid())
-  chainId   Int
-  address   String
-  score     Int
-  report    Json
-  createdAt DateTime @default(now())
-
-  @@index([chainId, address, createdAt])
-}
-
-// ───────────────────────────── User features
+// ───────────────────────────── Research
 
 model Watchlist {
   id        String          @id @default(cuid())
@@ -260,10 +278,9 @@ model Watchlist {
 }
 
 enum WatchKind {
-  TOKEN
+  RUNE
   WALLET
-  POOL
-  DEPLOYER
+  TX
 }
 
 model WatchlistItem {
@@ -271,25 +288,54 @@ model WatchlistItem {
   watchlistId String
   watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
   kind        WatchKind
-  chainId     Int
-  address     String
+  /// Rune id, address or txid
+  ref         String
   label       String?
   note        String?
-  position    Int       @default(0)
   createdAt   DateTime  @default(now())
 
-  @@unique([watchlistId, kind, chainId, address])
-  @@index([chainId, address])
+  @@unique([watchlistId, kind, ref])
+  @@index([kind, ref])
 }
 
+model ResearchNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  /// Optional subject: "rune:840000:3", "wallet:bc1…", "tx:…"
+  subject   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+  @@index([subject])
+}
+
+model AiQuery {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question  String
+  answer    Json
+  toolCalls Json
+  model     String
+  ms        Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ───────────────────────────── Alerts
+
 enum AlertType {
-  WALLET_TRANSFER
-  LARGE_SWAP
-  LIQUIDITY_REMOVAL
-  NEW_CONTRACT
-  OWNERSHIP_CHANGE
-  PRICE_MOVE
-  HOLDER_CONCENTRATION
+  WALLET_ACTIVITY
+  WHALE_TRANSFER
+  NEW_ETCHING
+  CONCENTRATION_CHANGE
+  VOLUME_SPIKE
+  WALLET_DISTRIBUTING
 }
 
 model AlertRule {
@@ -298,34 +344,37 @@ model AlertRule {
   user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   name            String
   type            AlertType
-  chainId         Int
-  /// Wallet, token, pool or deployer address the rule watches (lowercase).
-  target          String
+  /// Address or rune id the rule watches (null for NEW_ETCHING)
+  target          String?
   params          Json         @default("{}")
+  channels        String[]     @default(["IN_APP"])
   enabled         Boolean      @default(true)
-  cooldownSec     Int          @default(300)
+  cooldownSec     Int          @default(0)
+  /// Last block height evaluated (rules never re-fire for the same block range)
+  cursorHeight    Int?
   lastTriggeredAt DateTime?
   lastEvaluatedAt DateTime?
-  /// Rule-specific evaluation state (e.g. last observed price).
   state           Json         @default("{}")
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   events          AlertEvent[]
 
   @@index([userId])
-  @@index([chainId, type, enabled])
-  @@index([chainId, target])
+  @@index([type, enabled])
+  @@index([target])
 }
 
 model AlertEvent {
   id          String                 @id @default(cuid())
   ruleId      String
   rule        AlertRule              @relation(fields: [ruleId], references: [id], onDelete: Cascade)
-  /// Unique per rule; e.g. "tx:<hash>:<logIndex>" — prevents duplicate alerts.
+  /// Unique per rule, e.g. "tx:<txid>:<runeId>" — prevents duplicates.
   dedupeKey   String
   title       String
   body        String
+  /// Evidence: txids, addresses, metrics, heights
   payload     Json
+  height      Int?
   triggeredAt DateTime               @default(now())
   deliveries  NotificationDelivery[]
 
@@ -336,12 +385,15 @@ model AlertEvent {
 enum DeliveryChannel {
   IN_APP
   WEBHOOK
+  EMAIL
+  TELEGRAM
 }
 
 enum DeliveryStatus {
   PENDING
   DELIVERED
   FAILED
+  SKIPPED
 }
 
 model NotificationDelivery {
@@ -358,21 +410,21 @@ model NotificationDelivery {
   createdAt    DateTime        @default(now())
 
   @@unique([alertEventId, channel])
-  @@index([userId, channel, status, createdAt])
+  @@index([userId, channel, readAt, createdAt])
+  @@index([channel, status])
 }
 
 // ───────────────────────────── Ops
 
 model ProviderHealth {
-  id        String   @id @default(cuid())
+  id        BigInt   @id @default(autoincrement())
   provider  String
-  chainId   Int?
   ok        Boolean
   latencyMs Int
   detail    String?
   checkedAt DateTime @default(now())
 
-  @@index([provider, chainId, checkedAt])
+  @@index([provider, checkedAt])
 }
 
 model WorkerHeartbeat {
