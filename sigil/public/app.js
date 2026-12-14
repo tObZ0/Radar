@@ -56,7 +56,11 @@ async function refresh() {
   state = r.body;
   const real = !state.lightning.simulated;
   $('b-pay').textContent = real ? 'Show invoice' : 'Pay invoice';
-  for (const id of ['b-mint', 'b-hold', 'b-mine']) $(id).hidden = real || !state.sim;
+  $('b-mint').hidden = !(state.sim && state.holders === 'sim');
+  $('b-mine').hidden = !state.sim;
+  $('b-hold').hidden = !state.holders;
+  $('holder').hidden = state.holders !== 'ord';
+  $('h-unisat').hidden = !window.unisat;
   $('w-admin').hidden = !state.etchNeedsAdmin;
   $('tip').textContent = state.tip.toLocaleString();
   $('fee').textContent = state.feeRate;
@@ -267,10 +271,16 @@ async function mint() {
   refresh();
 }
 
+const holderAddr = () => (state?.holders === 'ord' ? $('h-addr').value.trim() : WALLET);
+
 async function hold() {
-  const r = await api(`/s/${spell()}?q=${encodeURIComponent($('c-input').value)}`, { headers: { authorization: `Rune ${WALLET}`, 'x-rune-signature': 'sim' } });
-  if (r.status === 200) log(`Cast as holder: free, ${r.body.manaLeft} mana left this block`, 200, `Authorization: Rune ${WALLET}\nX-Rune-Signature: <BIP-322 signature, simulated>`, answerOf(r.body.result));
-  else log(`Holder cast refused: ${r.body.reason ?? r.body.detail ?? ''}`, r.status, r.status === 402 ? 'Mint the rune, or mine a block to refill mana.' : JSON.stringify(r.body));
+  const real = state?.holders === 'ord';
+  const address = holderAddr(), sig = real ? $('h-sig').value.trim() : 'sim';
+  if (real && (!address || !sig)) return log('Enter your address and a BIP-322 signature of the text shown', 'holder');
+  const r = await api(`/s/${spell()}?q=${encodeURIComponent($('c-input').value)}`, { headers: { authorization: `Rune ${address}`, 'x-rune-signature': sig } });
+  if (r.status === 200) log(`Cast as holder: free, ${r.body.manaLeft} mana left this block`, 200, `Authorization: Rune ${address}\nX-Rune-Signature: ${real ? short(sig, 32) : '<BIP-322 signature, simulated>'}`, answerOf(r.body.result));
+  else if (r.status === 401 && r.body.sign) { log('Signature not accepted. Sign the new text below and try again', 401, `sign exactly: ${r.body.sign}`); walletLine(); }
+  else log(`Holder cast refused: ${r.body.reason ?? r.body.detail ?? ''}`, r.status, r.status === 402 ? (state.sim && state.holders === 'sim' ? 'Mint the rune, or mine a block to refill mana.' : 'Hold more of this rune, or wait for the next block to refill mana.') : JSON.stringify(r.body));
   refresh();
 }
 
@@ -283,9 +293,18 @@ async function mine() {
 
 async function walletLine() {
   if (!spell()) return;
-  if (state && !state.lightning.simulated) { $('wallet').textContent = 'Real sats: invoices come from this altar\'s Lightning node. Holder casting turns on once a Runes indexer and BIP-322 verifier are connected.'; return; }
-  const r = await api(`/api/balance?rune=${spell()}&address=${WALLET}`);
-  if (r.status === 200) $('wallet').textContent = `Your wallet ${WALLET} holds ${r.body.balance} of this rune: ${r.body.mana.left} of ${r.body.mana.perBlock} free casts left in block ${r.body.mana.block}.`;
+  if (!state?.holders) { $('wallet').textContent = 'Real sats: invoices come from this altar\'s Lightning node. Holder casts are off until the altar connects an ord indexer.'; return; }
+  const address = holderAddr();
+  if (state.holders === 'ord') {
+    try { localStorage.setItem('sigil-holder', address); } catch {}
+    $('h-msg').textContent = `sigil:${spell()}:${state.tip}`;
+    if (!address) { $('wallet').textContent = 'Holders cast free: enter the address that holds this rune.'; return; }
+  }
+  const r = await api(`/api/balance?rune=${spell()}&address=${encodeURIComponent(address)}`);
+  if (r.status === 200) {
+    if (r.body.sign) $('h-msg').textContent = r.body.sign;
+    $('wallet').textContent = `${address} holds ${r.body.balance} of this rune${state.holders === 'ord' ? ' (from ord)' : ''}: ${r.body.mana.left} of ${r.body.mana.perBlock} free casts left in block ${r.body.mana.block}.`;
+  } else $('wallet').textContent = r.body?.detail ?? (r.body?.error === 'bad_address' ? 'That does not look like a Bitcoin address.' : 'Balance unavailable.');
 }
 
 {
@@ -312,6 +331,17 @@ async function walletLine() {
   $('b-retry').addEventListener('click', retry);
   $('b-mint').addEventListener('click', mint);
   $('b-hold').addEventListener('click', hold);
+  try { $('h-addr').value = localStorage.getItem('sigil-holder') ?? ''; } catch {}
+  $('h-addr').addEventListener('change', walletLine);
+  $('h-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('h-msg').textContent); $('h-copy').textContent = 'Copied'; } catch { $('h-copy').textContent = 'Copy blocked'; } });
+  $('h-unisat').addEventListener('click', async () => {
+    try {
+      const [addr] = await window.unisat.requestAccounts();
+      if (addr) { $('h-addr').value = addr; await walletLine(); }
+      $('h-sig').value = await window.unisat.signMessage($('h-msg').textContent, 'bip322-simple');
+      hold();
+    } catch (e) { log(`Wallet signing failed: ${e?.message ?? e}`, 'holder'); }
+  });
   $('b-mine').addEventListener('click', mine);
   $('c-spell').addEventListener('change', () => { challenge = null; $('b-pay').disabled = $('b-retry').disabled = true; walletLine(); });
   $('grid').addEventListener('click', (e) => {

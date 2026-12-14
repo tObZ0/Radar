@@ -47,15 +47,15 @@ test('holder mana and balances persist; expired tokens are pruned', async () => 
   const store = new FileStore(join(dir, 'altar.json'));
   const altar = new Altar({ rootKey: 'k', chain: new SimChain(980000), store });
   await ask(altar, '/api/etch', post({ rune: 'MANA•OMENS', school: 'omen', amount: '10', manaPer: '10' }));
-  await ask(altar, '/api/mint', post({ rune: 'MANAOMENS', address: 'bc1qh' }));
-  const holder = { authorization: 'Rune bc1qh', 'x-rune-signature': 'sim' };
+  await ask(altar, '/api/mint', post({ rune: 'MANAOMENS', address: 'bc1qholderaddress11' }));
+  const holder = { authorization: 'Rune bc1qholderaddress11', 'x-rune-signature': 'sim' };
   assert.equal((await ask(altar, '/s/MANAOMENS', { headers: holder })).status, 200);
   altar.tokens.set('f'.repeat(64), { uses: 1, expires: Date.now() - 1 });
   await altar.persist();
 
   const again = new Altar({ rootKey: 'k', chain: new SimChain(980000), store });
   again.restore(await store.load());
-  assert.equal(again.balance('MANAOMENS', 'bc1qh'), 10n);
+  assert.equal(again.balance('MANAOMENS', 'bc1qholderaddress11'), 10n);
   assert.equal((await ask(again, '/s/MANAOMENS', { headers: holder })).status, 402, 'mana already used this block');
   assert.equal(again.tokens.has('f'.repeat(64)), false);
 });

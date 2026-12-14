@@ -12,6 +12,7 @@ import { FileStore } from './store.js';
 import { Altar, seed } from './public/lib/altar.js';
 import { lightningFromEnv } from './lightning.js';
 import { MempoolChain } from './chain.js';
+import { holdersFromEnv } from './indexer.js';
 import { SimChain } from './public/lib/altar.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -60,7 +61,8 @@ const adminToken = process.env.SIGIL_ADMIN_TOKEN ?? null;
 if (!sim && !adminToken) console.warn('SIGIL_ADMIN_TOKEN is not set: anyone can etch spells on this altar');
 // One state file per Lightning backend, so simulated spells never mix with real-money ones.
 const store = new FileStore(join(dataDir, `altar-${lightning.name}.json`));
-const altar = new Altar({ rootKey, lightning, chain, sim, adminToken, store, oracle: await makeOracle() });
+const holders = holdersFromEnv(); // ORD_URL set -> real holder casts; else sim ledger or none
+const altar = new Altar({ rootKey, lightning, chain, sim, adminToken, store, oracle: await makeOracle(), ...(holders ? { holders } : {}) });
 if (altar.restore(await store.load())) {
   console.log(`restored ${altar.spells.size} spells and ${altar.tokens.size} live tokens from ${store.path}`);
 } else if (process.env.SIGIL_SEED !== '0') {
@@ -96,5 +98,5 @@ http.createServer(async (req, res) => {
     res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'content-type': 'text/plain' }).end(e.code === 'ENOENT' ? 'not found' : 'error');
   }
 }).listen(PORT, () => {
-  console.log(`SIGIL altar on http://localhost:${PORT}  (block ${altar.chain.tip()} via ${chain.name}, lightning ${lightning.name}${lightning.simulated ? ' (simulated)' : ''}, oracle ${altar.oracle ? 'live' : 'offline'})`);
+  console.log(`SIGIL altar on http://localhost:${PORT}  (block ${altar.chain.tip()} via ${chain.name}, lightning ${lightning.name}${lightning.simulated ? ' (simulated)' : ''}, holders ${altar.holders?.name ?? 'off'}, oracle ${altar.oracle ? 'live' : 'offline'})`);
 });

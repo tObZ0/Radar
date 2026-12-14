@@ -8,8 +8,13 @@
     "start": "node server.js",
     "test": "node --test test/*.test.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "optionalDependencies": {
     "@anthropic-ai/sdk": "^1.21.0"
+  },
+  "dependencies": {
+    "bip322-js": "^4.0.1"
   }
 }

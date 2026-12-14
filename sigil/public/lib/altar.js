@@ -15,6 +15,8 @@ export const SCHOOLS = {
 };
 export const SPLIT = { etcher: 80, hoard: 15, altar: 5 }; // percent of each paid call
 const FEEDS = ['fees', 'tip', 'leyline'];
+const ADDRESS = /^[a-zA-Z0-9]{14,90}$/;
+export const holderMessage = (spell, height) => `sigil:${spell.name}:${height}`;
 const enc = new TextEncoder();
 
 export class SimChain {
@@ -55,11 +57,17 @@ export function inscriptionEnvelope(contentType, body, metaprotocol) {
 }
 
 export class Altar {
-  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, verifyHolder, adminToken = null, store = null } = {}) {
+  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, holders, adminToken = null, store = null } = {}) {
     if (!rootKey) throw new Error('rootKey required');
     Object.assign(this, { rootKey, lightning, chain, oracle, sim, adminToken, store });
-    this.verifyHolder = verifyHolder ?? (async () => sim); // swap for BIP-322 in production
-    this.holderVerifierSet = Boolean(verifyHolder);
+    // Holder provider: { name, balance(spell, address) -> bigint, verify(address, sig, message) -> bool }.
+    // Simulation reads the altar's own mint ledger and trusts any signature;
+    // a real altar plugs in OrdHolders (ord balances + BIP-322), or has none.
+    this.holders = holders !== undefined ? holders : sim ? {
+      name: 'sim',
+      balance: async (spell, address) => this.balance(spell.name, address),
+      verify: async () => true,
+    } : null;
     this.spells = new Map();
     this.balances = new Map(); // `${rune}|${address}` -> bigint
     this.mana = new Map();     // `${rune}|${address}` -> { block, used }
@@ -181,12 +189,13 @@ export class Altar {
     return Math.ceil(spell.price * Math.max(1, this.chain.feeRate() / 10));
   }
 
-  manaFor(spell, address) {
-    const per = Number(this.balance(spell.name, address) / spell.manaPer);
+  async manaFor(spell, address) {
+    const held = await this.holders.balance(spell, address);
+    const per = Number(held / spell.manaPer);
     const tip = this.chain.tip();
     const m = this.mana.get(`${spell.name}|${address}`);
     const used = m && m.block === tip ? m.used : 0;
-    return { perBlock: per, left: Math.max(0, per - used), block: tip };
+    return { held, perBlock: per, left: Math.max(0, per - used), block: tip };
   }
 
   view(spell) {
@@ -261,9 +270,17 @@ export class Altar {
       const address = auth.split(/\s+/)[1];
       const sig = request.headers.get('x-rune-signature') ?? '';
       const tip = this.chain.tip();
-      if (!this.sim && !this.holderVerifierSet) return fail(501, 'holders_unavailable', { detail: 'holder casting needs a Runes indexer and a BIP-322 verifier on this altar; pay with L402 instead' });
-      if (!(await this.verifyHolder(address, sig, `sigil:${spell.name}:${tip}`))) return fail(401, 'bad_signature', { sign: `sigil:${spell.name}:${tip}` });
-      const m = this.manaFor(spell, address);
+      if (!this.holders) return fail(501, 'holders_unavailable', { detail: 'this altar has no Runes indexer (set ORD_URL); pay with L402 instead' });
+      if (!ADDRESS.test(address ?? '')) return fail(400, 'bad_address');
+      // A signature is good for the block it names and the two before, so it
+      // survives a block arriving mid-request but can't be hoarded.
+      let signed = false;
+      for (const h of [tip, tip - 1, tip - 2]) {
+        if (await this.holders.verify(address, sig, holderMessage(spell, h))) { signed = true; break; }
+      }
+      if (!signed) return fail(401, 'bad_signature', { sign: holderMessage(spell, tip), how: 'BIP-322 signature (base64) of this exact text, from the holding address' });
+      let m;
+      try { m = await this.manaFor(spell, address); } catch (e) { return fail(502, 'indexer_unavailable', { detail: e.message }); }
       if (m.left < 1) return this.paywall(spell, m.perBlock ? `mana spent for block ${tip}; refills next block` : `no ${spell.symbol} held by ${address}`);
       const k = `${spell.name}|${address}`;
       const cur = this.mana.get(k);
@@ -344,7 +361,7 @@ export class Altar {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-rune-signature', 'access-control-expose-headers': 'www-authenticate, x-sigil-price, x-sigil-mana' } });
       if (p === '/api/state') {
         const tip = this.chain.tip();
-        return json({ sim: this.sim, lightning: { backend: this.lightning.name ?? 'custom', simulated: Boolean(this.lightning.simulated) }, chain: this.chain.name ?? 'sim', etchNeedsAdmin: Boolean(this.adminToken), tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
+        return json({ sim: this.sim, lightning: { backend: this.lightning.name ?? 'custom', simulated: Boolean(this.lightning.simulated) }, chain: this.chain.name ?? 'sim', etchNeedsAdmin: Boolean(this.adminToken), holders: this.holders?.name ?? null, tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
       }
       if (p === '/api/etch' && request.method === 'POST') {
         if (this.adminToken && request.headers.get('authorization') !== `Bearer ${this.adminToken}`) return fail(401, 'admin_only', { detail: 'etching on this altar needs Authorization: Bearer <SIGIL_ADMIN_TOKEN>' });
@@ -352,8 +369,16 @@ export class Altar {
         await this.persist();
         return json(etched, 201);
       }
-      if (this.sim && p === '/api/mint' && request.method === 'POST') { const b = await body(); const r = this.mint(b.rune, b.address); await this.persist(); return json(r); }
-      if (p === '/api/balance') { const s = this.find(url.searchParams.get('rune')); const a = url.searchParams.get('address'); return json({ rune: s.spaced, address: a, balance: this.balance(s.name, a), mana: this.manaFor(s, a) }); }
+      if (this.sim && this.holders?.name === 'sim' && p === '/api/mint' && request.method === 'POST') { const b = await body(); const r = this.mint(b.rune, b.address); await this.persist(); return json(r); }
+      if (p === '/api/balance') {
+        if (!this.holders) return fail(501, 'holders_unavailable');
+        const s = this.find(url.searchParams.get('rune'));
+        const a = url.searchParams.get('address');
+        if (!ADDRESS.test(a ?? '')) return fail(400, 'bad_address');
+        let mana;
+        try { mana = await this.manaFor(s, a); } catch (e) { return fail(502, 'indexer_unavailable', { detail: e.message }); }
+        return json({ rune: s.spaced, address: a, balance: mana.held, mana, sign: holderMessage(s, this.chain.tip()), source: this.holders.name });
+      }
       if (this.sim && this.chain.mine && p === '/api/mine' && request.method === 'POST') return json({ tip: this.chain.mine(), feeRate: this.chain.feeRate() });
       if (this.lightning.pay && p === '/api/pay' && request.method === 'POST') return json(await this.lightning.pay((await body()).invoice));
       if (p === '/api/settle' && request.method === 'POST') return json(await this.settle((await body()).macaroon));

@@ -61,8 +61,8 @@ test('etch -> 402 -> pay -> call -> spent; holders cast free once per block', as
   assert.equal((await ask(altar, '/s/TESTOMENS', { headers: auth })).status, 401);
   assert.deepEqual(altar.spells.get('TESTOMENS').revenue, { etcher: 6, hoard: 1, altar: 0 });
 
-  await ask(altar, '/api/mint', post({ rune: 'TEST•OMENS', address: 'bc1qholder' }));
-  const holder = { authorization: 'Rune bc1qholder', 'x-rune-signature': 'sim' };
+  await ask(altar, '/api/mint', post({ rune: 'TEST•OMENS', address: 'bc1qholderaddress00' }));
+  const holder = { authorization: 'Rune bc1qholderaddress00', 'x-rune-signature': 'sim' };
   assert.equal((await ask(altar, '/s/TESTOMENS', { headers: holder })).status, 200);
   assert.equal((await ask(altar, '/s/TESTOMENS', { headers: holder })).status, 402);
   await ask(altar, '/api/mine', { method: 'POST' });

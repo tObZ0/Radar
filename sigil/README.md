@@ -28,7 +28,7 @@ commit tx ──6 blocks──▶ reveal tx
 
 - **Real:** runestone encipher/decipher (ord-compatible tags, LEB128 varints, 520-byte pushes; `UNCOMMON•GOODS` → `2055900680524219742`), the rune name commitment, the name unlock schedule, the ord inscription envelope for the manifest, HMAC-chained macaroons with caveats, preimage/payment-hash checks, the HTTP 402 flow and the MCP endpoint.
 - **Real when you connect a node:** Lightning. `SIGIL_LIGHTNING=lnd|cln|lnbits` issues real BOLT11 invoices and checks settlement (see below). The chain view then defaults to mainnet tip and fee rate from mempool.space.
-- **Still simulated:** holder balances and signatures. On a real-money altar, minting and free holder casts are switched off (`501 holders_unavailable`) until a Runes indexer and a BIP-322 verifier are plugged into `verifyHolder`. Commit/reveal transactions are built by the etcher's wallet from the `runestone`, `commitment` and `inscription.envelope` that `/api/etch` returns. In the browser-only simulation, invoices start with `lnsim` so they can't be paid by mistake.
+- **Real when you connect ord:** holder casts. Rune balances come from your own `ord` server (`ORD_URL`), and holders prove they control the address with a BIP-322 signature, checked with `bip322-js`. Without `ORD_URL`, a real-money altar turns holder casts off (`501 holders_unavailable`). Commit/reveal transactions are built by the etcher's wallet from the `runestone`, `commitment` and `inscription.envelope` that `/api/etch` returns. In the browser-only simulation, invoices start with `lnsim` so they can't be paid by mistake.
 
 ## Run it
 
@@ -37,7 +37,7 @@ cd sigil && node server.js          # http://localhost:8402, seeded simulation a
 ```
 
 ```bash
-cd sigil && npm test                # protocol, 402 flow, mana and MCP tests (node:test, no deps)
+cd sigil && npm install && npm test   # protocol, 402, Lightning, persistence, ord + BIP-322 tests (node:test)
 ```
 
 Oracle spells answer through Claude when credentials are present (`npm install` adds the optional `@anthropic-ai/sdk`; then `ant auth login`, or set `ANTHROPIC_API_KEY`). Without credentials they reply offline.
@@ -80,11 +80,31 @@ SIGIL_ADMIN_TOKEN=… node server.js
 | `SIGIL_ADMIN_TOKEN` | Required as `Authorization: Bearer …` to etch on your altar. Without it anyone can add spells, including oracle spells that spend your model credits. |
 | `SIGIL_CHAIN` | `mempool` (default with a real node) or `sim`. `MEMPOOL_API` points at another mempool.space-compatible instance. |
 | `SIGIL_SEED=0` | Start without the sample spells. |
+| `ORD_URL` | Your ord server. Turns on holder casts with real balances and BIP-322 signatures. |
 
 How payment works once the server is on a real node:
 - **Machines** get the standard L402 challenge, pay the BOLT11 invoice with their own wallet, and retry with `Authorization: L402 <macaroon>:<preimage>`. The server checks `sha256(preimage)` against the hash inside the signed macaroon, so a paid call needs no round trip to the node.
 - **People** see a QR code. The page polls `POST /api/settle {macaroon}`. Once the node reports the invoice settled, the server returns the preimage (LND, CLN and LNbits all expose it) and the call goes through. Only the holder of the macaroon can collect it. If a backend doesn't share preimages, the page asks you to paste the one your wallet shows.
 - Sats land in your node or wallet. The 80/15/5 split is bookkeeping in the altar for now; paying out the hoard is a later step.
+
+## Free calls for real holders (self-hosted ord)
+
+Run your own [ord](https://github.com/ordinals/ord) server. It's free and needs a synced Bitcoin Core node with `txindex=1`:
+
+```bash
+ord --index-runes --index-addresses server --http-port 8080
+```
+
+```bash
+ORD_URL=http://127.0.0.1:8080 SIGIL_LIGHTNING=lnd … node server.js
+```
+
+How a holder casts:
+1. `GET /api/balance?rune=RUNE&address=ADDR` returns the balance from ord, the free casts left this block, and the exact text to sign: `sigil:RUNE:<block height>`.
+2. Sign that text with the holding address. BIP-322 covers taproot, segwit and nested segwit addresses (Sparrow, UniSat, Xverse, Bitcoin Core `signmessage` for legacy addresses). The altar page has a one-click **Sign with UniSat** button when that extension is installed.
+3. Call the spell with `Authorization: Rune <address>` and `X-Rune-Signature: <base64 signature>`.
+
+A signature stays valid for the block it names and the two before it, so a block landing mid-request doesn't break it. Older signatures are refused. Balances are read from ord in the rune's base units (ord's decimal string × 10^divisibility). Address lookups are cached for 15 seconds, so a holder who just sold has a short grace window. A rune that isn't etched on chain yet gives no free calls. If ord runs without `--index-runes --index-addresses`, the altar answers `502 indexer_unavailable` and says why.
 
 ### State survives restarts
 
@@ -104,6 +124,7 @@ public/app.js         the altar UI (stone preview, 402 console, spells, echoes)
 server.js             Node HTTP adapter + optional Claude oracle
 lightning.js          LND, Core Lightning and LNbits invoice backends
 store.js              atomic JSON state file
+indexer.js            ord rune balances + BIP-322 holder proofs
 chain.js              mainnet tip and fee rate from a mempool.space API
 public/lib/vendor/    qrcode-generator 1.4.4 (MIT), for invoice QR codes
 test/                 node:test suite

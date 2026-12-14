@@ -109,7 +109,7 @@ test('real-money altar: no sim mint, no free holder casts, etch needs admin toke
   assert.equal((await ask(altar, '/api/etch', post({ rune: 'ANY•OMENS', school: 'omen' }, { authorization: 'Bearer s3cret' }))).status, 201);
   assert.equal((await ask(altar, '/api/mint', post({ rune: 'ANYOMENS', address: 'bc1q' }))).status, 404);
   assert.equal((await ask(altar, '/api/mine', { method: 'POST' })).status, 404);
-  assert.equal((await ask(altar, '/s/ANYOMENS', { headers: { authorization: 'Rune bc1q', 'x-rune-signature': 'x' } })).status, 501);
+  assert.equal((await ask(altar, '/s/ANYOMENS', { headers: { authorization: 'Rune bc1qholderaddress22', 'x-rune-signature': 'x' } })).status, 501);
 });
 
 test('env selects a backend and reports missing settings', () => {
