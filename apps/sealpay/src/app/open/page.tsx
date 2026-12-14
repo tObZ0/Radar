@@ -15,7 +15,7 @@ import { type PacketLink, parsePacketHash } from "@/lib/packet";
 import { PacketOpen } from "@/components/packet-open";
 
 export default function OpenPage() {
-  // A red packet link carries `p=`; a single envelope carries `k=`.
+  // A group envelope link carries `p=`; a single envelope carries `k=`.
   const [packet, setPacket] = useState<PacketLink | null | undefined>(undefined);
   useEffect(() => { setPacket(parsePacketHash(window.location.hash)); }, []);
   if (packet === undefined) return <Shell><div className="py-24" /></Shell>;

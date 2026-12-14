@@ -1,6 +1,6 @@
 "use client";
 /**
- * Opening a red packet: tap the gold seal, grab a random share, watch the rest go.
+ * Opening a group envelope: tap the wax seal, grab a random share, watch the rest go.
  * Everything shown (shares left, who got what) is read from the chain.
  */
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
@@ -105,9 +105,9 @@ export function PacketOpen({ link }: { link: PacketLink }) {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pb-24 pt-4 text-center">
-      <div className="eyebrow text-brass">Red packet · {link.n} shares</div>
+      <div className="eyebrow text-brass">For the group · {link.n} shares</div>
       <h1 className="rise mt-3 font-serif text-[clamp(40px,7vw,72px)] leading-none">
-        {mine ? (justGot ? "You caught one." : "You got yours.") : allGone ? "All gone." : link.from ? <>{link.from} dropped<br />a red packet.</> : <>A red packet<br />for the group.</>}
+        {mine ? (justGot ? "You caught one." : "You got yours.") : allGone ? "All gone." : link.from ? <>{link.from} sent<br />the group an envelope.</> : <>An envelope<br />for the group.</>}
       </h1>
 
       {st && !notYet && (
@@ -124,7 +124,7 @@ export function PacketOpen({ link }: { link: PacketLink }) {
       )}
 
       <div className="relative text-left" style={{ marginTop: shownOpen ? 48 + w * 0.36 : 48, transition: "margin 900ms cubic-bezier(.2,.8,.2,1) 700ms" }}>
-        <Envelope width={w} tone="red" open={shownOpen} sealed={!allGone || !!mine}
+        <Envelope width={w} open={shownOpen} sealed={!allGone || !!mine}
           onSealClick={st && st.sealed > 0 && !open && !mine ? () => setOpen(true) : undefined} sealHint="Break the seal"
           letter={
             mine && myUnits !== null ? (
@@ -154,7 +154,7 @@ export function PacketOpen({ link }: { link: PacketLink }) {
           </div>
         )}
 
-        {st && st.sealed > 0 && !open && !mine && <p className="animate-pulse text-muted">Tap the gold seal to grab your share</p>}
+        {st && st.sealed > 0 && !open && !mine && <p className="animate-pulse text-muted">Tap the wax seal to grab your share</p>}
 
         {st && st.sealed > 0 && open && !mine && (
           <div className="rise rounded-2xl border border-line bg-night-2 p-6 text-left" style={{ animationDelay: "1.6s" }}>
@@ -186,14 +186,14 @@ export function PacketOpen({ link }: { link: PacketLink }) {
             <div className="text-lg">{fmt(BigInt(mine.units), mine.asset)} {mine.asset} sent to your wallet</div>
             <p className="mt-1 font-mono text-xs text-muted">{short(mine.to)}</p>
             <a href={explorerTx(mine.signature)} target="_blank" rel="noreferrer noopener" className="mt-4 inline-block text-sm text-brass hover:underline">See the transaction ↗</a>
-            <div className="mt-6 border-t border-line pt-5 text-sm text-muted">Your turn. <Link href="/send" className="text-ink hover:underline">Drop a red packet →</Link></div>
+            <div className="mt-6 border-t border-line pt-5 text-sm text-muted">Your turn. <Link href="/send" className="text-ink hover:underline">Send one to your group →</Link></div>
           </div>
         )}
 
         {allGone && !mine && (
           <div className="rounded-2xl border border-line bg-night-2 p-6 text-muted">
             <p>Too slow this time: every share has been grabbed.</p>
-            <Link href="/send" className="mt-3 inline-block text-sm text-brass hover:underline">Drop your own red packet →</Link>
+            <Link href="/send" className="mt-3 inline-block text-sm text-brass hover:underline">Send one to your own group →</Link>
           </div>
         )}
 

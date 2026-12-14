@@ -171,7 +171,7 @@ export default function SendPage() {
   }
 
   const shareText = isPacket
-    ? `${from.trim() || "Someone"} dropped a red packet: ${amount} ${asset} for the first ${people} people to open it. Tap the seal, quick:`
+    ? `${from.trim() || "Someone"} sealed ${amount} ${asset} in an envelope for the group. The first ${people} to open it each get a share. Tap the seal, quick:`
     : `${from.trim() || "Someone"} sealed ${amount} ${asset} in an envelope for you. Tap the wax seal to open it:`;
   const mailto = `mailto:${isEmail(to) ? encodeURIComponent(to.trim()) : ""}?subject=${encodeURIComponent(`${from.trim() || "Someone"} sent you a sealed envelope`)}&body=${encodeURIComponent(`${shareText}\n\n${link}\n\nKeep this link to yourself: whoever has it can open the envelope.`)}`;
 
@@ -183,12 +183,12 @@ export default function SendPage() {
         <div className="order-2 lg:order-1">
           {step !== "sealed" ? (
             <div className="rise">
-              <div className="eyebrow">{isPacket ? "New red packet" : "New envelope"}</div>
+              <div className="eyebrow">{isPacket ? "New group envelope" : "New envelope"}</div>
               <h1 className="mt-3 font-serif text-5xl">{isPacket ? "Drop it in the group." : "Write your letter."}</h1>
               <div className="mt-6 flex gap-1 rounded-xl border border-line bg-night-2 p-1 text-sm" role="tablist">
-                {([["single", "One person"], ["packet", "A group · red packet"]] as const).map(([k, label]) => (
+                {([["single", "One person"], ["packet", "A group"]] as const).map(([k, label]) => (
                   <button key={k} type="button" role="tab" aria-selected={kind === k} disabled={step !== "write"} onClick={() => setKind(k)}
-                    className={`flex-1 rounded-lg py-2.5 ${kind === k ? (k === "packet" ? "bg-wax text-ink" : "bg-night-3 text-ink") : "text-faint hover:text-ink"}`}>{label}</button>
+                    className={`flex-1 rounded-lg py-2.5 ${kind === k ? "bg-night-3 text-ink" : "text-faint hover:text-ink"}`}>{label}</button>
                 ))}
               </div>
               <div className="mt-6 space-y-5">
@@ -215,7 +215,7 @@ export default function SendPage() {
                   </Field>
                 )}
                 <div>
-                  <div className="mb-2 flex items-center justify-between text-sm"><span>{isPacket ? "Total in the packet" : "Amount"}</span>{balance && <span className="font-mono text-xs text-faint">You have {balance}</span>}</div>
+                  <div className="mb-2 flex items-center justify-between text-sm"><span>{isPacket ? "Total for the group" : "Amount"}</span>{balance && <span className="font-mono text-xs text-faint">You have {balance}</span>}</div>
                   <div className="flex overflow-hidden rounded-xl border border-line bg-night-2 focus-within:border-brass/60">
                     <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(",", "."))} placeholder="25" className="min-w-0 flex-1 bg-transparent px-4 py-3.5 font-serif text-3xl outline-none" disabled={step !== "write"} aria-label="Amount" />
                     <div className="flex items-center gap-1 p-1.5">
@@ -256,7 +256,7 @@ export default function SendPage() {
                   {connected ? (
                     <button type="button" disabled={!ready || step !== "write"} onClick={isPacket ? sealPacket : sealWithWallet}
                       className="rounded-full bg-wax px-7 py-3.5 font-medium text-ink hover:bg-wax-hi disabled:cursor-not-allowed disabled:opacity-40">
-                      {step === "sealing" ? "Approve in your wallet…" : isPacket ? `Seal the red packet${ready ? ` · ${amount} ${asset}` : ""}` : `Seal ${ready ? `${amount} ${asset}` : "it"}`}
+                      {step === "sealing" ? "Approve in your wallet…" : isPacket ? `Seal it for the group${ready ? ` · ${amount} ${asset}` : ""}` : `Seal ${ready ? `${amount} ${asset}` : "it"}`}
                     </button>
                   ) : (
                     <WalletButton label="Connect wallet to seal" className="!bg-wax !text-ink !px-7 !py-3.5 hover:!bg-wax-hi" />
@@ -272,7 +272,7 @@ export default function SendPage() {
           ) : (
             <div className="rise">
               <div className="eyebrow text-good">Sealed</div>
-              <h1 className="mt-3 font-serif text-5xl">{isPacket ? "Your red packet is ready." : "Your envelope is ready."}</h1>
+              <h1 className="mt-3 font-serif text-5xl">{isPacket ? "Your group envelope is ready." : "Your envelope is ready."}</h1>
               <p className="mt-4 max-w-md text-muted">{isPacket
                 ? `Drop this link in a group chat. The first ${people} people to open it each get ${split === "random" ? "a random share" : "an equal share"}, straight to their wallet.`
                 : `Send this link to ${to.trim() || "them"}. When they open it, the ${asset} moves straight to their wallet.`}</p>
@@ -307,7 +307,7 @@ export default function SendPage() {
 
         <div className="order-1 flex justify-center pt-4 lg:order-2 lg:sticky lg:top-10 lg:self-start lg:pt-16">
           <div className="relative">
-            <Envelope width={w} side={step === "sealed" ? "back" : "front"} sealed={step === "sealed" ? stamped : false} tone={isPacket ? "red" : "paper"}
+            <Envelope width={w} side={step === "sealed" ? "back" : "front"} sealed={step === "sealed" ? stamped : false}
               to={isPacket ? `The first ${people} to open it` : to.trim()} from={from.trim()} stamp={asset}
               letter={<Letter amount={amount || "0"} asset={asset} note={note.trim()} from={from.trim()} tag={isPacket ? `Split ${people} ways` : undefined} />} />
             {stamped && <span className="stamp-ripple pointer-events-none absolute left-1/2 top-[60%] -ml-16 -mt-16 size-32 rounded-full border-2 border-wax-hi" />}

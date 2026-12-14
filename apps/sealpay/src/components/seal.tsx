@@ -18,27 +18,21 @@ function blob(cx: number, cy: number, r: number) {
 const BLOB = blob(60, 60, 50);
 const CRACK = "M58 0 L63 18 L55 31 L64 46 L54 60 L66 74 L57 88 L63 104 L58 120";
 
-const WAX = {
-  wax: { hi: "#d0473f", mid: "#a12a2a", lo: "#5e1517", press: "#b3332f", pressLo: "#7a1d1f", dark: "#4a1012", glint: "#e0665c", rim: "#3d0d0f" },
-  gold: { hi: "#f6dc98", mid: "#d1a85c", lo: "#7c5622", press: "#d9b268", pressLo: "#9c7334", dark: "#5a3c12", glint: "#fff0c4", rim: "#4a300c" },
-} as const;
-
-export function WaxSeal({ size = 120, letter = "S", className, tone = "wax" }: { size?: number; letter?: string; className?: string; tone?: keyof typeof WAX }) {
+export function WaxSeal({ size = 120, letter = "S", className }: { size?: number; letter?: string; className?: string }) {
   const id = useId().replace(/:/g, "");
-  const c = WAX[tone];
   const face = (
     <>
       <path d={BLOB} fill={`url(#wax-${id})`} />
-      <path d={BLOB} fill="none" stroke={c.rim} strokeOpacity=".5" strokeWidth="1" />
+      <path d={BLOB} fill="none" stroke="#3d0d0f" strokeOpacity=".5" strokeWidth="1" />
       <circle cx="60" cy="60" r="37" fill={`url(#press-${id})`} />
-      <circle cx="60" cy="60" r="37" fill="none" stroke={c.dark} strokeWidth="2.2" />
-      <circle cx="60.6" cy="60.8" r="37" fill="none" stroke={c.glint} strokeOpacity=".35" strokeWidth="1" />
+      <circle cx="60" cy="60" r="37" fill="none" stroke="#4a1012" strokeWidth="2.2" />
+      <circle cx="60.6" cy="60.8" r="37" fill="none" stroke="#e0665c" strokeOpacity=".35" strokeWidth="1" />
       {Array.from({ length: 28 }, (_, i) => {
         const a = (i / 28) * Math.PI * 2;
-        return <circle key={i} cx={60 + 31 * Math.cos(a)} cy={60 + 31 * Math.sin(a)} r="1.25" fill={c.dark} opacity=".8" />;
+        return <circle key={i} cx={60 + 31 * Math.cos(a)} cy={60 + 31 * Math.sin(a)} r="1.25" fill="#4a1012" opacity=".8" />;
       })}
-      <text x="61" y="76" textAnchor="middle" fontFamily="var(--font-serif)" fontStyle="italic" fontSize="50" fill={c.glint} fillOpacity=".35">{letter}</text>
-      <text x="60" y="75" textAnchor="middle" fontFamily="var(--font-serif)" fontStyle="italic" fontSize="50" fill={c.dark}>{letter}</text>
+      <text x="61" y="76" textAnchor="middle" fontFamily="var(--font-serif)" fontStyle="italic" fontSize="50" fill="#e0665c" fillOpacity=".35">{letter}</text>
+      <text x="60" y="75" textAnchor="middle" fontFamily="var(--font-serif)" fontStyle="italic" fontSize="50" fill="#4a1012">{letter}</text>
       <ellipse cx="44" cy="34" rx="16" ry="7" transform="rotate(-30 44 34)" fill="#fff" opacity=".13" />
     </>
   );
@@ -46,13 +40,13 @@ export function WaxSeal({ size = 120, letter = "S", className, tone = "wax" }: {
     <svg width={size} height={size} viewBox="0 0 120 120" className={className} aria-hidden>
       <defs>
         <radialGradient id={`wax-${id}`} cx="38%" cy="32%" r="75%">
-          <stop offset="0" stopColor={c.hi} />
-          <stop offset=".55" stopColor={c.mid} />
-          <stop offset="1" stopColor={c.lo} />
+          <stop offset="0" stopColor="#d0473f" />
+          <stop offset=".55" stopColor="#a12a2a" />
+          <stop offset="1" stopColor="#5e1517" />
         </radialGradient>
         <radialGradient id={`press-${id}`} cx="58%" cy="62%" r="60%">
-          <stop offset="0" stopColor={c.press} />
-          <stop offset="1" stopColor={c.pressLo} />
+          <stop offset="0" stopColor="#b3332f" />
+          <stop offset="1" stopColor="#7a1d1f" />
         </radialGradient>
         <clipPath id={`l-${id}`}><path d={`${CRACK} L0 120 L0 0 Z`} /></clipPath>
         <clipPath id={`r-${id}`}><path d={`${CRACK} L120 120 L120 0 Z`} /></clipPath>

@@ -7,7 +7,7 @@
 import type { Asset } from "./envelope";
 
 export type SentEnvelope = {
-  /** "packet": a red packet; `seed` is then its master seed and `address` its first share. */
+  /** "packet": a group envelope; `seed` is then its master seed and `address` its first share. */
   kind?: "single" | "packet";
   shares?: number;
   split?: "random" | "equal";

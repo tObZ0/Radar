@@ -11,7 +11,7 @@ import { friendlyError } from "@/lib/errors";
 import { type PacketState, packetLink, readPacket, shareKeypairs, takeBackPacket } from "@/lib/packet";
 import { type SentEnvelope, listSent, removeSent } from "@/lib/sent-store";
 
-/** A red packet's state, shaped like an envelope's for the list (plus the counts). */
+/** A group envelope's state, shaped like an envelope's for the list (plus the counts). */
 type Row = EnvelopeState | (PacketState & { status: "packet" });
 const isPacket = (it: SentEnvelope) => it.kind === "packet" && !!it.shares;
 
@@ -98,7 +98,7 @@ export default function SentPage() {
               const sealed = st && st !== "error" && st.status === "sealed" ? st : null;
               const live = !!sealed || (!!pk && pk.sealed > 0);
               const label = !st ? "Checking…" : st === "error" ? "Couldn't check"
-                : pk ? (pk.sealed > 0 ? `Red packet · ${pk.opened} of ${it.shares} grabbed` : pk.opened > 0 ? `Red packet · all ${it.shares} grabbed` : "Not sealed")
+                : pk ? (pk.sealed > 0 ? `Group · ${pk.opened} of ${it.shares} grabbed` : pk.opened > 0 ? `Group · all ${it.shares} grabbed` : "Not sealed")
                 : sealed ? "Sealed · waiting to be opened" : st.status === "opened" ? "Opened" : "Not sealed";
               return (
                 <li key={it.address} className="flex flex-col gap-4 bg-night-2 p-5 sm:flex-row sm:items-center">

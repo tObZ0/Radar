@@ -1,5 +1,5 @@
 /**
- * Red packets: one link, shared by a group, split among the first people to open it.
+ * Group envelopes: one link, shared by a group, split among the first people to open it.
  *
  * A packet is N ordinary envelopes whose seeds are all derived from one master seed
  * (sha256 of a label, the master seed and the share number). The link carries only the
