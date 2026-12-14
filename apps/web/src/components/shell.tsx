@@ -162,10 +162,10 @@ function GlobalSearch() {
       />
       <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1 text-[10px] text-faint sm:block">/</kbd>
       {open && deb.length >= 2 && (
-        <div className="pop absolute top-11 right-0 left-0 z-50 max-h-96 overflow-y-auto py-1">
+        <div role="listbox" aria-label="Search results" className="pop absolute top-11 right-0 left-0 z-50 max-h-96 overflow-y-auto py-1">
           {results.length === 0 && <div className="px-3 py-3 text-xs text-faint">{isFetching ? "Searching…" : "No matching rune, address or transaction in the index."}</div>}
           {results.map((r, i) => (
-            <button key={`${r.type}:${r.id}`} onMouseDown={() => go(r)} className={cn("flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm", i === sel ? "bg-hover" : "hover:bg-hover/60")}>
+            <button key={`${r.type}:${r.id}`} role="option" aria-selected={i === sel} onMouseDown={() => go(r)} className={cn("flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm", i === sel ? "bg-hover" : "hover:bg-hover/60")}>
               <span className="min-w-0 truncate text-ink">{r.label}</span>
               <span className="shrink-0 text-[11px] text-faint">{r.type === "rune" ? r.sub : r.type === "wallet" ? "Wallet" : r.sub}</span>
             </button>
