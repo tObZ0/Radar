@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BitcoinCoreSource, EsploraSource, MagicEdenMarket, ProviderError, Throttle, request } from "../src";
+import { BitcoinCoreSource, EsploraSource, MagicEdenMarket, ProviderError, Throttle, getBytes, request } from "../src";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,6 +19,13 @@ describe("request", () => {
     await expect(request("https://x.test/a", { provider: "t" })).rejects.toMatchObject({ code: "NOT_FOUND" });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res("no", 401)));
     await expect(request("https://x.test/a", { provider: "t" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+  });
+  it("retries when the connection drops while the body is being read", async () => {
+    const broken = new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1, 2])); c.error(new TypeError("terminated")); } }));
+    const f = vi.fn().mockResolvedValueOnce(broken).mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3])));
+    vi.stubGlobal("fetch", f);
+    expect(Array.from(await getBytes("https://x.test/raw", { provider: "t", retries: 1 }))).toEqual([1, 2, 3]);
+    expect(f).toHaveBeenCalledTimes(2);
   });
   it("gives up after retries with a typed error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res("down", 503)));

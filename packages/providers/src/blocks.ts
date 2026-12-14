@@ -1,5 +1,5 @@
 import { hexToBytes, type Prevout } from "@rune/protocol";
-import { ProviderError, Throttle, getJson, request } from "./http";
+import { ProviderError, Throttle, getBytes, getJson, getText } from "./http";
 
 /** Where the indexer reads Bitcoin blocks from. */
 export interface BlockSource {
@@ -38,16 +38,13 @@ export class EsploraSource implements BlockSource {
     return this.baseUrl.replace(/\/$/, "") + p;
   }
   async tipHeight() {
-    return this.throttle.run(async () => Number(await (await request(this.url("/blocks/tip/height"), { provider: this.name })).text()));
+    return this.throttle.run(async () => Number(await getText(this.url("/blocks/tip/height"), { provider: this.name })));
   }
   async blockHash(height: number) {
-    return this.throttle.run(async () => (await (await request(this.url(`/block-height/${height}`), { provider: this.name })).text()).trim());
+    return this.throttle.run(async () => (await getText(this.url(`/block-height/${height}`), { provider: this.name })).trim());
   }
   async rawBlock(hash: string) {
-    return this.throttle.run(async () => {
-      const res = await request(this.url(`/block/${hash}/raw`), { provider: this.name, timeoutMs: 60_000 });
-      return new Uint8Array(await res.arrayBuffer());
-    });
+    return this.throttle.run(() => getBytes(this.url(`/block/${hash}/raw`), { provider: this.name, timeoutMs: 60_000 }));
   }
   async prevout(txid: string, vout: number): Promise<Prevout> {
     const tx = await this.throttle.run(() => getJson<EsploraTx>(this.url(`/tx/${txid}`), { provider: this.name }));
@@ -76,7 +73,20 @@ export class BitcoinCoreSource implements BlockSource {
     private readonly auth?: { user: string; pass: string },
   ) {}
 
-  async call<T>(method: string, params: unknown[] = []): Promise<T> {
+  /** One RPC call; transient transport failures (timeouts, dropped sockets) are retried with backoff. */
+  async call<T>(method: string, params: unknown[] = [], retries = 3): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.callOnce<T>(method, params);
+      } catch (e) {
+        const transient = e instanceof ProviderError && (e.code === "UNAVAILABLE" || e.code === "TIMEOUT");
+        if (!transient || attempt >= retries) throw e;
+        await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+      }
+    }
+  }
+
+  private async callOnce<T>(method: string, params: unknown[]): Promise<T> {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (this.auth) headers.authorization = "Basic " + Buffer.from(`${this.auth.user}:${this.auth.pass}`).toString("base64");
     const ctrl = new AbortController();
