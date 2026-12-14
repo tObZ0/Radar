@@ -172,7 +172,7 @@ function HoldersTab({ id, divisibility, symbol }: { id: string; divisibility: nu
 
 function ActivityTab({ id }: { id: string }) {
   const [kind, setKind] = useState<"" | "transfer" | "mint" | "burn" | "etch">("");
-  const [before, setBefore] = useState<number[]>([]);
+  const [before, setBefore] = useState<string[]>([]);
   const cur = before.at(-1);
   const q = useQuery({ queryKey: ["rune-activity", id, kind, cur], queryFn: () => api<Activity>(`/api/runes/${encodeURIComponent(id)}/activity${qs({ kind, limit: 30, before: cur })}`) });
   return (

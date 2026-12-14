@@ -167,7 +167,7 @@ function WalletTimeline({ w }: { w: WalletProfile }) {
 }
 
 function WalletActivityCard({ address }: { address: string }) {
-  const [before, setBefore] = useState<number[]>([]);
+  const [before, setBefore] = useState<string[]>([]);
   const cur = before.at(-1);
   const q = useQuery({ queryKey: ["wallet-activity", address, cur], queryFn: () => api<WalletActivity>(`/api/wallets/${encodeURIComponent(address)}/activity${qs({ limit: 25, before: cur })}`) });
   return (

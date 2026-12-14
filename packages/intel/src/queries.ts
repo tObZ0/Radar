@@ -366,16 +366,25 @@ async function decorate(rows: Prisma.RuneTxGetPayload<object>[], db: DB, withDel
   });
 }
 
-export async function runeActivity(ref: string, o: { kind?: "transfer" | "mint" | "etch" | "burn"; limit: number; before?: number }, db: DB = prisma) {
+
+/** Keyset cursor "height:txIndex" for feeds ordered by (height desc, txIndex desc). */
+function beforeCursor(before: string | undefined): { OR: object[] } | null {
+  if (!before) return null;
+  const m = /^(\d+):(\d+)$/.exec(before);
+  if (!m) throw new BadInput("cursor must be height:txIndex");
+  const h = Number(m[1]), i = Number(m[2]);
+  return { OR: [{ height: { lt: h } }, { height: h, txIndex: { lt: i } }] };
+}
+
+export async function runeActivity(ref: string, o: { kind?: "transfer" | "mint" | "etch" | "burn"; limit: number; before?: string }, db: DB = prisma) {
   const r = await resolveRune(ref, db);
-  const where: Prisma.RuneTxWhereInput = { runeId: r.id };
-  if (o.before) where.height = { lt: o.before };
+  const where: Prisma.RuneTxWhereInput = { runeId: r.id, ...beforeCursor(o.before) };
   if (o.kind === "mint") where.isMint = true;
   if (o.kind === "etch") where.isEtching = true;
   if (o.kind === "burn") where.burned = { gt: 0 };
   if (o.kind === "transfer") Object.assign(where, { isMint: false, isEtching: false, moved: { gt: 0 } });
   const rows = await db.runeTx.findMany({ where, orderBy: [{ height: "desc" }, { txIndex: "desc" }], take: o.limit });
-  return { items: await decorate(rows, db), nextBefore: rows.length === o.limit ? rows.at(-1)!.height : null };
+  return { items: await decorate(rows, db), nextBefore: rows.length === o.limit ? `${rows.at(-1)!.height}:${rows.at(-1)!.txIndex}` : null };
 }
 
 /** Hourly (≤ 7 days) or daily series of onchain activity for one rune or the whole index. */
@@ -613,10 +622,9 @@ async function walletPnl(owner: string, events: Prisma.AddressDeltaGetPayload<ob
   return { available: true as const, pricedEvents: priced, unpricedEvents: unpriced, inflowValueSats: costSats, outflowValueSats: proceedsSats, note: "Values each transfer at the nearest recorded market quote (±6h). Transfers are not necessarily trades." };
 }
 
-export async function walletActivity(address: string, o: { limit: number; before?: number; runeId?: string }, db: DB = prisma) {
+export async function walletActivity(address: string, o: { limit: number; before?: string; runeId?: string }, db: DB = prisma) {
   const owner = validateAddress(address);
-  const where: Prisma.AddressDeltaWhereInput = { owner };
-  if (o.before) where.height = { lt: o.before };
+  const where: Prisma.AddressDeltaWhereInput = { owner, ...beforeCursor(o.before) };
   if (o.runeId) where.runeId = o.runeId;
   const ds = await db.addressDelta.findMany({ where, orderBy: [{ height: "desc" }, { txIndex: "desc" }], take: o.limit });
   if (!ds.length) return { items: [], nextBefore: null };
@@ -625,7 +633,7 @@ export async function walletActivity(address: string, o: { limit: number; before
   const byKey = new Map(items.map((i) => [`${i.txid}:${i.runeId}`, i]));
   return {
     items: ds.map((d) => ({ ...byKey.get(`${d.txid}:${d.runeId}`)!, ownDelta: D(d.delta) })),
-    nextBefore: ds.length === o.limit ? ds.at(-1)!.height : null,
+    nextBefore: ds.length === o.limit ? `${ds.at(-1)!.height}:${ds.at(-1)!.txIndex}` : null,
   };
 }
 
