@@ -1,6 +1,6 @@
 # Runelens
 
-**Read the runes before they move.**
+**Read the runes before they move.** Live at [runelens.fun](https://runelens.fun).
 
 Onchain intelligence for Bitcoin Runes. Runelens indexes Runes directly from Bitcoin blocks and turns them into research tools: rune analytics, wallet behaviour classification, smart-money tracking, an etching monitor, flow graphs, alerts, watchlists and an AI analyst that answers only from indexed data.
 
