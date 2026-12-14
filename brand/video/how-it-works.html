@@ -1,0 +1,351 @@
+<!doctype html>
+<!--
+  "How Runelens works": a 32-second motion piece, 1920×1080.
+  Every frame is a pure function of time: window.render(t) draws the frame at t seconds,
+  so render.mjs can step through it frame by frame. Open this file in a browser to preview
+  (it plays in real time; press space to pause).
+  It is an illustration of the product, not data: it shows no numbers, prices or addresses.
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Geist; font-weight: 400; src: url(../../apps/web/src/assets/og/Geist-Regular.ttf); }
+  @font-face { font-family: Geist; font-weight: 600; src: url(../../apps/web/src/assets/og/Geist-SemiBold.ttf); }
+  @font-face { font-family: GeistMono; font-weight: 500; src: url(../../apps/web/src/assets/og/GeistMono-Medium.ttf); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0e0e10; }
+  svg { display: block; }
+  text { font-family: Geist, sans-serif; }
+  .mono { font-family: GeistMono, monospace; text-transform: uppercase; letter-spacing: 0.16em; }
+</style>
+</head>
+<body>
+<svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script>
+const C = {
+  bg: "#0e0e10", surface: "#141416", line: "#25252a", lineStrong: "#323238",
+  ink: "#e8e6e1", muted: "#a19e97", faint: "#6e6c67", accent: "#c9a24a",
+};
+// Elder Futhark strokes from apps/web/src/components/brand.tsx (10×16 grid).
+const G = {
+  kenaz: "M7.5 2L2.5 8l5 6",
+  laguz: "M3 16V0l5.5 5",
+  mannaz: "M2 16V0l6 6M8 16V0L2 6",
+  algiz: "M5 16V0M5 7L1 1M5 7l4-6",
+  ansuz: "M3 0v16M3 0l5.5 4M3 5l5.5 4",
+  fehu: "M3 0v16M3 3.5L8.5 0M3 8.5L8.5 5",
+  sowilo: "M7.5 0L2 6l6 4-5.5 6",
+  isa: "M5 0v16",
+  tiwaz: "M5 0v16M1 5l4-5 4 5",
+  othala: "M5 1l4 5-4 5-4-5zM1.8 11L0.5 16M8.2 11l1.3 5",
+};
+
+// ---------- timing helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const out = (x) => 1 - Math.pow(1 - x, 3);
+const back = (x) => { const c = 1.4; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const fade = (t, a, b, d = 0.5) => Math.min(prog(t, a, a + d), 1 - prog(t, b - d, b));
+const f = (n) => n.toFixed(2);
+
+// ---------- drawing helpers ----------
+const glyph = (name, x, y, h, color, { sw = 1.6, draw = 1, opacity = 1 } = {}) => {
+  const s = h / 18;
+  return `<g transform="translate(${f(x - 6 * s)},${f(y - 9 * s)}) scale(${f(s)})" opacity="${f(opacity)}">
+    <path d="${G[name]}" transform="translate(1,1)" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="square"
+      stroke-linejoin="miter" stroke-miterlimit="1" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${f(1 - draw)}"/></g>`;
+};
+
+// The mark, drawn on a 32-unit grid, centred at (cx, cy).
+const mark = (cx, cy, size, { ring = 1, dot = 1, rune = 1, opacity = 1 } = {}) => {
+  const s = size / 32;
+  return `<g transform="translate(${f(cx - 16 * s)},${f(cy - 16 * s)}) scale(${f(s)})" opacity="${f(opacity)}">
+    <path d="M28.216 11.554A13 13 0 1 1 20.446 3.784" fill="none" stroke="${C.accent}" stroke-width="1.8" stroke-linecap="round"
+      pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${f(1 - ring)}" ${ring <= 0 ? 'stroke-opacity="0"' : ""}/>
+    <circle cx="25.19" cy="6.81" r="${f(1.9 * dot)}" fill="${C.accent}"/>
+    <path d="M12.5 23V9l7 3.5-7 3.5 7.5 7" fill="none" stroke="${C.ink}" stroke-width="2.1" stroke-linecap="square"
+      stroke-linejoin="miter" stroke-miterlimit="1" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${f(1 - rune)}" ${rune <= 0 ? 'stroke-opacity="0"' : ""}/>
+  </g>`;
+};
+
+const text = (x, y, str, { size = 32, weight = 600, color = C.ink, anchor = "start", mono = false, opacity = 1, ls } = {}) =>
+  `<text x="${f(x)}" y="${f(y)}" font-size="${size}" font-weight="${mono ? 500 : weight}" fill="${color}" text-anchor="${anchor}"
+    opacity="${f(opacity)}" ${mono ? 'class="mono"' : ""} ${ls ? `letter-spacing="${ls}"` : ""}>${str}</text>`;
+
+// Dial of 72 ticks, revealed clockwise by `p`.
+const dial = (cx, cy, r, p = 1, opacity = 1) => {
+  let s = "";
+  const n = Math.round(72 * p);
+  for (let i = 0; i < n; i++) {
+    const a = (i / 72) * Math.PI * 2 - Math.PI / 2;
+    const major = i % 6 === 0, l = major ? 18 : 10;
+    s += `<line x1="${f(cx + Math.cos(a) * r)}" y1="${f(cy + Math.sin(a) * r)}" x2="${f(cx + Math.cos(a) * (r - l))}" y2="${f(cy + Math.sin(a) * (r - l))}"
+      stroke="${major ? C.faint : C.lineStrong}" stroke-width="${major ? 2 : 1.4}"/>`;
+  }
+  return `<g opacity="${f(opacity)}">${s}</g>`;
+};
+
+const cubic = (p0, p1, p2, p3, u) => {
+  const v = 1 - u;
+  return [
+    v * v * v * p0[0] + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u * u * u * p3[0],
+    v * v * v * p0[1] + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u * u * u * p3[1],
+  ];
+};
+
+// Deterministic pseudo-random widths for the transaction rows inside blocks.
+const rnd = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- scenes ----------
+const T = { intro: [0, 4.6], blocks: [4.2, 16.6], flow: [16.2, 22.8], alert: [22.4, 27.8], end: [27.4, 32] };
+const DURATION = 32;
+
+const CAPTIONS = [
+  { a: 4.8, b: 10.2, step: "01", text: "Bitcoin adds a new block roughly every ten minutes." },
+  { a: 10.4, b: 16.4, step: "02", text: "Runelens reads every rune inside it." },
+  { a: 16.6, b: 22.6, step: "03", text: "It follows where runes move, and who holds them." },
+  { a: 22.8, b: 27.6, step: "04", text: "And tells you the moment something you watch moves." },
+];
+
+function intro(t) {
+  const o = fade(t, ...T.intro, 0.01) * (1 - prog(t, 4.0, 4.6));
+  const cx = 960, cy = 470;
+  let s = dial(cx, cy, 250, out(prog(t, 0.1, 1.6)), 0.9);
+  s += mark(cx, cy, 300, {
+    ring: inOut(prog(t, 0.2, 1.4)),
+    dot: back(prog(t, 1.2, 1.6)),
+    rune: inOut(prog(t, 1.3, 2.3)),
+  });
+  s += text(cx, cy + 320, "Runelens", { size: 64, anchor: "middle", opacity: out(prog(t, 2.0, 2.7)), ls: "-0.02em" });
+  s += text(cx, cy + 372, "How it works", { size: 20, mono: true, anchor: "middle", color: C.faint, opacity: out(prog(t, 2.5, 3.2)) });
+  return `<g opacity="${f(o)}">${s}</g>`;
+}
+
+const BLOCK = { w: 200, h: 200, step: 250, y: 330, n: 11 };
+function blocks(t) {
+  const o = fade(t, ...T.blocks);
+  if (o <= 0) return "";
+  // The chain slides in and settles with block 6 in the centre, then holds.
+  const D = 1920 + 6 * BLOCK.step - (960 - BLOCK.w / 2);
+  const slide = inOut(prog(t, 4.3, 9.4)) * D;
+  const focus = prog(t, 10.2, 10.8); // the rest of the chain dims as the lens arrives
+  let s = "";
+  for (let i = 0; i < BLOCK.n; i++) {
+    const x = 1920 + i * BLOCK.step - slide;
+    if (x > 1960 || x < -260) continue;
+    const isFocus = i === 6;
+    const dim = isFocus ? 1 : 1 - 0.7 * focus;
+    // newest block glints as it lands
+    const land = isFocus ? out(prog(t, 9.0, 9.6)) * (1 - prog(t, 9.6, 10.4)) : 0;
+    s += `<g opacity="${f(dim)}">`;
+    if (i < BLOCK.n - 1) {
+      s += `<line x1="${f(x + BLOCK.w)}" y1="${BLOCK.y + BLOCK.h / 2}" x2="${f(x + BLOCK.step)}" y2="${BLOCK.y + BLOCK.h / 2}" stroke="${C.lineStrong}" stroke-width="2"/>`;
+    }
+    s += `<rect x="${f(x)}" y="${BLOCK.y}" width="${BLOCK.w}" height="${BLOCK.h}" rx="10" fill="${C.surface}"
+      stroke="${isFocus && focus > 0 ? C.accent : C.lineStrong}" stroke-opacity="${isFocus ? f(0.35 + 0.65 * Math.max(focus, land)) : 1}" stroke-width="2"/>`;
+    for (let r = 0; r < 6; r++) {
+      const w = 60 + rnd(i * 7 + r) * 100;
+      const hasRune = isFocus && (r === 1 || r === 3 || r === 4);
+      const lit = hasRune ? prog(t, 11.4 + r * 0.15, 11.8 + r * 0.15) : 0;
+      s += `<rect x="${f(x + 22)}" y="${BLOCK.y + 28 + r * 26}" width="${f(w)}" height="8" rx="4"
+        fill="${lit > 0 ? C.accent : C.lineStrong}" fill-opacity="${f(lit > 0 ? 0.3 + 0.7 * lit : 1)}"/>`;
+    }
+    s += `</g>`;
+  }
+
+  // The lens glides in and settles over the focus block.
+  const bx = 960, by = BLOCK.y + BLOCK.h / 2;
+  const lp = inOut(prog(t, 10.2, 11.4));
+  if (lp > 0) {
+    const lx = lerp(1700, bx, lp), ly = lerp(by - 160, by, lp);
+    s += `<g opacity="${f(lp)}">
+      <path d="${arc(lx, ly, 150)}" fill="none" stroke="${C.accent}" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="${f(lx + 150 * Math.cos(-Math.PI / 4))}" cy="${f(ly + 150 * Math.sin(-Math.PI / 4))}" r="11" fill="${C.accent}"/></g>`;
+  }
+
+  // Runes lift out of the block, each with what kind of event it is.
+  const items = [
+    { g: "kenaz", label: "Etching", x: 600, row: 1 },
+    { g: "fehu", label: "Mint", x: 960, row: 3 },
+    { g: "laguz", label: "Transfer", x: 1320, row: 4 },
+  ];
+  items.forEach((it, k) => {
+    const p = out(prog(t, 12.0 + k * 0.35, 13.0 + k * 0.35));
+    if (p <= 0) return;
+    const sx = bx - 20, sy = BLOCK.y + 32 + it.row * 26;
+    const ex = it.x, ey = 205;
+    const x = lerp(sx, ex, p), y = lerp(sy, ey, p);
+    s += `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(x)}" y2="${f(y + 46)}" stroke="${C.accent}" stroke-opacity="${f(0.35 * p)}" stroke-width="1.5" stroke-dasharray="4 6"/>`;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="46" fill="${C.bg}" stroke="${C.accent}" stroke-opacity="${f(p)}" stroke-width="2"/>`;
+    s += glyph(it.g, x, y, 44, C.accent, { draw: prog(t, 12.4 + k * 0.35, 13.2 + k * 0.35) });
+    s += text(x, y - 68, it.label, { size: 18, mono: true, anchor: "middle", color: C.muted, opacity: prog(t, 12.8 + k * 0.35, 13.3 + k * 0.35) });
+  });
+  return `<g opacity="${f(o)}">${s}</g>`;
+}
+
+function arc(cx, cy, r) {
+  // Same opening as the mark: from 337° round to 315°.
+  const a0 = (-22.5 * Math.PI) / 180, a1 = (-55 * Math.PI) / 180;
+  const p0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)];
+  return `M${f(p0[0])} ${f(p0[1])}A${r} ${r} 0 1 1 ${f(p1[0])} ${f(p1[1])}`;
+}
+
+function flow(t) {
+  const o = fade(t, ...T.flow);
+  if (o <= 0) return "";
+  const src = [520, 470];
+  const wallets = [
+    { p: [1280, 230] }, { p: [1440, 470], key: true }, { p: [1280, 710] }, { p: [1020, 820] }, { p: [1060, 150] },
+  ];
+  let s = "";
+  wallets.forEach((w, i) => {
+    const c1 = [src[0] + 300, src[1]], c2 = [w.p[0] - 220, w.p[1]];
+    const d = `M${src[0]} ${src[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${w.p[0]} ${w.p[1]}`;
+    const draw = inOut(prog(t, 16.8 + i * 0.12, 17.8 + i * 0.12));
+    s += `<path d="${d}" fill="none" stroke="${w.key && t > 19.4 ? C.accent : C.lineStrong}" stroke-opacity="${w.key && t > 19.4 ? f(0.25 + 0.5 * prog(t, 19.4, 20)) : 1}" stroke-width="2"
+      pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${f(1 - draw)}"/>`;
+    // tokens travelling along the path
+    for (let k = 0; k < 8; k++) {
+      const u = (t - 17.6 - i * 0.27 - k * 0.62) / 1.5;
+      if (u < 0 || u > 1 || t > 22.4) continue;
+      const [x, y] = cubic(src, c1, c2, w.p, inOut(u));
+      s += `<circle cx="${f(x)}" cy="${f(y)}" r="5" fill="${C.accent}" opacity="${f(Math.sin(u * Math.PI))}"/>`;
+    }
+  });
+  // source rune
+  const sp = back(prog(t, 16.5, 17.2));
+  s += `<circle cx="${src[0]}" cy="${src[1]}" r="${f(70 * sp)}" fill="${C.surface}" stroke="${C.accent}" stroke-width="2"/>`;
+  s += glyph("kenaz", src[0], src[1], 60 * sp, C.accent, { sw: 1.5 });
+  s += text(src[0], src[1] + 120, "A rune", { size: 18, mono: true, anchor: "middle", color: C.muted, opacity: prog(t, 17, 17.6) });
+  // wallets
+  wallets.forEach((w, i) => {
+    const p = back(prog(t, 17.4 + i * 0.12, 17.9 + i * 0.12));
+    const hl = w.key ? prog(t, 19.4, 20) : 0;
+    s += `<circle cx="${w.p[0]}" cy="${w.p[1]}" r="${f(40 * p)}" fill="${C.surface}" stroke="${hl ? C.accent : C.lineStrong}" stroke-width="2"/>`;
+    s += glyph("mannaz", w.p[0], w.p[1], 30 * p, hl ? C.ink : C.faint, { sw: 1.5 });
+    if (w.key && hl > 0) {
+      s += `<circle cx="${w.p[0]}" cy="${w.p[1]}" r="${f(40 + 30 * prog(t, 19.4, 20.4))}" fill="none" stroke="${C.accent}" stroke-opacity="${f(1 - prog(t, 19.4, 20.4))}" stroke-width="2"/>`;
+    }
+  });
+  // label with its evidence
+  const lp = out(prog(t, 19.9, 20.6));
+  if (lp > 0) {
+    const x = 1510 + (1 - lp) * 20, y = 410;
+    s += `<g opacity="${f(lp)}">
+      <rect x="${f(x)}" y="${y}" width="330" height="120" rx="10" fill="${C.surface}" stroke="${C.lineStrong}" stroke-width="1.5"/>
+      ${text(x + 26, y + 40, "Label", { size: 15, mono: true, color: C.faint })}
+      ${text(x + 26, y + 76, "Early minter", { size: 30 })}
+      <line x1="${f(x + 26)}" y1="${y + 94}" x2="${f(x + 26 + 278 * prog(t, 20.6, 21.4))}" y2="${y + 94}" stroke="${C.accent}" stroke-width="2"/>
+    </g>`;
+    s += text(x + 26, y + 152, "Evidence attached →", { size: 15, mono: true, color: C.accent, opacity: prog(t, 21.2, 21.7) });
+  }
+  return `<g opacity="${f(o)}">${s}</g>`;
+}
+
+function alertScene(t) {
+  const o = fade(t, ...T.alert);
+  if (o <= 0) return "";
+  const cx = 960, cy = 420, w = 820, h = 170;
+  let s = "";
+  // two older notifications behind, already read
+  [2, 1].forEach((k) => {
+    const p = out(prog(t, 22.6 + (2 - k) * 0.15, 23.2 + (2 - k) * 0.15));
+    s += `<rect x="${f(cx - w / 2 + k * 30)}" y="${f(cy - h / 2 - k * 28 + (1 - p) * 30)}" width="${w - k * 60}" height="${h}" rx="14"
+      fill="${C.surface}" stroke="${C.line}" stroke-width="1.5" opacity="${f(p * (0.55 - k * 0.15))}"/>`;
+  });
+  const p = back(prog(t, 23.3, 24.1));
+  const y = cy - h / 2 + (1 - p) * 60;
+  s += `<g opacity="${f(clamp(p))}">
+    <rect x="${cx - w / 2}" y="${f(y)}" width="${w}" height="${h}" rx="14" fill="${C.surface}" stroke="${C.lineStrong}" stroke-width="1.5"/>
+    <rect x="${cx - w / 2}" y="${f(y)}" width="5" height="${h}" rx="2" fill="${C.accent}"/>
+    <circle cx="${cx - w / 2 + 95}" cy="${f(y + h / 2)}" r="44" fill="${C.bg}" stroke="${C.accent}" stroke-width="2"/>
+    ${glyph("algiz", cx - w / 2 + 95, y + h / 2, 40, C.accent, { sw: 1.5, draw: prog(t, 23.8, 24.5) })}
+    <circle cx="${cx - w / 2 + 95}" cy="${f(y + h / 2)}" r="${f(44 + 34 * prog(t, 24.3, 25.3))}" fill="none" stroke="${C.accent}"
+      stroke-opacity="${f(1 - prog(t, 24.3, 25.3))}" stroke-width="2"/>
+    ${text(cx - w / 2 + 175, y + 70, "A wallet you watch just moved", { size: 36 })}
+    ${text(cx - w / 2 + 175, y + 116, "Watchlist • Alert • Just now", { size: 17, mono: true, color: C.faint })}
+  </g>`;
+  // where it reaches you
+  // Only channels that work on the live deployment without extra keys.
+  ["In the app", "By webhook"].forEach((label, k) => {
+    const q = out(prog(t, 24.8 + k * 0.2, 25.4 + k * 0.2));
+    const x = cx - 200 + k * 400;
+    s += `<g opacity="${f(q)}">
+      <line x1="${x}" y1="${f(y + h + 10)}" x2="${x}" y2="${f(y + h + 10 + 60 * q)}" stroke="${C.lineStrong}" stroke-width="2" stroke-dasharray="3 6"/>
+      ${text(x, y + h + 110, label, { size: 18, mono: true, anchor: "middle", color: C.muted })}
+    </g>`;
+  });
+  return `<g opacity="${f(o)}">${s}</g>`;
+}
+
+function end(t) {
+  const o = fade(t, T.end[0], 99);
+  if (o <= 0) return "";
+  const cx = 960, cy = 380;
+  let s = dial(cx, cy, 200, out(prog(t, 27.6, 28.8)), 0.8);
+  s += mark(cx, cy, 240, { ring: inOut(prog(t, 27.6, 28.6)), dot: back(prog(t, 28.4, 28.8)), rune: inOut(prog(t, 28.5, 29.3)) });
+  s += text(cx, cy + 290, "Read the runes before they move.", { size: 60, anchor: "middle", opacity: out(prog(t, 29.0, 29.7)), ls: "-0.03em" });
+  s += text(cx, cy + 350, "runelens.fun", { size: 26, mono: true, anchor: "middle", color: C.accent, opacity: out(prog(t, 29.5, 30.1)) });
+  s += text(cx, 990, `Read from the blocks <tspan fill="${C.accent}">•</tspan> Nothing estimated <tspan fill="${C.accent}">•</tspan> No keys asked`,
+    { size: 17, mono: true, anchor: "middle", color: C.faint, opacity: out(prog(t, 30.0, 30.7)) });
+  return `<g opacity="${f(o)}">${s}</g>`;
+}
+
+function chrome(t) {
+  // small wordmark and a note that this is an illustration, during the explainer scenes
+  const o = fade(t, 4.6, 27.6, 0.6);
+  if (o <= 0) return "";
+  let s = mark(108, 92, 40);
+  s += text(140, 101, "Runelens", { size: 24, ls: "-0.02em" });
+  s += text(1812, 99, "Illustration", { size: 14, mono: true, anchor: "end", color: C.faint });
+  // progress through the four steps
+  for (let i = 0; i < 4; i++) {
+    const c = CAPTIONS[i];
+    const p = prog(t, c.a, c.b);
+    s += `<rect x="${140 + i * 70}" y="1010" width="56" height="3" rx="1.5" fill="${C.line}"/>`;
+    s += `<rect x="${140 + i * 70}" y="1010" width="${f(56 * p)}" height="3" rx="1.5" fill="${C.accent}"/>`;
+  }
+  return `<g opacity="${f(o)}">${s}</g>`;
+}
+
+function caption(t) {
+  let s = "";
+  for (const c of CAPTIONS) {
+    const o = fade(t, c.a, c.b, 0.45);
+    if (o <= 0) continue;
+    const dy = (1 - out(prog(t, c.a, c.a + 0.6))) * 18;
+    s += `<g opacity="${f(o)}" transform="translate(0,${f(dy)})">
+      ${text(140, 880, `Step ${c.step}`, { size: 18, mono: true, color: C.accent })}
+      ${text(140, 950, c.text, { size: 54, ls: "-0.025em" })}
+    </g>`;
+  }
+  return s;
+}
+
+const stage = document.getElementById("stage");
+window.DURATION = DURATION;
+window.render = (t) => {
+  stage.innerHTML =
+    `<rect width="1920" height="1080" fill="${C.bg}"/>` +
+    intro(t) + blocks(t) + flow(t) + alertScene(t) + end(t) + chrome(t) + caption(t);
+};
+
+// Live preview when opened directly; render.mjs sets ?capture to drive it frame by frame.
+if (!location.search.includes("capture")) {
+  let start = performance.now(), paused = false, pausedAt = 0;
+  addEventListener("keydown", (e) => {
+    if (e.code !== "Space") return;
+    paused = !paused;
+    if (paused) pausedAt = performance.now(); else start += performance.now() - pausedAt;
+  });
+  const loop = (now) => { if (!paused) window.render(((now - start) / 1000) % DURATION); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+} else {
+  window.render(0);
+}
+</script>
+</body>
+</html>

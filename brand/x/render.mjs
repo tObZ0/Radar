@@ -3,7 +3,8 @@
 // Everything is drawn from the site's own identity: the ring mark, the Elder
 // Futhark glyph set, Geist, and the charcoal/gold palette. No figures appear
 // on any asset, so nothing here can go stale or overstate the product.
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
@@ -177,13 +178,19 @@ assets.push(card("post-3-principles.png", {
   footer: ["Free to use", "Open on the web"],
 }));
 
+const tmpDir = mkdtempSync(join(tmpdir(), "runelens-x-"));
 const browser = await load().chromium.launch();
 for (const a of assets) {
   const p = await browser.newPage({ viewport: { width: a.w, height: a.h }, deviceScaleFactor: 1 });
-  await p.setContent(a.html, { waitUntil: "load" });
-  await p.evaluate(() => document.fonts.ready);
+  // Load from a file:// page: fonts referenced by file:// URLs are blocked on about:blank.
+  const tmp = join(tmpDir, a.file.replace(/\.png$/, ".html"));
+  writeFileSync(tmp, a.html);
+  await p.goto(pathToFileURL(tmp).href, { waitUntil: "load" });
+  const fonts = await p.evaluate(async () => { await Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))); await document.fonts.ready; return [...document.fonts].map((f) => f.status); });
+  if (fonts.some((st) => st !== "loaded")) throw new Error(`${a.file}: fonts did not load (${fonts})`);
   await p.screenshot({ path: join(out, a.file), type: "png" });
   await p.close();
   console.log("wrote", a.file, `${a.w}×${a.h}`);
 }
 await browser.close();
+rmSync(tmpDir, { recursive: true, force: true });
