@@ -38,7 +38,7 @@ export default function SentPage() {
 
   useEffect(() => { const l = listSent(); setItems(l); refresh(l); }, [refresh]);
 
-  const linkOf = (it: SentEnvelope) => isPacket(it)
+  const linkOf = (it: SentEnvelope) => it.link ? it.link : isPacket(it)
     ? packetLink(window.location.origin, { master: seedFromString(it.seed)!, n: it.shares!, from: it.from, note: it.note })
     : envelopeLink(window.location.origin, { seed: seedFromString(it.seed)!, to: it.to, from: it.from, note: it.note });
 
@@ -111,6 +111,7 @@ export default function SentPage() {
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-faint">
                       <span className={live ? "text-brass" : ""}>{label}</span>
                       <span>{new Date(it.createdAt).toLocaleString()}</span>
+                      {it.opensAt && it.opensAt > Date.now() && live && <span className="text-brass">Locked until {new Date(it.opensAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>}
                       {st && st !== "error" && st.status === "opened" && <a href={explorerTx(st.signature)} target="_blank" rel="noreferrer noopener" className="hover:text-ink">Opening tx ↗</a>}
                     </div>
                     {msg[it.address] && <p className="mt-2 break-all text-xs text-muted">{msg[it.address]}</p>}

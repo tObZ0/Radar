@@ -13,17 +13,22 @@ import { type EnvelopeState, type LinkData, decimalsOf, envelopeKeypair, formatU
 import { friendlyError } from "@/lib/errors";
 import { type PacketLink, parsePacketHash } from "@/lib/packet";
 import { PacketOpen } from "@/components/packet-open";
+import { TimedOpen } from "@/components/timed-open";
+import { parseTimedHash } from "@/lib/timelock";
 
 export default function OpenPage() {
-  // A group envelope link carries `p=`; a single envelope carries `k=`.
-  const [packet, setPacket] = useState<PacketLink | null | undefined>(undefined);
-  useEffect(() => { setPacket(parsePacketHash(window.location.hash)); }, []);
-  if (packet === undefined) return <Shell><div className="py-24" /></Shell>;
+  // A timed link carries `t=` (unlocks into one of the others); a group envelope `p=`; a single envelope `k=`.
+  const [hash, setHash] = useState<string | null>(null);
+  useEffect(() => { setHash(window.location.hash); }, []);
+  const timed = useMemo(() => (hash ? parseTimedHash(hash) : null), [hash]);
+  const packet = useMemo<PacketLink | null>(() => (hash ? parsePacketHash(hash) : null), [hash]);
+  if (hash === null) return <Shell><div className="py-24" /></Shell>;
+  if (timed) return <Shell><TimedOpen link={timed} onUnlocked={setHash} /></Shell>;
   if (packet) return <Shell><PacketOpen link={packet} /></Shell>;
-  return <SingleOpen />;
+  return <SingleOpen hash={hash} />;
 }
 
-function SingleOpen() {
+function SingleOpen({ hash }: { hash: string }) {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
   const [data, setData] = useState<LinkData | null | undefined>(undefined);
@@ -41,7 +46,7 @@ function SingleOpen() {
     const f = () => setW(Math.min(540, window.innerWidth - 40));
     f(); addEventListener("resize", f); return () => removeEventListener("resize", f);
   }, []);
-  useEffect(() => { setData(parseEnvelopeHash(window.location.hash)); }, []);
+  useEffect(() => { setData(parseEnvelopeHash(hash)); }, [hash]);
   const kp = useMemo(() => (data ? envelopeKeypair(data.seed) : null), [data]);
 
   useEffect(() => {

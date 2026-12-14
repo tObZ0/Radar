@@ -16,6 +16,11 @@ import {
 import { friendlyError, isEmail } from "@/lib/errors";
 import { MAX_SHARES, MIN_SHARES, type Split, buildPacketFundTransactions, packetLink, packetReserveLamports, readPacket, shareKeypairs, splitAmounts, validatePacket } from "@/lib/packet";
 import { removeSent, saveSent } from "@/lib/sent-store";
+import { lockUntil, roundForTime, timeForRound, timedLink } from "@/lib/timelock";
+
+const MIN_DELAY = 2 * 60_000, MAX_DELAY = 366 * 86_400_000;
+/** "YYYY-MM-DDTHH:mm" in local time, for <input type="datetime-local">. */
+const localInput = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000); return d.toISOString().slice(0, 16); };
 
 type Step = "write" | "sealing" | "qr" | "sealed";
 
@@ -25,6 +30,9 @@ export default function SendPage() {
   const [kind, setKind] = useState<"single" | "packet">("single");
   const [people, setPeople] = useState(5);
   const [split, setSplit] = useState<Split>("random");
+  const [timing, setTiming] = useState<"now" | "later">("now");
+  const [openAt, setOpenAt] = useState("");
+  const [opensAt, setOpensAt] = useState<number | null>(null);
   const [asset, setAsset] = useState<Asset>("USDC");
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
@@ -69,7 +77,21 @@ export default function SendPage() {
 
   const isPacket = kind === "packet";
   const check = isPacket ? validatePacket(asset, amount || "0", people) : validateAmount(asset, amount || "0");
-  const ready = amount !== "" && check.ok;
+  const openAtMs = timing === "later" && openAt ? new Date(openAt).getTime() : null;
+  const timingError = timing === "later"
+    ? !openAtMs ? "Pick a date and time" : openAtMs < Date.now() + MIN_DELAY ? "Pick a time at least a few minutes from now" : openAtMs > Date.now() + MAX_DELAY ? "Up to a year from now" : null
+    : null;
+  const ready = amount !== "" && check.ok && !timingError;
+
+  /** For a timed envelope: lock the key until the chosen moment and build the timed link. */
+  async function timed(secret: string, extra: { n?: number }) {
+    if (timing !== "later" || !openAtMs) return null;
+    const round = roundForTime(openAtMs);
+    const sealed = await lockUntil(secret, round);
+    const at = timeForRound(round);
+    setOpensAt(at);
+    return { link: timedLink(window.location.origin, { sealed, n: extra.n, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined }), opensAt: at };
+  }
 
   const finish = useCallback((sig: string | null) => {
     setFundSig(sig);
@@ -78,20 +100,22 @@ export default function SendPage() {
     setTimeout(() => setStamped(true), 1000); // flip first, then press the seal
   }, []);
 
-  function prepare() {
+  async function prepare() {
     const seed = newEnvelopeSeed();
     const kp = envelopeKeypair(seed);
-    const l = envelopeLink(window.location.origin, { seed, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined });
+    const t = await timed(`k:${seedToString(seed)}`, {});
+    const l = t?.link ?? envelopeLink(window.location.origin, { seed, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined });
+    const entry = { seed: seedToString(seed), address: kp.publicKey.toBase58(), asset, amount, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
     // Saved before any money moves, so a closed tab can never strand funds.
-    saveSent({ seed: seedToString(seed), address: kp.publicKey.toBase58(), asset, amount, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now() });
+    saveSent(entry);
     setLink(l);
-    return { seed, kp, l };
+    return { seed, kp, l, entry };
   }
 
   async function sealWithWallet() {
     if (!check.ok || !publicKey) return;
     setError(null);
-    const { seed, kp, l } = prepare();
+    const { kp, entry } = await prepare();
     setStep("sealing");
     try {
       const tx = buildFundTransaction({ sender: publicKey, envelope: kp.publicKey, asset, units: check.units, usdcMint: USDC_MINT });
@@ -99,8 +123,7 @@ export default function SendPage() {
       tx.recentBlockhash = bh.blockhash;
       const sig = await sendTransaction(tx, connection);
       await confirmSignature(connection, sig, bh.lastValidBlockHeight);
-      saveSent({ seed: seedToString(seed), address: kp.publicKey.toBase58(), asset, amount, to: to.trim() || undefined, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), fundSignature: sig });
-      void l;
+      saveSent({ ...entry, fundSignature: sig });
       finish(sig);
     } catch (e) {
       const st = await readEnvelope(connection, kp.publicKey, USDC_MINT).catch(() => null);
@@ -117,8 +140,9 @@ export default function SendPage() {
     const master = newEnvelopeSeed();
     const kps = await shareKeypairs(master, people);
     const shares = kps.map((k) => k.publicKey);
-    const l = packetLink(window.location.origin, { master, n: people, from: from.trim() || undefined, note: note.trim() || undefined });
-    const entry = { kind: "packet" as const, shares: people, split, seed: seedToString(master), address: shares[0].toBase58(), asset, amount, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now() };
+    const t = await timed(`p:${seedToString(master)}`, { n: people });
+    const l = t?.link ?? packetLink(window.location.origin, { master, n: people, from: from.trim() || undefined, note: note.trim() || undefined });
+    const entry = { kind: "packet" as const, shares: people, split, seed: seedToString(master), address: shares[0].toBase58(), asset, amount, from: from.trim() || undefined, note: note.trim() || undefined, createdAt: Date.now(), ...(t ?? {}) };
     saveSent(entry); // before any money moves, so a closed tab can never strand funds
     setLink(l);
     setStep("sealing");
@@ -149,7 +173,7 @@ export default function SendPage() {
   async function sealWithQr() {
     if (!check.ok || asset !== "SOL") return;
     setError(null);
-    const { kp } = prepare();
+    const { kp } = await prepare();
     const url = solanaPayUrl(kp.publicKey, check.units);
     const img = await QRCode.toDataURL(url, { margin: 1, width: 560, color: { dark: "#2a211b", light: "#f8f2e6" } });
     setQr({ img, url, address: kp.publicKey.toBase58() });
@@ -167,7 +191,7 @@ export default function SendPage() {
   }
 
   function reset() {
-    setStep("write"); setAmount(""); setTo(""); setNote(""); setLink(""); setFundSig(null); setStamped(false); setQr(null); setCopied(false);
+    setStep("write"); setAmount(""); setTo(""); setNote(""); setLink(""); setOpensAt(null); setFundSig(null); setStamped(false); setQr(null); setCopied(false);
   }
 
   const shareText = isPacket
@@ -230,6 +254,23 @@ export default function SendPage() {
                     <p className="mt-2 text-xs text-faint">Plus {formatUnits(BigInt(packetReserveLamports(asset, people)), 9)} SOL in network deposits ({people} × {formatUnits(BigInt(packetReserveLamports(asset, 1)), 9)}) so nobody needs SOL to open their share. What&apos;s left goes to them.</p>
                   ) : asset === "USDC" && <p className="mt-2 text-xs text-faint">Includes a {formatUnits(BigInt(USDC_SOL_RESERVE), 9)} SOL network deposit so they can open it without any SOL. What&apos;s left goes to them.</p>}
                 </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-sm"><span>When can they open it?</span>{timing === "later" && <span className="text-xs text-faint">Locked until then. Nobody can open it early.</span>}</div>
+                  <div className="flex gap-1 rounded-xl border border-line bg-night-2 p-1 text-sm">
+                    {([["now", "Right away"], ["later", "At a time I pick"]] as const).map(([k, label]) => (
+                      <button key={k} type="button" disabled={step !== "write"} onClick={() => { setTiming(k); if (k === "later" && !openAt) setOpenAt(localInput(Date.now() + 86_400_000)); }}
+                        className={`flex-1 rounded-lg py-2.5 ${timing === k ? "bg-night-3 text-ink" : "text-faint hover:text-ink"}`}>{label}</button>
+                    ))}
+                  </div>
+                  {timing === "later" && (
+                    <>
+                      <input type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} min={localInput(Date.now() + MIN_DELAY)} max={localInput(Date.now() + MAX_DELAY)}
+                        className="input mt-3 font-mono text-sm [color-scheme:dark]" disabled={step !== "write"} aria-label="Opens at" />
+                      {timingError ? <p className="mt-2 text-sm text-wax-hi">{timingError}</p>
+                        : <p className="mt-2 text-xs text-faint">Their link shows a countdown and unlocks on its own at that moment. You can still take it back before then.</p>}
+                    </>
+                  )}
+                </div>
                 <Field label="A note" hint={`${note.length}/140`}>
                   <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} rows={2} placeholder={isPacket ? "Happy new year, fam." : "Dinner's on me."} className="input resize-none" disabled={step !== "write"} />
                 </Field>
@@ -276,6 +317,9 @@ export default function SendPage() {
               <p className="mt-4 max-w-md text-muted">{isPacket
                 ? `Drop this link in a group chat. The first ${people} people to open it each get ${split === "random" ? "a random share" : "an equal share"}, straight to their wallet.`
                 : `Send this link to ${to.trim() || "them"}. When they open it, the ${asset} moves straight to their wallet.`}</p>
+              {opensAt && (
+                <p className="mt-3 max-w-md text-sm text-brass">Locked until {new Date(opensAt).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Until then the link shows a countdown.</p>
+              )}
               <div className="mt-8 flex items-center gap-2 rounded-xl border border-line bg-night-2 p-2 pl-4">
                 <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{link}</span>
                 <button type="button" onClick={() => { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); }}

@@ -19,6 +19,9 @@ export type SentEnvelope = {
   from?: string;
   note?: string;
   createdAt: number;
+  /** Timed envelopes: the exact link that was shared (it can't be rebuilt from the key) and when it opens. */
+  link?: string;
+  opensAt?: number;
   fundSignature?: string;
 };
 
