@@ -80,7 +80,7 @@ test("rug replay validates input, keeps window controls in the URL, and never fa
   await form.getByLabel("Address").fill("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2");
   await form.getByRole("button", { name: /Replay/ }).click();
   await expect(page).toHaveURL(/\/app\/replay\?chain=ethereum&address=0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/);
-  await page.getByRole("group", { name: "Window length" }).getByRole("button", { name: "1h" }).click();
+  await page.getByRole("group", { name: "Window length" }).getByRole("button", { name: "1 hour" }).click();
   await page.getByRole("group", { name: "Window anchor" }).getByRole("button", { name: "Most recent" }).click();
   await expect(page).toHaveURL(/window=1&anchor=latest/);
   // With RPC access a real replay renders; without it the page shows an error state, never a fabricated replay.

@@ -59,3 +59,8 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
 .num { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--primary-soft); }
 *:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Rug Replay scrubber: a hairline that fills with ink up to the playhead (--p). */
+.replay-range { appearance: none; height: 2px; border-radius: 2px; cursor: pointer; background: linear-gradient(to right, var(--fg) var(--p, 0%), var(--border) var(--p, 0%)); }
+.replay-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: var(--fg); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--fg); }
+.replay-range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 9999px; background: var(--fg); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--fg); }
