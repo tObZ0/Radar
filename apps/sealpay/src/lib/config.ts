@@ -4,9 +4,12 @@ export type Cluster = "mainnet-beta" | "devnet";
 
 export const CLUSTER: Cluster = process.env.NEXT_PUBLIC_SOLANA_CLUSTER === "devnet" ? "devnet" : "mainnet-beta";
 
-/** A dedicated RPC (Helius, Triton, …) is strongly recommended in production; the public one is rate-limited. */
+/**
+ * Mainnet default: PublicNode, a free RPC that accepts browser requests (Solana's own public endpoint
+ * refuses them with 403). A dedicated RPC (Helius, Triton, …) is still recommended for heavy traffic.
+ */
 export const RPC_URL =
-  process.env.NEXT_PUBLIC_SOLANA_RPC || (CLUSTER === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com");
+  process.env.NEXT_PUBLIC_SOLANA_RPC || (CLUSTER === "devnet" ? "https://api.devnet.solana.com" : "https://solana-rpc.publicnode.com");
 
 const USDC: Record<Cluster, string> = {
   "mainnet-beta": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",

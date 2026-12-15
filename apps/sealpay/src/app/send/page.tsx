@@ -96,8 +96,10 @@ export default function SendPage() {
           const l = await connection.getBalance(publicKey);
           if (!off) setBalance(`${formatUnits(BigInt(l), 9, 4)} SOL`);
         } else {
-          const r = await connection.getTokenAccountBalance(getAssociatedTokenAddressSync(USDC_MINT, publicKey, true)).catch(() => null);
-          if (!off) setBalance(`${r ? formatUnits(BigInt(r.value.amount), USDC_DECIMALS, 2) : "0"} USDC`);
+          // getParsedAccountInfo, not getTokenAccountBalance: some free RPCs (PublicNode) refuse the latter.
+          const r = await connection.getParsedAccountInfo(getAssociatedTokenAddressSync(USDC_MINT, publicKey, true));
+          const raw = (r.value?.data as { parsed?: { info?: { tokenAmount?: { amount?: string } } } } | undefined)?.parsed?.info?.tokenAmount?.amount ?? "0";
+          if (!off) setBalance(`${formatUnits(BigInt(raw), USDC_DECIMALS, 2)} USDC`);
         }
       } catch { if (!off) setBalance(null); }
     })();
