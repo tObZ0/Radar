@@ -9,6 +9,7 @@ export * from "./logs";
 export * from "./risk";
 export * from "./wallet";
 export * from "./analysis";
+export * from "./replay";
 export * from "./providers";
 export * from "./http";
 export * from "./alert-schema";

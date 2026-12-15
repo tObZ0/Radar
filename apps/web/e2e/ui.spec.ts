@@ -27,6 +27,7 @@ test("sidebar navigation reaches every app page", async ({ page }) => {
     ["Whales", /Large transactions/],
     ["Contracts", /Smart contract intelligence/],
     ["Deployers", /Deployer investigation/],
+    ["Rug Replay", /^Rug Replay$/],
     ["Transactions", /Transaction explorer/],
     ["Alerts", /^Alerts$/],
     ["Watchlist", /Saved tokens/],
@@ -66,6 +67,32 @@ test("token scanner validates input and routes to analysis", async ({ page }) =>
     // Without RPC access the page must show an error state, not fabricated data.
     await expect(page.getByRole("alert").filter({ hasText: /could not load|rate limited/i })).toBeVisible();
     await expect(page.getByTestId("token-stats")).toHaveCount(0);
+  }
+});
+
+test("rug replay validates input, keeps window controls in the URL, and never fabricates a replay", async ({ page }) => {
+  await page.goto("/app/replay");
+  const form = page.getByTestId("replay-scan");
+  await form.getByLabel("Address").fill("0xnope");
+  await form.getByRole("button", { name: /Replay/ }).click();
+  await expect(form.getByRole("alert")).toContainText("valid EVM address");
+  await form.getByLabel("Network").selectOption("ethereum");
+  await form.getByLabel("Address").fill("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2");
+  await form.getByRole("button", { name: /Replay/ }).click();
+  await expect(page).toHaveURL(/\/app\/replay\?chain=ethereum&address=0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/);
+  await page.getByRole("group", { name: "Window length" }).getByRole("button", { name: "1h" }).click();
+  await page.getByRole("group", { name: "Window anchor" }).getByRole("button", { name: "Most recent" }).click();
+  await expect(page).toHaveURL(/window=1&anchor=latest/);
+  // With RPC access a real replay renders; without it the page shows an error state, never a fabricated replay.
+  const verdict = page.getByTestId("replay-verdict");
+  const failure = page.getByRole("alert").filter({ hasText: /could not load|rate limited/i });
+  await expect(LIVE ? verdict : verdict.or(failure)).toBeVisible({ timeout: 90_000 });
+  if (await verdict.isVisible()) {
+    await expect(page.getByTestId("replay-scrubber")).toBeVisible();
+    await page.getByTestId("replay-play").click();
+    await expect(page.getByTestId("replay-play")).toHaveAccessibleName("Pause");
+  } else {
+    await expect(page.getByTestId("replay-player")).toHaveCount(0);
   }
 });
 

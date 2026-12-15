@@ -31,6 +31,7 @@ Base path: `/api`. All responses are JSON:
 | `GET /liquidity/events?chain=&pool=&token=&type=SWAP\|MINT\|BURN&minUsd=` | 60 | Indexed pool events. Signed amounts from the pool's perspective (+ in, − out) |
 | `GET /whales?chain=&minUsd=&token=&kind=all\|swap\|transfer\|native&wallet=&before=` | 60 | Indexed movements with a USD value ≥ `minUsd` |
 | `GET /contracts/:chain/:address` | 20 | Risk report (findings with severity/evidence/method/limitations/references, score breakdown), explorer facts, analysis history |
+| `GET /replay/:chain/:address` | 10 | Rug Replay: block-by-block rebuild of a token's life from logs. Query: `window` (`1`/`6`/`24`/`72` hours, default 24), `anchor` (`deploy` default, or `latest`), optional `from`/`to` block numbers. Returns frames (pool price/liquidity in the quote asset, holders, top-10 and deployer share), notable events, key moments, early buyers, labelled insiders, a pattern verdict with evidence, sources and limitations. The window is shortened to stay inside the RPC request budget and `window.clamped` says so |
 | `GET /deployers/:chain/:address` | 20 | Contracts created by an address. `relation`: `DIRECT` (verified) or `FACTORY_TRACE` (internal-tx trace); token metadata; indexed related pools |
 | `GET /discover?view=new-pools\|new-tokens\|active\|volume\|liquidity-change\|transfers&chain=&hours=&minVolumeUsd=&verified=` | 60 | Rankings from indexed measurements, each with its `metric` |
 | `GET /transactions/:chain/:hash` | 60 | Tx, receipt, fee, RADAR-decoded logs |

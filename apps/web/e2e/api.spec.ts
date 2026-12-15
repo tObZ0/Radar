@@ -36,6 +36,15 @@ test.describe("API: validation and errors", () => {
     expect(r.status()).toBe(400);
     expect((await r.json()).error.message).toContain("Unsupported chain");
   });
+  test("replay validates window and block parameters", async ({ request }) => {
+    const base = "/api/replay/ethereum/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
+    for (const q of ["?window=5", "?anchor=middle", "?from=-1", "?to=abc"]) {
+      const r = await request.get(base + q);
+      expect(r.status(), q).toBe(400);
+      expect((await r.json()).error.code).toBe("INVALID_INPUT");
+    }
+    expect((await request.get("/api/replay/ethereum/0x123")).status()).toBe(400);
+  });
   test("protected routes require auth", async ({ request }) => {
     expect((await request.get("/api/watchlists")).status()).toBe(401);
     expect((await request.post("/api/alerts", { data: {} })).status()).toBe(401);

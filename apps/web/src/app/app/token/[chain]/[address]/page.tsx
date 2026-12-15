@@ -120,6 +120,9 @@ export default function TokenPage({ params }: { params: Promise<{ chain: string;
           <>
             <WatchButton kind="TOKEN" chain={r.chain.slug} address={m.address} label={m.symbol} />
             <Button size="sm" variant="secondary" asChild>
+              <Link href={`/app/replay?chain=${r.chain.slug}&address=${m.address}`}>Replay</Link>
+            </Button>
+            <Button size="sm" variant="secondary" asChild>
               <Link href={`/app/alerts?new=PRICE_MOVE&chain=${r.chain.slug}&target=${m.address}`}>Create alert</Link>
             </Button>
             <Button size="sm" variant="ghost" onClick={() => report.refetch()} aria-label="Refresh">

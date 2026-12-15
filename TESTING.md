@@ -19,6 +19,7 @@ PW_CHROMIUM_PATH=/path/to/chromium pnpm test:e2e   # use a preinstalled browser
 | Chain registry | `packages/chains/src/index.test.ts` | none | unique ids/slugs, all target chains present, slug/id resolution, testnet labelling, no unverified Robinhood DEX addresses, env overrides, address validity, **address/checksum validation**, tx hash detection |
 | Event decoding | `packages/core/src/decode.test.ts` | none | topic0 constants = keccak(signature); decoding of ERC-20 Transfer (and ignoring ERC-721), v2 Swap/Mint/Burn/Sync, v3 Swap (signed), PairCreated, PoolCreated, OwnershipTransferred; malformed logs |
 | Core on local EVM | `packages/core/test/core.integration.test.ts` | **in-process EVM (ganache) + contracts compiled by solc** | **token metadata retrieval**, NOT_A_CONTRACT / NOT_ERC20 errors, **balances**, wallet overview, DEX pricing from real reserves (incl. native USD via WETH/USD), refusing thin pools, risk analysis (mint/pause/blacklist/fee detection, renounced owner, EIP-1967 proxy + implementation scan, concentration, liquidity), chunked `eth_getLogs` + decoding |
+| Rug Replay on local EVM | `packages/core/test/replay.integration.test.ts` | **in-process EVM (ganache) + solc fixtures** | a staged lifecycle (deploy, pre-launch allocation, liquidity, snipers, insider sell, 95% liquidity pull, deployer dump): deployment block by `eth_getCode` search, `liquidity_pulled` verdict with evidence, moment order, sniper/insider/early-buyer labels, exact frame state (price, liquidity, holders, deployer share), healthy launch → `no_collapse`, mid-life window → holder stats unavailable, request-budget clamping, no-DEX chain → transfers only |
 | DB persistence | `packages/db/test/ingest.test.ts` | **PostgreSQL** | idempotent pool upsert, event dedupe on (chain, tx, logIndex), exact uint256 storage, reorg rollback of data + checkpoints |
 | Worker | `apps/worker/test/worker.integration.test.ts` | **local EVM + PostgreSQL** | pool discovery from factory events, **liquidity event ingestion** with USD values, **indexer restart recovery** (resume from checkpoint, forced replay inserts 0), **reorg detection and rollback**, **alert evaluation** (wallet transfer, large swap, ownership change), dedupe across re-evaluation, cooldown, in-app delivery, webhook DELIVERED only on 2xx and FAILED after final attempt, native-transfer scan |
 | Web unit | `apps/web/test/*.test.ts` | none | candle builder (OHLC from swap legs, volume), unit conversion and formatting |
@@ -34,7 +35,7 @@ The local-EVM fixtures (`packages/core/test/contracts/Fixtures.sol`) are real So
 | --- | --- |
 | `pnpm typecheck` | ✅ all 5 packages |
 | `@radar/chains` | ✅ 10 / 10 |
-| `@radar/core` | ✅ 25 / 25 |
+| `@radar/core` | ✅ 33 / 33 (incl. 8 Rug Replay) |
 | `@radar/db` | ✅ 4 / 4 |
 | `@radar/worker` | ✅ 9 / 9 |
 | `@radar/web` unit | ✅ 5 / 5 |
@@ -44,6 +45,8 @@ The local-EVM fixtures (`packages/core/test/contracts/Fixtures.sol`) are real So
 | `pnpm audit --prod` | ✅ no known vulnerabilities (after upgrades + overrides) |
 
 **Total: 81 automated tests passing.**
+
+**2026-12-15 (Rug Replay):** added 8 core tests (`replay.integration.test.ts`) and 2 E2E tests (replay page flow, replay API validation), plus `/app/replay` in the sidebar and mobile-overflow checks. Rerun in this change: `@radar/core` 33/33, typecheck of `@radar/core` and `@radar/web`, and the replay-related Playwright tests. The DB-backed suites were not rerun. A live replay of WETH on Ethereum (1h, most recent) matched the token report's spot price.
 
 ## Not yet verified (blocked in the build environment)
 

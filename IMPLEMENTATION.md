@@ -22,6 +22,7 @@ Legend: ✅ implemented and covered by automated tests · 🟡 implemented, veri
 - ✅ Liquidity Radar: pool discovery, swaps, adds, removals, reserves, pool detail (v2 and v3 adapters), filters, explorer links
 - ✅ Whale Radar: large swaps, transfers and native transfers by USD threshold; filters; 15 s polling
 - ✅ Risk Radar: owner, mint, blacklist, pause, fee, trading and exemption controls; EIP-1967 / beacon / EIP-1167 proxies; concentration; liquidity; GoPlus cross-check 🟡; transparent score. Each finding carries evidence, method, limitations and references
+- ✅ / 🟡 Rug Replay (`/app/replay`): deployment discovery, windowed log replay under an RPC budget, per-frame pool price/liquidity/holders, insider and sniper labels, key moments, pattern verdict with evidence, early buyers, player with scrubber/moment markers/live feed. Verified on a local EVM; live chains 🟡
 - ✅ / 🟡 Deployer Radar: direct vs factory-traced deployments, token detection, repeated symbols, related pools, follow-via-alert
 - ✅ Discovery: new pools/tokens, most active, volume, liquidity change, transfer activity; network/age/volume/verification filters
 - ✅ Indexing worker: checkpoints, resume, reorg rollback, chunked logs with adaptive range, idempotent ingestion, rate-limit-aware retries, heartbeat, `/health`, RPC health records
