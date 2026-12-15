@@ -96,14 +96,25 @@ async function refresh() {
   const sel = $('c-spell'), cur = sel.value;
   sel.innerHTML = state.spells.length ? state.spells.map((s) => `<option value="${esc(s.name)}">${esc(s.symbol)} ${esc(s.rune)} (${esc(s.price)} sats)</option>`).join('') : '<option value="">No spells bound yet</option>';
   if (cur && state.spells.some((s) => s.name === cur)) sel.value = cur;
+  const net = esc(state.network ?? 'this altar');
   $('grid').innerHTML = state.spells.length ? state.spells.map(card).join('')
-    : `<p class="empty-grid">No spells on ${esc(state.network ?? 'this altar')} yet. Etch the first one above: when its reveal confirms, bind it and it appears here.</p>`;
-  $('echoes').innerHTML = state.echoes.length
-    ? state.echoes.slice(0, 12).map((e) => `<li><span class="g">${esc(e.symbol)}</span><span>${esc(e.rune)}</span><span class="v">${e.via === 'l402' ? `<span class="paid">${esc(e.sats)} sats</span>` : 'holder mana'} · ${ago(e.at)}</span></li>`).join('')
-    : '<li><span></span><span>No casts yet. Call a spell above.</span></li>';
+    : `<p class="example-note"><span class="xtag">Examples</span> Nothing is bound on ${net} yet. These are templates showing what a spell looks like; pick one to fill the etch form, or write your own.</p>` + EXAMPLES.map(exampleCard).join('');
   const busy = [...state.spells].sort((a, b) => Number(b.calls) - Number(a.calls)).slice(0, 6);
-  const top = Math.max(1, ...busy.map((s) => Number(s.calls)));
-  $('leyline').innerHTML = busy.map((s) => `<li><div class="lbl"><span>${esc(s.symbol)} ${esc(s.rune)}</span><span>${fmt(s.calls)}</span></div><div class="bar"><i style="width:${(Number(s.calls) / top) * 100}%"></i></div></li>`).join('');
+  if (state.echoes.length) {
+    $('echoes').innerHTML = state.echoes.slice(0, 12).map((e) => `<li><span class="g">${esc(e.symbol)}</span><span>${esc(e.rune)}</span><span class="v">${e.via === 'l402' ? `<span class="paid">${esc(e.sats)} sats</span>` : 'holder mana'} · ${ago(e.at)}</span></li>`).join('');
+  } else {
+    const ex = [[1, 'l402'], [0, 'l402'], [2, 'mana'], [3, 'l402'], [1, 'mana'], [2, 'l402']].map(([i, via]) => [EXAMPLES[i], via]);
+    $('echoes').innerHTML = `<li class="ex-head"><span class="xtag">Example</span> how casts appear here</li>`
+      + ex.map(([x, via]) => `<li class="ex"><span class="g">${esc(x.symbol)}</span><span>${esc(x.rune)}</span><span class="v">${via === 'l402' ? `<span class="paid">${esc(x.price)} sats</span> · L402` : 'holder mana · free'}</span></li>`).join('');
+  }
+  if (busy.length) {
+    const top = Math.max(1, ...busy.map((s) => Number(s.calls)));
+    $('leyline').innerHTML = busy.map((s) => `<li><div class="lbl"><span>${esc(s.symbol)} ${esc(s.rune)}</span><span>${fmt(s.calls)}</span></div><div class="bar"><i style="width:${(Number(s.calls) / top) * 100}%"></i></div></li>`).join('');
+  } else {
+    const shape = [100, 72, 48, 30];
+    $('leyline').innerHTML = `<li class="ex-head"><span class="xtag">Example</span> spells ranked by paid calls</li>`
+      + EXAMPLES.map((x, i) => `<li class="ex"><div class="lbl"><span>${esc(x.symbol)} ${esc(x.rune)}</span><span>${x.school}</span></div><div class="bar"><i style="width:${shape[i]}%"></i></div></li>`).join('');
+  }
   walletLine();
   preview();
 }
@@ -112,6 +123,36 @@ function ago(t) {
   if (!t) return '';
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
   return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+}
+
+// Templates shown while no spell is bound. Clearly marked as examples, never as live data.
+const EXAMPLES = [
+  { rune: 'FEE•WHISPERER', symbol: '≋', school: 'scry', feed: 'fees', price: 3, tide: true, amount: '500', cap: '21000', mana: '500', what: 'Live fee rate and a one-line read of the mempool mood. Tidal price: costs more when the chain is busy.' },
+  { rune: 'MEMPOOL•ORACLE', symbol: 'ᛟ', school: 'oracle', price: 21, amount: '1000', cap: '21000', mana: '2000', prompt: 'You are an oracle that lives in the Bitcoin mempool. Answer in two sentences, plainly, then give one cryptic line.', what: 'Ask anything; an AI answers in two plain sentences and one cryptic line.' },
+  { rune: 'BLOCK•OMENS', symbol: 'ᚱ', school: 'omen', price: 1, amount: '100', cap: '21000', mana: '100', what: 'Block-seeded lots and a d20 roll. Provably tied to the latest block hash.' },
+  { rune: 'THE•LEYLINE', symbol: 'ᛝ', school: 'scry', feed: 'leyline', price: 2, amount: '250', cap: '21000', mana: '250', what: 'Which spells on this altar are drawing the most calls right now.' },
+];
+
+function exampleCard(x, i) {
+  return `<article class="spell example">
+    <div class="top2"><div class="glyph" aria-hidden="true">${esc(x.symbol)}</div><div><h3>${esc(x.rune)}</h3><span class="chip">${esc(x.school)}</span> <span class="chip xchip">example</span></div></div>
+    <p class="what">${esc(x.what)}</p>
+    <div class="cost">${esc(x.price)} <small>sats per call${x.tide ? ', tidal' : ''}</small></div>
+    <div class="nums"><div><b>${fmt(x.amount)}</b><span>per mint</span></div><div><b>${fmt(x.cap)}</b><span>mints</span></div><div><b>${fmt(x.mana)}</b><span>hold = free</span></div></div>
+    <button type="button" class="ghost" data-template="${i}">Use this template</button>
+  </article>`;
+}
+
+function useTemplate(x) {
+  $('f-rune').value = x.rune; $('f-symbol').value = x.symbol;
+  document.querySelector(`input[name=school][value=${x.school}]`).checked = true;
+  if (x.prompt) $('f-prompt').value = x.prompt;
+  if (x.feed) $('f-feed').value = x.feed;
+  $('f-price').value = x.price; $('f-tide').checked = Boolean(x.tide);
+  $('f-amount').value = x.amount; $('f-cap').value = x.cap; $('f-mana').value = x.mana;
+  preview();
+  $('etch').scrollIntoView({ behavior: 'smooth' });
+  toast(`${x.rune} loaded. The name may already be taken on chain; change it before you etch.`);
 }
 
 function card(s) {
@@ -473,6 +514,8 @@ async function walletLine() {
   $('b-mine').addEventListener('click', mine);
   $('c-spell').addEventListener('change', () => { challenge = null; step(0); $('b-pay').disabled = $('b-retry').disabled = true; walletLine(); });
   $('grid').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-template]');
+    if (t) return useTemplate(EXAMPLES[Number(t.dataset.template)]);
     const b = e.target.closest('[data-cast]');
     if (!b) return;
     $('c-spell').value = b.dataset.cast;
