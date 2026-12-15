@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sigil rune altar</title>
-<meta name="claude:search" content="Sigil is a Bitcoin Runes altar where etching a rune also deploys a pay-per-call HTTP 402 API. You name a rune, pick a glyph and a spell school, watch the real runestone bytes carved into a serpent band on a standing stone, then call the endpoint through a step-by-step 402 console, paying a Lightning invoice or casting free as a holder. Looks like a carved granite monolith on a moor with red-ochre glyphs; similar to a token launchpad or L402 API marketplace.">
+<meta name="claude:search" content="Sigil is a Bitcoin Runes launchpad where etching a rune also deploys a pay-per-call HTTP 402 API for AI agents and bots. You name a rune, pick a glyph and a spell school, watch the real runestone bytes engraved around a silver seal, then call the endpoint through a step-by-step 402 console, paying a Lightning invoice or casting free as a holder. Monochrome technical look: off-white grid, tight sans headings, mono labels, black pill buttons; similar to a token launchpad or L402 API marketplace.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <a class="mark" href="#top" aria-label="Sigil home">
-    <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M3 30 C2 20 3 10 7 5 C10 1 15 1 18 5 C22 10 22 20 21 30 Z" fill="currentColor" opacity=".25"/><path d="M12 7 V25 M12 11 L17 7 M12 16 L7 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
-    SIGIL
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M16 8 V24 M16 12 L21 9 M16 17 L11 14" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    Sigil
   </a>
   <nav class="nav scroll" aria-label="Sections"><a href="#etch">Etch</a><a href="#rite">Cast</a><a href="#spells">Spells</a><a href="#how">How it works</a></nav>
   <div class="chain"><span class="pill"><i class="dot" id="dot"></i>block <b id="tip">…</b></span><span class="pill"><b id="fee">…</b> sat/vB</span><span class="pill mode" id="mode">connecting</span></div>
@@ -23,7 +23,8 @@
 <section class="hero band">
   <div class="hero-grid">
     <div class="intro">
-      <h1>Etch a rune and it becomes an API that bills machines</h1>
+      <p class="eyebrow">Bitcoin · Runes · HTTP 402 · MCP</p>
+      <h1>Etch a rune. <span>Ship a paid API.</span></h1>
       <p class="lede">On Sigil, the Bitcoin transaction that etches a rune also binds a spell: an HTTP 402 endpoint that AI agents and bots pay per call, in sats over Lightning. Hold the rune and you cast it free, with mana that refills every block.</p>
       <dl class="stats">
         <div><dt>Spells bound</dt><dd id="st-spells">…</dd></div>
@@ -35,8 +36,8 @@
 
     <aside class="altar" aria-label="Runestone preview">
       <figure class="stone-wrap">
-        <svg id="stone" viewBox="0 0 460 560" role="img" aria-label="Your rune carved on a standing stone; the serpent band carries the runestone bytes"></svg>
-        <figcaption><span id="stonecap">Your runestone, carved live</span><span id="bytecount"></span></figcaption>
+        <svg id="stone" viewBox="0 0 460 560" role="img" aria-label="Your rune engraved on a silver seal; the outer ring carries the runestone bytes"></svg>
+        <figcaption><span id="stonecap">Your runestone, engraved live</span><span id="bytecount"></span></figcaption>
       </figure>
       <details class="bytes" open>
         <summary>Runestone bytes <button class="ghost sm" id="copy-hex" type="button">Copy hex</button></summary>
@@ -46,7 +47,7 @@
     </aside>
 
     <form id="etch" class="card form" autocomplete="off">
-      <h2>Etch a spell</h2>
+      <p class="eyebrow">01 · Etch</p><h2>Etch a spell</h2>
       <fieldset>
         <legend>Name the rune <small id="minlen"></small></legend>
         <input id="f-rune" class="rune-in" value="WHISPERING•TIDES" maxlength="40" spellcheck="false" aria-describedby="namehint">
@@ -60,9 +61,9 @@
       <fieldset>
         <legend>Choose a school</legend>
         <div class="schools">
-          <label class="school"><input type="radio" name="school" value="oracle" checked><span><b>ᛟ Oracle</b>Answers with a model, steered by your incantation</span></label>
-          <label class="school"><input type="radio" name="school" value="scry"><span><b>≋ Scry</b>Reads live chain state: fees, tip, busiest spells</span></label>
-          <label class="school"><input type="radio" name="school" value="omen"><span><b>ᚱ Omen</b>Block-seeded randomness, new lots every block</span></label>
+          <label class="school"><input type="radio" name="school" value="oracle" checked><span><b>Oracle</b>Answers with a model, steered by your incantation</span></label>
+          <label class="school"><input type="radio" name="school" value="scry"><span><b>Scry</b>Reads live chain state: fees, tip, busiest spells</span></label>
+          <label class="school"><input type="radio" name="school" value="omen"><span><b>Omen</b>Block-seeded randomness, new lots every block</span></label>
         </div>
         <label id="w-prompt" class="sub">Incantation<textarea id="f-prompt" rows="3">You read the tides of the mempool. Answer like a lighthouse keeper: two short sentences, then a warning.</textarea></label>
         <label id="w-feed" class="sub" hidden>Feed<select id="f-feed"><option value="fees">Fee rate</option><option value="tip">Chain tip</option><option value="leyline">Leyline (busiest spells)</option></select></label>
@@ -92,7 +93,7 @@
 
 <section class="rite band" id="rite">
   <div class="head">
-    <h2>Cast a spell the way a machine would</h2>
+    <div><p class="eyebrow">02 · Cast</p><h2>Call it like a machine would</h2></div>
     <p class="lede">Strangers pay per call over Lightning. Holders sign with their address and spend mana instead.</p>
   </div>
   <div class="console">
@@ -138,7 +139,7 @@
 
 <section class="spells band" id="spells">
   <div class="head">
-    <h2>Spells bound to this altar</h2>
+    <div><p class="eyebrow">03 · Spells</p><h2>Live endpoints</h2></div>
     <p class="note">Every paid call splits <b id="split"></b>.</p>
   </div>
   <div class="grid" id="grid"></div>
@@ -146,13 +147,13 @@
 
 <section class="echoes band">
   <div class="echo-grid">
-    <div><h2>Echoes</h2><ul id="echoes"></ul></div>
-    <div><h2>Leyline</h2><p class="note">Busiest spells by calls</p><ol id="leyline"></ol></div>
+    <div><p class="eyebrow">Recent calls</p><h2>Echoes</h2><ul id="echoes"></ul></div>
+    <div><p class="eyebrow">By calls</p><h2>Leyline</h2><ol id="leyline"></ol></div>
   </div>
 </section>
 
 <section class="how band" id="how">
-  <h2>One transaction carves the coin and the endpoint</h2>
+  <p class="eyebrow">04 · Under the hood</p><h2>One reveal etches the rune and binds the endpoint</h2>
   <div class="tx" aria-label="The commit and reveal transactions">
     <div class="txbox">
       <h3>Commit</h3>

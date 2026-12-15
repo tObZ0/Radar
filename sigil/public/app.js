@@ -115,47 +115,52 @@ function card(s) {
 }
 
 // ---------- the stone ----------
+const FUTHARK = [...'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'];
 function drawStone(name, spacers, symbol, hexStr) {
-  const words = [];
-  let w = '';
-  for (let i = 0; i < name.length; i++) { w += name[i]; if (spacers & (1 << i)) { words.push(w); w = ''; } }
-  if (w) words.push(w);
-  const longest = Math.max(...words.map((x) => x.length), 1);
-  const fs = Math.min(46, 196 / (longest * 0.8));
-  const lh = fs * 1.15;
-  const y0 = 318 - ((words.length - 1) * lh) / 2;
+  const label = [...name].map((c, i) => c + (spacers & (1 << i) && i < name.length - 1 ? '•' : '')).join('');
+  const fs = Math.max(18, Math.min(44, 400 / (label.length * 0.66)));
   let band = '';
-  while (band.length < 460) band += hexStr + ' ✦ ';
-  const cx = 232;
-  const outline = 'M78,526 C62,380 70,200 118,106 C160,30 306,24 356,100 C402,170 398,380 386,526 Z';
-  const bandPath = 'M112,506 C104,380 110,218 148,136 C184,70 286,64 324,124 C360,186 362,380 356,488';
+  while (band.length < 175) band += hexStr + ' · ';
+  band = band.slice(0, 168);
+  const cx = 230, cy = 230;
+  const ring = (r) => `M${cx},${cy - r} a${r},${r} 0 1,1 -0.01,0`;
+  const ticks = Array.from({ length: 72 }, (_, i) => {
+    const a = (i / 72) * Math.PI * 2, r1 = 212, r2 = i % 6 ? 217 : 224;
+    return `M${(cx + r1 * Math.sin(a)).toFixed(1)},${(cy - r1 * Math.cos(a)).toFixed(1)} L${(cx + r2 * Math.sin(a)).toFixed(1)},${(cy - r2 * Math.cos(a)).toFixed(1)}`;
+  }).join(' ');
+  const runes = FUTHARK.map((g, i) => {
+    const deg = (i / FUTHARK.length) * 360;
+    return `<text x="${cx}" y="${cy - 122}" transform="rotate(${deg} ${cx} ${cy})" text-anchor="middle" font-size="15" fill="#3a3a38" fill-opacity=".75">${g}</text>`;
+  }).join('');
   $('stone').innerHTML = `
     <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
-      <linearGradient id="face" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--stone-l)"/><stop offset=".35" stop-color="var(--stone)"/><stop offset="1" stop-color="var(--stone-d)"/></linearGradient>
-      <clipPath id="sc"><path d="${outline}"/></clipPath>
+      <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfbfa"/><stop offset=".28" stop-color="#cfcfcb"/><stop offset=".5" stop-color="#8d8d89"/><stop offset=".68" stop-color="#ecece9"/><stop offset="1" stop-color="#7b7b77"/></linearGradient>
+      <linearGradient id="metal2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".45" stop-color="#b9b9b5"/><stop offset=".7" stop-color="#e2e2df"/><stop offset="1" stop-color="#9c9c98"/></linearGradient>
+      <radialGradient id="face" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e3e0"/><stop offset="1" stop-color="#b4b4b0"/></radialGradient>
+      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0,0 V5" stroke="#000" stroke-width=".6" stroke-opacity=".07"/></pattern>
+      <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
     </defs>
-    <rect width="460" height="560" fill="url(#sky)"/>
-    <circle cx="384" cy="86" r="26" fill="var(--sky1)" opacity=".9"/>
-    <path d="M0,430 C80,392 150,410 230,398 C320,384 380,360 460,380 L460,560 L0,560 Z" fill="var(--hill2)"/>
-    <path d="M0,480 C110,456 190,470 260,462 C340,452 400,470 460,462 L460,560 L0,560 Z" fill="var(--hill)"/>
-    <ellipse cx="${cx + 8}" cy="530" rx="200" ry="16" fill="var(--stone-d)" opacity=".5"/>
-    <path d="${outline}" fill="url(#face)"/>
-    <g clip-path="url(#sc)">
-      <path d="M326,10 C372,120 370,360 360,560 L460,560 L460,0 Z" fill="var(--stone-d)" opacity=".55"/>
-      <path d="M200,40 l14,40 l-10,26 l18,44" fill="none" stroke="var(--stone-d)" stroke-width="2" opacity=".8"/>
-      <path d="M90,440 l26,-18 l10,22 l24,-6" fill="none" stroke="var(--stone-d)" stroke-width="2" opacity=".7"/>
-      <g fill="var(--moss)" opacity=".75"><circle cx="92" cy="500" r="16"/><circle cx="112" cy="514" r="12"/><circle cx="80" cy="470" r="8"/><circle cx="370" cy="250" r="9"/><circle cx="378" cy="268" r="6"/><circle cx="300" cy="62" r="5"/></g>
-    </g>
-    <path id="band" d="${bandPath}" fill="none" stroke="var(--ochre)" stroke-width="22" stroke-linecap="round"/>
-    <path d="M112,506 l-6,18 l14,-14 Z" fill="var(--ochre)"/>
-    <g transform="translate(356,492)"><ellipse rx="16" ry="12" fill="var(--ochre)"/><circle cx="-4" cy="-3" r="2.6" fill="#fff"/><path d="M14,4 l9,3 l-9,1" stroke="var(--ochre)" stroke-width="2" fill="none"/></g>
-    <text font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#fff" dy="3.6"><textPath href="#band">${esc(band)}</textPath></text>
-    <text x="${cx + 1.5}" y="${y0 - fs - 38}" text-anchor="middle" font-family="Cinzel, serif" font-size="68" font-weight="800" fill="var(--stone-l)">${esc(symbol)}</text>
-    <text x="${cx}" y="${y0 - fs - 40}" text-anchor="middle" font-family="Cinzel, serif" font-size="68" font-weight="800" fill="var(--ochre)">${esc(symbol)}</text>
-    ${words.map((x, i) => `
-      <text x="${cx + 1.5}" y="${y0 + i * lh + 1.5}" text-anchor="middle" font-family="Cinzel, serif" font-weight="800" font-size="${fs}" fill="var(--stone-l)">${esc(x)}</text>
-      <text x="${cx}" y="${y0 + i * lh}" text-anchor="middle" font-family="Cinzel, serif" font-weight="800" font-size="${fs}" fill="var(--ink)">${esc(x)}</text>`).join('')}`;
+    <rect width="460" height="560" fill="#fff"/>
+    <g stroke="#e4e4e1" fill="none"><path d="M0,${cy} H460 M${cx},0 V460"/><circle cx="${cx}" cy="${cy}" r="226" stroke-dasharray="3 5"/></g>
+    <path d="${ticks}" stroke="#bdbdb9" stroke-width="1"/>
+    <text x="18" y="26" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9a9a96" letter-spacing="1">OP_RETURN · OP_13</text>
+    <text x="442" y="26" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#9a9a96" letter-spacing="1">${hexStr.length / 2} BYTES</text>
+    <ellipse cx="${cx + 10}" cy="${cy + 200}" rx="150" ry="16" fill="#000" opacity=".18" filter="url(#blur)"/>
+    <circle cx="${cx}" cy="${cy}" r="192" fill="url(#metal)"/>
+    <circle cx="${cx}" cy="${cy}" r="178" fill="url(#metal2)"/>
+    <circle cx="${cx}" cy="${cy}" r="178" fill="url(#hatch)"/>
+    <path id="band" d="${ring(163)}" fill="none"/>
+    <text font-family="JetBrains Mono, monospace" font-size="10.5" fill="#2b2b29" letter-spacing=".4" dy="3.5"><textPath href="#band">${esc(band)}</textPath></text>
+    <circle cx="${cx}" cy="${cy}" r="149" fill="url(#face)" stroke="#8d8d89" stroke-width="1.2"/>
+    <circle cx="${cx}" cy="${cy}" r="149" fill="url(#hatch)"/>
+    <circle cx="${cx}" cy="${cy}" r="141" fill="none" stroke="#fff" stroke-width="1.2"/>
+    <g font-family="Inter, sans-serif">${runes}</g>
+    <circle cx="${cx}" cy="${cy}" r="104" fill="none" stroke="#a5a5a1" stroke-width="1"/>
+    <circle cx="${cx}" cy="${cy}" r="102" fill="none" stroke="#fff" stroke-width="1"/>
+    <text x="${cx + 1.5}" y="${cy + 36.5}" text-anchor="middle" font-family="Inter, sans-serif" font-size="104" font-weight="500" fill="#fff">${esc(symbol)}</text>
+    <text x="${cx}" y="${cy + 35}" text-anchor="middle" font-family="Inter, sans-serif" font-size="104" font-weight="500" fill="#1c1c1b">${esc(symbol)}</text>
+    <text x="${cx}" y="502" text-anchor="middle" font-family="Inter Tight, Inter, sans-serif" font-size="${fs.toFixed(1)}" font-weight="600" letter-spacing="-1" fill="#0b0b0b">${esc(label)}</text>
+    <text x="${cx}" y="530" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#8a8a86" letter-spacing="1.5">${name.length} LETTERS · TURBO · OPEN MINT</text>`;
 }
 
 function prettyHex(bytes) {
@@ -212,7 +217,7 @@ function preview() {
     drawStone(name, spacers, sym, toHex(script));
     $('hex').innerHTML = prettyHex(script);
     $('bytecount').textContent = `${script.length} bytes on chain`;
-    $('stonecap').textContent = `${spaced(name, spacers)}, carved live`;
+    $('stonecap').textContent = `${spaced(name, spacers)} · engraved live`;
     $('decoded').textContent = `Rune value ${name.length < minimumLength(tip) ? '(too short to etch yet) ' : ''}encodes ${name}; spacers bitmask ${spacers}; mint ${f.amount} per mint, cap ${f.cap}, open for 52,560 blocks.`;
     $('etch-err').textContent = name.length < minimumLength(tip) ? `At block ${tip} a name needs ${minimumLength(tip)} or more letters.` : '';
   } catch (e) {
@@ -223,7 +228,7 @@ function preview() {
 // ---------- the rite ----------
 function log(title, status, detail, answer) {
   const li = document.createElement('li');
-  if (status === 402) li.className = 's402';
+  li.className = status === 402 ? 's402' : status === 200 || status === 201 ? 'ok' : '';
   li.innerHTML = `<div class="h"><span class="st">${esc(status)}</span><span>${esc(title)}</span></div>${answer ? `<p class="answer">${esc(answer)}</p>` : ''}${detail ? `<pre>${esc(detail)}</pre>` : ''}`;
   $('log').prepend(li);
   $('logempty').hidden = true;
