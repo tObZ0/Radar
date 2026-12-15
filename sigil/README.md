@@ -129,8 +129,9 @@ node etch.js plan --rune WHISPERING•TIDES --symbol ᚹ --school oracle \
 1. **plan** makes a one-time key, derives the commit address, prices the reveal at the current half-hour fee rate (or `--fee-rate`), and saves everything to `data/etchings/<RUNE>.json` (private, git-ignored). It tells you exactly how many sats to send.
 2. **Fund it** from any wallet: send that amount to the commit address.
 3. **status** shows the commit's confirmations. ord ignores an etching whose commit has fewer than 6 confirmations when the reveal is mined, so the tool waits for 6.
-4. **reveal** `--broadcast` signs the reveal locally, checks it against ord's rules on the raw bytes, and broadcasts it through mempool.space. Add `--altar https://your-altar --admin-token …` to bind the spell on your altar in the same step.
-5. **recover** `--to ADDR --broadcast` sweeps the commit back by key path if you change your mind before revealing.
+4. **reveal** `--broadcast` signs the reveal locally, checks it against ord's rules on the raw bytes, and broadcasts it through mempool.space. Add `--altar https://your-altar` to bind the spell there (a chain altar binds once the reveal confirms; an off-chain altar takes `--admin-token`).
+5. **bind** `--altar URL` binds a confirmed reveal on a chain altar, or paste the reveal txid into the site.
+6. **recover** `--to ADDR --broadcast` sweeps the commit back by key path if you change your mind before revealing.
 
 What the reveal contains:
 - **Input:** the commit output, spent by script path with the tapscript `<one-time key> OP_CHECKSIG <envelope>`. The envelope is an ord inscription (`application/json`, metaprotocol `sigil`) holding the spell manifest. Its tag 13 holds the rune commitment, which is the push ord looks for.
@@ -144,6 +145,27 @@ Safety notes:
 - With `--ord URL` (or `ORD_URL` set), `plan` refuses a name your ord server already shows as etched. Without ord it can't check, and a name can still be taken by someone else's reveal before yours confirms.
 - Tested with independent BIP-341 signature checks, byte-level envelope parsing, and a full plan → fund → wait → reveal → bind run against a mock mempool API. It has not been broadcast on a public network yet.
 
+## Run a mainnet altar
+
+`SIGIL_NETWORK=mainnet` (or `testnet4`, `signet`) turns off everything simulated:
+
+- Block height and fees come from mempool.space. No sample spells, no mint button, no sim wallet.
+- Spells come only from Bitcoin. `POST /api/bind {"txid": "<reveal txid>"}` reads the confirmed reveal, decodes the runestone and the inscribed `sigil` manifest, rebuilds both from the manifest and requires byte equality, and checks the taproot script-path spend, the name commitment, the 6-block commit age and the name length at that height. Anyone can submit a txid; the spell is whatever the transaction says. `POST /api/etch` answers 405. With `ORD_URL` it also confirms with ord that this reveal is the rune's etching. Without ord, a name someone else etched earlier cannot be detected from the transaction alone.
+- Paid calls answer `503 billing_offline` until `SIGIL_LIGHTNING` points at a node, and oracle spells answer `503 oracle_offline` without a model. A customer is never charged for something the altar can't deliver.
+
+```bash
+SIGIL_NETWORK=mainnet SIGIL_LIGHTNING=lnbits LNBITS_URL=… LNBITS_INVOICE_KEY=… node server.js
+```
+
+### On Vercel
+
+`vercel.json` serves `public/` as the site and sends `/api/*`, `/s/*` and `/mcp` to one function (`api/altar.js`). Serverless instances share state through a **private** Vercel Blob store (`BLOB_READ_WRITE_TOKEN`, set when you connect the store to the project):
+- Each L402 call, each mana use and each binding is claimed with a create-only key, so no two instances can spend the same token or bind the same rune twice.
+- Spells, counters and echoes are one snapshot written with If-Match. On a conflict, this instance's changes are rebased onto the newer snapshot.
+- The macaroon key is `SIGIL_ROOT_KEY`, or a random key created once in the store.
+
+Project environment variables: `SIGIL_NETWORK=mainnet`. Then, to bill real sats, `SIGIL_LIGHTNING=lnbits` + `LNBITS_URL` + `LNBITS_INVOICE_KEY` (the invoice/read key, never the admin key), or the LND/CLN variables above. Add `ANTHROPIC_API_KEY` for oracle spells and `ORD_URL` for holder casts. Mark keys as Sensitive and redeploy after adding them.
+
 ## Layout
 
 ```
@@ -151,13 +173,16 @@ public/lib/runes.js   Runes protocol primitives
 public/lib/l402.js    macaroons, L402 verification, simulated Lightning
 public/lib/altar.js   spells, mana, pricing, splits, HTTP + MCP router (Web Request/Response)
 public/app.js         the altar UI (stone preview, 402 console, spells, echoes)
-server.js             Node HTTP adapter + optional Claude oracle
+server.js             Node HTTP adapter
+make.js               env -> altar (simulation, or mainnet/testnet4/signet) + Claude oracle
+chainbind.js          bind a spell from a confirmed reveal transaction
+api/altar.js          Vercel function; blobstore.js holds its shared state
 lightning.js          LND, Core Lightning and LNbits invoice backends
 store.js              atomic JSON state file
 indexer.js            ord rune balances + BIP-322 holder proofs
 chain.js              mainnet tip and fee rate from a mempool.space API
 reveal.js             commit/reveal/recovery transactions + ord-rule self-check
-etch.js               CLI: plan, status, reveal, recover
+etch.js               CLI: plan, status, reveal, bind, recover
 public/lib/vendor/    qrcode-generator 1.4.4 (MIT), for invoice QR codes
 test/                 node:test suite
 ```
