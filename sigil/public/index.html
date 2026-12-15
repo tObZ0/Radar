@@ -87,6 +87,21 @@
       <label id="w-admin" hidden>Admin token for this altar<input id="f-admin" type="password" autocomplete="off"></label>
       <button id="etch-btn" type="submit">Etch and bind</button>
       <p class="err" id="etch-err" role="alert"></p>
+      <div id="chainflow" hidden>
+        <label>Your taproot address<input id="f-to" spellcheck="false" autocomplete="off" placeholder="bc1p…"></label>
+        <p class="hint">Receives the inscription, the premine and the leftover postage. It is also where the spell's earnings are credited.</p>
+        <ol class="flow">
+          <li><b>Get the etcher</b><span>Runs on your computer. The one-time key it makes never leaves it.</span>
+            <div class="cmd"><code id="cmd-setup"></code><button class="ghost sm" type="button" data-copy="cmd-setup">Copy</button></div></li>
+          <li><b>Plan the etching</b><span>Prints a commit address and the exact amount to send.</span>
+            <div class="cmd"><code id="cmd-plan"></code><button class="ghost sm" type="button" data-copy="cmd-plan">Copy</button></div></li>
+          <li><b>Fund it, wait 6 blocks, reveal</b><span>Send that amount from any wallet. After 6 confirmations:</span>
+            <div class="cmd"><code id="cmd-reveal"></code><button class="ghost sm" type="button" data-copy="cmd-reveal">Copy</button></div></li>
+          <li><b>Bind it here</b><span>When the reveal is in a block, paste its txid. The altar reads the spell from the transaction itself.</span>
+            <div class="bindrow"><input id="bind-txid" spellcheck="false" autocomplete="off" placeholder="reveal txid (64 hex characters)" aria-label="Reveal txid"><button id="bind-btn" type="button">Bind spell</button></div>
+            <p class="err" id="bind-err" role="alert"></p></li>
+        </ol>
+      </div>
     </form>
   </div>
 </section>

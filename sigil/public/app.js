@@ -14,6 +14,11 @@ let fresh = null;       // name of the spell just etched, highlighted once
 let lastTip = null, blockAt = Date.now();
 const GLYPHS = [...'ᚠᚢᚦᚨᚱᚲᚷᚹᛃᛇᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'];
 const fmt = (n) => Number(n).toLocaleString('en-US');
+// Where etchers get the command-line etcher (the branch holding Sigil).
+const SOURCE = 'git clone -b claude/zealous-goldberg-wcrnz9 https://github.com/tObZ0/Radar && cd Radar/sigil && npm install';
+const EXPLORER = { mainnet: 'https://mempool.space', testnet4: 'https://mempool.space/testnet4', signet: 'https://mempool.space/signet' };
+const shq = (v) => `'${String(v).replace(/'/g, `'\\''`)}'`;
+const chainMode = () => Boolean(state?.bindByTx);
 
 async function api(path, init = {}) {
   const res = local ? await local.handle(new Request(`http://altar${path}`, init)) : await fetch(path, init);
@@ -28,7 +33,9 @@ async function boot() {
     const r = await fetch('/api/state', { cache: 'no-store' });
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw 0;
     const st = await r.clone().json();
-    $('mode').textContent = st.lightning.simulated ? 'live altar · test sats' : `live · ${st.lightning.backend} · real sats`;
+    $('mode').textContent = st.bindByTx
+      ? `${st.network} · ${st.lightning.billing ? `${st.lightning.backend} billing` : 'billing off'}`
+      : st.lightning.simulated ? 'live altar · test sats' : `live · ${st.lightning.backend} · real sats`;
   } catch {
     local = new Altar({ rootKey: hex(randomBytes(32)) });
     await seed(local);
@@ -69,7 +76,13 @@ async function refresh() {
   $('b-hold').hidden = !state.holders;
   $('holder').hidden = state.holders !== 'ord';
   $('h-unisat').hidden = !window.unisat;
-  $('w-admin').hidden = !state.etchNeedsAdmin;
+  $('w-admin').hidden = !state.etchNeedsAdmin || chainMode();
+  $('etch-btn').hidden = chainMode();
+  $('chainflow').hidden = !chainMode();
+  $('b-call').disabled = !state.spells.length;
+  if (chainMode()) {
+    $('honesty').textContent = `This altar runs on Bitcoin ${state.network}. Block height and fees are live from mempool.space. A spell exists here only if its reveal transaction is confirmed on chain; its price, school and incantation are read from that transaction. ${state.lightning.billing ? `Paid calls are billed in real sats through ${state.lightning.backend}.` : 'Paid calls are switched off until the altar connects a Lightning node, so nothing is charged yet.'} ${state.holders ? 'Holder balances come from an ord indexer.' : 'Free holder casts need an ord indexer, which this altar does not have yet.'} ${state.oracle ? '' : 'Oracle spells are paused until a model is connected.'}`;
+  }
   if (lastTip !== null && state.tip !== lastTip) { blockAt = Date.now(); $('dot').classList.remove('new'); void $('dot').offsetWidth; $('dot').classList.add('new'); }
   lastTip = state.tip;
   $('tip').textContent = fmt(state.tip);
@@ -81,9 +94,10 @@ async function refresh() {
   $('minlen').textContent = `${state.minimumNameLength}+ letters at block ${fmt(state.tip)}`;
   $('split').textContent = `${state.split.etcher}% etcher, ${state.split.hoard}% holders, ${state.split.altar}% altar`;
   const sel = $('c-spell'), cur = sel.value;
-  sel.innerHTML = state.spells.map((s) => `<option value="${esc(s.name)}">${esc(s.symbol)} ${esc(s.rune)} (${esc(s.price)} sats)</option>`).join('');
+  sel.innerHTML = state.spells.length ? state.spells.map((s) => `<option value="${esc(s.name)}">${esc(s.symbol)} ${esc(s.rune)} (${esc(s.price)} sats)</option>`).join('') : '<option value="">No spells bound yet</option>';
   if (cur && state.spells.some((s) => s.name === cur)) sel.value = cur;
-  $('grid').innerHTML = state.spells.map(card).join('');
+  $('grid').innerHTML = state.spells.length ? state.spells.map(card).join('')
+    : `<p class="empty-grid">No spells on ${esc(state.network ?? 'this altar')} yet. Etch the first one above: when its reveal confirms, bind it and it appears here.</p>`;
   $('echoes').innerHTML = state.echoes.length
     ? state.echoes.slice(0, 12).map((e) => `<li><span class="g">${esc(e.symbol)}</span><span>${esc(e.rune)}</span><span class="v">${e.via === 'l402' ? `<span class="paid">${esc(e.sats)} sats</span>` : 'holder mana'} · ${ago(e.at)}</span></li>`).join('')
     : '<li><span></span><span>No casts yet. Call a spell above.</span></li>';
@@ -110,6 +124,7 @@ function card(s) {
     <div class="cost">${esc(s.price)} <small>sats per call${s.tide ? ', tidal' : ''}</small></div>
     <div class="nums"><div><b>${fmt(s.calls)}</b><span>calls</span></div><div><b>${fmt(earned)}</b><span>sats earned</span></div><div><b>${fmt(s.holders)}</b><span>holders</span></div></div>
     <div class="split" title="Revenue split: etcher, holders, altar"><i style="width:${(r.etcher / total) * 100}%"></i><i style="width:${(r.hoard / total) * 100}%"></i><i style="width:${(r.altar / total) * 100}%"></i></div>
+    ${s.txid ? `<a class="onchain" href="${EXPLORER[state.network] ?? EXPLORER.mainnet}/tx/${esc(s.txid)}" target="_blank" rel="noopener">rune ${esc(s.id)} · view reveal ↗</a>` : ''}
     <button type="button" class="ghost" data-cast="${esc(s.name)}">Cast ${esc(s.symbol)}</button>
   </article>`;
 }
@@ -207,6 +222,15 @@ function preview() {
   const fee = state?.feeRate ?? 1;
   const now = f.tide ? Math.ceil(f.price * Math.max(1, fee / 10)) : f.price;
   $('pricehint').textContent = f.price > 0 ? (f.tide ? `About ${fmt(now)} sats per call right now, at ${fee} sat/vB. Never below ${fmt(f.price)}.` : `Always ${fmt(f.price)} sats per call.`) : '';
+  if (chainMode()) {
+    const to = $('f-to').value.trim() || '<your bc1p address>';
+    const flags = [`--network ${state.network}`, `--rune ${shq(f.rune.toUpperCase())}`, `--symbol ${shq(sym)}`, `--school ${f.school}`,
+      ...(f.school === 'oracle' ? [`--prompt ${shq(f.prompt)}`] : []), ...(f.school === 'scry' ? [`--feed ${f.feed}`] : []),
+      `--price ${f.price}`, ...(f.tide ? ['--tide'] : []), `--amount ${f.amount || 1000}`, `--cap ${f.cap || 21000}`, `--mana ${f.manaPer || f.amount || 1000}`, `--to ${to}`];
+    $('cmd-setup').textContent = SOURCE;
+    $('cmd-plan').textContent = `node etch.js plan ${flags.join(' ')}`;
+    $('cmd-reveal').textContent = `node etch.js reveal --rune ${shq(f.rune.toUpperCase())} --broadcast --altar ${location.origin}`;
+  }
   $('supplysum').textContent = `${fmt(f.amount || 0)} per mint · cap ${fmt(f.cap || 0)} mints`;
   try {
     const { name, spacers } = parseSpaced(f.rune);
@@ -401,6 +425,30 @@ async function walletLine() {
     toast(`${r.body.spell.rune} etched. Its endpoint is live at ${r.body.endpoint}`);
     log(`Etched ${r.body.spell.rune} and bound ${r.body.endpoint}`, 201, `runestone ${r.body.runestone.bytes} bytes · commitment ${r.body.commitment}\nmanifest inscription ${r.body.inscription.bytes} bytes: ${JSON.stringify(r.body.inscription.manifest)}\nTo etch it on Bitcoin: node etch.js plan --rune ${r.body.spell.rune} --school ${r.body.spell.school} --to <your address>`);
     document.getElementById('rite').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('f-to').addEventListener('input', preview);
+  $('f-prompt').addEventListener('input', preview);
+  $('f-feed').addEventListener('change', preview);
+  $('etch').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1500);
+  });
+  $('bind-btn').addEventListener('click', async () => {
+    const txid = $('bind-txid').value.trim().toLowerCase();
+    $('bind-err').textContent = '';
+    if (!/^[0-9a-f]{64}$/.test(txid)) { $('bind-err').textContent = 'A txid is 64 hex characters.'; return; }
+    $('bind-btn').disabled = true;
+    const r = await api('/api/bind', post({ txid }));
+    $('bind-btn').disabled = false;
+    if (r.status !== 201) { $('bind-err').textContent = r.body?.detail ?? `Binding failed (${r.status})`; return; }
+    fresh = r.body.spell.name;
+    await refresh();
+    $('c-spell').value = r.body.spell.name;
+    toast(`${r.body.spell.rune} is bound. Its endpoint is live at ${r.body.endpoint}`);
+    log(`Bound ${r.body.spell.rune} from reveal ${txid.slice(0, 12)}…`, 201, `rune id ${r.body.id ?? r.body.spell.id}\netcher ${r.body.etcher ?? r.body.spell.etcher}\nendpoint ${location.origin}${r.body.endpoint}`);
+    document.getElementById('spells').scrollIntoView({ behavior: 'smooth' });
   });
   $('copy-hex').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('hex').textContent.replace(/\s/g, '')); $('copy-hex').textContent = 'Copied'; } catch { $('copy-hex').textContent = 'Copy blocked'; }

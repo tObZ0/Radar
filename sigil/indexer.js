@@ -26,8 +26,9 @@ export class OrdIndexer {
     if (this.runes.has(n)) return this.runes.get(n);
     try {
       const r = await request(this.url, `/rune/${n}`);
-      this.runes.set(n, r.entry);
-      return r.entry;
+      const entry = { ...r.entry, id: r.id }; // ord serializes RuneId as "block:tx"
+      this.runes.set(n, entry);
+      return entry;
     } catch (e) {
       if (e.status === 404) return null; // not etched on chain (yet); don't cache
       throw e;

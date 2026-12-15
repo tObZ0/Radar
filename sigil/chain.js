@@ -17,6 +17,7 @@ export class MempoolChain {
       if (/^\d+$/.test(h.trim())) this.height = Number(h);
       if (Number.isFinite(f.halfHourFee)) this.fee = f.halfHourFee;
       this.ok = true;
+      this.at = Date.now();
     } catch (e) {
       if (this.ok !== false) console.warn(`chain: ${this.url} unreachable (${e.message}); using last known values`);
       this.ok = false;

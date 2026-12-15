@@ -117,11 +117,21 @@ export class LnbitsLightning {
   }
 }
 
-export function lightningFromEnv(env = process.env) {
-  const kind = (env.SIGIL_LIGHTNING ?? 'sim').toLowerCase();
+/** No node configured: the altar refuses paid calls instead of handing out fake invoices. */
+export class NoLightning {
+  constructor() { Object.assign(this, { name: 'none', simulated: false }); }
+  async createInvoice() {
+    throw Object.assign(new Error('this altar has no Lightning node yet, so paid calls are switched off (set SIGIL_LIGHTNING with LNbits, LND or CLN)'), { status: 503, code: 'billing_offline' });
+  }
+  async lookup() { return { settled: false }; }
+}
+
+export function lightningFromEnv(env = process.env, fallback = 'sim') {
+  const kind = (env.SIGIL_LIGHTNING || fallback).toLowerCase();
+  if (kind === 'none') return new NoLightning();
   if (kind === 'lnd') return LndLightning.fromEnv(env);
   if (kind === 'cln') return ClnLightning.fromEnv(env);
   if (kind === 'lnbits') return LnbitsLightning.fromEnv(env);
   if (kind === 'sim') return new SimLightning();
-  throw new Error(`SIGIL_LIGHTNING must be lnd, cln, lnbits or sim (got "${kind}")`);
+  throw new Error(`SIGIL_LIGHTNING must be lnd, cln, lnbits, none or sim (got "${kind}")`);
 }

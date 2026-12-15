@@ -101,9 +101,13 @@ export function blueprint(input, tip) {
 }
 
 export class Altar {
-  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, holders, adminToken = null, store = null } = {}) {
+  constructor({ rootKey, lightning = new SimLightning(), chain = new SimChain(), oracle = null, sim = true, holders, adminToken = null, store = null, binder = null, network = null, ledger = null } = {}) {
     if (!rootKey) throw new Error('rootKey required');
-    Object.assign(this, { rootKey, lightning, chain, oracle, sim, adminToken, store });
+    // binder: a ChainBinder. With one, spells come only from confirmed reveal
+    // transactions (POST /api/bind) and off-chain etching is switched off.
+    Object.assign(this, { rootKey, lightning, chain, oracle, sim, adminToken, store, binder, network, ledger });
+    // ledger: shared create-only keys (BlobLedger) for altars that run as many
+    // instances at once; spends are claimed there so none can be double-used.
     // Holder provider: { name, balance(spell, address) -> bigint, verify(address, sig, message) -> bool }.
     // Simulation reads the altar's own mint ledger and trusts any signature;
     // a real altar plugs in OrdHolders (ord balances + BIP-322), or has none.
@@ -124,15 +128,7 @@ export class Altar {
     const tip = this.chain.tip();
     const b = blueprint(input, tip);
     const { name, spacers, symbol, divisibility, premine, amount, cap, manaPer, school, prompt, feed, price, tide } = b.fields;
-    if (this.spells.has(name)) throw new Error(`${spaced(name, spacers)} is already etched`);
-
-    const spell = {
-      name, spacers, spaced: spaced(name, spacers), symbol, divisibility, school, prompt, feed,
-      price, tide, manaPer, premine, amount, cap, minted: 0n,
-      etcher: String(input.etcher || 'bc1p…etcher'), etchedAt: tip,
-      calls: 0, revenue: { etcher: 0, hoard: 0, altar: 0 }, freeCalls: 0,
-    };
-    this.spells.set(name, spell);
+    const spell = this.install(b.fields, { etcher: String(input.etcher || 'bc1p…etcher'), etchedAt: tip });
     if (premine > 0n) this.credit(name, spell.etcher, premine);
     return {
       spell: this.view(spell),
@@ -142,6 +138,32 @@ export class Altar {
       inscription: { manifest: b.manifest, envelope: toHex(b.envelope), bytes: b.envelope.length },
       reveal: 'Build the commit and reveal transactions with `node etch.js plan` (see README). The envelope already carries the rune commitment.',
     };
+  }
+
+  install(f, extra) {
+    if (this.spells.has(f.name)) throw Object.assign(new Error(`${spaced(f.name, f.spacers)} is already bound`), { status: 409, code: 'already_bound' });
+    const spell = {
+      name: f.name, spacers: f.spacers, spaced: spaced(f.name, f.spacers), symbol: f.symbol, divisibility: f.divisibility,
+      school: f.school, prompt: f.prompt, feed: f.feed, price: f.price, tide: f.tide, manaPer: f.manaPer,
+      premine: f.premine, amount: f.amount, cap: f.cap, minted: 0n,
+      calls: 0, revenue: { etcher: 0, hoard: 0, altar: 0 }, freeCalls: 0, ...extra,
+    };
+    this.spells.set(f.name, spell);
+    return spell;
+  }
+
+  // Bind a spell from a confirmed reveal on Bitcoin (see chainbind.js).
+  async bind(txid) {
+    if (!this.binder) throw Object.assign(new Error('this altar binds spells by etching only'), { status: 501 });
+    const r = await this.binder.inspect(txid);
+    if (this.ledger) {
+      const owner = await this.ledger.once(`spell/${r.fields.name}`, r.txid);
+      if (owner !== r.txid) throw Object.assign(new Error(`${spaced(r.fields.name, r.fields.spacers)} is already bound to reveal ${owner}`), { status: 409, code: 'already_bound' });
+    }
+    if (this.spells.get(r.fields.name)?.txid === r.txid) return { spell: this.view(this.spells.get(r.fields.name)), endpoint: `/s/${r.fields.name}`, already: true };
+    const spell = this.install(r.fields, { etcher: r.etcher, etchedAt: r.height, id: r.id, txid: r.txid, ordChecked: r.ordChecked });
+    await this.persist();
+    return { spell: this.view(spell), endpoint: `/s/${spell.name}`, id: r.id, txid: r.txid, etcher: r.etcher, ordChecked: r.ordChecked };
   }
 
   // ---------- persistence ----------
@@ -161,7 +183,14 @@ export class Altar {
 
   restore(data) {
     if (!data || data.v !== 1) return false;
-    this.spells = new Map((data.spells ?? []).map((s) => [s.name, s]));
+    // Update spell objects in place: a request in flight may hold a reference
+    // to one (and bump its counters) while a newer snapshot is applied.
+    const next = new Map();
+    for (const s of data.spells ?? []) {
+      const cur = this.spells.get(s.name);
+      next.set(s.name, cur ? Object.assign(cur, s) : s);
+    }
+    this.spells = next;
     this.balances = new Map(data.balances ?? []);
     this.mana = new Map(data.mana ?? []);
     this.tokens = new Map(data.tokens ?? []);
@@ -220,7 +249,7 @@ export class Altar {
       price: this.price(spell), basePrice: spell.price, tide: spell.tide,
       mana: `hold ${spell.manaPer} ${spell.symbol} for 1 free call every block`,
       supply: { premine: spell.premine, amount: spell.amount, cap: spell.cap, minted: spell.minted },
-      etchedAt: spell.etchedAt, calls: spell.calls, freeCalls: spell.freeCalls, revenue: spell.revenue, holders,
+      etchedAt: spell.etchedAt, ...(spell.txid ? { id: spell.id, txid: spell.txid, etcher: spell.etcher } : {}), calls: spell.calls, freeCalls: spell.freeCalls, revenue: spell.revenue, holders,
     };
   }
 
@@ -262,6 +291,8 @@ export class Altar {
   }
 
   async invoke(spell, request, input) {
+    // A real-money altar never sells an answer it cannot give.
+    if (spell.school === 'oracle' && !this.oracle && !this.sim) return fail(503, 'oracle_offline', { detail: 'this altar has no model bound (ANTHROPIC_API_KEY); oracle spells are paused, so nothing is charged' });
     const auth = request.headers.get('authorization') ?? '';
     const caller = auth.split(/\s+/)[1]?.slice(0, 24) ?? 'anon';
     let path;
@@ -269,8 +300,14 @@ export class Altar {
       let v;
       try { v = await verifyL402(this.rootKey, auth); } catch (e) { return fail(401, 'invalid_l402', { detail: e.message }); }
       if (v.caveats.rune !== spell.name) return fail(401, 'invalid_l402', { detail: `token is bound to ${v.caveats.rune}` });
-      const used = this.tokens.get(v.paymentHash)?.uses ?? 0;
+      let used = this.tokens.get(v.paymentHash)?.uses ?? 0;
       const allowed = Number(v.caveats.calls ?? 1);
+      if (this.ledger) {
+        // The ledger is the authority: claim the next free call slot of this token.
+        const claimed = await this.ledger.claim(`l402/${v.paymentHash}`, allowed, used);
+        if (claimed < 0) return fail(401, 'token_spent', { detail: `all ${allowed} calls used` });
+        used = claimed;
+      }
       if (used >= allowed) return fail(401, 'token_spent', { detail: `all ${allowed} calls used` });
       this.tokens.set(v.paymentHash, { uses: used + 1, expires: Number(v.caveats.expires ?? 0) });
       if (used === 0) {
@@ -298,6 +335,9 @@ export class Altar {
       if (m.left < 1) return this.paywall(spell, m.perBlock ? `mana spent for block ${tip}; refills next block` : `no ${spell.symbol} held by ${address}`);
       const k = `${spell.name}|${address}`;
       const cur = this.mana.get(k);
+      if (this.ledger && (await this.ledger.claim(`mana/${spell.name}/${address}/${tip}`, m.perBlock, cur && cur.block === tip ? cur.used : 0)) < 0) {
+        return this.paywall(spell, `mana spent for block ${tip}; refills next block`);
+      }
       this.mana.set(k, { block: tip, used: cur && cur.block === tip ? cur.used + 1 : 1 });
       spell.freeCalls++;
       await this.persist();
@@ -375,9 +415,11 @@ export class Altar {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-rune-signature', 'access-control-expose-headers': 'www-authenticate, x-sigil-price, x-sigil-mana' } });
       if (p === '/api/state') {
         const tip = this.chain.tip();
-        return json({ sim: this.sim, lightning: { backend: this.lightning.name ?? 'custom', simulated: Boolean(this.lightning.simulated) }, chain: this.chain.name ?? 'sim', etchNeedsAdmin: Boolean(this.adminToken), holders: this.holders?.name ?? null, tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
+        return json({ sim: this.sim, network: this.network ?? (this.sim ? 'sim' : null), bindByTx: Boolean(this.binder), oracle: Boolean(this.oracle), lightning: { backend: this.lightning.name ?? 'custom', simulated: Boolean(this.lightning.simulated), billing: this.lightning.name !== 'none' }, chain: this.chain.name ?? 'sim', etchNeedsAdmin: Boolean(this.adminToken), holders: this.holders?.name ?? null, tip, feeRate: this.chain.feeRate(), minimumNameLength: minimumLength(tip), split: SPLIT, schools: SCHOOLS, spells: [...this.spells.values()].map((s) => this.view(s)), echoes: this.echoes });
       }
+      if (p === '/api/bind' && request.method === 'POST') return json(await this.bind((await body()).txid), 201);
       if (p === '/api/etch' && request.method === 'POST') {
+        if (this.binder) return fail(405, 'etch_on_chain', { detail: `this altar binds spells from ${this.network} etchings: build them with etch.js, then POST /api/bind {"txid": "<reveal txid>"}` });
         if (this.adminToken && request.headers.get('authorization') !== `Bearer ${this.adminToken}`) return fail(401, 'admin_only', { detail: 'etching on this altar needs Authorization: Bearer <SIGIL_ADMIN_TOKEN>' });
         const etched = await this.etch(await body());
         await this.persist();
@@ -396,17 +438,17 @@ export class Altar {
       if (this.sim && this.chain.mine && p === '/api/mine' && request.method === 'POST') return json({ tip: this.chain.mine(), feeRate: this.chain.feeRate() });
       if (this.lightning.pay && p === '/api/pay' && request.method === 'POST') return json(await this.lightning.pay((await body()).invoice));
       if (p === '/api/settle' && request.method === 'POST') return json(await this.settle((await body()).macaroon));
-      if (p === '/mcp' && request.method === 'POST') return this.mcp(request);
+      if (p === '/mcp' && request.method === 'POST') return await this.mcp(request);
       const m = /^\/s\/([^/]+)(\/manifest)?$/.exec(p);
       if (m) {
         const spell = this.find(m[1]);
         if (m[2]) return json(this.view(spell));
         const input = request.method === 'POST' ? (await body()).input : url.searchParams.get('q');
-        return this.invoke(spell, request, input ?? '');
+        return await this.invoke(spell, request, input ?? ''); // await, so a throw lands in the catch below
       }
       return fail(404, 'not_found');
     } catch (e) {
-      return fail(e.status ?? 400, 'bad_request', { detail: e.message });
+      return fail(e.status ?? 400, e.code ?? 'bad_request', { detail: e.message });
     }
   }
 }

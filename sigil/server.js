@@ -2,6 +2,7 @@
 //   node server.js            -> simulation altar (sim chain + sim Lightning), seeded
 //   SIGIL_LIGHTNING=lnd|cln|lnbits node server.js -> real BOLT11 invoices from your node (see README)
 //   ANTHROPIC_API_KEY=… node server.js -> oracle spells answer with Claude
+//   SIGIL_NETWORK=mainnet node server.js -> real chain; spells bound from confirmed reveals only
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -9,11 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { FileStore } from './store.js';
-import { Altar, seed } from './public/lib/altar.js';
-import { lightningFromEnv } from './lightning.js';
-import { MempoolChain } from './chain.js';
-import { holdersFromEnv } from './indexer.js';
-import { SimChain } from './public/lib/altar.js';
+import { seed } from './public/lib/altar.js';
+import { makeAltar } from './make.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT ?? 8402);
@@ -32,40 +30,15 @@ function loadRootKey() {
 }
 const rootKey = loadRootKey();
 
-async function makeOracle() {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return null;
-  let Anthropic;
-  try { ({ default: Anthropic } = await import('@anthropic-ai/sdk')); } catch { console.warn('oracle: @anthropic-ai/sdk not installed, oracles stay offline'); return null; }
-  const client = new Anthropic();
-  return async ({ system, input }) => {
-    const res = await client.beta.messages.create({
-      model: process.env.SIGIL_MODEL ?? 'claude-opus-5-5',
-      max_tokens: 1024,
-      output_config: { effort: 'low' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system,
-      messages: [{ role: 'user', content: input || 'Speak.' }],
-    });
-    if (res.stop_reason === 'refusal') return 'The oracle declines to answer that.';
-    return res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
-  };
-}
-
-const lightning = lightningFromEnv();
-const sim = lightning.simulated;
-const chain = (process.env.SIGIL_CHAIN ?? (sim ? 'sim' : 'mempool')) === 'mempool'
-  ? await new MempoolChain({ url: process.env.MEMPOOL_API ?? 'https://mempool.space/api' }).refresh()
-  : new SimChain();
-const adminToken = process.env.SIGIL_ADMIN_TOKEN ?? null;
-if (!sim && !adminToken) console.warn('SIGIL_ADMIN_TOKEN is not set: anyone can etch spells on this altar');
-// One state file per Lightning backend, so simulated spells never mix with real-money ones.
-const store = new FileStore(join(dataDir, `altar-${lightning.name}.json`));
-const holders = holdersFromEnv(); // ORD_URL set -> real holder casts; else sim ledger or none
-const altar = new Altar({ rootKey, lightning, chain, sim, adminToken, store, oracle: await makeOracle(), ...(holders ? { holders } : {}) });
+// One state file per network and Lightning backend, so simulated spells never mix with real-money ones.
+const net = process.env.SIGIL_NETWORK && process.env.SIGIL_NETWORK !== 'sim' ? process.env.SIGIL_NETWORK : null;
+const ln = (process.env.SIGIL_LIGHTNING || (net ? 'none' : 'sim')).toLowerCase();
+const store = new FileStore(join(dataDir, `altar-${net ? `${net}-` : ''}${ln}.json`));
+const { altar, lightning, chain, sim, network } = await makeAltar({ rootKey, store });
+if (!sim && !altar.adminToken && !network) console.warn('SIGIL_ADMIN_TOKEN is not set: anyone can etch spells on this altar');
 if (altar.restore(await store.load())) {
   console.log(`restored ${altar.spells.size} spells and ${altar.tokens.size} live tokens from ${store.path}`);
-} else if (process.env.SIGIL_SEED !== '0') {
+} else if (!network && process.env.SIGIL_SEED !== '0') {
   await seed(altar);
   await altar.persist();
 }
@@ -98,5 +71,5 @@ http.createServer(async (req, res) => {
     res.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'content-type': 'text/plain' }).end(e.code === 'ENOENT' ? 'not found' : 'error');
   }
 }).listen(PORT, () => {
-  console.log(`SIGIL altar on http://localhost:${PORT}  (block ${altar.chain.tip()} via ${chain.name}, lightning ${lightning.name}${lightning.simulated ? ' (simulated)' : ''}, holders ${altar.holders?.name ?? 'off'}, oracle ${altar.oracle ? 'live' : 'offline'})`);
+  console.log(`SIGIL altar on http://localhost:${PORT}  (${network ?? 'simulation'}, block ${altar.chain.tip()} via ${chain.name}, lightning ${lightning.name}${lightning.simulated ? ' (simulated)' : ''}, holders ${altar.holders?.name ?? 'off'}, oracle ${altar.oracle ? 'live' : 'offline'})`);
 });

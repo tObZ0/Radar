@@ -58,7 +58,7 @@ button.ghost:hover,.btn.ghost:hover{border-color:var(--ink);background:var(--pap
 button.ghost:disabled{color:var(--faint);border-color:var(--line)}
 button.sm{min-height:34px;padding:4px 14px;font-size:13.5px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:clamp(20px,2.6vw,32px)}
-.err{color:#c4320a;font-weight:500;font-size:14px;min-height:1.4em;margin:12px 0 0}
+.err{color:#c4320a;font-weight:500;font-size:14px;min-height:1.4em;margin:12px 0 0;overflow-wrap:anywhere}
 
 /* hero */
 .hero{border-top:0;position:relative;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;background-position:center top}
@@ -125,6 +125,25 @@ legend small{font:400 12.5px var(--mono);color:var(--mute)}
 @media(max-width:560px){.row3{grid-template-columns:minmax(0,1fr)}}
 #etch-btn{width:100%;min-height:54px;font-size:16px}
 #w-admin{margin-bottom:16px}
+
+/* mainnet etch flow */
+#chainflow{border-top:1px solid var(--line);padding-top:22px;margin-top:4px}
+#chainflow>label{margin-bottom:0}
+.flow{list-style:none;margin:22px 0 0;padding:0;counter-reset:f;display:grid;gap:20px}
+.flow li{position:relative;padding-left:44px;counter-increment:f}
+.flow li::before{content:counter(f,decimal-leading-zero);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font:500 11px/28px var(--mono);text-align:center}
+.flow b{display:block;font-size:15px}
+.flow span{display:block;font-size:13.5px;color:var(--mute);margin:2px 0 8px}
+.cmd{display:flex;gap:8px;align-items:flex-start;background:#0b0b0b;border-radius:12px;padding:10px 10px 10px 14px}
+.cmd code{flex:1;background:none;border:0;padding:4px 0;color:#e9e9e6;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all}
+.cmd button{background:transparent;color:#fff;border-color:#3a3a3a;flex:none}
+.cmd button:hover{background:#1c1c1c;border-color:#fff}
+.bindrow{display:flex;gap:8px;flex-wrap:wrap}
+.bindrow input{flex:1 1 220px;margin:0;font:13px var(--mono)}
+.bindrow button{flex:none}
+.spell .onchain{font:500 11.5px var(--mono);color:var(--mute);text-decoration:none;border-bottom:1px solid var(--line2)}
+.spell .onchain:hover{color:var(--ink);border-color:var(--ink)}
+.empty-grid{grid-column:1/-1;border:1px dashed var(--line2);border-radius:var(--r);padding:40px;text-align:center;color:var(--mute);max-width:none;background:var(--paper)}
 
 /* cast console */
 .head{display:flex;justify-content:space-between;align-items:end;gap:8px 32px;flex-wrap:wrap;margin-bottom:32px}

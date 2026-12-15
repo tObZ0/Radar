@@ -5,6 +5,7 @@
 //   node etch.js status  --rune WHISPERING•TIDES
 //   node etch.js reveal  --rune WHISPERING•TIDES [--broadcast] [--altar URL --admin-token T]
 //   node etch.js recover --rune WHISPERING•TIDES --to bc1p… [--broadcast]
+//   node etch.js bind    --rune WHISPERING•TIDES --altar URL   (once the reveal confirms)
 //
 // plan makes a one-time key and a commit address, and saves both in
 // data/etchings/<RUNE>.json. That file can spend the commit: keep it until the
@@ -149,15 +150,31 @@ async function cmdReveal(o) {
   if (!o.broadcast) return say('', r.hex, '', 'Not broadcast. Add --broadcast, or submit the hex above with any node or explorer.');
   const txid = await net.broadcast(r.hex);
   say(`Broadcast ${txid}. ${p.rune} is etched once it confirms.`);
-  if (o.altar) {
-    const res = await fetch(new URL('/api/etch', o.altar), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...(o.adminToken ? { authorization: `Bearer ${o.adminToken}` } : {}) },
-      body: JSON.stringify({ ...p.spell, etcher: p.destination }),
-    });
-    const body = await res.json().catch(() => ({}));
-    say(res.ok ? `Bound on ${o.altar}: ${body.endpoint}` : `Altar refused the binding: ${body.detail ?? res.status}`);
+  try { writeFileSync(planPath(p.rune), JSON.stringify({ ...p, revealTxid: txid }, null, 2) + '\n', { mode: 0o600 }); } catch {}
+  if (o.altar) await bindOn(o, p, txid);
+}
+
+// Chain altars bind from the confirmed reveal (POST /api/bind); older,
+// off-chain altars take the spell fields with an admin token (POST /api/etch).
+async function bindOn(o, p, txid) {
+  const post = (path, body, headers = {}) => fetch(new URL(path, o.altar), { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+    .then(async (r) => ({ status: r.status, ok: r.ok, body: await r.json().catch(() => ({})) }));
+  const r = await post('/api/bind', { txid });
+  if (r.ok) return say(`Bound on ${o.altar}: ${r.body.endpoint} (rune id ${r.body.id})`);
+  if (r.status === 409 && /not confirmed/.test(r.body.detail ?? '')) {
+    return say(`The altar binds it once the reveal confirms. Then run: node etch.js bind --rune ${p.rune} --altar ${o.altar}`);
   }
+  if (r.status !== 404 && r.status !== 501) return say(`Altar refused the binding: ${r.body.detail ?? r.status}`);
+  const e = await post('/api/etch', { ...p.spell, etcher: p.destination }, o.adminToken ? { authorization: `Bearer ${o.adminToken}` } : {});
+  say(e.ok ? `Bound on ${o.altar}: ${e.body.endpoint}` : `Altar refused the binding: ${e.body.detail ?? e.status}`);
+}
+
+async function cmdBind(o) {
+  const p = loadPlan(o.rune);
+  if (!o.altar) die('bind needs --altar URL');
+  const txid = o.txid ?? p.revealTxid;
+  if (!txid) die('no reveal txid in the plan; pass --txid');
+  await bindOn(o, p, txid);
 }
 
 async function cmdRecover(o) {
@@ -174,9 +191,9 @@ async function cmdRecover(o) {
 }
 
 const o = args(process.argv.slice(2));
-const cmd = { plan: cmdPlan, status: cmdStatus, reveal: cmdReveal, recover: cmdRecover }[o._[0]];
+const cmd = { plan: cmdPlan, status: cmdStatus, reveal: cmdReveal, recover: cmdRecover, bind: cmdBind }[o._[0]];
 if (!cmd) {
-  say('usage: node etch.js plan|status|reveal|recover --rune NAME [options]  (see README: "Etch on Bitcoin")');
+  say('usage: node etch.js plan|status|reveal|bind|recover --rune NAME [options]  (see README: "Etch on Bitcoin")');
   process.exit(o._[0] ? 1 : 0);
 }
 cmd(o).catch((e) => die(e.message));

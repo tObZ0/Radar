@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/altar?__p=/api/:path*" },
+    { "source": "/s/:path*", "destination": "/api/altar?__p=/s/:path*" },
+    { "source": "/mcp", "destination": "/api/altar?__p=/mcp" }
+  ],
+  "functions": { "api/altar.js": { "maxDuration": 60 } }
+}
