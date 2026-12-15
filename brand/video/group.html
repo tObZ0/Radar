@@ -1,0 +1,219 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Sealpay: group envelopes</title>
+<style>
+  @font-face { font-family: Geist; font-weight: 400; src: url(../../apps/web/src/assets/og/Geist-Regular.ttf); }
+  @font-face { font-family: Geist; font-weight: 600; src: url(../../apps/web/src/assets/og/Geist-SemiBold.ttf); }
+  @font-face { font-family: GeistMono; font-weight: 500; src: url(../../apps/web/src/assets/og/GeistMono-Medium.ttf); }
+  @font-face { font-family: Serif; font-style: normal; src: url(../../apps/sealpay/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2); }
+  @font-face { font-family: Serif; font-style: italic; src: url(../../apps/sealpay/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2); }
+  :root { --night: #0d0b0a; --ink: #f3ece0; --muted: #a79b8a; --faint: #6f6558; --paper: #efe5d3; --paper-ink: #2a211b; --wax: #a12a2a; --waxhi: #d0473f; --brass: #cfa86a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1080px; overflow: hidden; background: var(--night); }
+  #v { position: relative; width: 1080px; height: 1080px; overflow: hidden; color: var(--ink); font-family: Geist; }
+  .abs { position: absolute; }
+  .glow { inset: 0; background: radial-gradient(ellipse 760px 620px at 50% var(--gy, 45%), #2b1d16 0%, rgba(13,11,10,0) 72%); }
+  .grain { inset: 0; opacity: .5; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>"); }
+  .paper { background-color: var(--paper); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .15  0 0 0 .08 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>"); }
+
+  /* kinetic intro */
+  .kt { left: 0; width: 1080px; top: 0; height: 1080px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: Serif; font-size: 150px; line-height: .95; letter-spacing: -.015em; }
+  .kt i { color: var(--waxhi); }
+
+  /* envelope */
+  #envwrap { left: 540px; top: 230px; }
+  #env { width: 560px; height: 350px; left: -280px; top: -175px; border-radius: 10px; box-shadow: 0 50px 100px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.25); }
+  #env svg.lines { position: absolute; inset: 0; }
+  #env .seal { position: absolute; left: 280px; top: 196px; width: 0; height: 0; }
+  #env .seal svg { position: absolute; left: -66px; top: -66px; }
+  #label { left: 0; width: 1080px; top: 425px; text-align: center; }
+  #label .a { font-family: Serif; font-size: 64px; } #label .a i { color: var(--waxhi); }
+  #label .b { font-family: GeistMono; font-size: 20px; letter-spacing: .2em; color: var(--brass); margin-top: 8px; }
+  #dots { left: 50%; top: 548px; transform: translateX(-50%); display: flex; gap: 18px; }
+  #dots i { width: 22px; height: 22px; border-radius: 50%; background: var(--wax); box-shadow: 0 0 0 4px rgba(161,42,42,.18); }
+
+  /* flying share */
+  .fly { width: 120px; height: 76px; border-radius: 5px; background: #f6efe2; box-shadow: 0 10px 24px rgba(0,0,0,.35); left: -60px; top: -38px; display: grid; place-items: center; font-family: Serif; font-size: 26px; color: var(--paper-ink); }
+
+  /* leaderboard */
+  #board { left: 150px; width: 780px; top: 600px; }
+  .row { position: absolute; left: 0; width: 780px; height: 66px; border-radius: 18px; background: #15110f; border: 1px solid #2c241e; display: flex; align-items: center; padding: 0 22px; gap: 18px; }
+  .row .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 18px; color: #0d0b0a; }
+  .row .nm { font-size: 26px; flex: 1; }
+  .row .tm { font-family: GeistMono; font-size: 16px; color: var(--faint); letter-spacing: .08em; }
+  .row .am { font-family: Serif; font-size: 40px; min-width: 210px; text-align: right; }
+  .row .am i { font-size: 24px; color: var(--muted); font-style: normal; font-family: GeistMono; margin-left: 6px; letter-spacing: .06em; }
+  .row.lucky { border-color: #6b5233; background: linear-gradient(90deg, #241a12, #15110f); }
+  #crown { position: absolute; left: 6px; top: -24px; }
+  #done { left: 0; width: 1080px; top: 1008px; text-align: center; font-family: GeistMono; font-size: 20px; letter-spacing: .2em; color: var(--brass); }
+
+  /* outro copy */
+  #pitch { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #pitch h2 { font-family: Serif; font-weight: 400; font-size: 120px; line-height: .95; }
+  #pitch h2 i { color: var(--waxhi); }
+  #pitch .ln { font-size: 34px; color: var(--muted); margin-top: 18px; }
+  #pitch .ln:first-of-type { margin-top: 48px; }
+  #pitch .ln b { color: var(--ink); font-weight: 600; }
+
+  #end { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #end .wm { font-family: Serif; font-size: 140px; line-height: 1; margin-top: 30px; }
+  #end .tl { font-family: Serif; font-style: italic; font-size: 46px; color: var(--muted); margin-top: 16px; }
+  #end .url { font-family: GeistMono; font-size: 28px; letter-spacing: .16em; color: var(--brass); margin-top: 48px; }
+</style>
+</head>
+<body>
+<div id="v">
+  <div class="abs glow"></div>
+
+  <div class="abs kt" id="k1"><div>One link.</div></div>
+  <div class="abs kt" id="k2"><div>Five friends.</div></div>
+  <div class="abs kt" id="k3"><div>Who gets<br/>the <i>most?</i></div></div>
+
+  <div class="abs" id="envwrap">
+    <div class="abs paper" id="env">
+      <svg class="lines" width="560" height="350" viewBox="0 0 560 350">
+        <path d="M4 346 L280 180 L556 346" fill="none" stroke="#c9b48f" stroke-width="2"/>
+        <path d="M0 0 L280 196 L560 0" fill="#e4d6bd" stroke="#c4ad86" stroke-width="2"/>
+      </svg>
+      <div class="seal" id="seal"></div>
+    </div>
+    <div class="abs" id="flys"></div>
+  </div>
+  <div class="abs" id="label"><div class="a">100 <i>USDC</i> for the group</div><div class="b" id="left">FIRST 5 TO OPEN · LUCKY DRAW</div></div>
+  <div class="abs" id="dots"></div>
+  <div class="abs" id="board"></div>
+  <div class="abs" id="done">ALL 5 GRABBED IN 9 SECONDS</div>
+
+  <div class="abs" id="pitch">
+    <h2>Group<br/><i>envelopes.</i></h2>
+    <div class="ln">Drop one link in the group chat.</div>
+    <div class="ln">Lucky draw or <b>equal split</b>.</div>
+    <div class="ln">Leftovers? <b>Take them back.</b></div>
+  </div>
+
+  <div class="abs" id="end">
+    <div id="endseal" style="position:relative;width:240px;height:240px"></div>
+    <div class="wm" id="ewm">Sealpay</div>
+    <div class="tl" id="etl">Money that arrives like a letter.</div>
+    <div class="url" id="eurl">SEALPAY.FUN</div>
+  </div>
+
+  <div class="abs grain"></div>
+</div>
+
+<script>
+const DURATION = 22;
+function blob(cx, cy, r) { const p = []; for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; const rr = r + 2.6 * Math.sin(5 * a) + 1.8 * Math.sin(9 * a + 1.3) + 1.2 * Math.sin(14 * a + 2.1) + (Math.sin(3 * a + 0.4) > 0.85 ? 3 : 0); p.push(`${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`); } return `M${p.join("L")}Z`; }
+const BLOB = blob(60, 60, 50);
+function sealSvg(size, id) {
+  const dots = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2; return `<circle cx="${60 + 31 * Math.cos(a)}" cy="${60 + 31 * Math.sin(a)}" r="1.25" fill="#4a1012" opacity=".8"/>`; }).join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" style="overflow:visible"><defs>
+    <radialGradient id="w${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#d0473f"/><stop offset=".55" stop-color="#a12a2a"/><stop offset="1" stop-color="#5e1517"/></radialGradient>
+    <radialGradient id="p${id}" cx="58%" cy="62%" r="60%"><stop offset="0" stop-color="#b3332f"/><stop offset="1" stop-color="#7a1d1f"/></radialGradient>
+    <filter id="s${id}" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter></defs>
+    <g filter="url(#s${id})"><path d="${BLOB}" fill="url(#w${id})"/><path d="${BLOB}" fill="none" stroke="#3d0d0f" stroke-opacity=".5"/>
+    <circle cx="60" cy="60" r="37" fill="url(#p${id})"/><circle cx="60" cy="60" r="37" fill="none" stroke="#4a1012" stroke-width="2.2"/>
+    <circle cx="60.6" cy="60.8" r="37" fill="none" stroke="#e0665c" stroke-opacity=".35"/>${dots}
+    <text x="61" y="76" text-anchor="middle" font-family="Serif" font-style="italic" font-size="50" fill="#e0665c" fill-opacity=".35">S</text>
+    <text x="60" y="75" text-anchor="middle" font-family="Serif" font-style="italic" font-size="50" fill="#4a1012">S</text>
+    <ellipse cx="44" cy="34" rx="16" ry="7" transform="rotate(-30 44 34)" fill="#fff" opacity=".13"/></g></svg>`;
+}
+const $ = (id) => document.getElementById(id);
+$("seal").innerHTML = sealSvg(132, "a");
+$("endseal").innerHTML = sealSvg(240, "b");
+
+// grabs: in order, with time (s) and amount; sums to 100.00
+const G = [
+  { n: "Ada", c: "#cfa86a", a: 22.10, t: 7.2, s: "0.8s" },
+  { n: "Kemi", c: "#d98b7e", a: 8.45, t: 8.4, s: "1.9s" },
+  { n: "Jay", c: "#9db4a0", a: 31.20, t: 9.5, s: "3.1s" },
+  { n: "Zara", c: "#b9a3d3", a: 11.50, t: 10.6, s: "5.4s" },
+  { n: "Musa", c: "#e0c27a", a: 26.75, t: 11.7, s: "8.7s" },
+];
+const LUCKY = 2;
+const crown = `<svg class="crown" width="44" height="36" viewBox="0 0 44 36"><path d="M4 30 L2 8 L13 18 L22 3 L31 18 L42 8 L40 30 Z" fill="#cfa86a" stroke="#7a5a2c" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="29" width="36" height="5" rx="2" fill="#b8904f"/></svg>`;
+$("board").innerHTML = G.map((g, i) => `<div class="row${i === LUCKY ? " lucky" : ""}" id="row${i}"><div class="av" style="background:${g.c}">${g.n[0]}</div><div class="nm">${g.n}</div><div class="tm">${g.s}</div><div class="am"><span id="am${i}">0.00</span><i>USDC</i></div>${i === LUCKY ? `<span id="crown">${crown}</span>` : ""}</div>`).join("");
+$("dots").innerHTML = G.map((_, i) => `<i id="d${i}"></i>`).join("");
+$("flys").innerHTML = G.map((g, i) => `<div class="abs fly" id="fl${i}">${g.a.toFixed(2)}</div>`).join("");
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eo = (p) => 1 - Math.pow(1 - p, 3);
+const eio = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const back = (p) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const st = (el, o) => { el = typeof el === "string" ? $(el) : el; for (const k in o) el.style[k] = o[k]; };
+const win = (t, a, b, d = .4) => Math.min(eo(seg(t, a, a + d)), 1 - eio(seg(t, b - d, b)));
+
+// final order of rows: sorted by amount (lucky on top) once all are in
+const ORDER = G.map((g, i) => i).sort((x, y) => G[y].a - G[x].a);
+const ROWH = 76;
+
+function render(t) {
+  // kinetic intro
+  [["k1", 0.15, 1.35], ["k2", 1.35, 2.55], ["k3", 2.55, 4.3]].forEach(([id, a, b]) => {
+    const pin = back(seg(t, a, a + .45)), o = Math.min(clamp(seg(t, a, a + .2)), 1 - eio(seg(t, b - .25, b)));
+    st(id, { opacity: o, transform: `scale(${lerp(.82, 1, clamp(pin, 0, 1.2))}) translateY(${(1 - eo(seg(t, a, a + .45))) * 30}px)` });
+  });
+
+  // envelope scene 4.3–15.6
+  const sc = win(t, 4.3, 15.6, .5);
+  const enter = eo(seg(t, 4.3, 5.2));
+  const lift = eio(seg(t, 12.9, 13.6)); // everything rises to make room when the board re-sorts
+  st("envwrap", { opacity: sc, transform: `translateY(${(1 - enter) * 60 - lift * 16}px) scale(${lerp(.9, 1, enter) * (1 + Math.sin(seg(t, 5.0, 5.5) * Math.PI) * .03)})` });
+  st("label", { opacity: Math.min(sc, eo(seg(t, 5.0, 5.7))), transform: `translateY(${(1 - eo(seg(t, 5.0, 5.7))) * 20}px)` });
+  st("dots", { opacity: Math.min(sc, eo(seg(t, 5.4, 6))) });
+  const taken = G.filter((g) => t >= g.t).length;
+  $("left").textContent = taken === 0 ? "FIRST 5 TO OPEN · LUCKY DRAW" : taken < 5 ? `${5 - taken} LEFT · LUCKY DRAW` : "ALL GRABBED";
+  // seal wiggles on each grab
+  const wig = G.reduce((m, g) => m + Math.max(0, Math.sin(seg(t, g.t, g.t + .35) * Math.PI)), 0);
+  $("seal").style.transform = `rotate(${Math.sin(t * 40) * wig * 4}deg) scale(${1 + wig * .06})`;
+
+  G.forEach((g, i) => {
+    // dot pops out
+    const dp = seg(t, g.t, g.t + .3);
+    st(`d${i}`, { transform: `scale(${t < g.t ? 1 : 1 + Math.sin(dp * Math.PI) * .6})`, background: t < g.t ? "#a12a2a" : "transparent", boxShadow: t < g.t ? "0 0 0 4px rgba(161,42,42,.18)" : "inset 0 0 0 2px #4a3a2c" });
+    // row slot: arrival order first, then sorted by amount
+    const sorted = eio(seg(t, 12.9, 13.7));
+    const y = lerp(i * ROWH, ORDER.indexOf(i) * ROWH, sorted) - lift * 0;
+    const rp = back(seg(t, g.t + .45, g.t + .95));
+    const ro = clamp(seg(t, g.t + .45, g.t + .65)) * sc;
+    st(`row${i}`, { top: `${y}px`, opacity: ro, transform: `translateX(${(1 - clamp(rp, 0, 1)) * -40}px) scale(${lerp(.92, 1, clamp(rp, 0, 1.1))})` });
+    $(`am${i}`).textContent = (g.a * eo(seg(t, g.t + .5, g.t + 1.2))).toFixed(2);
+    // flying share: from envelope to its row
+    const fp = seg(t, g.t, g.t + .6);
+    const tx = lerp(0, 250, eio(fp)), ty = lerp(-20, 403 + i * ROWH, eio(fp)) - Math.sin(fp * Math.PI) * 120;
+    st(`fl${i}`, { opacity: fp > 0 && fp < 1 ? 1 - seg(fp, .8, 1) : 0, transform: `translate(${tx}px, ${ty}px) rotate(${lerp(-8, 6, fp)}deg) scale(${lerp(.9, .55, fp)})` });
+  });
+  const cr = back(seg(t, 13.6, 14.1));
+  st("crown", { opacity: clamp(seg(t, 13.6, 13.8)), display: "block", transform: `scale(${clamp(cr, 0, 1.25)}) rotate(${(1 - clamp(cr, 0, 1)) * -30}deg)`, transformOrigin: "22px 30px" });
+  st("done", { opacity: Math.min(sc, eo(seg(t, 13.9, 14.5))), transform: `translateY(${(1 - eo(seg(t, 13.9, 14.5))) * 14}px)` });
+  $("board").style.top = `${600 - lift * 16}px`;
+
+  // pitch 15.6–19.2
+  const po = win(t, 15.7, 19.3, .45);
+  st("pitch", { opacity: po });
+  const h = $("pitch").querySelector("h2"); const hp = eo(seg(t, 15.7, 16.4));
+  st(h, { transform: `translateY(${(1 - hp) * 40}px)`, filter: `blur(${(1 - hp) * 8}px)` });
+  [...$("pitch").querySelectorAll(".ln")].forEach((el, i) => { const p = eo(seg(t, 16.3 + i * .4, 16.9 + i * .4)); st(el, { opacity: p, transform: `translateY(${(1 - p) * 20}px)` }); });
+
+  // end 19.3–22
+  st("end", { opacity: t > 19.25 ? 1 : 0 });
+  const es = seg(t, 19.35, 19.9);
+  st("endseal", { opacity: eo(seg(t, 19.35, 19.55)), transform: `scale(${lerp(2.6, 1, eo(es)) * (1 + Math.sin(seg(t, 19.8, 20.25) * Math.PI) * .05)})` });
+  [["ewm", 19.95], ["etl", 20.3], ["eurl", 20.65]].forEach(([id, a]) => { const p = eo(seg(t, a, a + .6)); st(id, { opacity: p, transform: `translateY(${(1 - p) * 20}px)` }); });
+  document.getElementById("v").style.setProperty("--gy", `${lerp(45, 50, seg(t, 4, 15))}%`);
+}
+window.render = render;
+window.DURATION = DURATION;
+render(0);
+if (!location.search.includes("capture")) {
+  const start = performance.now();
+  const loop = (now) => { render(((now - start) / 1000) % DURATION); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

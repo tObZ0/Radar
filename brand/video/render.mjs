@@ -1,5 +1,5 @@
 // Renders brand/video/how-it-works.html to an MP4, frame by frame.
-//   NODE_PATH="$(npm root -g)" node brand/video/render.mjs [--src page.html --name out-name] [--fps 30] [--stills --at 1,2.5]
+//   NODE_PATH="$(npm root -g)" node brand/video/render.mjs [--src page.html --name out-name] [--fps 30] [--size 1080x1080] [--stills --at 1,2.5]
 // Output: brand/video/out/runelens-how-it-works.mp4 (1920×1080, H.264, no audio).
 // --stills writes a few PNG frames only, for checking the layout.
 import { execFileSync } from "node:child_process";
@@ -25,7 +25,8 @@ const load = () => {
   catch { return createRequire(join(here, "../../apps/web/package.json"))("@playwright/test"); }
 };
 const browser = await load().chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+const [vw, vh] = opt("--size", "1920x1080").split("x").map(Number);
+const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
 await page.goto(pathToFileURL(join(here, src)).href + "?capture", { waitUntil: "load" });
 const fonts = await page.evaluate(async () => {
   await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
