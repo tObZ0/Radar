@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blueprint } from './public/lib/altar.js';
 import { parseSpaced, spaced, minimumLength, fromHex } from './public/lib/runes.js';
+import { OrdIndexer } from './indexer.js';
 import { NETWORKS, COMMIT_CONFIRMATIONS, plan, buildReveal, buildRecovery, checkReveal, commitOutput, ECPair } from './reveal.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -82,6 +83,11 @@ async function cmdPlan(o) {
   if (o.mana) input.manaPer = o.mana;
   // The reveal confirms at least 6 blocks from now; check the name against that height.
   const b = blueprint(input, tip + COMMIT_CONFIRMATIONS);
+  const ordUrl = o.ord ?? process.env.ORD_URL;
+  if (ordUrl) {
+    const taken = await new OrdIndexer({ url: ordUrl }).rune(b.fields.name);
+    if (taken) die(`${spaced(b.fields.name, b.fields.spacers)} is already etched on chain (block ${taken.block}); pick another name`);
+  }
   const feeRate = o.feeRate ? Number(o.feeRate) : (await net.fees()).halfHourFee;
   const p = plan({ blueprint: b, destination: o.to, feeRate, postage: o.postage ? Number(o.postage) : undefined, network });
   const saved = { v: 1, rune: spaced(b.fields.name, b.fields.spacers), spell: input, createdAt: new Date().toISOString(), plannedAtHeight: tip, ...p };
@@ -128,7 +134,14 @@ async function cmdReveal(o) {
   if (confs < COMMIT_CONFIRMATIONS && !o.force) die(`commit has ${confs}/${COMMIT_CONFIRMATIONS} confirmations; ord ignores etchings revealed earlier. Wait, then retry.`);
   const { name } = parseSpaced(p.rune);
   if (name.length < minimumLength(tip + 1)) die(`${p.rune} is not unlocked at block ${tip + 1}`);
-  const feeRate = o.feeRate ? Number(o.feeRate) : Math.max(1, Math.floor((utxo.value - p.postage) / p.revealVsize));
+  // Planned rate by default: anything sent above the plan stays with you at the
+  // destination. Only an underfunded commit drops the rate to what fits.
+  let feeRate = o.feeRate ? Number(o.feeRate) : p.feeRate;
+  if (!o.feeRate && utxo.value < p.commitAmount) {
+    feeRate = Math.floor((utxo.value - p.postage) / p.revealVsize);
+    if (feeRate < 1) die(`commit holds ${utxo.value} sats, too little for postage plus a 1 sat/vB reveal; fund it more, or recover it`);
+    say(`Commit is ${p.commitAmount - utxo.value} sats short of the plan; revealing at ${feeRate} sat/vB instead of ${p.feeRate}.`);
+  }
   const r = buildReveal(p, utxo, { feeRate });
   const check = checkReveal(r.hex, { commitment: p.commitment, name, prevoutScript: commitOutput(ECPair.fromWIF(p.wif, NETWORKS[p.network].net).publicKey, fromHex(p.leaf), NETWORKS[p.network].net).script });
   if (!check.ok) die(`reveal failed self-check: ${check.problems.join('; ')}`);

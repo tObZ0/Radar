@@ -10,7 +10,8 @@ import * as bitcoin from 'bitcoinjs-lib';
 import * as ecc from '@bitcoinerlab/secp256k1';
 import { blueprint, Altar, SimChain } from '../public/lib/altar.js';
 import { toHex, fromHex, decipher } from '../public/lib/runes.js';
-import { plan, buildReveal, buildRecovery, checkReveal, commitOutput, ECPair, NETWORKS } from '../reveal.js';
+import { plan, buildReveal, buildRecovery, checkReveal, commitOutput, rawPushes as raw, ECPair, NETWORKS } from '../reveal.js';
+const rawPushes = (s) => raw(s).map((d) => Buffer.from(d));
 
 const run = promisify(execFile);
 const net = NETWORKS.regtest.net;
@@ -42,9 +43,9 @@ test('plan + reveal: signature, commitment push, runestone and manifest all chec
   assert.equal(control.length, 33);
 
   // Envelope: OP_FALSE OP_IF "ord", content type, metaprotocol, tag 13 = commitment, body = manifest JSON.
-  const chunks = bitcoin.script.decompile(leaf);
-  const pushes = chunks.filter((c) => c instanceof Uint8Array).map((c) => Buffer.from(c));
-  assert.equal(pushes[1].toString(), 'ord');
+  const pushes = rawPushes(leaf);
+  assert.equal(pushes[0].length, 32, 'leaf key push');
+  assert.equal(pushes[2].toString(), 'ord'); // pushes[1] is OP_FALSE's empty push
   const t13 = pushes.findIndex((d) => d.length === 1 && d[0] === 13);
   assert.equal(pushes[t13 + 1].toString('hex'), toHex(bp.commitment));
   const body = Buffer.concat(pushes.slice(t13 + 2)).toString();
@@ -101,6 +102,8 @@ const mempool = http.createServer(async (req, res) => {
   if (req.url === '/blocks/tip/height') return send(String(chain.tip), 'text/plain');
   if (req.url === '/v1/fees/recommended') return send({ fastestFee: 9, halfHourFee: 4, hourFee: 2 });
   if (req.url.startsWith('/address/')) return send(chain.utxos);
+  if (req.url === '/rune/TAKENNAME') return send({ entry: { block: 840000, divisibility: 0, spaced_rune: 'TAKEN•NAME' }, id: '840000:1' });
+  if (req.url.startsWith('/rune/')) { res.writeHead(404).end(); return; }
   if (req.url === '/tx' && req.method === 'POST') { chain.broadcasts.push(body); return send(bitcoin.Transaction.fromHex(body).getId(), 'text/plain'); }
   res.writeHead(404).end();
 });
@@ -128,10 +131,13 @@ test('CLI: plan -> fund -> wait 6 blocks -> reveal --broadcast -> bound on the a
   await assert.rejects(cli('plan', '--rune', 'BLOCK•HARVEST', '--school', 'omen', '--to', DEST, '--network', 'regtest'), /already exists/);
 
   assert.match((await cli('status', '--rune', 'BLOCK•HARVEST')).stdout, /waiting for/);
+  const ord = `http://127.0.0.1:${mempool.address().port}`;
+  await assert.rejects(cli('plan', '--rune', 'TAKEN•NAME', '--school', 'omen', '--to', DEST, '--network', 'regtest', '--ord', ord), /already etched on chain/);
   chain.utxos = [{ txid: '77'.repeat(32), vout: 0, value: amount, status: { confirmed: true, block_height: chain.tip - 2 } }];
   await assert.rejects(cli('reveal', '--rune', 'BLOCK•HARVEST', '--broadcast'), /3\/6 confirmations/);
 
   chain.tip += 3;
+  chain.utxos[0].value = amount + 4321; // overfunded: the extra must reach the destination, not the miner
   const out = await cli('reveal', '--rune', 'BLOCK•HARVEST', '--broadcast', '--altar', `http://127.0.0.1:${altarHttp.address().port}`, '--admin-token', 'tok');
   assert.match(out.stdout, /Self-check passed/);
   assert.match(out.stdout, /Bound on .*\/s\/BLOCKHARVEST/);
@@ -139,6 +145,9 @@ test('CLI: plan -> fund -> wait 6 blocks -> reveal --broadcast -> bound on the a
 
   const saved = JSON.parse(await readFile(file, 'utf8'));
   const check = checkReveal(chain.broadcasts[0], { commitment: saved.commitment, name: 'BLOCKHARVEST' });
+  const sent = bitcoin.Transaction.fromHex(chain.broadcasts[0]);
+  assert.equal(Number(sent.outs[0].value), saved.postage + 4321);
+  assert.equal(amount + 4321 - Number(sent.outs[0].value), saved.revealFee, 'fee stays at the planned amount');
   assert.deepEqual(check.problems, []);
   assert.equal(altar.spells.get('BLOCKHARVEST').etcher, DEST);
   assert.equal(altar.spells.get('BLOCKHARVEST').price, 5);

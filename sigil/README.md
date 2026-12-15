@@ -28,7 +28,8 @@ commit tx ──6 blocks──▶ reveal tx
 
 - **Real:** runestone encipher/decipher (ord-compatible tags, LEB128 varints, 520-byte pushes; `UNCOMMON•GOODS` → `2055900680524219742`), the rune name commitment, the name unlock schedule, the ord inscription envelope for the manifest, HMAC-chained macaroons with caveats, preimage/payment-hash checks, the HTTP 402 flow and the MCP endpoint.
 - **Real when you connect a node:** Lightning. `SIGIL_LIGHTNING=lnd|cln|lnbits` issues real BOLT11 invoices and checks settlement (see below). The chain view then defaults to mainnet tip and fee rate from mempool.space.
-- **Real when you connect ord:** holder casts. Rune balances come from your own `ord` server (`ORD_URL`), and holders prove they control the address with a BIP-322 signature, checked with `bip322-js`. Without `ORD_URL`, a real-money altar turns holder casts off (`501 holders_unavailable`). Commit/reveal transactions are built by the etcher's wallet from the `runestone`, `commitment` and `inscription.envelope` that `/api/etch` returns. In the browser-only simulation, invoices start with `lnsim` so they can't be paid by mistake.
+- **Real on chain:** etching. `node etch.js` builds, signs and broadcasts the commit/reveal pair that etches the rune and inscribes its spell manifest in one reveal transaction (see "Etch on Bitcoin").
+- **Real when you connect ord:** holder casts. Rune balances come from your own `ord` server (`ORD_URL`), and holders prove they control the address with a BIP-322 signature, checked with `bip322-js`. Without `ORD_URL`, a real-money altar turns holder casts off (`501 holders_unavailable`). In the browser-only simulation, invoices start with `lnsim` so they can't be paid by mistake.
 
 ## Run it
 
@@ -114,6 +115,35 @@ Lightning support was tested against mock LND, CLN and LNbits servers that follo
 
 `public/` also runs on its own as a static page. If no server answers, the same `Altar` runs inside the browser.
 
+## Etch on Bitcoin
+
+`etch.js` turns a spell into the two transactions ord recognizes as an etching. It's free: you pay only the Bitcoin network fees, and nothing is custodial.
+
+```bash
+cd sigil && npm install
+node etch.js plan --rune WHISPERING•TIDES --symbol ᚹ --school oracle \
+  --prompt "You read the tides of the mempool." --price 21 --amount 1000 --cap 21000 \
+  --to bc1p…your-taproot-address
+```
+
+1. **plan** makes a one-time key, derives the commit address, prices the reveal at the current half-hour fee rate (or `--fee-rate`), and saves everything to `data/etchings/<RUNE>.json` (private, git-ignored). It tells you exactly how many sats to send.
+2. **Fund it** from any wallet: send that amount to the commit address.
+3. **status** shows the commit's confirmations. ord ignores an etching whose commit has fewer than 6 confirmations when the reveal is mined, so the tool waits for 6.
+4. **reveal** `--broadcast` signs the reveal locally, checks it against ord's rules on the raw bytes, and broadcasts it through mempool.space. Add `--altar https://your-altar --admin-token …` to bind the spell on your altar in the same step.
+5. **recover** `--to ADDR --broadcast` sweeps the commit back by key path if you change your mind before revealing.
+
+What the reveal contains:
+- **Input:** the commit output, spent by script path with the tapscript `<one-time key> OP_CHECKSIG <envelope>`. The envelope is an ord inscription (`application/json`, metaprotocol `sigil`) holding the spell manifest. Its tag 13 holds the rune commitment, which is the push ord looks for.
+- **Output 0:** your address. It receives the inscription (on its first sat), the premine, and any sats you sent above the plan.
+- **Output 1:** the runestone (`OP_RETURN OP_13 …`). It etches the rune with turbo on and an open mint for 52,560 blocks, starting in the etching block.
+
+Flags: `--network mainnet|testnet4|signet|regtest` (regtest needs `--api`), `--api URL` for any mempool.space-compatible API, `--postage` (default 10,000 sats), `--premine`, `--divisibility`, `--feed`, `--mana`, `--tide`, `--ord URL`, `--force`. Try it on signet or testnet4 before mainnet.
+
+Safety notes:
+- The plan file can spend the commit. Keep it until the reveal confirms, and never commit it to git.
+- With `--ord URL` (or `ORD_URL` set), `plan` refuses a name your ord server already shows as etched. Without ord it can't check, and a name can still be taken by someone else's reveal before yours confirms.
+- Tested with independent BIP-341 signature checks, byte-level envelope parsing, and a full plan → fund → wait → reveal → bind run against a mock mempool API. It has not been broadcast on a public network yet.
+
 ## Layout
 
 ```
@@ -126,6 +156,8 @@ lightning.js          LND, Core Lightning and LNbits invoice backends
 store.js              atomic JSON state file
 indexer.js            ord rune balances + BIP-322 holder proofs
 chain.js              mainnet tip and fee rate from a mempool.space API
+reveal.js             commit/reveal/recovery transactions + ord-rule self-check
+etch.js               CLI: plan, status, reveal, recover
 public/lib/vendor/    qrcode-generator 1.4.4 (MIT), for invoice QR codes
 test/                 node:test suite
 ```

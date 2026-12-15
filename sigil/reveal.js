@@ -114,6 +114,23 @@ export function buildRecovery(p, utxo, to, feeRate) {
   return { hex: tx.toHex(), txid: tx.getId(), fee };
 }
 
+// Data pushes in script order, read byte by byte as ord does (bitcoinjs's
+// decompile would turn a 1-byte push such as [13] into the opcode OP_13).
+export function rawPushes(script) {
+  const out = [];
+  for (let i = 0; i < script.length;) {
+    const op = script[i++];
+    let n = -1;
+    if (op === 0x00) n = 0;
+    else if (op <= 0x4b) n = op;
+    else if (op === 0x4c) n = script[i++];
+    else if (op === 0x4d) { n = script[i] | (script[i + 1] << 8); i += 2; }
+    else if (op === 0x4e) { n = script[i] | (script[i + 1] << 8) | (script[i + 2] << 16) | (script[i + 3] << 24); i += 4; }
+    if (n >= 0) { out.push(script.slice(i, i + n)); i += n; }
+  }
+  return out;
+}
+
 /**
  * Independent check of a signed reveal against ord's etching rules, reading
  * only the raw transaction: script-path witness, commitment push, runestone.
@@ -126,7 +143,7 @@ export function checkReveal(hex, { commitment, name, prevoutScript }) {
   if (w.length !== 3) problems.push(`input 0 witness has ${w.length} items, expected 3`);
   if (w[0] && w[0].length !== SCHNORR_SIG_BYTES) problems.push('signature is not a 64-byte Schnorr signature');
   if (w[2] && ((w[2][0] & 0xfe) !== LEAF_VERSION || (w[2].length - 33) % 32 !== 0)) problems.push('bad control block');
-  const pushes = w[1] ? (bitcoin.script.decompile(w[1]) ?? []).filter((c) => c instanceof Uint8Array) : [];
+  const pushes = w[1] ? rawPushes(w[1]) : [];
   if (!pushes.some((d) => toHex(d) === commitment)) problems.push('tapscript has no push equal to the rune commitment');
   if (prevoutScript && !(prevoutScript.length === 34 && prevoutScript[0] === 0x51 && prevoutScript[1] === 0x20)) problems.push('spent output is not taproot');
   const ret = tx.outs.find((o) => o.script[0] === 0x6a && o.script[1] === 0x5d);

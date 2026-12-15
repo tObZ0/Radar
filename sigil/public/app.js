@@ -319,7 +319,7 @@ async function walletLine() {
     $('etch-err').textContent = '';
     await refresh();
     $('c-spell').value = r.body.spell.name;
-    log(`Etched ${r.body.spell.rune} and bound ${r.body.endpoint}`, 201, `runestone ${r.body.runestone.bytes} bytes · commitment ${r.body.commitment}\nmanifest inscription ${r.body.inscription.bytes} bytes: ${JSON.stringify(r.body.inscription.manifest)}`);
+    log(`Etched ${r.body.spell.rune} and bound ${r.body.endpoint}`, 201, `runestone ${r.body.runestone.bytes} bytes · commitment ${r.body.commitment}\nmanifest inscription ${r.body.inscription.bytes} bytes: ${JSON.stringify(r.body.inscription.manifest)}\nTo etch it on Bitcoin: node etch.js plan --rune ${r.body.spell.rune} --school ${r.body.spell.school} --to <your address>`);
     document.getElementById('rite').scrollIntoView({ behavior: 'smooth' });
   });
   $('copy-hex').addEventListener('click', async () => {
