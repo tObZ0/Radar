@@ -11,6 +11,8 @@ export function friendlyError(e: unknown, asset?: string): string {
   if (/blockhash not found|block height exceeded|expired/i.test(all)) return "The network took too long. Nothing was sent; please try again.";
   if (/429|Too Many Requests|rate limit/i.test(all)) return "The Solana network is busy right now. Please try again in a moment.";
   if (/Failed to fetch|NetworkError|fetch failed/i.test(all)) return "Couldn't reach the Solana network. Check your connection and try again.";
+  if (/^unexpected error$/i.test(msg.trim()))
+    return "Your wallet refused the transaction. The usual cause is too little SOL for the network fee: add a little SOL and try again.";
   return msg.length > 160 ? msg.slice(0, 160) + "…" : msg;
 }
 

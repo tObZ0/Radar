@@ -163,6 +163,18 @@ export default function SendPage() {
   async function sealWithWallet() {
     if (!check.ok || !publicKey) return;
     setError(null);
+    // Check SOL first: wallets often refuse a short transaction with only "Unexpected error".
+    if (solAsset === "USDC") {
+      const [have, rent] = await Promise.all([
+        connection.getBalance(publicKey, "confirmed").catch(() => null),
+        connection.getMinimumBalanceForRentExemption(165).catch(() => 2_039_280),
+      ]);
+      const need = USDC_SOL_RESERVE + rent + 20_000;
+      if (have !== null && have < need) {
+        setError(`You need about ${formatUnits(BigInt(need), 9, 4)} SOL in this wallet to seal USDC (you have ${formatUnits(BigInt(have), 9, 4)}). It covers the network fee and lets them open it without any SOL. Add a little SOL and try again.`);
+        return;
+      }
+    }
     const { kp, entry } = await prepare();
     setStep("sealing");
     try {
