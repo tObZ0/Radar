@@ -250,7 +250,10 @@ legend small{font:400 12.5px var(--mono);color:var(--mute)}
 
 /* how */
 .how h2{margin-bottom:32px}
-.tx{display:grid;grid-template-columns:minmax(0,.8fr) 56px minmax(0,2fr);gap:12px;align-items:center;margin:0 0 48px}
+.tx{display:grid;grid-template-columns:minmax(0,.8fr) 56px minmax(0,2fr);gap:12px;align-items:stretch;margin:0 auto 48px}
+.tx .arrow{align-self:center}
+.tx .txbox:first-child{display:flex;flex-direction:column}
+.tx .txbox:first-child>.out{margin-top:auto}
 @media(max-width:820px){.tx{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center}}
 .arrow svg{width:56px;height:24px;display:block}
 .txbox{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:24px}
@@ -270,7 +273,7 @@ legend small{font:400 12.5px var(--mono);color:var(--mute)}
 .steps4 h3{font-size:22px}
 .steps4 p{font-size:14.5px;color:var(--ink2);margin:0}
 @media(max-width:560px){.steps4>div{border-left:0;border-top:1px solid var(--line)}.steps4>div:first-child{border-top:0}}
-.fine{max-width:80ch;font-size:13px}
+.band>.fine{max-width:80ch;margin-left:max(0px,calc((100% - 1240px) / 2));margin-right:auto;font-size:13px}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:13px 22px;border-radius:99px;box-shadow:0 10px 30px #0003;z-index:20;font-weight:500;font-size:14.5px;max-width:calc(100vw - 32px)}
 [hidden]{display:none!important}
