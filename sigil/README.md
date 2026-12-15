@@ -74,6 +74,13 @@ SIGIL_LIGHTNING=lnbits LNBITS_URL=https://your-lnbits.example LNBITS_INVOICE_KEY
 SIGIL_ADMIN_TOKEN=… node server.js
 ```
 
+```bash
+# Blink (blink.sv): a free hosted wallet, no node to run. Custodial: Blink holds the sats
+# until you withdraw. In the Blink dashboard, create an API key with Read + Receive only.
+SIGIL_LIGHTNING=blink BLINK_API_KEY=<key> node server.js
+# Optional: BLINK_WALLET_ID (defaults to the account's BTC wallet), BLINK_API_URL
+```
+
 | Variable | Purpose |
 | --- | --- |
 | `SIGIL_DATA_DIR` | Where state lives (default `sigil/data/`, git-ignored). Back it up. |
@@ -85,7 +92,7 @@ SIGIL_ADMIN_TOKEN=… node server.js
 
 How payment works once the server is on a real node:
 - **Machines** get the standard L402 challenge, pay the BOLT11 invoice with their own wallet, and retry with `Authorization: L402 <macaroon>:<preimage>`. The server checks `sha256(preimage)` against the hash inside the signed macaroon, so a paid call needs no round trip to the node.
-- **People** see a QR code. The page polls `POST /api/settle {macaroon}`. Once the node reports the invoice settled, the server returns the preimage (LND, CLN and LNbits all expose it) and the call goes through. Only the holder of the macaroon can collect it. If a backend doesn't share preimages, the page asks you to paste the one your wallet shows.
+- **People** see a QR code. The page polls `POST /api/settle {macaroon}`. Once the node reports the invoice settled, the server returns the preimage (LND, CLN, LNbits and Blink expose it) and the call goes through. Only the holder of the macaroon can collect it. If a backend doesn't share preimages, the page asks you to paste the one your wallet shows.
 - Sats land in your node or wallet. The 80/15/5 split is bookkeeping in the altar for now; paying out the hoard is a later step.
 
 ## Free calls for real holders (self-hosted ord)
@@ -164,7 +171,7 @@ SIGIL_NETWORK=mainnet SIGIL_LIGHTNING=lnbits LNBITS_URL=… LNBITS_INVOICE_KEY=�
 - Spells, counters and echoes are one snapshot written with If-Match. On a conflict, this instance's changes are rebased onto the newer snapshot.
 - The macaroon key is `SIGIL_ROOT_KEY`, or a random key created once in the store.
 
-Project environment variables: `SIGIL_NETWORK=mainnet`. Then, to bill real sats, `SIGIL_LIGHTNING=lnbits` + `LNBITS_URL` + `LNBITS_INVOICE_KEY` (the invoice/read key, never the admin key), or the LND/CLN variables above. Add `ANTHROPIC_API_KEY` for oracle spells and `ORD_URL` for holder casts. Mark keys as Sensitive and redeploy after adding them.
+Project environment variables: `SIGIL_NETWORK=mainnet`. Then, to bill real sats, the free route is `SIGIL_LIGHTNING=blink` + `BLINK_API_KEY` (Read + Receive scopes). Or `SIGIL_LIGHTNING=lnbits` + `LNBITS_URL` + `LNBITS_INVOICE_KEY` (the invoice/read key, never the admin key), or the LND/CLN variables above. Add `ANTHROPIC_API_KEY` for oracle spells and `ORD_URL` for holder casts. Mark keys as Sensitive and redeploy after adding them.
 
 ## Layout
 
@@ -177,7 +184,7 @@ server.js             Node HTTP adapter
 make.js               env -> altar (simulation, or mainnet/testnet4/signet) + Claude oracle
 chainbind.js          bind a spell from a confirmed reveal transaction
 api/altar.js          Vercel function; blobstore.js holds its shared state
-lightning.js          LND, Core Lightning and LNbits invoice backends
+lightning.js          LND, Core Lightning, LNbits and Blink invoice backends
 store.js              atomic JSON state file
 indexer.js            ord rune balances + BIP-322 holder proofs
 chain.js              mainnet tip and fee rate from a mempool.space API

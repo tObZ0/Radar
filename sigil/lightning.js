@@ -1,6 +1,6 @@
 // Real Lightning backends for the altar. Each returns BOLT11 invoices from a node
 // or wallet you control and reports settlement (with the preimage when the
-// backend exposes it). Selected with SIGIL_LIGHTNING=lnd|cln|lnbits|sim.
+// backend exposes it). Selected with SIGIL_LIGHTNING=lnd|cln|lnbits|blink|none|sim.
 import http from 'node:http';
 import https from 'node:https';
 import { readFileSync } from 'node:fs';
@@ -117,6 +117,62 @@ export class LnbitsLightning {
   }
 }
 
+/**
+ * Blink (blink.sv) GraphQL API: a free hosted wallet, so an altar can bill
+ * real sats without running a node. Custodial: Blink holds the sats until you
+ * withdraw them. Create a key in the Blink dashboard with the Read and Receive
+ * scopes only; this backend never sends.
+ */
+export class BlinkLightning {
+  constructor({ url = 'https://api.blink.sv/graphql', key, walletId = null }) {
+    Object.assign(this, { url, name: 'blink', simulated: false, wallet: walletId });
+    this.headers = { 'X-API-KEY': key };
+  }
+  static fromEnv(env) {
+    need(env, 'BLINK_API_KEY');
+    return new BlinkLightning({ url: env.BLINK_API_URL || undefined, key: env.BLINK_API_KEY, walletId: env.BLINK_WALLET_ID || null });
+  }
+  async gql(query, variables, pick) {
+    const u = new URL(this.url);
+    const r = await request(u.origin, u.pathname, { method: 'POST', headers: this.headers, body: { query, variables } });
+    if (r?.errors?.length) throw new Error(`blink: ${r.errors.map((e) => e.message).join('; ')}`);
+    const out = pick(r?.data);
+    if (out?.errors?.length) throw new Error(`blink: ${out.errors.map((e) => e.message).join('; ')}`);
+    return out;
+  }
+  async walletId() {
+    if (this.wallet) return this.wallet;
+    const wallets = await this.gql('query { me { defaultAccount { wallets { id walletCurrency } } } }', {}, (d) => d?.me?.defaultAccount?.wallets);
+    const btc = wallets?.find((w) => w.walletCurrency === 'BTC');
+    if (!btc) throw new Error('blink: this account has no BTC wallet (or the key lacks the Read scope)');
+    return (this.wallet = btc.id);
+  }
+  async createInvoice(sats, memo, expiry = 3600) {
+    const walletId = await this.walletId();
+    const p = await this.gql(
+      'mutation ($input: LnInvoiceCreateInput!) { lnInvoiceCreate(input: $input) { invoice { paymentRequest paymentHash } errors { message } } }',
+      { input: { walletId, amount: sats, memo: String(memo).slice(0, 600), expiresIn: Math.max(1, Math.ceil(expiry / 60)) } },
+      (d) => d?.lnInvoiceCreate,
+    );
+    if (!p?.invoice) throw new Error('blink: no invoice returned');
+    return { invoice: p.invoice.paymentRequest, paymentHash: p.invoice.paymentHash };
+  }
+  async lookup(paymentHash) {
+    if (!HASH.test(paymentHash)) throw new Error('bad payment hash');
+    const walletId = await this.walletId();
+    const txs = await this.gql(
+      `query ($w: WalletId!, $h: PaymentHash!) { me { defaultAccount { walletById(walletId: $w) {
+        transactionsByPaymentHash(paymentHash: $h) { direction status settlementVia {
+          ... on SettlementViaLn { preImage } ... on SettlementViaIntraLedger { preImage } } } } } } }`,
+      { w: walletId, h: paymentHash },
+      (d) => d?.me?.defaultAccount?.walletById?.transactionsByPaymentHash,
+    );
+    const got = (txs ?? []).find((t) => t.direction === 'RECEIVE' && t.status === 'SUCCESS');
+    const preimage = got?.settlementVia?.preImage;
+    return { settled: Boolean(got), preimage: got && preimage && HASH.test(preimage) ? preimage : undefined };
+  }
+}
+
 /** No node configured: the altar refuses paid calls instead of handing out fake invoices. */
 export class NoLightning {
   constructor() { Object.assign(this, { name: 'none', simulated: false }); }
@@ -132,6 +188,7 @@ export function lightningFromEnv(env = process.env, fallback = 'sim') {
   if (kind === 'lnd') return LndLightning.fromEnv(env);
   if (kind === 'cln') return ClnLightning.fromEnv(env);
   if (kind === 'lnbits') return LnbitsLightning.fromEnv(env);
+  if (kind === 'blink') return BlinkLightning.fromEnv(env);
   if (kind === 'sim') return new SimLightning();
-  throw new Error(`SIGIL_LIGHTNING must be lnd, cln, lnbits, none or sim (got "${kind}")`);
+  throw new Error(`SIGIL_LIGHTNING must be lnd, cln, lnbits, blink, none or sim (got "${kind}")`);
 }
