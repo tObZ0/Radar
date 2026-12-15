@@ -34,7 +34,7 @@ async function boot() {
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw 0;
     const st = await r.clone().json();
     $('mode').textContent = st.bindByTx
-      ? `${st.network} · ${st.lightning.billing ? `${st.lightning.backend} billing` : 'billing off'}`
+      ? (st.lightning.billing ? `${st.network} · ${st.lightning.backend}` : st.network)
       : st.lightning.simulated ? 'live altar · test sats' : `live · ${st.lightning.backend} · real sats`;
   } catch {
     local = new Altar({ rootKey: hex(randomBytes(32)) });
@@ -81,7 +81,7 @@ async function refresh() {
   $('chainflow').hidden = !chainMode();
   $('b-call').disabled = !state.spells.length;
   if (chainMode()) {
-    $('honesty').textContent = `This altar runs on Bitcoin ${state.network}. Block height and fees are live from mempool.space. A spell exists here only if its reveal transaction is confirmed on chain; its price, school and incantation are read from that transaction. ${state.lightning.billing ? `Paid calls are billed in real sats through ${state.lightning.backend}.` : 'Paid calls are switched off until the altar connects a Lightning node, so nothing is charged yet.'} ${state.holders ? 'Holder balances come from an ord indexer.' : 'Free holder casts need an ord indexer, which this altar does not have yet.'} ${state.oracle ? '' : 'Oracle spells are paused until a model is connected.'}`;
+    $('honesty').textContent = `This altar runs on Bitcoin ${state.network}. Block height and fees are live from mempool.space. A spell exists here only if its reveal transaction is confirmed on chain; its price, school and incantation are read from that transaction. ${state.lightning.billing ? `Paid calls are billed in real sats through ${state.lightning.backend}.` : 'Paid calls open soon; until then nothing is charged.'} ${state.holders ? 'Holder balances come from an ord indexer.' : 'Free holder casts need an ord indexer, which this altar does not have yet.'} ${state.oracle ? '' : 'Oracle spells are paused until a model is connected.'}`;
   }
   if (lastTip !== null && state.tip !== lastTip) { blockAt = Date.now(); $('dot').classList.remove('new'); void $('dot').offsetWidth; $('dot').classList.add('new'); }
   lastTip = state.tip;
