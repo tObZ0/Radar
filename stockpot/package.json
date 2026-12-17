@@ -1,0 +1,12 @@
+{
+  "name": "stockpot",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "abi": "node scripts/export-abi.mjs",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @stockpot/web dev",
+    "keeper": "pnpm --filter @stockpot/keeper start"
+  }
+}
