@@ -1,0 +1,524 @@
+// Scribe — autonomous Bitcoin intelligence agent.
+// Every chain-derived row is traceable to a block height and transaction id.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("SCRIBE_DATABASE_URL")
+}
+
+// ───────────────────────────────────────────────────────────── Chain index
+
+model Block {
+  height        Int      @id
+  hash          String   @unique
+  prevHash      String
+  time          DateTime
+  bits          Int
+  txCount       Int
+  size          Int
+  weight        Int
+  coinbaseTag   String?
+  rewardSats    BigInt // coinbase outputs (subsidy + fees)
+  totalFeesSats BigInt? // from provider block extras when available
+  medianFeeRate Float?
+  pool          String?
+  runestones    Int
+  cenotaphs     Int
+  etchings      Int
+  mints         Int
+  transfers     Int
+  burns         Int
+  inscriptions  Int
+  source        String // which chain source supplied the raw block
+  indexedAt     DateTime @default(now())
+
+  @@index([time])
+}
+
+model Rune {
+  id                String    @id // "block:tx"
+  number            Decimal   @db.Decimal(40, 0)
+  name              String    @unique
+  spacedName        String
+  symbol            String?
+  divisibility      Int
+  spacers           Int
+  premine           Decimal   @db.Decimal(40, 0)
+  termsAmount       Decimal?  @db.Decimal(40, 0)
+  termsCap          Decimal?  @db.Decimal(40, 0)
+  termsHeightStart  BigInt?
+  termsHeightEnd    BigInt?
+  termsOffsetStart  BigInt?
+  termsOffsetEnd    BigInt?
+  turbo             Boolean   @default(false)
+  cenotaph          Boolean   @default(false)
+  reservedName      Boolean   @default(false)
+  etchingTxid       String
+  etchingHeight     Int
+  etchingTime       DateTime?
+  commitmentInput   Int?
+  /// "verified" | "unverified" | "failed:<reason>": commitment confirmed ≥ 6 blocks before the reveal
+  commitmentStatus  String    @default("unverified")
+  /// true when Scribe decoded the etching itself; false when metadata came from a backfilled lookup
+  observedEtching   Boolean   @default(true)
+  mintsObserved     Int       @default(0)
+  transfersObserved Int       @default(0)
+  burnsObserved     Int       @default(0)
+  firstSeenHeight   Int
+  lastActivityHeight Int
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  events RuneEvent[]
+  stats  RuneBlockStat[]
+
+  @@index([etchingHeight])
+  @@index([lastActivityHeight])
+  @@index([spacedName])
+}
+
+enum RuneEventKind {
+  ETCHING
+  MINT
+  TRANSFER
+  BURN
+  CENOTAPH
+}
+
+model RuneEvent {
+  id          BigInt        @id @default(autoincrement())
+  kind        RuneEventKind
+  runeId      String?
+  rune        Rune?         @relation(fields: [runeId], references: [id], onDelete: SetNull)
+  txid        String
+  txIndex     Int
+  seq         Int
+  blockHeight Int
+  amount      Decimal?      @db.Decimal(40, 0)
+  vout        Int?
+  address     String?
+  details     Json          @default("{}")
+  createdAt   DateTime      @default(now())
+
+  @@unique([txid, seq])
+  @@index([runeId, blockHeight])
+  @@index([blockHeight])
+  @@index([kind, blockHeight])
+}
+
+model RuneBlockStat {
+  runeId      String
+  rune        Rune   @relation(fields: [runeId], references: [id], onDelete: Cascade)
+  blockHeight Int
+  mints       Int    @default(0)
+  transfers   Int    @default(0)
+  burns       Int    @default(0)
+
+  @@id([runeId, blockHeight])
+  @@index([blockHeight])
+}
+
+model Inscription {
+  id              String   @id // <txid>i<index>
+  txid            String
+  index           Int
+  input           Int
+  blockHeight     Int
+  txIndex         Int
+  time            DateTime
+  contentType     String?
+  contentEncoding String?
+  contentLength   Int
+  metaprotocol    String?
+  protocol        String?
+  protocolOp      String?
+  protocolTick    String?
+  parents         String[]
+  delegate        String?
+  pointer         String?
+  initialVout     Int?
+  initialAddress  String?
+  preview         String?
+  content         Bytes?
+  flags           String[]
+  /// filled only from a configured protocol indexer
+  number          Int?
+  numberSource    String?
+
+  @@index([blockHeight])
+  @@index([contentType])
+  @@index([protocol, protocolOp])
+  @@index([number])
+}
+
+model NotableTx {
+  txid         String   @id
+  blockHeight  Int
+  txIndex      Int
+  kind         String
+  totalOutSats BigInt
+  inputs       Int
+  outputs      Int
+  topOutputs   Json
+  time         DateTime
+
+  @@index([blockHeight])
+  @@index([totalOutSats])
+}
+
+model NetworkSnapshot {
+  id             BigInt   @id @default(autoincrement())
+  takenAt        DateTime @default(now())
+  tipHeight      Int?
+  fastestFee     Float?
+  halfHourFee    Float?
+  hourFee        Float?
+  economyFee     Float?
+  minimumFee     Float?
+  mempoolCount   Int?
+  mempoolVsize   BigInt?
+  mempoolFeeSats BigInt?
+  hashrate       Float?
+  difficulty     Float?
+  retargetPct    Float?
+  retargetEta    DateTime?
+  retargetHeight Int?
+  source         String
+
+  @@index([takenAt])
+}
+
+// ───────────────────────────────────────────────────────────── Intelligence
+
+enum EventStatus {
+  DETECTED
+  ANALYZING
+  OBSERVED
+  ROUTINE
+  FAILED
+}
+
+model DetectedEvent {
+  id           String      @id @default(cuid())
+  type         String
+  subjectKey   String      @unique
+  score        Int
+  status       EventStatus @default(DETECTED)
+  blockHeight  Int?
+  headline     String
+  facts        Json
+  interpretation String?
+  evidence     Json
+  data         Json        @default("{}")
+  attempts     Int         @default(0)
+  lastError    String?
+  createdAt    DateTime    @default(now())
+  processedAt  DateTime?
+
+  observation Observation?
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([type])
+}
+
+model Observation {
+  id             String        @id @default(cuid())
+  eventId        String?       @unique
+  event          DetectedEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  type           String
+  score          Int
+  title          String
+  body           String
+  interpretation String?
+  facts          Json
+  evidence       Json
+  blockHeight    Int?
+  generatedBy    String // "template" | "llm:<model>"
+  contentHash    String        @unique
+  createdAt      DateTime      @default(now())
+
+  posts Post[]
+
+  @@index([createdAt])
+}
+
+enum PostStatus {
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHING
+  PUBLISHED
+  REJECTED
+  FAILED
+}
+
+model Post {
+  id            String     @id @default(cuid())
+  observationId String?
+  observation   Observation? @relation(fields: [observationId], references: [id], onDelete: SetNull)
+  text          String
+  contentHash   String     @unique
+  status        PostStatus @default(PENDING_REVIEW)
+  channel       String     @default("x")
+  attempts      Int        @default(0)
+  lastError     String?
+  externalId    String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  publishedAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ───────────────────────────────────────────────────────────── Agent runtime
+
+model AgentState {
+  id                 Int       @id @default(1)
+  paused             Boolean   @default(false)
+  pausedReason       String?
+  blockPollMs        Int       @default(30000)
+  networkPollMs      Int       @default(60000)
+  analysisPollMs     Int       @default(15000)
+  publishPollMs      Int       @default(60000)
+  treasuryPollMs     Int       @default(120000)
+  observationMinScore Int      @default(55)
+  postMinScore       Int       @default(65)
+  autoPublish        Boolean   @default(false)
+  minPostIntervalMin Int       @default(60)
+  maxPostsPerDay     Int       @default(8)
+  useLlmWriter       Boolean   @default(true)
+  detectorConfig     Json      @default("{}")
+  lastHeartbeat      DateTime?
+  workerId           String?
+  workerStartedAt    DateTime?
+  currentActivity    String?
+  indexedHeight      Int?
+  tipHeight          Int?
+  updatedAt          DateTime  @updatedAt
+}
+
+model AgentLog {
+  id        BigInt   @id @default(autoincrement())
+  level     String
+  component String
+  message   String
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([component, createdAt])
+  @@index([level, createdAt])
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  CANCELLED
+}
+
+/// Durable work queue (claimed with SKIP LOCKED). Visible on the Agent page.
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  payload     Json      @default("{}")
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  runAfter    DateTime  @default(now())
+  dedupeKey   String?   @unique
+  lockedAt    DateTime?
+  lockedBy    String?
+  lastError   String?
+  result      Json?
+  createdBy   String    @default("agent")
+  createdAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([status, runAfter])
+}
+
+// ───────────────────────────────────────────────────────────── Treasury
+
+model TreasuryWallet {
+  id        String   @id @default(cuid())
+  label     String
+  address   String   @unique
+  role      String   @default("TREASURY") // TREASURY | RESERVE | OPERATIONS
+  /// The signing service holds the key for exactly one wallet; all others are watch-only.
+  signerManaged Boolean @default(false)
+  balanceSats   BigInt?
+  balanceAt     DateTime?
+  runeBalances  Json?
+  createdAt DateTime @default(now())
+
+  txs TreasuryTx[]
+}
+
+model TreasuryTx {
+  id          String   @id @default(cuid())
+  walletId    String
+  wallet      TreasuryWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  txid        String
+  direction   String // IN | OUT | SELF
+  amountSats  BigInt // absolute net change
+  feeSats     BigInt?
+  blockHeight Int?
+  time        DateTime?
+  confirmed   Boolean
+  category    String   @default("UNCLASSIFIED") // INCOMING | OUTGOING | BUYBACK | BURN | ACQUISITION | REWARD | HASHRATE | REVENUE | UNCLASSIFIED
+  proposalId  String?
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@unique([walletId, txid])
+  @@index([time])
+}
+
+model RevenueSource {
+  id        String   @id @default(cuid())
+  name      String
+  kind      String // e.g. PROTOCOL_FEE, TRADING_FEE
+  address   String?
+  status    String   @default("NOT_INTEGRATED") // NOT_INTEGRATED | INTEGRATED
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model TreasuryPolicy {
+  id                    Int      @id @default(1)
+  maxPerTxSats          BigInt   @default(1000000)
+  dailyLimitSats        BigInt   @default(2000000)
+  monthlyLimitSats      BigInt   @default(10000000)
+  minReserveSats        BigInt   @default(5000000)
+  approvalThresholdSats BigInt   @default(250000)
+  requiredApprovals     Int      @default(1)
+  allowedActions        String[] @default(["BTC_TRANSFER", "HOLDER_REWARD", "RUNE_BURN"])
+  alwaysApprove         String[] @default(["RUNE_BURN", "ORDINAL_PURCHASE", "BUYBACK", "HASHRATE_RENTAL"])
+  maxFeeRate            Int      @default(100)
+  emergencyPaused       Boolean  @default(false)
+  destinationAllowlist  String[] @default([])
+  updatedBy             String?
+  updatedAt             DateTime @updatedAt
+}
+
+enum ProposalStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  EXECUTING
+  EXECUTED
+  FAILED
+  CANCELLED
+}
+
+model TreasuryProposal {
+  id           String         @id @default(cuid())
+  action       String
+  amountSats   BigInt
+  destination  String?
+  feeRate      Int
+  params       Json           @default("{}")
+  rationale    String
+  evidence     Json           @default("[]")
+  status       ProposalStatus @default(PENDING_APPROVAL)
+  policyResult Json?
+  simulation   Json?
+  createdBy    String // "agent" or admin username
+  executedTxid String?
+  error        String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  executedAt   DateTime?
+
+  approvals TreasuryApproval[]
+
+  @@index([status, createdAt])
+}
+
+model TreasuryApproval {
+  id         String   @id @default(cuid())
+  proposalId String
+  proposal   TreasuryProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  adminId    String
+  decision   String // APPROVE | REJECT
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@unique([proposalId, adminId])
+}
+
+// ───────────────────────────────────────────────────────────── Access & audit
+
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  tokenHash String   @id
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  ip        String?
+
+  @@index([adminId])
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  actor     String
+  action    String
+  target    String?
+  data      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+/// Non-secret runtime settings (model choice, monitoring preferences). Secrets live in the environment only.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model ChatThread {
+  id        String   @id @default(cuid())
+  title     String
+  clientKey String // anonymous browser key (random, stored in a cookie)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages  ChatMessage[]
+
+  @@index([clientKey, updatedAt])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  threadId  String
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  evidence  Json     @default("[]")
+  toolCalls Json     @default("[]")
+  model     String?
+  createdAt DateTime @default(now())
+
+  @@index([threadId, createdAt])
+}

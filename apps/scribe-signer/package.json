@@ -1,0 +1,24 @@
+{
+  "name": "@scribe/signer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bitcoinerlab/secp256k1": "2.0.0",
+    "@scribe/core": "workspace:*",
+    "@scribe/db": "workspace:*",
+    "bitcoinjs-lib": "7.0.5",
+    "ecpair": "3.0.2",
+    "tsx": "4.20.5"
+  },
+  "devDependencies": {
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  }
+}
