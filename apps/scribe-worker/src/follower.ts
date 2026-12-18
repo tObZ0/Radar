@@ -74,7 +74,8 @@ export async function processHeight(ctx: Ctx, height: number) {
   let stored = 0;
   for (const ev of events) if (await storeEvent(ctx, ev, st.observationMinScore)) stored++;
 
-  await ctx.db.agentState.update({ where: { id: 1 }, data: { indexedHeight: height } });
+  // Only move forward: reindexing an older block must not rewind the indexed height.
+  await ctx.db.agentState.updateMany({ where: { id: 1, OR: [{ indexedHeight: null }, { indexedHeight: { lt: height } }] }, data: { indexedHeight: height } });
   await ctx.log("info", "follower", `Indexed block ${height}`, {
     hash,
     txs: intel.txCount,

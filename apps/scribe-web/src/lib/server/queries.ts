@@ -42,7 +42,7 @@ export async function dashboard() {
   const [agent, net, recentBlocks, observations, counts24, treasury, feed] = await Promise.all([
     agentStatus(),
     networkNow(),
-    prisma.block.findMany({ orderBy: { height: "desc" }, take: 7, select: { height: true, hash: true, time: true, txCount: true, weight: true, runestones: true, inscriptions: true, pool: true } }),
+    prisma.block.findMany({ orderBy: { height: "desc" }, take: 24, select: { height: true, hash: true, time: true, txCount: true, weight: true, runestones: true, inscriptions: true, pool: true } }),
     prisma.observation.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
     prisma.block.aggregate({ where: { time: { gte: since } }, _sum: { etchings: true, mints: true, transfers: true, burns: true, inscriptions: true, runestones: true }, _count: true }),
     treasuryOverview(),

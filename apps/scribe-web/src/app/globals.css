@@ -116,6 +116,7 @@ html {
     radial-gradient(900px 420px at 0% -80px, color-mix(in srgb, var(--ember) 7%, transparent), transparent 70%),
     var(--paper);
   background-attachment: fixed;
+  overflow-x: clip;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -234,6 +235,17 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
   background-clip: text;
   color: transparent;
 }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+.ring-spin { animation: ring-spin 140s linear infinite; }
+@keyframes ring-breathe { 0%, 100% { stroke-opacity: 0.95; } 50% { stroke-opacity: 0.55; } }
+.ring-breathe { animation: ring-breathe 2.8s ease-in-out infinite; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ember) 70%, transparent)); }
+.dash-march-slow { animation: ring-spin 60s linear infinite reverse; }
+@keyframes quill-blink { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
+.quill-caret { animation: quill-blink 1.05s steps(1) infinite; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+.ticker-track { animation: ticker 70s linear infinite; }
+@keyframes aurora { 0%, 100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(4%, -3%, 0) scale(1.08); } }
+.aurora { animation: aurora 18s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .hash-drift, .ember-glow, .dash-march { animation: none; }
+  .hash-drift, .ember-glow, .dash-march, .ring-spin, .ring-breathe, .dash-march-slow, .quill-caret, .ticker-track, .aurora { animation: none; }
 }
