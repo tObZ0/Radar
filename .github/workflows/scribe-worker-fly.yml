@@ -95,5 +95,12 @@ jobs:
       - name: Deploy
         run: flyctl deploy --config fly.scribe-worker.toml -a "$FLY_APP" --remote-only --ha=false --wait-timeout 300
 
+      # A deploy updates a stopped machine without starting it, so start every machine explicitly.
+      - name: Start machines
+        run: |
+          for id in $(flyctl machine list -a "$FLY_APP" --json | jq -r '.[].id'); do
+            flyctl machine start "$id" -a "$FLY_APP" || true
+          done
+
       - name: Status
         run: flyctl status -a "$FLY_APP"
