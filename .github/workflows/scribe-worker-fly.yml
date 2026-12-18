@@ -1,9 +1,14 @@
 name: Deploy Scribe worker to Fly.io
 
 # Builds Dockerfile.scribe-worker on Fly's remote builder and deploys it as a single machine.
-# Needs two repository secrets (Settings → Secrets and variables → Actions):
-#   FLY_API_TOKEN        a Fly.io deploy/org token
-#   SCRIBE_DATABASE_URL  the Neon *unpooled* connection string (same database the Vercel site uses)
+# Needs the repository secret FLY_API_TOKEN (Settings → Secrets and variables → Actions).
+# The database URL reaches the Fly app as a Fly secret in one of two ways:
+#   - the repository secret SCRIBE_DATABASE_URL (Neon *unpooled* string), or
+#   - a one-time encrypted handoff (workflow_dispatch with handoff=true): the runner creates a
+#     throwaway RSA key, prints only the public key, waits for .handoff/<run id>.enc on this branch,
+#     decrypts it in memory and stores it with `fly secrets import`. The private key never leaves
+#     the runner, so the committed file is unreadable once the run ends.
+# Once the Fly app holds SCRIBE_DATABASE_URL, later deploys need nothing else.
 # Optional repository variable SCRIBE_FLY_APP overrides the app name (default: scribe-worker-tobz).
 
 on:
@@ -17,6 +22,11 @@ on:
       - fly.scribe-worker.toml
       - .github/workflows/scribe-worker-fly.yml
   workflow_dispatch:
+    inputs:
+      handoff:
+        description: Receive the database URL through a one-time encrypted handoff
+        type: boolean
+        default: false
 
 concurrency:
   group: scribe-worker-fly
@@ -37,11 +47,8 @@ jobs:
 
       - name: Check secrets
         run: |
-          missing=""
-          [ -n "$FLY_API_TOKEN" ] || missing="$missing FLY_API_TOKEN"
-          [ -n "$SCRIBE_DATABASE_URL" ] || missing="$missing SCRIBE_DATABASE_URL"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets:$missing (Settings → Secrets and variables → Actions)"
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Missing repository secret FLY_API_TOKEN (Settings → Secrets and variables → Actions)"
             exit 1
           fi
 
@@ -50,8 +57,40 @@ jobs:
       - name: Create the Fly app if it does not exist
         run: flyctl status -a "$FLY_APP" >/dev/null 2>&1 || flyctl apps create "$FLY_APP" --org personal
 
-      - name: Store the database URL as a Fly secret
+      - name: Store the database URL from the repository secret
+        if: env.SCRIBE_DATABASE_URL != ''
         run: printf 'SCRIBE_DATABASE_URL=%s\n' "$SCRIBE_DATABASE_URL" | flyctl secrets import -a "$FLY_APP" --stage
+
+      - name: One-time key for the database URL handoff
+        if: env.SCRIBE_DATABASE_URL == '' && inputs.handoff
+        run: |
+          umask 077
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/handoff.pem" 2>/dev/null
+          echo "HANDOFF_PUBKEY=$(openssl pkey -in "$RUNNER_TEMP/handoff.pem" -pubout | base64 -w0)"
+
+      - name: Receive the database URL and store it as a Fly secret
+        if: env.SCRIBE_DATABASE_URL == '' && inputs.handoff
+        run: |
+          f=".handoff/${GITHUB_RUN_ID}.enc"
+          for i in $(seq 1 90); do
+            if git fetch -q origin "$GITHUB_REF_NAME" && git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/v.b64" 2>/dev/null; then break; fi
+            rm -f "$RUNNER_TEMP/v.b64"; sleep 10
+          done
+          [ -s "$RUNNER_TEMP/v.b64" ] || { echo "::error::No handoff file arrived within 15 minutes"; exit 1; }
+          base64 -d "$RUNNER_TEMP/v.b64" > "$RUNNER_TEMP/v.bin"
+          v=$(openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/handoff.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$RUNNER_TEMP/v.bin")
+          echo "::add-mask::$v"
+          rm -f "$RUNNER_TEMP/handoff.pem" "$RUNNER_TEMP/v.bin" "$RUNNER_TEMP/v.b64"
+          case "$v" in postgres://*|postgresql://*) ;; *) echo "::error::Handoff value is not a Postgres URL"; exit 1 ;; esac
+          printf 'SCRIBE_DATABASE_URL=%s\n' "$v" | flyctl secrets import -a "$FLY_APP" --stage
+          echo "Stored SCRIBE_DATABASE_URL on $FLY_APP"
+
+      - name: Make sure the app has a database URL
+        run: |
+          if ! flyctl secrets list -a "$FLY_APP" | grep -q SCRIBE_DATABASE_URL; then
+            echo "::error::The Fly app has no SCRIBE_DATABASE_URL yet. Add the repository secret, or run this workflow with handoff=true."
+            exit 1
+          fi
 
       - name: Deploy
         run: flyctl deploy --config fly.scribe-worker.toml -a "$FLY_APP" --remote-only --ha=false --wait-timeout 300
