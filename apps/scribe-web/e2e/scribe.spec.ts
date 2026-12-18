@@ -25,10 +25,14 @@ test("every main page renders without client errors", async ({ page }) => {
 test("main navigation links work", async ({ page }) => {
   await page.goto("/");
   await page.setViewportSize({ width: 1360, height: 900 });
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Runes" }).click();
-  await expect(page).toHaveURL(/\/runes$/);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Network" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Explore" }).click();
   await expect(page).toHaveURL(/\/network$/);
+  await page.getByRole("navigation", { name: "Section" }).getByRole("link", { name: "Runes" }).click();
+  await expect(page).toHaveURL(/\/runes$/);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Agent" }).click();
+  await expect(page).toHaveURL(/\/agent$/);
+  await page.getByRole("navigation", { name: "Section" }).getByRole("link", { name: "Treasury" }).click();
+  await expect(page).toHaveURL(/\/treasury$/);
 });
 
 test("global search jumps to a rune id and a block", async ({ page }) => {
