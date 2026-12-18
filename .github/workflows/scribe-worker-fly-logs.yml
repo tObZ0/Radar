@@ -1,0 +1,26 @@
+name: Scribe worker on Fly.io — status and logs
+
+# Read-only: prints the Fly app's status, its machines and the most recent log lines.
+# Secrets referenced below are masked by GitHub if they ever appear in the output.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      SCRIBE_DATABASE_URL: ${{ secrets.SCRIBE_DATABASE_URL }}
+      FLY_APP: ${{ vars.SCRIBE_FLY_APP || 'scribe-worker-tobz' }}
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Status
+        run: flyctl status -a "$FLY_APP" || true
+      - name: Machines
+        run: flyctl machine list -a "$FLY_APP" || true
+      - name: Recent logs
+        run: flyctl logs -a "$FLY_APP" --no-tail 2>&1 | tail -n 200 || true
