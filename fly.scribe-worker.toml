@@ -1,0 +1,27 @@
+# Fly.io config for the SCRIBE worker. Deploy from the repo root:
+#   fly deploy --config fly.scribe-worker.toml --remote-only
+# Secrets (set once): fly secrets set -a <app> SCRIBE_DATABASE_URL=...   (Neon *direct* / unpooled URL)
+app = "scribe-worker-tobz"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile.scribe-worker"
+
+[env]
+  NODE_ENV = "production"
+  SCRIBE_WORKER_PORT = "8788"
+  SCRIBE_INITIAL_BACKFILL_BLOCKS = "24"
+
+# No public ports: the worker only talks outbound (chain API, database).
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[checks]
+  [checks.health]
+    type = "http"
+    port = 8788
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "60s"

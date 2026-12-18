@@ -1,0 +1,60 @@
+name: Deploy Scribe worker to Fly.io
+
+# Builds Dockerfile.scribe-worker on Fly's remote builder and deploys it as a single machine.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   FLY_API_TOKEN        a Fly.io deploy/org token
+#   SCRIBE_DATABASE_URL  the Neon *unpooled* connection string (same database the Vercel site uses)
+# Optional repository variable SCRIBE_FLY_APP overrides the app name (default: scribe-worker-tobz).
+
+on:
+  push:
+    branches: [main, claude/scribe-bitcoin-agent-j7lb0v]
+    paths:
+      - packages/scribe-core/**
+      - packages/scribe-db/**
+      - apps/scribe-worker/**
+      - Dockerfile.scribe-worker
+      - fly.scribe-worker.toml
+      - .github/workflows/scribe-worker-fly.yml
+  workflow_dispatch:
+
+concurrency:
+  group: scribe-worker-fly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      SCRIBE_DATABASE_URL: ${{ secrets.SCRIBE_DATABASE_URL }}
+      FLY_APP: ${{ vars.SCRIBE_FLY_APP || 'scribe-worker-tobz' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          missing=""
+          [ -n "$FLY_API_TOKEN" ] || missing="$missing FLY_API_TOKEN"
+          [ -n "$SCRIBE_DATABASE_URL" ] || missing="$missing SCRIBE_DATABASE_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Create the Fly app if it does not exist
+        run: flyctl status -a "$FLY_APP" >/dev/null 2>&1 || flyctl apps create "$FLY_APP" --org personal
+
+      - name: Store the database URL as a Fly secret
+        run: printf 'SCRIBE_DATABASE_URL=%s\n' "$SCRIBE_DATABASE_URL" | flyctl secrets import -a "$FLY_APP" --stage
+
+      - name: Deploy
+        run: flyctl deploy --config fly.scribe-worker.toml -a "$FLY_APP" --remote-only --ha=false --wait-timeout 300
+
+      - name: Status
+        run: flyctl status -a "$FLY_APP"
