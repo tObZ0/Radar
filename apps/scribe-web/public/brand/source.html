@@ -4,102 +4,120 @@
 @font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
 @font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-italic.woff2) format("woff2"); font-weight: 200 800; font-style: italic; }
 @font-face { font-family: "JB"; src: url(jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; }
-html, body { margin: 0; background: #000; }
-.card { position: relative; overflow: hidden; background: #0c121d; }
-#pfp { width: 800px; height: 800px; }
-#banner { width: 1500px; height: 500px; }
-.bg { position: absolute; inset: 0; }
-svg { position: absolute; }
-.hash { position: absolute; left: 0; right: 0; font-family: JB; font-size: 13px; letter-spacing: .35em; color: rgba(236,231,222,.07); white-space: nowrap; }
-.copy { position: absolute; left: 110px; top: 92px; }
-.h1 { font-family: Newsreader; font-weight: 400; font-size: 92px; line-height: .98; letter-spacing: -.02em; color: #ece7de; }
-.h2 { font-family: Newsreader; font-style: italic; font-weight: 400; font-size: 92px; line-height: 1.02; letter-spacing: -.02em; color: #f08a3c; }
-.under { margin-top: 10px; }
-.meta { margin-top: 26px; font-family: JB; font-size: 17px; letter-spacing: .08em; color: #95a0b5; display: flex; gap: 14px; align-items: center; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #f08a3c; box-shadow: 0 0 14px #f08a3c; }
+html, body { margin: 0; background: #05080d; }
+.card { position: relative; overflow: hidden; }
+#pfp { width: 800px; height: 800px; background: radial-gradient(circle at 50% 46%, #1a2742 0%, #0f1727 52%, #080c14 100%); }
+#banner { width: 1500px; height: 500px; background:
+  radial-gradient(ellipse 45% 85% at 83% 52%, rgba(240,138,60,.20), transparent 62%),
+  radial-gradient(ellipse 60% 120% at 10% -10%, rgba(142,175,224,.10), transparent 60%),
+  linear-gradient(180deg, #111a2c 0%, #0a0f18 100%); }
+#sheet { width: 1500px; padding: 50px 60px; box-sizing: border-box; background: #0a0f18; display: flex; gap: 48px; align-items: center; }
+.paper { background: #f5f2ec; border-radius: 22px; padding: 26px; display: flex; gap: 28px; align-items: center; }
+.word { display: flex; align-items: center; gap: 16px; }
+.word span { font-family: Newsreader; font-style: italic; font-size: 54px; letter-spacing: -.015em; }
+.copy { position: absolute; left: 110px; top: 96px; }
+.h1 { font-family: Newsreader; font-weight: 400; font-size: 90px; line-height: .98; letter-spacing: -.02em; color: #ece7de; }
+.h2 { font-family: Newsreader; font-style: italic; font-size: 90px; line-height: 1.02; letter-spacing: -.02em; color: #f08a3c; }
+.meta { margin-top: 30px; font-family: JB; font-size: 17px; letter-spacing: .08em; color: #95a0b5; display: flex; gap: 14px; align-items: center; }
+.rule { width: 46px; height: 2px; background: #f08a3c; border-radius: 2px; }
+.drift { position: absolute; left: 0; right: 0; top: 24px; font-family: JB; font-size: 13px; letter-spacing: .35em; color: rgba(236,231,222,.06); white-space: nowrap; }
 </style></head>
 <body>
-<div id="pfp" class="card">
-  <div class="bg" style="background: radial-gradient(circle at 50% 50%, #1b2a47 0%, #101826 55%, #0a0f18 100%);"></div>
-  <svg id="pfpRings" width="800" height="800" viewBox="0 0 800 800"></svg>
-  <svg width="800" height="800" viewBox="0 0 32 32" style="left:0;top:0">
-    <g transform="translate(16 16) scale(.46) translate(-16 -16)">
-      <circle cx="16" cy="16" r="15" fill="#0c121d" fill-opacity=".92" stroke="#ece7de" stroke-opacity=".28" stroke-width=".55"/>
-      <path d="M7 21.5h18" stroke="#ece7de" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/>
-      <path d="M11 22c3.2-4.6 6.6-9.4 11.5-13.5" stroke="#f08a3c" stroke-width="2" stroke-linecap="round" fill="none"/>
-      <circle cx="22.6" cy="8.4" r="1.5" fill="#f7a564"/>
-    </g>
-  </svg>
-</div>
-
-<div style="height:20px"></div>
-
+<div id="pfp" class="card"></div>
+<div style="height:16px"></div>
 <div id="banner" class="card">
-  <div class="bg" style="background:
-    radial-gradient(ellipse 60% 90% at 88% 50%, rgba(240,138,60,.16), transparent 60%),
-    radial-gradient(ellipse 70% 100% at 20% 0%, rgba(142,175,224,.12), transparent 60%),
-    linear-gradient(180deg, #111a2c 0%, #0c121d 100%);"></div>
-  <div class="hash" style="top:26px" id="hash1"></div>
-  <svg id="bannerRings" width="1500" height="500" viewBox="0 0 1500 500"></svg>
+  <div class="drift" id="drift"></div>
   <div class="copy">
     <div class="h1">Bitcoin writes.</div>
-    <div class="h2">Scribe observes.</div>
-    <svg class="under" width="540" height="14" viewBox="0 0 640 14" preserveAspectRatio="none" style="position:relative"><path d="M4 9 C 160 2, 330 12, 470 6 S 600 4, 636 7" stroke="#f08a3c" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/></svg>
-    <div class="meta"><span class="dot"></span>thescribebtc.xyz</div>
+    <div class="h2">Scribe seals it.</div>
+    <div class="meta"><span class="rule"></span>thescribebtc.xyz</div>
   </div>
 </div>
+<div style="height:16px"></div>
+<div id="sheet"></div>
 
 <script>
-// Decorative only: dash rhythm seeded from the Bitcoin genesis block hash. No figures are shown.
 const GENESIS = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
-document.getElementById("hash1").textContent = (GENESIS + " · ").repeat(6);
+document.getElementById("drift").textContent = (GENESIS + "  ·  ").repeat(6);
+let uid = 0;
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function color(t) { // lapis -> violet -> rose -> ember
-  const stops = [[142,175,224],[150,140,214],[196,128,170],[240,138,60]];
-  const x = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
-  const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
-  return `rgb(${c.join(",")})`;
-}
-function rings(svg, cx, cy, r0, r1, n, seedBase, opts = {}) {
-  const ns = "http://www.w3.org/2000/svg";
-  for (let k = 0; k < n; k++) {
-    const t = k / (n - 1);
-    const r = r0 + (r1 - r0) * t;
-    const rand = rng(parseInt(GENESIS.slice((k * 2) % 56, (k * 2) % 56 + 8), 16) + seedBase);
-    const circ = 2 * Math.PI * r;
-    const segs = 10 + Math.floor(rand() * 26);
-    let dash = [];
-    for (let s = 0; s < segs; s++) dash.push((circ / segs) * (0.35 + rand() * 0.55), (circ / segs) * (0.12 + rand() * 0.3));
-    const c = document.createElementNS(ns, "circle");
-    c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r.toFixed(2));
-    c.setAttribute("fill", "none");
-    c.setAttribute("stroke", color(t));
-    c.setAttribute("stroke-width", (opts.w0 ?? 2) + rand() * (opts.wv ?? 3));
-    c.setAttribute("stroke-linecap", "round");
-    c.setAttribute("stroke-dasharray", dash.map(v => v.toFixed(1)).join(" "));
-    c.setAttribute("transform", `rotate(${(rand() * 360).toFixed(1)} ${cx} ${cy})`);
-    c.setAttribute("opacity", (0.45 + 0.5 * t).toFixed(2));
-    svg.appendChild(c);
-    if (rand() > 0.55) { // a few chain-ink dots
-      const a = rand() * Math.PI * 2, d = document.createElementNS(ns, "circle");
-      d.setAttribute("cx", cx + r * Math.cos(a)); d.setAttribute("cy", cy + r * Math.sin(a)); d.setAttribute("r", 1.6 + rand() * 1.6);
-      d.setAttribute("fill", "#ece7de"); d.setAttribute("opacity", ".7"); svg.appendChild(d);
-    }
+
+// Organic wax outline: a lumpy circle with a few pooled drips, deterministic from the genesis hash.
+function blob(cx, cy, R, seed) {
+  const r = rng(seed), waves = [];
+  for (let k = 2; k <= 9; k++) waves.push([k, (r() * 2 - 1) * (0.032 / Math.sqrt(k)) * 1.4, r() * Math.PI * 2]);
+  const drips = [[0.6, 0.10, 0.22], [2.45, 0.075, 0.18], [4.3, 0.09, 0.2]].map(([a, h, w]) => [a + (r() - .5) * .4, h, w]);
+  const pts = [];
+  for (let i = 0; i < 360; i++) {
+    const t = (i / 360) * Math.PI * 2;
+    let m = 1;
+    for (const [k, amp, ph] of waves) m += amp * Math.sin(k * t + ph);
+    for (const [a, h, w] of drips) { let d = Math.atan2(Math.sin(t - a), Math.cos(t - a)); m += h * Math.exp(-(d * d) / (2 * w * w * 0.25)); }
+    pts.push([cx + R * m * Math.cos(t), cy + R * m * Math.sin(t)]);
   }
-  // outer forming ring
-  const o = document.createElementNS(ns, "circle");
-  o.setAttribute("cx", cx); o.setAttribute("cy", cy); o.setAttribute("r", r1 + (opts.gap ?? 18));
-  o.setAttribute("fill", "none"); o.setAttribute("stroke", "#f08a3c"); o.setAttribute("stroke-width", opts.ow ?? 1.4);
-  o.setAttribute("stroke-dasharray", "2 9"); o.setAttribute("stroke-linecap", "round"); o.setAttribute("opacity", ".75");
-  svg.appendChild(o);
-  if (opts.glow) {
-    const g = document.createElementNS(ns, "circle");
-    g.setAttribute("cx", cx); g.setAttribute("cy", cy); g.setAttribute("r", r1);
-    g.setAttribute("fill", "none"); g.setAttribute("stroke", "#f08a3c"); g.setAttribute("stroke-width", 10);
-    g.setAttribute("opacity", ".12"); g.setAttribute("filter", "blur(8px)"); svg.prepend(g);
-  }
+  return "M" + pts.map(p => p.map(v => v.toFixed(2)).join(",")).join("L") + "Z";
 }
-rings(document.getElementById("pfpRings"), 400, 400, 200, 345, 18, 7, { w0: 3, wv: 5, gap: 22, ow: 2.2, glow: true });
-rings(document.getElementById("bannerRings"), 1300, 250, 60, 330, 26, 3, { w0: 2, wv: 4, gap: 20, glow: true });
+
+/** The seal. detail: "full" (motto + rings + S), "mid" (rings + S), "flat" (S only, for favicons). */
+function seal(size, detail = "full") {
+  const id = "s" + (uid++), C = 100, R = 82;
+  const motto = "BITCOIN WRITES · SCRIBE SEALS · ";
+  const ring = (r, w, dash, rot, o = 1) =>
+    `<g transform="rotate(${rot} ${C} ${C})" opacity="${o}">
+       <circle cx="${C + .7}" cy="${C + .9}" r="${r}" fill="none" stroke="#6d2a0a" stroke-opacity=".55" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/>
+       <circle cx="${C - .45}" cy="${C - .6}" r="${r}" fill="none" stroke="#ffd3ad" stroke-opacity=".55" stroke-width="${w * .55}" stroke-dasharray="${dash}" stroke-linecap="round"/>
+       <circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="#c95a1a" stroke-width="${w * .8}" stroke-dasharray="${dash}" stroke-linecap="round"/>
+     </g>`;
+  const S = (fs, y, deep = false) => `
+    <text x="${C + 1.6}" y="${y + 2}" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="${fs}" fill="#5a2208" fill-opacity=".6">S</text>
+    <text x="${C - .9}" y="${y - 1.1}" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="${fs}" fill="#ffe0c2" fill-opacity=".75">S</text>
+    <text x="${C}" y="${y}" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="${fs}" fill="${deep ? "#8a330b" : "#b94e14"}">S</text>`;
+  const flat = detail === "flat";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="${id}w" cx="38%" cy="32%" r="78%">
+      <stop offset="0" stop-color="#ffb47a"/><stop offset=".35" stop-color="#f08a3c"/><stop offset=".78" stop-color="#d4621c"/><stop offset="1" stop-color="#a9450f"/>
+    </radialGradient>
+    <radialGradient id="${id}p" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e7782d"/><stop offset=".8" stop-color="#dc6c22"/><stop offset="1" stop-color="#c65a17"/>
+    </radialGradient>
+    <filter id="${id}l" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="${flat ? 1.2 : 2.6}" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="${flat ? 3 : 5}" specularConstant=".9" specularExponent="22" lighting-color="#fff1e2" result="s">
+        <fePointLight x="40" y="20" z="140"/>
+      </feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0"/>
+    </filter>
+    <filter id="${id}d" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="${flat ? 2 : 5}" stdDeviation="${flat ? 2 : 6}" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+    <path id="${id}t" d="M ${C} ${C} m -60 0 a 60 60 0 1 1 120 0 a 60 60 0 1 1 -120 0"/>
+  </defs>
+  <g filter="url(#${id}d)"><path d="${blob(C, C, R, 0x19d6689c)}" fill="url(#${id}w)" filter="url(#${id}l)"/></g>
+  <!-- pressed disc: dark rim below, light rim above -->
+  <circle cx="${C + 1.2}" cy="${C + 1.6}" r="${flat ? 58 : 66}" fill="none" stroke="#6d2a0a" stroke-opacity=".5" stroke-width="${flat ? 3 : 3.4}"/>
+  <circle cx="${C - .8}" cy="${C - 1}" r="${flat ? 58 : 66}" fill="none" stroke="#ffd0a6" stroke-opacity=".6" stroke-width="${flat ? 2 : 2.2}"/>
+  <circle cx="${C}" cy="${C}" r="${flat ? 57 : 65}" fill="url(#${id}p)"/>
+  ${detail === "full" ? `
+    <text font-family="JB" font-weight="600" font-size="9.6" letter-spacing="2.3" fill="#6d2a0a" fill-opacity=".55" transform="translate(.6 .8)"><textPath href="#${id}t" startOffset="0" textLength="372" lengthAdjust="spacing">${motto}</textPath></text>
+    <text font-family="JB" font-weight="600" font-size="9.6" letter-spacing="2.3" fill="#ffd9b8" fill-opacity=".8"><textPath href="#${id}t" startOffset="0" textLength="372" lengthAdjust="spacing">${motto}</textPath></text>
+    ${ring(50, 2.4, "1 0", 0, .9)}` : ""}
+  ${!flat ? `
+    ${ring(detail === "full" ? 43 : 48, 3.2, "16 5 7 5 24 5 11 5 19 5 9 5", -60)}
+    ${ring(detail === "full" ? 35 : 39, 2.8, "12 4 5 4 18 4 8 4", 25)}
+    ${S(detail === "full" ? 62 : 74, detail === "full" ? 121 : 125)}` : S(104, 136, true)}
+</svg>`;
+}
+
+document.getElementById("pfp").insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${seal(640, "full")}</div>`);
+document.getElementById("banner").insertAdjacentHTML("beforeend", `<div style="position:absolute;left:1065px;top:12px">${seal(476, "full")}</div>`);
+document.getElementById("sheet").innerHTML = `
+  ${seal(260, "full")}
+  <div style="display:flex;flex-direction:column;gap:22px;align-items:center">${seal(120, "mid")}${seal(48, "flat")}${seal(24, "flat")}</div>
+  <div style="display:flex;flex-direction:column;gap:28px">
+    <div class="word">${seal(72, "mid")}<span style="color:#ece7de">Scribe</span></div>
+    <div class="paper"><div class="word">${seal(64, "mid")}<span style="color:#1d1b18">Scribe</span></div>${seal(40, "flat")}</div>
+  </div>`;
 </script>
 </body></html>
