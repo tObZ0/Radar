@@ -61,7 +61,7 @@ function pot({ cx, rimY, s, seed, heapCount, rMin, rMax, dome = 1, id }) {
     <linearGradient id="${id}-b" x1="0" x2="1"><stop offset="0" stop-color="#0b4a3d"/><stop offset=".32" stop-color="#1a8068"/><stop offset="1" stop-color="#0a3f34"/></linearGradient>
     <linearGradient id="${id}-s" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-opacity=".3"/><stop offset=".16" stop-opacity="0"/><stop offset=".85" stop-opacity="0"/><stop offset="1" stop-opacity=".2"/></linearGradient>
   </defs>
-  <ellipse cx="${cx}" cy="${BB + 14 * s}" rx="${160 * s}" ry="${12 * s}" fill="#000" opacity=".22"/>
+  <ellipse cx="${cx}" cy="${BB + 14 * s}" rx="${160 * s}" ry="${12 * s}" fill="#0b4a3d" opacity=".12"/>
   <ellipse cx="${cx}" cy="${rimY}" rx="${RX}" ry="${RY}" fill="#082c25"/>
   ${placed.map((c) => coin(c.x, c.y, c.r, c.t, c.tone, c.tilt, c.rot)).join("")}
   <path d="${BODY}" fill="url(#${id}-b)"/>
@@ -83,9 +83,9 @@ function rays(cx, cy, n, len, color, opacity) {
 
 // ---------- PFP 1000x1000 ----------
 const pfp = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
-  <defs><radialGradient id="bg" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#ffd35c"/><stop offset="1" stop-color="#e09a0e"/></radialGradient></defs>
-  <rect width="1000" height="1000" fill="url(#bg)"/>
-  ${rays(500, 430, 28, 900, "#fff3c4", 0.28)}
+  <defs><radialGradient id="bg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e3f3ec"/><stop offset=".7" stop-color="#ffffff"/></radialGradient></defs>
+  <rect width="1000" height="1000" fill="#ffffff"/>
+  <circle cx="500" cy="520" r="440" fill="url(#bg)"/>
   ${coin(215, 225, 44, "LLY", 7, 0.88, -18)}
   ${coin(790, 215, 50, "MSTR", 3, 0.88, 14)}
   ${coin(855, 420, 32, "ARM", 4, 0.9, 10)}
@@ -115,21 +115,20 @@ const chart = (() => {
 })();
 const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="500" viewBox="0 0 1500 500">
   <defs>
-    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#062a22"/><stop offset=".55" stop-color="#0b4a3d"/><stop offset="1" stop-color="#0f6352"/></linearGradient>
-    <radialGradient id="glow" cx="1210" cy="250" r="360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd35c" stop-opacity=".55"/><stop offset="1" stop-color="#ffd35c" stop-opacity="0"/></radialGradient>
-    <linearGradient id="line" x1="0" x2="1"><stop offset="0" stop-color="#ffd35c" stop-opacity="0"/><stop offset=".5" stop-color="#ffd35c" stop-opacity=".5"/><stop offset="1" stop-color="#ffd35c" stop-opacity=".1"/></linearGradient>
+    <radialGradient id="glow" cx="1210" cy="260" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9efe6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="line" x1="0" x2="1"><stop offset="0" stop-color="#16876f" stop-opacity="0"/><stop offset=".5" stop-color="#16876f" stop-opacity=".35"/><stop offset="1" stop-color="#16876f" stop-opacity=".08"/></linearGradient>
   </defs>
-  <rect width="1500" height="500" fill="url(#bg)"/>
-  <g stroke="#ffffff" stroke-opacity=".05" stroke-width="1">${grid}</g>
+  <rect width="1500" height="500" fill="#ffffff"/>
+  <g stroke="#0b4a3d" stroke-opacity=".05" stroke-width="1">${grid}</g>
   <path d="${chart}" fill="none" stroke="url(#line)" stroke-width="3" stroke-linejoin="round"/>
   <rect width="1500" height="500" fill="url(#glow)"/>
   ${falling.join("")}
   ${pot({ cx: 1210, rimY: 280, s: 1.05, seed: 5, heapCount: 60, rMin: 14, rMax: 20, dome: 1.1, id: "b" })}
   <g font-family="Inter Display, Inter">
-    <text x="110" y="150" font-size="20" font-weight="700" letter-spacing="5" fill="#ffd35c">BUILT ON ROBINHOOD CHAIN</text>
-    <text x="104" y="262" font-size="128" font-weight="900" letter-spacing="-5" fill="#f4efe2">Stockpot</text>
-    <text x="110" y="320" font-size="30" font-weight="600" fill="#f4efe2">Launch a token. Pick its basket.</text>
-    <text x="110" y="362" font-size="30" font-weight="600" fill="#f4efe2" fill-opacity=".72">Every hour, fees buy stocks for your top 100 holders.</text>
+    <text x="110" y="150" font-size="20" font-weight="700" letter-spacing="5" fill="#16876f">BUILT ON ROBINHOOD CHAIN</text>
+    <text x="104" y="262" font-size="128" font-weight="900" letter-spacing="-5" fill="#0b4a3d">Stockpot</text>
+    <text x="110" y="320" font-size="30" font-weight="600" fill="#16201b">Launch a token. Pick its basket.</text>
+    <text x="110" y="362" font-size="30" font-weight="600" fill="#16201b" fill-opacity=".6">Every hour, fees buy stocks for your top 100 holders.</text>
   </g>
 </svg>`;
 
