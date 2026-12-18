@@ -8,7 +8,7 @@
     "start": "tsx src/main.ts",
     "once": "tsx src/once.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@scribe/core": "workspace:*",

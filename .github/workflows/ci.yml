@@ -23,6 +23,7 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate && pnpm db:migrate
+      - run: pnpm scribe:db:generate
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @radar/web build
