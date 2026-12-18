@@ -34,3 +34,11 @@ packages/chains  EVM chain registry and env overrides
 packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, explorer adapters
 packages/db      Prisma schema, migrations, idempotent ingestion helpers
 ```
+
+## SCRIBE
+
+This repository also contains **SCRIBE**, an autonomous Bitcoin intelligence agent (runes, ordinals,
+network, treasury). It lives in `apps/scribe-*` and `packages/scribe-*` and shares no code with RADAR.
+See [SCRIBE.md](SCRIBE.md) (architecture, setup, security, API), [SCRIBE_STATUS.md](SCRIBE_STATUS.md)
+and [.env.scribe.example](.env.scribe.example).
+

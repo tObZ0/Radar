@@ -50,6 +50,9 @@ export class EsploraSource implements ChainSource {
   async blockHash(height: number) {
     return (await getText(this.u(`/block-height/${height}`), this.o())).trim();
   }
+  blockTxids(hash: string) {
+    return getJson<string[]>(this.u(`/block/${hash}/txids`), this.o());
+  }
   async blockTxid(hash: string, index: number) {
     return (await getText(this.u(`/block/${hash}/txid/${index}`), this.o())).trim();
   }

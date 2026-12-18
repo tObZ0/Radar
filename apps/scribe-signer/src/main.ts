@@ -8,8 +8,12 @@ const env = process.env;
 const secret = env.SIGNER_SHARED_SECRET;
 if (!secret || secret.length < 32) throw new Error("SIGNER_SHARED_SECRET (≥ 32 chars) is required");
 
+const NETWORKS: SignerNetwork[] = ["mainnet", "testnet", "signet", "regtest"];
 const network = (env.SIGNER_NETWORK ?? "mainnet") as SignerNetwork;
-const key = env.SIGNER_WIF ? TreasuryKey.fromWif(env.SIGNER_WIF, (env.SIGNER_ADDRESS_TYPE ?? "p2tr") as AddressType, network) : null;
+if (!NETWORKS.includes(network)) throw new Error(`SIGNER_NETWORK must be one of ${NETWORKS.join(", ")}`);
+const addressType = (env.SIGNER_ADDRESS_TYPE ?? "p2tr") as AddressType;
+if (addressType !== "p2tr" && addressType !== "p2wpkh") throw new Error("SIGNER_ADDRESS_TYPE must be p2tr or p2wpkh");
+const key = env.SIGNER_WIF ? TreasuryKey.fromWif(env.SIGNER_WIF, addressType, network) : null;
 // The key is held only in this process; drop it from the environment so child processes and dumps cannot see it.
 delete process.env.SIGNER_WIF;
 

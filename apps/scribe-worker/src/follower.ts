@@ -158,9 +158,11 @@ async function detect(ctx: Ctx, intel: BlockIntel, prevBlock: { height: number; 
 
 /** Persist a candidate event (duplicate subjectKey = no-op). Below threshold → ROUTINE. */
 export async function storeEvent(ctx: Ctx, ev: CandidateEvent, minScore: number): Promise<boolean> {
-  try {
-    await ctx.db.detectedEvent.create({
-      data: {
+  // skipDuplicates: a subject already recorded (e.g. a mint surge in the same window) is a no-op.
+  const r = await ctx.db.detectedEvent.createMany({
+    skipDuplicates: true,
+    data: [
+      {
         type: ev.type,
         subjectKey: ev.subjectKey,
         score: ev.score,
@@ -173,11 +175,8 @@ export async function storeEvent(ctx: Ctx, ev: CandidateEvent, minScore: number)
         data: ev.data as Prisma.InputJsonValue,
         processedAt: ev.score >= minScore ? null : new Date(),
       },
-    });
-    return true;
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return false;
-    throw e;
-  }
+    ],
+  });
+  return r.count > 0;
 }
 

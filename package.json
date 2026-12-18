@@ -11,7 +11,20 @@
     "test:e2e": "pnpm --filter @radar/web test:e2e",
     "db:generate": "pnpm --filter @radar/db generate",
     "db:migrate": "pnpm --filter @radar/db migrate:deploy",
-    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev"
+    "db:migrate:dev": "pnpm --filter @radar/db migrate:dev",
+    "scribe:dev": "pnpm --filter @scribe/web dev",
+    "scribe:build": "pnpm --filter @scribe/web build",
+    "scribe:start": "pnpm --filter @scribe/web start",
+    "scribe:worker": "pnpm --filter @scribe/worker start",
+    "scribe:worker:once": "pnpm --filter @scribe/worker once",
+    "scribe:signer": "pnpm --filter @scribe/signer start",
+    "scribe:admin": "pnpm --filter @scribe/web admin:create",
+    "scribe:db:generate": "pnpm --filter @scribe/db generate",
+    "scribe:db:migrate": "pnpm --filter @scribe/db migrate:deploy",
+    "scribe:db:migrate:dev": "pnpm --filter @scribe/db migrate:dev",
+    "scribe:test": "pnpm --filter \"@scribe/*\" test",
+    "scribe:typecheck": "pnpm --filter \"@scribe/*\" typecheck",
+    "scribe:e2e": "pnpm --filter @scribe/web test:e2e"
   },
   "devDependencies": {
     "@types/node": "22.18.0",

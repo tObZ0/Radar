@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/newsreader/wght-italic.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Scribe design tokens.
+  Warm paper and charcoal ink, stone neutrals, one restrained bronze accent.
+  Hierarchy comes from type, spacing and hairlines — not from boxes and color.
+*/
+:root {
+  --paper: #f5f2ec;
+  --paper-raised: #fbf9f5;
+  --paper-sunk: #eeeae2;
+  --ink: #1d1b18;
+  --ink-2: #4a4640;
+  --stone: #777065;
+  --stone-2: #a29b8f;
+  --rule: #e1dbcf;
+  --rule-strong: #cfc7b8;
+  --bronze: #8a5f36;
+  --bronze-2: #a87a4c;
+  --bronze-wash: #efe4d4;
+  --moss: #4d6a48;
+  --rust: #9a4a3a;
+  --amber: #946f25;
+  --shadow-1: 0 1px 0 rgba(29, 27, 24, 0.04), 0 1px 2px rgba(29, 27, 24, 0.05);
+  --shadow-2: 0 1px 0 rgba(29, 27, 24, 0.03), 0 8px 24px -12px rgba(29, 27, 24, 0.18);
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #141311;
+  --paper-raised: #1b1a17;
+  --paper-sunk: #100f0d;
+  --ink: #ece7de;
+  --ink-2: #c4bdb1;
+  --stone: #9c9487;
+  --stone-2: #6f685d;
+  --rule: #2a2723;
+  --rule-strong: #3a362f;
+  --bronze: #c69663;
+  --bronze-2: #d9ad7c;
+  --bronze-wash: #2a2119;
+  --moss: #8aa982;
+  --rust: #d38a77;
+  --amber: #d2ac5e;
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 1px 0 rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-raised: var(--paper-raised);
+  --color-sunk: var(--paper-sunk);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-stone: var(--stone);
+  --color-stone-2: var(--stone-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-bronze: var(--bronze);
+  --color-bronze-2: var(--bronze-2);
+  --color-bronze-wash: var(--bronze-wash);
+  --color-moss: var(--moss);
+  --color-rust: var(--rust);
+  --color-amber: var(--amber);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --shadow-soft: var(--shadow-1);
+  --shadow-lift: var(--shadow-2);
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+::selection {
+  background: var(--bronze-wash);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--bronze);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small caps label used for section eyebrows */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stone);
+  font-weight: 500;
+}
+
+.serif {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+}
+
+.hairline {
+  border-color: var(--rule);
+}
+
+/* Live pulse — restrained, bronze, respects reduced motion */
+@keyframes scribe-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bronze) 45%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.pulse {
+  animation: scribe-pulse 2.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* Prose for AI answers and observation bodies */
+.prose-scribe h3 { font-family: var(--font-serif); font-size: 1.05rem; margin: 1.1rem 0 0.35rem; font-weight: 500; }
+.prose-scribe p { margin: 0.5rem 0; }
+.prose-scribe ul { margin: 0.35rem 0 0.35rem 1.1rem; list-style: disc; }
+.prose-scribe li { margin: 0.2rem 0; }
+.prose-scribe li::marker { color: var(--stone-2); }
+.prose-scribe code { font-family: var(--font-mono); font-size: 0.82em; background: var(--paper-sunk); padding: 0.1em 0.35em; border-radius: 4px; word-break: break-all; }
+.prose-scribe pre { font-family: var(--font-mono); font-size: 12px; background: var(--paper-sunk); padding: 0.75rem; border-radius: 8px; overflow-x: auto; border: 1px solid var(--rule); }
+.prose-scribe pre code { background: none; padding: 0; }
+.prose-scribe a { color: var(--bronze); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.prose-scribe strong { font-weight: 600; }
+
+/* Inputs */
+@layer components {
+.field {
+  height: 2.5rem;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-raised);
+  padding: 0 0.85rem;
+  font-size: 14px;
+  color: var(--ink);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.field::placeholder { color: var(--stone-2); }
+.field:focus { outline: none; border-color: var(--bronze-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bronze) 14%, transparent); }
+select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--stone) 50%), linear-gradient(135deg, var(--stone) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2rem; }
+}

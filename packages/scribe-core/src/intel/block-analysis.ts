@@ -211,6 +211,13 @@ function runeEventsFor(tx: Tx, txIndex: number, height: number, art: Artifact): 
   return { events, etching };
 }
 
+/** Rune events for one transaction at its true position in a block (ids like `0:0` resolve to height:txIndex). */
+export function runeEventsForTx(tx: Tx, txIndex: number, height: number): { events: RuneEvent[]; etching: EtchingRecord | null } | null {
+  const art = decipher(tx);
+  if (!art) return null;
+  return runeEventsFor(tx, txIndex, height, art);
+}
+
 /** Decode the etching in a single transaction at a known position (used to backfill older runes). */
 export function etchingFromTx(tx: Tx, txIndex: number, height: number): EtchingRecord | null {
   const art = decipher(tx);
