@@ -40,15 +40,15 @@ document.getElementById("pfp").innerHTML=`<div style="position:absolute;left:50%
  <div class="mono" style="position:absolute;left:0;right:0;bottom:118px;text-align:center;font-size:15px;letter-spacing:.32em;opacity:.75">WRITTEN BY BLOCK 0</div>`;
 // Banner: headline left; on the right a ledger line where the latest real blocks each sign their glyph.
 const glyphs=RECENT.map(([h,hash])=>{const g=glyphFromHash(hash,{w:240,h:200,nib:15});return `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
-  <svg width="132" height="110" viewBox="0 0 240 200"><path d="${g.d}" fill="#f08a3c" opacity=".92"/><circle cx="${g.end[0]+10}" cy="${g.end[1]+6}" r="3.6" fill="#f7a564"/></svg>
+  <svg width="118" height="98" viewBox="0 0 240 200"><path d="${g.d}" fill="#f08a3c" opacity=".92"/><circle cx="${g.end[0]+10}" cy="${g.end[1]+6}" r="3.6" fill="#f7a564"/></svg>
   <div class="mono" style="font-size:12.5px;letter-spacing:.12em;opacity:.8">${Number(h).toLocaleString("en-US")}</div></div>`}).join("");
 document.getElementById("banner").innerHTML=`
- <div style="position:absolute;left:100px;top:84px">
+ <div style="position:absolute;left:215px;top:92px">
    <div class="h1">Bitcoin writes.</div><div class="h2">Scribe reads the hand.</div>
    <div class="mono" style="margin-top:28px;font-size:17px;letter-spacing:.08em;display:flex;gap:14px;align-items:center"><span style="width:44px;height:2px;background:#f08a3c;border-radius:2px"></span>thescribebtc.xyz</div>
  </div>
- <div style="position:absolute;right:54px;top:118px;display:grid;grid-template-columns:repeat(3,132px);column-gap:22px;row-gap:16px">${glyphs}</div>
- <div class="mono" style="position:absolute;right:58px;top:70px;font-size:12px;letter-spacing:.28em;opacity:.55">EACH BLOCK SIGNS ITS OWN GLYPH</div>`;
+ <div style="position:absolute;right:205px;top:128px;display:grid;grid-template-columns:repeat(3,118px);column-gap:18px;row-gap:12px">${glyphs}</div>
+ <div class="mono" style="position:absolute;right:205px;top:86px;font-size:11.5px;letter-spacing:.26em;opacity:.55">EACH BLOCK SIGNS ITS OWN GLYPH</div>`;
 // Sheet: mark, sizes, lockups
 document.getElementById("sheet").innerHTML=`
  ${mark(300)}
