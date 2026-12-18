@@ -5,6 +5,9 @@ name: Scribe worker on Fly.io — status and logs
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/scribe-bitcoin-agent-j7lb0v]
+    paths: [.github/workflows/scribe-worker-fly-logs.yml]
 
 permissions:
   contents: read
