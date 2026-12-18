@@ -1,123 +1,60 @@
-<!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
 @font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-italic.woff2) format("woff2"); font-weight: 200 800; font-style: italic; }
 @font-face { font-family: "JB"; src: url(jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; }
-html, body { margin: 0; background: #05080d; }
-.card { position: relative; overflow: hidden; }
-#pfp { width: 800px; height: 800px; background: radial-gradient(circle at 50% 46%, #1a2742 0%, #0f1727 52%, #080c14 100%); }
-#banner { width: 1500px; height: 500px; background:
-  radial-gradient(ellipse 45% 85% at 83% 52%, rgba(240,138,60,.20), transparent 62%),
-  radial-gradient(ellipse 60% 120% at 10% -10%, rgba(142,175,224,.10), transparent 60%),
-  linear-gradient(180deg, #111a2c 0%, #0a0f18 100%); }
-#sheet { width: 1500px; padding: 50px 60px; box-sizing: border-box; background: #0a0f18; display: flex; gap: 48px; align-items: center; }
-.paper { background: #f5f2ec; border-radius: 22px; padding: 26px; display: flex; gap: 28px; align-items: center; }
-.word { display: flex; align-items: center; gap: 16px; }
-.word span { font-family: Newsreader; font-style: italic; font-size: 54px; letter-spacing: -.015em; }
-.copy { position: absolute; left: 110px; top: 96px; }
-.h1 { font-family: Newsreader; font-weight: 400; font-size: 90px; line-height: .98; letter-spacing: -.02em; color: #ece7de; }
-.h2 { font-family: Newsreader; font-style: italic; font-size: 90px; line-height: 1.02; letter-spacing: -.02em; color: #f08a3c; }
-.meta { margin-top: 30px; font-family: JB; font-size: 17px; letter-spacing: .08em; color: #95a0b5; display: flex; gap: 14px; align-items: center; }
-.rule { width: 46px; height: 2px; background: #f08a3c; border-radius: 2px; }
-.drift { position: absolute; left: 0; right: 0; top: 24px; font-family: JB; font-size: 13px; letter-spacing: .35em; color: rgba(236,231,222,.06); white-space: nowrap; }
-</style></head>
-<body>
-<div id="pfp" class="card"></div>
-<div style="height:16px"></div>
-<div id="banner" class="card">
-  <div class="drift" id="drift"></div>
-  <div class="copy">
-    <div class="h1">Bitcoin writes.</div>
-    <div class="h2">Scribe seals it.</div>
-    <div class="meta"><span class="rule"></span>thescribebtc.xyz</div>
-  </div>
-</div>
-<div style="height:16px"></div>
+body{margin:0;background:#05080d}
+.card{position:relative;overflow:hidden}
+#pfp{width:800px;height:800px;background:radial-gradient(circle at 50% 44%,#1a2742 0%,#0f1727 55%,#080c14 100%)}
+#banner{width:1500px;height:500px;background:radial-gradient(ellipse 50% 80% at 78% 60%,rgba(240,138,60,.12),transparent 60%),radial-gradient(ellipse 60% 120% at 8% -10%,rgba(142,175,224,.10),transparent 60%),linear-gradient(180deg,#111a2c 0%,#0a0f18 100%)}
+#sheet{width:1500px;padding:48px 60px;box-sizing:border-box;background:#0a0f18;display:flex;gap:56px;align-items:center}
+.mono{font-family:JB;color:#95a0b5}
+.h1{font-family:Newsreader;font-size:76px;line-height:1;letter-spacing:-.02em;color:#ece7de}
+.h2{font-family:Newsreader;font-style:italic;font-size:76px;line-height:1.05;letter-spacing:-.02em;color:#f08a3c}
+.word{display:flex;align-items:flex-end;gap:14px}
+.word span{font-family:Newsreader;font-style:italic;font-size:56px;letter-spacing:-.015em;line-height:1}
+.paper{background:#f5f2ec;border-radius:20px;padding:24px 30px}
+</style><script src="glyph.js"></script></head><body>
+<div id="pfp" class="card"></div><div style="height:14px"></div>
+<div id="banner" class="card"></div><div style="height:14px"></div>
 <div id="sheet"></div>
-
 <script>
-const GENESIS = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
-document.getElementById("drift").textContent = (GENESIS + "  ·  ").repeat(6);
-let uid = 0;
-function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-
-// Organic wax outline: a lumpy circle with a few pooled drips, deterministic from the genesis hash.
-function blob(cx, cy, R, seed) {
-  const r = rng(seed), waves = [];
-  for (let k = 2; k <= 9; k++) waves.push([k, (r() * 2 - 1) * (0.032 / Math.sqrt(k)) * 1.4, r() * Math.PI * 2]);
-  const drips = [[0.6, 0.10, 0.22], [2.45, 0.075, 0.18], [4.3, 0.09, 0.2]].map(([a, h, w]) => [a + (r() - .5) * .4, h, w]);
-  const pts = [];
-  for (let i = 0; i < 360; i++) {
-    const t = (i / 360) * Math.PI * 2;
-    let m = 1;
-    for (const [k, amp, ph] of waves) m += amp * Math.sin(k * t + ph);
-    for (const [a, h, w] of drips) { let d = Math.atan2(Math.sin(t - a), Math.cos(t - a)); m += h * Math.exp(-(d * d) / (2 * w * w * 0.25)); }
-    pts.push([cx + R * m * Math.cos(t), cy + R * m * Math.sin(t)]);
-  }
-  return "M" + pts.map(p => p.map(v => v.toFixed(2)).join(",")).join("L") + "Z";
+const GENESIS="000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
+const RECENT=[['980711', '0000000000000000000151bc5eaed8a37e87606c90ecbc88d46d35ca6a16b42f'], ['980712', '000000000000000000006acba19356ae3f73ae2ecd19abd9e873be37c8bbc0ae'], ['980713', '00000000000000000000b08efe9f285456d4d9461634261a039b7dfdf098bc37'], ['980714', '0000000000000000000196e6a9a103c22e37cd9caa2a13c4c79be485979e9064'], ['980715', '000000000000000000019e2e8baf6b5d170ed3d146c1b0b163f8595f3716a19b'], ['980716', '0000000000000000000179614b791715fc7a8f9133aa0302a54eb86126fde97b']];
+// The mark: the genesis block's glyph on a ruled line, with the ink drop where the pen lifted.
+function mark(size,{ink="#f08a3c",line="#ece7de",lineO=.28,nib=17,dot="#f7a564",hash=GENESIS,tile=null,showLine=true}={}){
+  const g=glyphFromHash(hash,{w:240,h:200,nib});
+  return `<svg width="${size}" height="${size*200/240}" viewBox="0 0 240 200">
+   ${tile?`<rect x="-20" y="-40" width="280" height="280" rx="60" fill="${tile}"/>`:""}
+   ${showLine?`<line x1="22" y1="166" x2="218" y2="166" stroke="${line}" stroke-opacity="${lineO}" stroke-width="2.2" stroke-linecap="round"/>`:""}
+   <path d="${g.d}" fill="${ink}"/>
+   <circle cx="${g.end[0]+10}" cy="${g.end[1]+6}" r="${nib*.26}" fill="${dot}"/></svg>`;
 }
-
-/** The seal. detail: "full" (motto + rings + S), "mid" (rings + S), "flat" (S only, for favicons). */
-function seal(size, detail = "full") {
-  const id = "s" + (uid++), C = 100, R = 82;
-  const motto = "BITCOIN WRITES · SCRIBE SEALS · ";
-  const ring = (r, w, dash, rot, o = 1) =>
-    `<g transform="rotate(${rot} ${C} ${C})" opacity="${o}">
-       <circle cx="${C + .7}" cy="${C + .9}" r="${r}" fill="none" stroke="#6d2a0a" stroke-opacity=".55" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/>
-       <circle cx="${C - .45}" cy="${C - .6}" r="${r}" fill="none" stroke="#ffd3ad" stroke-opacity=".55" stroke-width="${w * .55}" stroke-dasharray="${dash}" stroke-linecap="round"/>
-       <circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="#c95a1a" stroke-width="${w * .8}" stroke-dasharray="${dash}" stroke-linecap="round"/>
-     </g>`;
-  const S = (fs, y, deep = false) => `
-    <text x="${C + 1.6}" y="${y + 2}" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="${fs}" fill="#5a2208" fill-opacity=".6">S</text>
-    <text x="${C - .9}" y="${y - 1.1}" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="${fs}" fill="#ffe0c2" fill-opacity=".75">S</text>
-    <text x="${C}" y="${y}" text-anchor="middle" font-family="Newsreader" font-style="italic" font-weight="600" font-size="${fs}" fill="${deep ? "#8a330b" : "#b94e14"}">S</text>`;
-  const flat = detail === "flat";
-  return `<svg width="${size}" height="${size}" viewBox="0 0 200 200">
-  <defs>
-    <radialGradient id="${id}w" cx="38%" cy="32%" r="78%">
-      <stop offset="0" stop-color="#ffb47a"/><stop offset=".35" stop-color="#f08a3c"/><stop offset=".78" stop-color="#d4621c"/><stop offset="1" stop-color="#a9450f"/>
-    </radialGradient>
-    <radialGradient id="${id}p" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#e7782d"/><stop offset=".8" stop-color="#dc6c22"/><stop offset="1" stop-color="#c65a17"/>
-    </radialGradient>
-    <filter id="${id}l" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="${flat ? 1.2 : 2.6}" result="b"/>
-      <feSpecularLighting in="b" surfaceScale="${flat ? 3 : 5}" specularConstant=".9" specularExponent="22" lighting-color="#fff1e2" result="s">
-        <fePointLight x="40" y="20" z="140"/>
-      </feSpecularLighting>
-      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
-      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0"/>
-    </filter>
-    <filter id="${id}d" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="${flat ? 2 : 5}" stdDeviation="${flat ? 2 : 6}" flood-color="#000" flood-opacity=".55"/>
-    </filter>
-    <path id="${id}t" d="M ${C} ${C} m -60 0 a 60 60 0 1 1 120 0 a 60 60 0 1 1 -120 0"/>
-  </defs>
-  <g filter="url(#${id}d)"><path d="${blob(C, C, R, 0x19d6689c)}" fill="url(#${id}w)" filter="url(#${id}l)"/></g>
-  <!-- pressed disc: dark rim below, light rim above -->
-  <circle cx="${C + 1.2}" cy="${C + 1.6}" r="${flat ? 58 : 66}" fill="none" stroke="#6d2a0a" stroke-opacity=".5" stroke-width="${flat ? 3 : 3.4}"/>
-  <circle cx="${C - .8}" cy="${C - 1}" r="${flat ? 58 : 66}" fill="none" stroke="#ffd0a6" stroke-opacity=".6" stroke-width="${flat ? 2 : 2.2}"/>
-  <circle cx="${C}" cy="${C}" r="${flat ? 57 : 65}" fill="url(#${id}p)"/>
-  ${detail === "full" ? `
-    <text font-family="JB" font-weight="600" font-size="9.6" letter-spacing="2.3" fill="#6d2a0a" fill-opacity=".55" transform="translate(.6 .8)"><textPath href="#${id}t" startOffset="0" textLength="372" lengthAdjust="spacing">${motto}</textPath></text>
-    <text font-family="JB" font-weight="600" font-size="9.6" letter-spacing="2.3" fill="#ffd9b8" fill-opacity=".8"><textPath href="#${id}t" startOffset="0" textLength="372" lengthAdjust="spacing">${motto}</textPath></text>
-    ${ring(50, 2.4, "1 0", 0, .9)}` : ""}
-  ${!flat ? `
-    ${ring(detail === "full" ? 43 : 48, 3.2, "16 5 7 5 24 5 11 5 19 5 9 5", -60)}
-    ${ring(detail === "full" ? 35 : 39, 2.8, "12 4 5 4 18 4 8 4", 25)}
-    ${S(detail === "full" ? 62 : 74, detail === "full" ? 121 : 125)}` : S(104, 136, true)}
-</svg>`;
+// Square icon version (for tiles / favicons): glyph centred in a square.
+function icon(size,bg="#0f1727",nib=24){
+  const g=glyphFromHash(GENESIS,{w:240,h:200,nib});
+  return `<svg width="${size}" height="${size}" viewBox="-10 -30 260 260"><rect x="-10" y="-30" width="260" height="260" rx="58" fill="${bg}"/>
+    <path d="${g.d}" fill="#f08a3c"/><circle cx="${g.end[0]+10}" cy="${g.end[1]+6}" r="${nib*.26}" fill="#f7a564"/></svg>`;
 }
-
-document.getElementById("pfp").insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${seal(640, "full")}</div>`);
-document.getElementById("banner").insertAdjacentHTML("beforeend", `<div style="position:absolute;left:1065px;top:12px">${seal(476, "full")}</div>`);
-document.getElementById("sheet").innerHTML = `
-  ${seal(260, "full")}
-  <div style="display:flex;flex-direction:column;gap:22px;align-items:center">${seal(120, "mid")}${seal(48, "flat")}${seal(24, "flat")}</div>
-  <div style="display:flex;flex-direction:column;gap:28px">
-    <div class="word">${seal(72, "mid")}<span style="color:#ece7de">Scribe</span></div>
-    <div class="paper"><div class="word">${seal(64, "mid")}<span style="color:#1d1b18">Scribe</span></div>${seal(40, "flat")}</div>
-  </div>`;
-</script>
-</body></html>
+// Profile picture
+document.getElementById("pfp").innerHTML=`<div style="position:absolute;left:50%;top:47%;transform:translate(-50%,-50%)">${mark(600,{nib:19})}</div>
+ <div class="mono" style="position:absolute;left:0;right:0;bottom:118px;text-align:center;font-size:15px;letter-spacing:.32em;opacity:.75">WRITTEN BY BLOCK 0</div>`;
+// Banner: headline left; on the right a ledger line where the latest real blocks each sign their glyph.
+const glyphs=RECENT.map(([h,hash])=>{const g=glyphFromHash(hash,{w:240,h:200,nib:15});return `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+  <svg width="132" height="110" viewBox="0 0 240 200"><path d="${g.d}" fill="#f08a3c" opacity=".92"/><circle cx="${g.end[0]+10}" cy="${g.end[1]+6}" r="3.6" fill="#f7a564"/></svg>
+  <div class="mono" style="font-size:12.5px;letter-spacing:.12em;opacity:.8">${Number(h).toLocaleString("en-US")}</div></div>`}).join("");
+document.getElementById("banner").innerHTML=`
+ <div style="position:absolute;left:100px;top:84px">
+   <div class="h1">Bitcoin writes.</div><div class="h2">Scribe reads the hand.</div>
+   <div class="mono" style="margin-top:28px;font-size:17px;letter-spacing:.08em;display:flex;gap:14px;align-items:center"><span style="width:44px;height:2px;background:#f08a3c;border-radius:2px"></span>thescribebtc.xyz</div>
+ </div>
+ <div style="position:absolute;right:54px;top:118px;display:grid;grid-template-columns:repeat(3,132px);column-gap:22px;row-gap:16px">${glyphs}</div>
+ <div class="mono" style="position:absolute;right:58px;top:70px;font-size:12px;letter-spacing:.28em;opacity:.55">EACH BLOCK SIGNS ITS OWN GLYPH</div>`;
+// Sheet: mark, sizes, lockups
+document.getElementById("sheet").innerHTML=`
+ ${mark(300)}
+ <div style="display:flex;flex-direction:column;gap:20px;align-items:center">${icon(112)}${icon(48,"#0f1727",30)}${icon(24,"#0f1727",34)}</div>
+ <div style="display:flex;flex-direction:column;gap:30px">
+   <div class="word">${mark(96,{nib:20,lineO:.35})}<span style="color:#ece7de">Scribe</span></div>
+   <div class="paper"><div class="word">${mark(88,{nib:20,ink:"#d9691f",dot:"#d9691f",line:"#1d1b18",lineO:.3})}<span style="color:#1d1b18">Scribe</span></div></div>
+ </div>`;
+</script></body></html>
