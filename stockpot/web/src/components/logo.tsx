@@ -1,21 +1,21 @@
-export function PotMark({ size = 28 }: { size?: number }) {
+/** Mark: a pot drawn as a segmented basket, the same three parts the product shows. */
+export function PotMark({ size = 26 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect x="4" y="12" width="24" height="15" rx="6" fill="var(--color-pot)" />
-      <rect x="2" y="10" width="28" height="4" rx="2" fill="var(--color-ink)" />
-      <circle cx="11" cy="8" r="3.2" fill="var(--color-gold)" />
-      <circle cx="18" cy="6.5" r="3.6" fill="#7cc4a4" />
-      <circle cx="23.5" cy="8.5" r="2.6" fill="var(--color-gold)" />
-      <path d="M9 20h14" stroke="#fff" strokeOpacity=".35" strokeWidth="2" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>
+      <rect width="26" height="26" rx="7" fill="var(--color-ink)" />
+      <rect x="5" y="9" width="7" height="10" rx="1.5" fill="#16876f" />
+      <rect x="13" y="9" width="4.5" height="10" rx="1.5" fill="#d69a12" />
+      <rect x="18.5" y="9" width="2.5" height="10" rx="1.25" fill="#3f63b8" />
+      <rect x="4" y="6" width="18" height="1.6" rx=".8" fill="#f6f3ec" />
     </svg>
   );
 }
 
 export function Wordmark() {
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-2.5">
       <PotMark />
-      <span className="text-lg font-extrabold tracking-tight">Stockpot</span>
+      <span className="text-[17px] font-bold tracking-tight">Stockpot</span>
     </span>
   );
 }

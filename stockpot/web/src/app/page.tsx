@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { PotVisual } from "@/components/pot-visual";
-import { TickerTape } from "@/components/ticker-tape";
+import { BasketPreview } from "@/components/basket-preview";
+import { FactStrip } from "@/components/fact-strip";
 import { TokenGrid } from "@/components/token-grid";
 import { FeeSplit } from "@/components/fee-split";
 
@@ -58,11 +58,11 @@ export default function Home() {
           </div>
         </div>
         <div className="flex justify-center">
-          <PotVisual />
+          <BasketPreview />
         </div>
       </section>
 
-      <TickerTape />
+      <FactStrip />
 
       <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <h2 className="text-3xl font-extrabold tracking-tight">How it works</h2>

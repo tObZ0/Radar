@@ -9,7 +9,7 @@ import { launchpadAbi, tokenAbi, vaultAbi } from "@stockpot/abi";
 import { contracts, ETH_ASSET, explorerLink } from "@/lib/config";
 import { useAssets, useFees, useToken } from "@/lib/hooks";
 import { countdown, fmtEth, fmtTokens, pct, short } from "@/lib/format";
-import { BasketBar } from "@/components/basket-bar";
+import { BasketBreakdownFromChain } from "@/components/basket-bar";
 import { ConnectButton } from "@/components/connect";
 
 export default function TokenPage({ params }: { params: Promise<{ address: string }> }) {
@@ -98,8 +98,8 @@ function TokenView({ token }: { token: Address }) {
             </div>
             <div className="rounded-2xl border border-line bg-card p-6">
               <div className="font-bold">Holder basket</div>
-              <p className="mt-0.5 text-sm text-muted">Each round the pot is spent in these proportions.</p>
-              {t.basket && <div className="mt-4"><BasketBar assets={t.basket.assets} weights={t.basket.weights} /></div>}
+              <p className="mt-0.5 text-sm text-muted">Each round the whole pot is spent in these proportions.</p>
+              {t.basket && <div className="mt-4"><BasketBreakdownFromChain assets={t.basket.assets} weights={t.basket.weights} potWei={t.pot} /></div>}
             </div>
           </div>
 

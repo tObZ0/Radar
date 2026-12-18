@@ -20,13 +20,6 @@ html { background: var(--color-paper); color: var(--color-ink); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--color-gold-soft); }
 
-@keyframes steam { 0% { transform: translateY(0); opacity: 0 } 30% { opacity: .55 } 100% { transform: translateY(-18px); opacity: 0 } }
-.steam { animation: steam 3.2s ease-in-out infinite; }
-@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
-.bob { animation: bob 4s ease-in-out infinite; }
-@keyframes tape { from { transform: translateX(0) } to { transform: translateX(-50%) } }
-.tape { animation: tape 40s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .steam, .bob, .tape { animation: none } }
 
 input, select, textarea { outline: none; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {

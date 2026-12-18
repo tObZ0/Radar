@@ -8,7 +8,7 @@ import { launchpadAbi } from "@stockpot/abi";
 import { contracts, deployed } from "@/lib/config";
 import { useAssets, useFees } from "@/lib/hooks";
 import { CATEGORIES, encodeMetadata } from "@/lib/metadata";
-import { PALETTE } from "@/components/basket-bar";
+import { slotColor } from "@/lib/assets";
 import { ConnectButton } from "@/components/connect";
 
 interface Slot {
@@ -150,7 +150,7 @@ export default function LaunchPage() {
             <div className="space-y-3">
               {basket.map((b, i) => (
                 <div key={i} className="flex items-center gap-3">
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: PALETTE[i % PALETTE.length] }} />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: slotColor(i) }} />
                   <select className={`${input} font-mono`} value={b.asset} onChange={(e) => updateSlot(i, { asset: e.target.value })}>
                     {enabled.map((a) => (
                       <option key={a.address} value={a.address} disabled={basket.some((s, j) => j !== i && s.asset === a.address)}>{a.symbol}</option>
