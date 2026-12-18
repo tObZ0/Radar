@@ -1,6 +1,6 @@
 name: Scribe worker on Fly.io — status and logs
 
-# Read-only: prints the Fly app's status, its machines and the most recent log lines.
+# Read-only (run by pushing a change to this file): prints the Fly app's status, its machines and the most recent log lines.
 # Secrets referenced below are masked by GitHub if they ever appear in the output.
 
 on:
