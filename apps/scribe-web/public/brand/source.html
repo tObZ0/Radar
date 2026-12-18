@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-italic.woff2) format("woff2"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: "JB"; src: url(jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; }
+html, body { margin: 0; background: #000; }
+.card { position: relative; overflow: hidden; background: #0c121d; }
+#pfp { width: 800px; height: 800px; }
+#banner { width: 1500px; height: 500px; }
+.bg { position: absolute; inset: 0; }
+svg { position: absolute; }
+.hash { position: absolute; left: 0; right: 0; font-family: JB; font-size: 13px; letter-spacing: .35em; color: rgba(236,231,222,.07); white-space: nowrap; }
+.copy { position: absolute; left: 110px; top: 92px; }
+.h1 { font-family: Newsreader; font-weight: 400; font-size: 92px; line-height: .98; letter-spacing: -.02em; color: #ece7de; }
+.h2 { font-family: Newsreader; font-style: italic; font-weight: 400; font-size: 92px; line-height: 1.02; letter-spacing: -.02em; color: #f08a3c; }
+.under { margin-top: 10px; }
+.meta { margin-top: 26px; font-family: JB; font-size: 17px; letter-spacing: .08em; color: #95a0b5; display: flex; gap: 14px; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #f08a3c; box-shadow: 0 0 14px #f08a3c; }
+</style></head>
+<body>
+<div id="pfp" class="card">
+  <div class="bg" style="background: radial-gradient(circle at 50% 50%, #1b2a47 0%, #101826 55%, #0a0f18 100%);"></div>
+  <svg id="pfpRings" width="800" height="800" viewBox="0 0 800 800"></svg>
+  <svg width="800" height="800" viewBox="0 0 32 32" style="left:0;top:0">
+    <g transform="translate(16 16) scale(.46) translate(-16 -16)">
+      <circle cx="16" cy="16" r="15" fill="#0c121d" fill-opacity=".92" stroke="#ece7de" stroke-opacity=".28" stroke-width=".55"/>
+      <path d="M7 21.5h18" stroke="#ece7de" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/>
+      <path d="M11 22c3.2-4.6 6.6-9.4 11.5-13.5" stroke="#f08a3c" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <circle cx="22.6" cy="8.4" r="1.5" fill="#f7a564"/>
+    </g>
+  </svg>
+</div>
+
+<div style="height:20px"></div>
+
+<div id="banner" class="card">
+  <div class="bg" style="background:
+    radial-gradient(ellipse 60% 90% at 88% 50%, rgba(240,138,60,.16), transparent 60%),
+    radial-gradient(ellipse 70% 100% at 20% 0%, rgba(142,175,224,.12), transparent 60%),
+    linear-gradient(180deg, #111a2c 0%, #0c121d 100%);"></div>
+  <div class="hash" style="top:26px" id="hash1"></div>
+  <svg id="bannerRings" width="1500" height="500" viewBox="0 0 1500 500"></svg>
+  <div class="copy">
+    <div class="h1">Bitcoin writes.</div>
+    <div class="h2">Scribe observes.</div>
+    <svg class="under" width="540" height="14" viewBox="0 0 640 14" preserveAspectRatio="none" style="position:relative"><path d="M4 9 C 160 2, 330 12, 470 6 S 600 4, 636 7" stroke="#f08a3c" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/></svg>
+    <div class="meta"><span class="dot"></span>thescribebtc.xyz</div>
+  </div>
+</div>
+
+<script>
+// Decorative only: dash rhythm seeded from the Bitcoin genesis block hash. No figures are shown.
+const GENESIS = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
+document.getElementById("hash1").textContent = (GENESIS + " · ").repeat(6);
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function color(t) { // lapis -> violet -> rose -> ember
+  const stops = [[142,175,224],[150,140,214],[196,128,170],[240,138,60]];
+  const x = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
+  const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
+  return `rgb(${c.join(",")})`;
+}
+function rings(svg, cx, cy, r0, r1, n, seedBase, opts = {}) {
+  const ns = "http://www.w3.org/2000/svg";
+  for (let k = 0; k < n; k++) {
+    const t = k / (n - 1);
+    const r = r0 + (r1 - r0) * t;
+    const rand = rng(parseInt(GENESIS.slice((k * 2) % 56, (k * 2) % 56 + 8), 16) + seedBase);
+    const circ = 2 * Math.PI * r;
+    const segs = 10 + Math.floor(rand() * 26);
+    let dash = [];
+    for (let s = 0; s < segs; s++) dash.push((circ / segs) * (0.35 + rand() * 0.55), (circ / segs) * (0.12 + rand() * 0.3));
+    const c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r.toFixed(2));
+    c.setAttribute("fill", "none");
+    c.setAttribute("stroke", color(t));
+    c.setAttribute("stroke-width", (opts.w0 ?? 2) + rand() * (opts.wv ?? 3));
+    c.setAttribute("stroke-linecap", "round");
+    c.setAttribute("stroke-dasharray", dash.map(v => v.toFixed(1)).join(" "));
+    c.setAttribute("transform", `rotate(${(rand() * 360).toFixed(1)} ${cx} ${cy})`);
+    c.setAttribute("opacity", (0.45 + 0.5 * t).toFixed(2));
+    svg.appendChild(c);
+    if (rand() > 0.55) { // a few chain-ink dots
+      const a = rand() * Math.PI * 2, d = document.createElementNS(ns, "circle");
+      d.setAttribute("cx", cx + r * Math.cos(a)); d.setAttribute("cy", cy + r * Math.sin(a)); d.setAttribute("r", 1.6 + rand() * 1.6);
+      d.setAttribute("fill", "#ece7de"); d.setAttribute("opacity", ".7"); svg.appendChild(d);
+    }
+  }
+  // outer forming ring
+  const o = document.createElementNS(ns, "circle");
+  o.setAttribute("cx", cx); o.setAttribute("cy", cy); o.setAttribute("r", r1 + (opts.gap ?? 18));
+  o.setAttribute("fill", "none"); o.setAttribute("stroke", "#f08a3c"); o.setAttribute("stroke-width", opts.ow ?? 1.4);
+  o.setAttribute("stroke-dasharray", "2 9"); o.setAttribute("stroke-linecap", "round"); o.setAttribute("opacity", ".75");
+  svg.appendChild(o);
+  if (opts.glow) {
+    const g = document.createElementNS(ns, "circle");
+    g.setAttribute("cx", cx); g.setAttribute("cy", cy); g.setAttribute("r", r1);
+    g.setAttribute("fill", "none"); g.setAttribute("stroke", "#f08a3c"); g.setAttribute("stroke-width", 10);
+    g.setAttribute("opacity", ".12"); g.setAttribute("filter", "blur(8px)"); svg.prepend(g);
+  }
+}
+rings(document.getElementById("pfpRings"), 400, 400, 200, 345, 18, 7, { w0: 3, wv: 5, gap: 22, ow: 2.2, glow: true });
+rings(document.getElementById("bannerRings"), 1300, 250, 60, 330, 26, 3, { w0: 2, wv: 4, gap: 20, glow: true });
+</script>
+</body></html>
