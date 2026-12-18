@@ -1,11 +1,14 @@
-/** Scribe mark: a single bronze stroke crossing a ruled line — the act of writing on the ledger. */
-export function ScribeMark({ className = "size-6" }: { className?: string }) {
+import { GENESIS_GLYPH } from "./genesis-glyph";
+/**
+ * Scribe mark: the stroke the genesis block writes. Its hash, drawn as one calligraphic line with a
+ * broad pen nib, sits on a ruled line with an ink drop where the pen lifts.
+ */
+export function ScribeMark({ className = "h-6 w-[37px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" strokeOpacity=".22" />
-      <path d="M7 21.5h18" stroke="currentColor" strokeOpacity=".35" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M11 22c3.2-4.6 6.6-9.4 11.5-13.5" stroke="var(--ember)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-      <circle cx="22.6" cy="8.4" r="1.6" fill="var(--ember)" />
+    <svg viewBox="12 28 230 146" className={className} aria-hidden>
+      <line x1="22" y1="166" x2="218" y2="166" stroke="currentColor" strokeOpacity=".3" strokeWidth="5" strokeLinecap="round" />
+      <path d={GENESIS_GLYPH.d} fill="var(--ember)" />
+      <circle cx={GENESIS_GLYPH.end[0] + 10} cy={GENESIS_GLYPH.end[1] + 6} r="6" fill="var(--ember-2)" />
     </svg>
   );
 }
