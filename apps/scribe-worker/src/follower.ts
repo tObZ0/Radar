@@ -108,12 +108,21 @@ async function resolveUnknownRunes(ctx: Ctx, intel: BlockIntel) {
   await Promise.all(workers);
 }
 
-/** Fetch the etching transaction for a rune id (block:tx) and decode its metadata. */
-export async function resolveRune(ctx: Ctx, runeId: string, link = true): Promise<boolean> {
+/**
+ * Fetch the etching transaction for a rune id (block:tx) and decode its metadata.
+ * Network failures throw (and are retried). Outcomes that can never change return a status
+ * instead, so the job finishes rather than retrying forever:
+ *   - "not_an_etching": the referenced transaction carries no etching (e.g. an edict naming a
+ *     rune id that was never etched);
+ *   - "name_taken": another rune already holds that name, so this etching created nothing.
+ * Pending events are linked only when the rune row really exists.
+ */
+export type RuneResolution = "resolved" | "not_an_etching" | "name_taken";
+export async function resolveRune(ctx: Ctx, runeId: string, link = true): Promise<RuneResolution> {
   if (runeId === GENESIS_RUNE.runeId) {
     await upsertBackfilledRune(ctx.db, { ...GENESIS_RUNE, terms: { ...GENESIS_RUNE.terms } }, 1, null);
     if (link) await linkPendingRuneEvents(ctx.db, runeId);
-    return true;
+    return "resolved";
   }
   const [b, t] = runeId.split(":").map(Number) as [number, number];
   const hash = await ctx.esplora.blockHash(b);
@@ -121,10 +130,11 @@ export async function resolveRune(ctx: Ctx, runeId: string, link = true): Promis
   const tx = parseTx(await ctx.esplora.txHex(txid));
   if (tx.txid !== txid) throw new Error(`tx hex does not hash to ${txid}`);
   const fixed = etchingFromTx(tx, t, b);
-  if (!fixed) throw new Error(`tx ${txid} (${runeId}) is not a rune etching`);
-  await upsertBackfilledRune(ctx.db, fixed, b, null);
+  if (!fixed) return "not_an_etching";
+  const stored = await upsertBackfilledRune(ctx.db, fixed, b, null);
+  if (!stored) return "name_taken";
   if (link) await linkPendingRuneEvents(ctx.db, runeId);
-  return true;
+  return "resolved";
 }
 
 async function detect(ctx: Ctx, intel: BlockIntel, prevBlock: { height: number; time: number; bits: number } | null): Promise<CandidateEvent[]> {

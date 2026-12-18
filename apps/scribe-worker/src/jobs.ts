@@ -11,7 +11,7 @@ const RUNE_COMMIT_CONFIRMATIONS = 6;
 export const handlers: Record<string, Handler> = {
   /** Backfill metadata for a rune etched before Scribe started watching. */
   resolve_rune: async (ctx, p) => {
-    await resolveRune(ctx, String(p.runeId), true);
+    return { status: await resolveRune(ctx, String(p.runeId), true) };
   },
 
   /**
