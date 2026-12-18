@@ -16,7 +16,7 @@ const config: NextConfig = {
   // Monorepo: trace from the repo root and ship the Prisma query engine of the generated client.
   outputFileTracingRoot: path.join(__dirname, "../.."),
   outputFileTracingIncludes: {
-    "/**": ["../../packages/scribe-db/generated/client/*.node", "../../packages/scribe-db/generated/client/schema.prisma"],
+    "/**": ["./generated/client/*.node", "./generated/client/schema.prisma", "../../packages/scribe-db/generated/client/*.node", "../../packages/scribe-db/generated/client/schema.prisma"],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
