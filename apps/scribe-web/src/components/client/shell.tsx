@@ -56,7 +56,7 @@ export function Masthead() {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={cn("relative whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13.5px] transition-colors", active(n.href) ? "text-ink" : "text-stone hover:text-ink")}>
               {n.label}
-              {active(n.href) && <motion.span layoutId="nav-underline" className="absolute inset-x-2.5 -bottom-[17px] h-px bg-ink" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+              {active(n.href) && <motion.span layoutId="nav-underline" className="absolute inset-x-2.5 -bottom-[17px] h-[2px] rounded-full bg-ember" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
             </Link>
           ))}
         </nav>
@@ -98,7 +98,7 @@ function StatusPill({ status }: { status: Status | null }) {
   const label = !status ? "Connecting" : state === "observing" ? "Observing" : state === "paused" ? "Paused" : "Agent offline";
   return (
     <Link href="/agent" className="hidden h-9 items-center gap-2 rounded-full border border-rule bg-raised px-3 text-[12.5px] text-ink-2 shadow-soft transition-colors hover:border-rule-strong sm:inline-flex" title={status?.indexedHeight ? `Indexed through block ${status.indexedHeight}` : undefined}>
-      <span className={cn("size-2 rounded-full", state === "observing" ? "pulse bg-bronze" : state === "paused" ? "bg-amber" : "bg-stone-2")} />
+      <span className={cn("size-2 rounded-full", state === "observing" ? "pulse bg-ember" : state === "paused" ? "bg-amber" : "bg-stone-2")} />
       <span>{label}</span>
       {status?.indexedHeight ? <span className="tnum font-mono text-[11.5px] text-stone">{status.indexedHeight.toLocaleString("en-US")}</span> : null}
     </Link>

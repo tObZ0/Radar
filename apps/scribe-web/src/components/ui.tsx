@@ -25,7 +25,7 @@ export function Section({ title, eyebrow, actions, children, className, id }: { 
       {(title || eyebrow || actions) && (
         <div className="mb-5 flex items-end justify-between gap-4 border-b border-rule pb-3">
           <div>
-            {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
+            {eyebrow && <div className="eyebrow mb-1 flex items-center gap-1.5 !text-lapis"><span className="h-px w-3 bg-ember" aria-hidden />{eyebrow}</div>}
             {title && <h2 className="serif text-[1.35rem] leading-tight text-ink">{title}</h2>}
           </div>
           {actions && <div className="flex items-center gap-2 text-sm">{actions}</div>}
@@ -70,6 +70,8 @@ const toneClass = {
   moss: "border-moss/30 text-moss bg-moss/10",
   rust: "border-rust/30 text-rust bg-rust/10",
   amber: "border-amber/30 text-amber bg-amber/10",
+  ember: "border-ember/30 text-ember bg-ember-wash",
+  lapis: "border-lapis/25 text-lapis bg-lapis-wash",
   muted: "border-transparent text-stone bg-sunk",
 };
 export type Tone = keyof typeof toneClass;
@@ -125,7 +127,7 @@ export function KV({ rows, className }: { rows: [React.ReactNode, React.ReactNod
 }
 
 export function TextLink({ href, children, className, external }: { href: string; children: React.ReactNode; className?: string; external?: boolean }) {
-  const cls = cn("text-ink underline decoration-rule-strong decoration-1 underline-offset-[3px] transition-colors hover:text-bronze hover:decoration-bronze", className);
+  const cls = cn("text-lapis underline decoration-lapis/30 decoration-1 underline-offset-[3px] transition-colors hover:text-ember hover:decoration-ember", className);
   return external ? (
     <a href={href} target="_blank" rel="noreferrer noopener" className={cls}>
       {children}

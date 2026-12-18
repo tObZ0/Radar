@@ -8,8 +8,9 @@
 
 /*
   Scribe design tokens.
-  Warm paper and charcoal ink, stone neutrals, one restrained bronze accent.
-  Hierarchy comes from type, spacing and hairlines — not from boxes and color.
+  Warm paper and charcoal ink, stone neutrals, bronze plus two companions:
+  ember (Bitcoin orange, for live and "now") and lapis (deep ink-blue, for structure and links).
+  The dashboard hero sits on a "night" panel so the page opens with depth and color.
 */
 :root {
   --paper: #f5f2ec;
@@ -27,6 +28,17 @@
   --moss: #4d6a48;
   --rust: #9a4a3a;
   --amber: #946f25;
+  --ember: #d9691f;
+  --ember-2: #f08a3c;
+  --ember-wash: #fbe6d3;
+  --lapis: #2b4c7e;
+  --lapis-2: #4a6fa8;
+  --lapis-wash: #e3e9f3;
+  --night: #101826;
+  --night-2: #18233a;
+  --night-ink: #ece7de;
+  --night-dim: #95a0b5;
+  --night-rule: rgba(236, 231, 222, 0.12);
   --shadow-1: 0 1px 0 rgba(29, 27, 24, 0.04), 0 1px 2px rgba(29, 27, 24, 0.05);
   --shadow-2: 0 1px 0 rgba(29, 27, 24, 0.03), 0 8px 24px -12px rgba(29, 27, 24, 0.18);
   color-scheme: light;
@@ -48,6 +60,17 @@
   --moss: #8aa982;
   --rust: #d38a77;
   --amber: #d2ac5e;
+  --ember: #f08a3c;
+  --ember-2: #f7a564;
+  --ember-wash: #33200f;
+  --lapis: #8eafe0;
+  --lapis-2: #aac4ec;
+  --lapis-wash: #18223a;
+  --night: #0c121d;
+  --night-2: #152036;
+  --night-ink: #ece7de;
+  --night-dim: #8d98ad;
+  --night-rule: rgba(236, 231, 222, 0.1);
   --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.3);
   --shadow-2: 0 1px 0 rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
   color-scheme: dark;
@@ -69,6 +92,17 @@
   --color-moss: var(--moss);
   --color-rust: var(--rust);
   --color-amber: var(--amber);
+  --color-ember: var(--ember);
+  --color-ember-2: var(--ember-2);
+  --color-ember-wash: var(--ember-wash);
+  --color-lapis: var(--lapis);
+  --color-lapis-2: var(--lapis-2);
+  --color-lapis-wash: var(--lapis-wash);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-ink: var(--night-ink);
+  --color-night-dim: var(--night-dim);
+  --color-night-rule: var(--night-rule);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
@@ -77,7 +111,11 @@
 }
 
 html {
-  background: var(--paper);
+  background:
+    radial-gradient(1200px 520px at 85% -120px, color-mix(in srgb, var(--lapis) 9%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 0% -80px, color-mix(in srgb, var(--ember) 7%, transparent), transparent 70%),
+    var(--paper);
+  background-attachment: fixed;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -126,7 +164,7 @@ body {
 
 /* Live pulse — restrained, bronze, respects reduced motion */
 @keyframes scribe-pulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bronze) 45%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ember) 50%, transparent); }
   70% { box-shadow: 0 0 0 6px transparent; }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
@@ -166,4 +204,36 @@ body {
 .field::placeholder { color: var(--stone-2); }
 .field:focus { outline: none; border-color: var(--bronze-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bronze) 14%, transparent); }
 select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--stone) 50%), linear-gradient(135deg, var(--stone) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2rem; }
+}
+
+/* ───────────── Hero: night ledger */
+.hero-night {
+  background:
+    radial-gradient(700px 380px at 92% 10%, color-mix(in srgb, var(--ember) 26%, transparent), transparent 65%),
+    radial-gradient(620px 420px at 8% 110%, color-mix(in srgb, #3f6fc0 30%, transparent), transparent 65%),
+    linear-gradient(160deg, var(--night-2), var(--night));
+  color: var(--night-ink);
+}
+.hero-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--night-ink) 16%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+@keyframes hash-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.hash-drift { animation: hash-drift 90s linear infinite; }
+@keyframes ember-glow {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ember) 70%, transparent), 0 0 24px -4px color-mix(in srgb, var(--ember) 60%, transparent); }
+  50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ember) 90%, transparent), 0 0 38px -2px color-mix(in srgb, var(--ember) 75%, transparent); }
+}
+.ember-glow { animation: ember-glow 3.2s ease-in-out infinite; }
+@keyframes dash-march { to { stroke-dashoffset: -16; } }
+.dash-march { animation: dash-march 1.4s linear infinite; }
+.text-ember-grad {
+  background: linear-gradient(95deg, var(--ember-2), #f4b26b 55%, var(--ember));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hash-drift, .ember-glow, .dash-march { animation: none; }
 }

@@ -39,17 +39,18 @@ export async function networkNow() {
 
 export async function dashboard() {
   const since = new Date(Date.now() - 86400_000);
-  const [agent, net, latestBlock, observations, counts24, treasury, feed] = await Promise.all([
+  const [agent, net, recentBlocks, observations, counts24, treasury, feed] = await Promise.all([
     agentStatus(),
     networkNow(),
-    prisma.block.findFirst({ orderBy: { height: "desc" } }),
+    prisma.block.findMany({ orderBy: { height: "desc" }, take: 7, select: { height: true, hash: true, time: true, txCount: true, weight: true, runestones: true, inscriptions: true, pool: true } }),
     prisma.observation.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
     prisma.block.aggregate({ where: { time: { gte: since } }, _sum: { etchings: true, mints: true, transfers: true, burns: true, inscriptions: true, runestones: true }, _count: true }),
     treasuryOverview(),
     liveFeed(14),
   ]);
   const [runesNow, inscriptionsNow, notable, eventCounts] = await Promise.all([runeActivity(12, 6), inscriptionBreakdown(12), notableMovements(5), prisma.detectedEvent.groupBy({ by: ["status"], _count: true, where: { createdAt: { gte: since } } })]);
-  return { agent, net, latestBlock, observations, counts24: { blocks: counts24._count, ...counts24._sum }, treasury, feed, runesNow, inscriptionsNow, notable, eventCounts };
+  const latestBlock = recentBlocks[0] ?? null;
+  return { agent, net, latestBlock, recentBlocks: recentBlocks.map((b) => ({ ...b, time: b.time.toISOString() })), observations, counts24: { blocks: counts24._count, ...counts24._sum }, treasury, feed, runesNow, inscriptionsNow, notable, eventCounts };
 }
 
 export type FeedItem = { id: string; kind: "block" | "etching" | "event" | "movement" | "observation"; time: string; title: string; detail: string; href: string };

@@ -7,6 +7,7 @@ import { Evidence } from "@/components/evidence";
 import { BarList } from "@/components/bars";
 import { AutoRefresh, Reveal } from "@/components/client/misc";
 import { GlobalSearch } from "@/components/client/search";
+import { ChainRibbon, HashDrift, HeroHeadline } from "@/components/client/hero";
 import { fmtInt, fmtBtc, fmtHashrate, timeAgo, cn, fmtCompact } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -28,27 +29,42 @@ export default async function Dashboard() {
   return (
     <Page>
       <AutoRefresh ms={20_000} />
-      {/* Masthead line: identity and state */}
+      {/* Hero: the night ledger. Identity, state, search and the live chain. */}
       <Reveal>
-        <section className="mb-12 grid gap-8 border-b border-rule pb-10 lg:grid-cols-[1.35fr_1fr] lg:items-end">
-          <div>
-            <div className="eyebrow mb-4 flex items-center gap-2">
-              <span className={cn("size-1.5 rounded-full", observing ? "pulse bg-bronze" : d.agent.state === "paused" ? "bg-amber" : "bg-stone-2")} />
-              {observing ? "Scribe is observing" : d.agent.state === "paused" ? "Scribe is paused" : "Scribe's agent is offline"}
-              {d.agent.indexedHeight ? <span className="tnum normal-case tracking-normal text-stone">· indexed through {fmtInt(d.agent.indexedHeight)}</span> : null}
+        <section className="hero-night relative isolate mb-14 overflow-hidden rounded-[28px] px-6 pb-8 pt-12 shadow-lift sm:px-10 sm:pb-10 sm:pt-14">
+          <div className="hero-grid absolute inset-0 -z-10" aria-hidden />
+          <HashDrift hash={d.latestBlock?.hash ?? null} />
+          <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-end">
+            <div>
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-night-rule bg-white/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-night-dim">
+                <span className={cn("size-1.5 rounded-full", observing ? "pulse bg-ember" : d.agent.state === "paused" ? "bg-amber" : "bg-night-dim")} />
+                {observing ? "Scribe is observing" : d.agent.state === "paused" ? "Scribe is paused" : "Scribe's agent is offline"}
+                {d.agent.indexedHeight ? <span className="tnum normal-case tracking-normal text-night-ink/80">· through {fmtInt(d.agent.indexedHeight)}</span> : null}
+              </div>
+              <HeroHeadline />
+              <p className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-night-dim">
+                A quiet witness to the chain. Scribe reads every block itself, decodes <span className="text-ember-2">Runes</span> and <span className="text-[#9cc0ff]">Ordinals</span> from raw transactions, and writes only when something is worth recording, with the evidence attached.
+              </p>
+              <div className="mt-7 max-w-xl">
+                <GlobalSearch large placeholder="Search a block, txid, address, rune or inscription" />
+                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-night-dim">
+                  <span>{d.agent.currentActivity ?? (d.agent.online ? "Idle, waiting for the next block" : "No activity reported")}</span>
+                  {d.agent.lastHeartbeat && <span>· heartbeat {timeAgo(d.agent.lastHeartbeat)}</span>}
+                </div>
+              </div>
             </div>
-            <h1 className="serif max-w-2xl text-[2.6rem] leading-[1.04] tracking-[-0.015em] text-ink sm:text-[3.4rem]">
-              Bitcoin writes. <em className="text-bronze">Scribe observes.</em>
-            </h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-2">
-              A quiet witness to the chain. Scribe reads every block itself, decodes Runes and Ordinals from raw transactions, and writes only when something is worth recording, with the evidence attached.
-            </p>
-          </div>
-          <div className="space-y-3">
-            <GlobalSearch large placeholder="Search a block, txid, address, rune or inscription" />
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone">
-              <span>{d.agent.currentActivity ?? (d.agent.online ? "Idle, waiting for the next block" : "No activity reported")}</span>
-              {d.agent.lastHeartbeat && <span>· heartbeat {timeAgo(d.agent.lastHeartbeat)}</span>}
+
+            <div className="min-w-0">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-night-dim">The chain, as Scribe saw it</span>
+                <Link href="/network" className="text-xs text-night-dim transition-colors hover:text-night-ink">Network →</Link>
+              </div>
+              <ChainRibbon blocks={d.recentBlocks} mempoolTx={mempool?.count ?? null} fastestFee={fees?.fastest ?? null} />
+              <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-2.5">
+                <HeroChip label="Height" value={tip !== null ? fmtInt(tip) : "—"} accent="ember" />
+                <HeroChip label="Next fee" value={fees ? `${fees.fastest} sat/vB` : "—"} />
+                <HeroChip label="Runes 24h" value={fmtInt(c.runestones ?? 0)} accent="lapis" />
+              </div>
             </div>
           </div>
         </section>
@@ -87,7 +103,7 @@ export default async function Dashboard() {
                   <Reveal key={o.id} delay={i * 0.04}>
                     <Panel className="group">
                       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-stone">
-                        <Tag tone="bronze">{o.type.replace(/_/g, " ").toLowerCase()}</Tag>
+                        <Tag tone="ember">{o.type.replace(/_/g, " ").toLowerCase()}</Tag>
                         {o.blockHeight && <Link href={`/network/block/${o.blockHeight}`} className="tnum hover:text-ink">block {fmtInt(o.blockHeight)}</Link>}
                         <span>· {timeAgo(o.createdAt)}</span>
                         <span className="ml-auto">{o.generatedBy === "template" ? "template" : "written by model, grounded"}</span>
@@ -248,5 +264,17 @@ function Feed({ items }: { items: FeedItem[] }) {
         );
       })}
     </ol>
+  );
+}
+
+function HeroChip({ label, value, accent }: { label: string; value: string; accent?: "ember" | "lapis" }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-night-rule bg-white/[0.03] px-2.5 py-2.5 sm:px-3">
+      <div className="flex items-center gap-1.5 whitespace-nowrap text-[10px] uppercase tracking-[0.1em] text-night-dim sm:text-[10.5px] sm:tracking-[0.12em]">
+        {accent && <span className={cn("size-1.5 rounded-full", accent === "ember" ? "bg-ember" : "bg-[#9cc0ff]")} />}
+        {label}
+      </div>
+      <div className="serif tnum mt-1 truncate text-[1.02rem] leading-none text-night-ink sm:text-[1.2rem]">{value}</div>
+    </div>
   );
 }
