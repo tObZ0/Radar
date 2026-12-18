@@ -14,3 +14,4 @@ export * from "./treasury/policy";
 export * from "./x/client";
 export * from "./ai/index";
 export * from "./treasury/hmac";
+export * from "./auth/password";
