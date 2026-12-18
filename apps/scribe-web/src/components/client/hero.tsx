@@ -15,12 +15,13 @@ export function HeroHeadline() {
   return (
     <h1 className="serif text-[3rem] leading-[0.98] tracking-[-0.025em] sm:text-[4.6rem] xl:text-[5.4rem]">
       <span className="block">
-        {words.map((w, i) => (
-          <motion.span key={w} className="mr-[0.22em] inline-block" initial={{ opacity: 0, y: reduce ? 0 : 28, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.8, delay: 0.1 + i * 0.12, ease: EASE }}>
+        {words.map((w, i) => [
+          i > 0 ? " " : null,
+          <motion.span key={w} className="inline-block" initial={{ opacity: 0, y: reduce ? 0 : 28, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.8, delay: 0.1 + i * 0.12, ease: EASE }}>
             {w}
-          </motion.span>
-        ))}
-      </span>
+          </motion.span>,
+        ])}
+      </span>{" "}
       <motion.span className="relative inline-block pb-3" initial={{ opacity: 0, y: reduce ? 0 : 28, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.8, delay: 0.38, ease: EASE }}>
         <em className="text-ember-grad pr-2">Scribe observes.</em>
         <svg viewBox="0 0 400 24" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-[16px] w-full" aria-hidden>
