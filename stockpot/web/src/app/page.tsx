@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BasketPreview } from "@/components/basket-preview";
+import { PotVisual } from "@/components/pot-visual";
 import { FactStrip } from "@/components/fact-strip";
 import { TokenGrid } from "@/components/token-grid";
 import { FeeSplit } from "@/components/fee-split";
@@ -58,11 +59,36 @@ export default function Home() {
           </div>
         </div>
         <div className="flex justify-center">
-          <BasketPreview />
+          <PotVisual />
         </div>
       </section>
 
       <FactStrip />
+
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-20 md:grid-cols-[1fr_440px]">
+        <div>
+          <h2 className="text-3xl font-extrabold tracking-tight">Every token gets a stockpot</h2>
+          <p className="mt-3 max-w-lg leading-relaxed text-muted">
+            The token page shows exactly what holders get: what is in the pot, what each asset in the basket will buy next
+            round, and who was paid last round. Every number is read from the chain.
+          </p>
+          <ul className="mt-6 space-y-3 text-sm">
+            {[
+              "Up to five assets per basket, fixed at launch",
+              "The whole pot is spent every round, nothing is held back",
+              "Every payout is a public on-chain event",
+            ].map((x) => (
+              <li key={x} className="flex gap-3">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-pot" />
+                {x}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex justify-center md:justify-end">
+          <BasketPreview />
+        </div>
+      </section>
 
       <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <h2 className="text-3xl font-extrabold tracking-tight">How it works</h2>
