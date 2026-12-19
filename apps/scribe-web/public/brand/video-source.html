@@ -1,0 +1,157 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: "Inter"; src: url(inter-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-wght-italic.woff2) format("woff2"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: "JB"; src: url(jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; }
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0a0f18}
+#stage{position:absolute;inset:0;background:radial-gradient(ellipse 50% 70% at 72% 60%,rgba(240,138,60,.10),transparent 60%),radial-gradient(ellipse 60% 90% at 10% 0%,rgba(142,175,224,.10),transparent 60%),linear-gradient(180deg,#111a2c 0%,#0a0f18 100%);color:#ece7de;font-family:Newsreader}
+.scene{position:absolute;inset:0;opacity:0}
+.mono{font-family:JB;color:#95a0b5}
+.kick{font-family:JB;font-size:22px;letter-spacing:.3em;color:#f08a3c;text-transform:uppercase}
+.title{font-size:84px;line-height:1.05;letter-spacing:-.02em}
+.sub{font-family:Inter,system-ui,sans-serif;font-size:30px;line-height:1.45;color:#b4bccb;max-width:760px}
+.it{font-style:italic;color:#f08a3c}
+.card{border:1.5px solid rgba(236,231,222,.14);background:rgba(16,24,38,.75);border-radius:22px}
+.tag{display:flex;align-items:center;gap:18px;padding:22px 28px;font-family:JB;font-size:24px;color:#ece7de}
+.dot{width:12px;height:12px;border-radius:50%;background:#f08a3c;flex:none}
+#s1,#s2,#s3,#s4,#s5{top:50px;bottom:-50px}
+#bar{position:absolute;left:0;bottom:0;height:4px;background:#f08a3c}
+#steps{position:absolute;left:120px;top:70px;display:flex;gap:14px}
+#steps i{display:block;width:44px;height:4px;border-radius:2px;background:rgba(236,231,222,.16)}
+#steps i.on{background:#f08a3c}
+#brand{position:absolute;right:120px;top:56px;display:flex;align-items:center;gap:12px;font-style:italic;font-size:34px;opacity:.9}
+</style><script src="glyph.js"></script></head><body><div id="stage">
+<div id="steps"><i></i><i></i><i></i><i></i><i></i></div>
+<div id="brand"></div>
+
+<!-- 0 intro -->
+<div class="scene" id="s0"><div style="position:absolute;left:0;right:0;top:360px;text-align:center">
+  <div class="title" style="font-size:120px" id="i1">Bitcoin writes.</div>
+  <div class="title it" style="font-size:120px" id="i2">Scribe reads.</div>
+  <div class="kick" style="margin-top:46px;color:#95a0b5" id="i3">How it works</div></div></div>
+
+<!-- 1 block lands -->
+<div class="scene" id="s1">
+  <div style="position:absolute;left:120px;top:250px"><div class="kick">01 · A block lands</div>
+    <div class="title" style="margin-top:26px">Scribe reads the<br><span class="it">raw block itself.</span></div>
+    <div class="sub" style="margin-top:34px">Every new block is fetched and checked against its merkle root before a single byte is trusted.</div></div>
+  <div class="card" id="blk" style="position:absolute;left:1080px;top:300px;width:700px;padding:44px 48px">
+    <div class="mono" style="font-size:20px;letter-spacing:.26em">BLOCK</div>
+    <div style="font-size:96px;margin-top:6px;letter-spacing:-.02em">980,716</div>
+    <div class="mono" style="font-size:20px;letter-spacing:.26em;margin-top:26px">HASH</div>
+    <div class="mono" id="hash" style="font-size:25px;line-height:1.5;color:#ece7de;margin-top:8px;word-break:break-all;height:76px"></div>
+    <div id="merkle" style="margin-top:28px;display:flex;align-items:center;gap:14px;font-family:JB;font-size:22px;color:#8fd19e;opacity:0">
+      <span style="width:30px;height:30px;border-radius:50%;border:2px solid #8fd19e;display:grid;place-items:center;font-size:18px">✓</span>merkle root verified</div>
+  </div></div>
+
+<!-- 2 decode -->
+<div class="scene" id="s2">
+  <div style="position:absolute;left:120px;top:250px"><div class="kick">02 · Decoded on-chain</div>
+    <div class="title" style="margin-top:26px">No middleman.<br><span class="it">No guesswork.</span></div>
+    <div class="sub" style="margin-top:34px">Scribe decodes rune and inscription activity straight from the transactions, then stores it with its source.</div></div>
+  <svg id="lines" width="1920" height="1080" style="position:absolute;inset:0"></svg>
+  <div class="card" style="position:absolute;left:1000px;top:470px;width:170px;height:170px;display:grid;place-items:center">
+    <div style="text-align:center"><div class="mono" style="font-size:16px;letter-spacing:.2em">BLOCK</div><div style="font-size:40px">980,716</div></div></div>
+  <div id="tags">
+    <div class="card tag" style="position:absolute;left:1300px;top:300px"><span class="dot"></span>Runestones<span class="mono" style="font-size:19px">etch · mint · edict</span></div>
+    <div class="card tag" style="position:absolute;left:1300px;top:516px"><span class="dot" style="background:#8eafe0"></span>Inscriptions<span class="mono" style="font-size:19px">envelopes</span></div>
+    <div class="card tag" style="position:absolute;left:1300px;top:732px"><span class="dot" style="background:#f7a564"></span>Network<span class="mono" style="font-size:19px">fees · mempool</span></div>
+  </div></div>
+
+<!-- 3 observation -->
+<div class="scene" id="s3">
+  <div style="position:absolute;left:120px;top:250px"><div class="kick">03 · It notices</div>
+    <div class="title" style="margin-top:26px">Only what's unusual<br><span class="it">gets written.</span></div>
+    <div class="sub" style="margin-top:34px">Every number in an observation is checked against its evidence. If one doesn't match, the observation is rejected.</div></div>
+  <div class="card" id="obs" style="position:absolute;left:1060px;top:270px;width:720px;padding:40px 44px">
+    <div class="mono" style="font-size:19px;letter-spacing:.24em;color:#f08a3c">OBSERVATION</div>
+    <div style="margin-top:24px;display:flex;flex-direction:column;gap:16px" id="olines">
+      <div style="height:20px;border-radius:10px;background:rgba(236,231,222,.22);width:100%"></div>
+      <div style="height:20px;border-radius:10px;background:rgba(236,231,222,.22);width:86%"></div>
+      <div style="height:20px;border-radius:10px;background:rgba(236,231,222,.22);width:64%"></div></div>
+    <div style="height:1.5px;background:rgba(236,231,222,.12);margin:34px 0 26px"></div>
+    <div class="mono" style="font-size:19px;letter-spacing:.24em">EVIDENCE</div>
+    <div id="ev" style="margin-top:18px;display:flex;flex-direction:column;gap:14px;font-family:JB;font-size:22px">
+      <div><span style="color:#8fd19e">✓</span>&nbsp; block height</div><div><span style="color:#8fd19e">✓</span>&nbsp; transaction id</div><div><span style="color:#8fd19e">✓</span>&nbsp; source</div></div>
+  </div></div>
+
+<!-- 4 glyph -->
+<div class="scene" id="s4">
+  <div style="position:absolute;left:120px;top:250px"><div class="kick">04 · Every block signs</div>
+    <div class="title" style="margin-top:26px">The hash becomes<br><span class="it">a hand.</span></div>
+    <div class="sub" style="margin-top:34px">Each block's hash is drawn as its own calligraphic glyph. No two blocks write the same.</div></div>
+  <div style="position:absolute;left:1020px;top:260px;width:780px">
+    <div class="mono" id="bytes" style="font-size:22px;line-height:1.6;word-break:break-all;color:#95a0b5"></div>
+    <svg id="gl" width="780" height="520" viewBox="0 0 240 200" style="margin-top:6px"></svg>
+    <div class="mono" style="font-size:22px;letter-spacing:.14em;text-align:center;margin-top:-10px">BLOCK 980,716</div></div></div>
+
+<!-- 5 ask -->
+<div class="scene" id="s5">
+  <div style="position:absolute;left:120px;top:250px"><div class="kick">05 · Ask Scribe</div>
+    <div class="title" style="margin-top:26px">Questions answered<br><span class="it">from the chain.</span></div>
+    <div class="sub" style="margin-top:34px">Answers are built only from indexed chain data. When something isn't known, Scribe says so.</div></div>
+  <div class="card" style="position:absolute;left:1060px;top:420px;width:720px;padding:30px 36px;display:flex;align-items:center;gap:18px">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#95a0b5" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <div id="q" style="font-family:Inter,system-ui,sans-serif;font-size:30px;color:#ece7de;white-space:nowrap;overflow:hidden"></div></div>
+  <div id="badges" style="position:absolute;left:1060px;top:580px;display:flex;gap:16px;font-family:JB;font-size:20px;letter-spacing:.14em">
+    <span class="card" style="padding:12px 20px;color:#8fd19e;border-color:rgba(143,209,158,.4)">● LIVE</span>
+    <span class="card" style="padding:12px 20px;color:#95a0b5">○ UNAVAILABLE</span></div></div>
+
+<!-- 6 outro -->
+<div class="scene" id="s6"><div style="position:absolute;left:0;right:0;top:250px;text-align:center">
+  <div id="omark" style="display:inline-block"></div>
+  <div class="title" style="font-size:72px;margin-top:20px">No predictions. No advice.</div>
+  <div class="title it" style="font-size:72px">Only what the chain records.</div>
+  <div class="mono" style="font-size:30px;letter-spacing:.12em;margin-top:52px;color:#ece7de">thescribebtc.xyz</div></div></div>
+
+<div id="bar"></div>
+</div>
+<script>
+const GEN="000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f";
+const H="0000000000000000000179614b791715fc7a8f9133aa0302a54eb86126fde97b";
+const segs=d=>d.split(/(?=M)/);
+const gen=glyphFromHash(GEN,{w:240,h:200,nib:17}), blk=glyphFromHash(H,{w:240,h:200,nib:15});
+const genS=segs(gen.d), blkS=segs(blk.d);
+function markSvg(size,n){return `<svg width="${size}" height="${size*200/240}" viewBox="0 0 240 200"><line x1="22" y1="166" x2="218" y2="166" stroke="#ece7de" stroke-opacity=".28" stroke-width="2.2" stroke-linecap="round"/><path d="${genS.slice(0,n).join("")}" fill="#f08a3c"/>${n>=genS.length?`<circle cx="${gen.end[0]+10}" cy="${gen.end[1]+6}" r="4.4" fill="#f7a564"/>`:""}</svg>`}
+document.getElementById("brand").innerHTML=markSvg(54,1e9)+"Scribe";
+const $=id=>document.getElementById(id);
+const cl=x=>Math.max(0,Math.min(1,x)), ease=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}, eo=x=>1-Math.pow(1-cl(x),3);
+// scene windows (seconds)
+const S=[[0,4],[4,10.5],[10.5,17],[17,23.5],[23.5,30],[30,35.5],[35.5,42]];
+const DUR=42;
+function fade(t,[a,b]){const f=.55;return a===0?cl((b-t)/f):cl(Math.min((t-a)/f,(b-t)/f,1)) * (b===DUR?1/cl((b-t)/f||1)*cl((t-a)/f):1)}
+function vis(t,[a,b]){if(t<a||t>b)return 0;const f=.55;let o=1;if(a>0)o=Math.min(o,(t-a)/f);if(b<DUR)o=Math.min(o,(b-t)/f);return cl(o)}
+function render(t){
+  S.forEach((w,i)=>{const o=vis(t,w),el=$("s"+i);el.style.opacity=o;el.style.transform=`translateY(${(1-eo(o))*18}px)`});
+  $("bar").style.width=(t/DUR*100)+"%";
+  const step=S.findIndex(([a,b])=>t>=a&&t<b);
+  [...document.querySelectorAll("#steps i")].forEach((e,i)=>e.className=(step>=1&&step-1>=i&&step<=5)?"on":"");
+  $("steps").style.opacity=(step>=1&&step<=5)?1:0; $("brand").style.opacity=(step>=1&&step<=5)?.9:0;
+  // s0
+  $("i1").style.opacity=eo((t-.2)/.8); $("i2").style.opacity=eo((t-1.2)/.8); $("i3").style.opacity=eo((t-2.2)/.8);
+  // s1
+  let l=t-S[1][0]; $("blk").style.transform=`translateX(${(1-eo(l/1))*80}px)`; $("blk").style.opacity=eo(l/1);
+  const n=Math.floor(cl((l-.9)/2.2)*64); $("hash").innerHTML=`<span style="color:#56607a">${H.slice(0,Math.min(n,19))}</span>${n>19?H.slice(19,n):""}`;
+  $("merkle").style.opacity=eo((l-3.4)/.6);
+  // s2
+  l=t-S[2][0]; const sv=$("lines"); let s="";
+  [[333],[549],[765]].forEach(([y],i)=>{const p=eo((l-.6-i*.45)/.9);const x0=1170,y0=555,x1=1300;const xm=x0+(x1-x0)*p, ym=y0+(y-y0)*p;
+    s+=`<path d="M${x0} ${y0} L${xm} ${ym}" stroke="#f08a3c" stroke-opacity=".55" stroke-width="2.5" fill="none"/>`});
+  sv.innerHTML=s; [...$("tags").children].forEach((e,i)=>{const p=eo((l-1.2-i*.45)/.6);e.style.opacity=p;e.style.transform=`translateX(${(1-p)*30}px)`});
+  // s3
+  l=t-S[3][0]; [...$("olines").children].forEach((e,i)=>{e.style.transformOrigin="left";e.style.transform=`scaleX(${eo((l-.6-i*.3)/.7)})`});
+  [...$("ev").children].forEach((e,i)=>{e.style.opacity=eo((l-2-i*.5)/.5)});
+  // s4
+  l=t-S[4][0]; const hb=Math.floor(cl((l-.3)/1.2)*64); $("bytes").textContent=H.slice(0,hb);
+  $("bytes").style.opacity=1-.6*eo((l-1.8)/.6);
+  const k=Math.floor(cl((l-1.6)/3)*blkS.length);
+  $("gl").innerHTML=`<line x1="22" y1="166" x2="218" y2="166" stroke="#ece7de" stroke-opacity=".25" stroke-width="1.6" stroke-linecap="round"/><path d="${blkS.slice(0,k).join("")}" fill="#f08a3c"/>${k>=blkS.length?`<circle cx="${blk.end[0]+10}" cy="${blk.end[1]+6}" r="3.6" fill="#f7a564" opacity="${eo((l-4.7)/.3)}"/>`:""}`;
+  // s5
+  l=t-S[5][0]; const Q="What happened in the latest block?"; const qn=Math.floor(cl((l-.6)/1.8)*Q.length);
+  $("q").innerHTML=Q.slice(0,qn)+(l%1<.55?'<span style="color:#f08a3c">|</span>':'<span style="opacity:0">|</span>');
+  $("badges").style.opacity=eo((l-2.8)/.6);
+  // s6
+  l=t-S[6][0]; $("omark").innerHTML=markSvg(300,Math.floor(cl((l-.2)/1.8)*genS.length)+(l>2.1?1e9:0));
+}
+window.render=render; window.DUR=DUR; render(0);
+</script></body></html>
