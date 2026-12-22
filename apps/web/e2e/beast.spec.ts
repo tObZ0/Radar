@@ -65,6 +65,6 @@ test("beast: reacts when a block lands while watching", async ({ page }) => {
   await page.goto("/beast");
   await expect(page.getByTestId("now")).toContainText("is grazing");
   await serve(page, ["graze", "frenzy"]);
-  await expect(page.getByTestId("now")).toContainText("Stomp! Block 900,001 is a frenzy.", { timeout: 30_000 });
+  await expect(page.getByTestId("now")).toContainText("Stomp! Block 900,001: frenzy.", { timeout: 30_000 });
   await expect(page.getByTestId("now")).toContainText("is in a frenzy", { timeout: 15_000 });
 });

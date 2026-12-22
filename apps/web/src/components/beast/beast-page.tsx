@@ -175,7 +175,7 @@ export function BeastPage() {
           {now && (
             <div className="mt-6" data-testid="now">
               <p role="status" key={landed} className={cn("text-2xl font-black tracking-tight", landed && "beast-land inline-block bg-[var(--ink)] px-3 py-1 text-[var(--paper)]")}>
-                {landed ? `Stomp! Block ${num(landed)} is a ${COPY[now.mood].label.toLowerCase()}.` : `${BEAST_NAME} ${COPY[now.mood].now}.`}
+                {landed ? `Stomp! Block ${num(landed)}: ${COPY[now.mood].label.toLowerCase()}.` : `${BEAST_NAME} ${COPY[now.mood].now}.`}
               </p>
               <p className="mt-1 text-[var(--ink-soft)]">Last step <Clock since={now.timestamp} /> ago</p>
             </div>
