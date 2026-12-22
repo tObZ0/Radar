@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASELINE, GUESS_MEMORY, NEW_PLAYER, live, settle, type Block } from "@/lib/beast/life";
+import { BASELINE, live, walkerName, type Block } from "@/lib/beast/life";
 
 const chain = (tail: { gap: number; fees: number }[]): Block[] => {
   let t = 1_000_000;
@@ -19,22 +19,6 @@ describe("beast life", () => {
   });
 });
 
-describe("guesses", () => {
-  const { steps } = live(chain([{ gap: 600, fees: 1000 }, { gap: 600, fees: 9000 }]));
-  const [graze, feast] = [steps[0]!.height, steps[1]!.height];
-  it("extends the streak on a hit and resets it on a miss", () => {
-    const hit = settle({ ...NEW_PLAYER, streak: 2, best: 2, guess: { height: feast, mood: "feast" } }, steps);
-    expect(hit).toMatchObject({ guess: null, streak: 3, best: 3, right: 1, total: 1 });
-    expect(settle({ ...hit, guess: { height: graze, mood: "feast" } }, steps)).toMatchObject({ streak: 0, best: 3, right: 1, total: 2, last: { actual: "graze" } });
-  });
-  it("waits for unmined blocks and forgives very old guesses", () => {
-    const waiting = { ...NEW_PLAYER, guess: { height: feast + 1, mood: "feast" as const } };
-    expect(settle(waiting, steps)).toBe(waiting);
-    expect(settle({ ...NEW_PLAYER, streak: 4, guess: { height: feast - GUESS_MEMORY, mood: "feast" } }, steps)).toMatchObject({ guess: null, streak: 4, total: 0 });
-  });
-  it("keeps a guess that has left the trail until its block is looked up", () => {
-    const away = { ...NEW_PLAYER, streak: 1, guess: { height: 50, mood: "graze" as const } };
-    expect(settle(away, steps)).toBe(away);
-    expect(settle(away, [{ ...steps[0]!, height: 50 }, ...steps])).toMatchObject({ guess: null, streak: 2 });
-  });
+it("gives neighbouring walkers different names", () => {
+  expect(new Set(Array.from({ length: 221 }, (_, i) => walkerName(i + 1).replace(/ #.*/, ""))).size).toBe(221);
 });

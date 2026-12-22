@@ -381,3 +381,37 @@ model WorkerHeartbeat {
   info      Json     @default("{}")
   startedAt DateTime @default(now())
 }
+
+// ───────────────────────────── The beast (/beast)
+
+/// An anonymous visitor, created on their first guess or footprint.
+model BeastPlayer {
+  id              Int          @id @default(autoincrement())
+  /// SHA-256 of the browser's cookie; the cookie itself is never stored
+  tokenHash       String       @unique
+  streak          Int          @default(0)
+  best            Int          @default(0)
+  right           Int          @default(0)
+  total           Int          @default(0)
+  footprintHeight Int?
+  footprintMood   String?
+  createdAt       DateTime     @default(now())
+  guesses         BeastGuess[]
+
+  @@index([streak(sort: Desc), right(sort: Desc)])
+  @@index([footprintHeight])
+}
+
+model BeastGuess {
+  id        Int         @id @default(autoincrement())
+  playerId  Int
+  player    BeastPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  height    Int
+  mood      String
+  /// Null until the block is mined and scored
+  actual    String?
+  createdAt DateTime    @default(now())
+
+  @@unique([playerId, height])
+  @@index([height, actual])
+}

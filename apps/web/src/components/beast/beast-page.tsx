@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { BIRTH_HEIGHT, MOODS, NEW_PLAYER, settle, type Life, type Mood, type Player, type Step } from "@/lib/beast/life";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BIRTH_HEIGHT, MOODS, walkerName, type Game, type Life, type Me, type Mood, type Step } from "@/lib/beast/life";
 import { BEAST_NAME } from "@/lib/beast/name";
 import { api } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ const COPY: Record<Mood, { label: string; now: string; rule: string; color: stri
   famine: { label: "Famine", now: "is starving", rule: "Fees at least 30% below usual", color: "#8a6a7e", track: "#eab48c" },
   frenzy: { label: "Frenzy", now: "is in a frenzy", rule: "Arrives under 2 minutes after the last block", color: "#0f6b66", track: "#0b4a4a" },
 };
-const KEY = "beast-player";
+const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 const num = (n: number) => n.toLocaleString("en-US");
 const duration = (s: number) => (s < 0 ? "moments" : s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`);
 
@@ -24,32 +24,6 @@ const describe = (s: Step) => {
   const pct = Math.round((s.ratio - 1) * 100);
   return `${num(s.txs)} transactions and ${(s.fees / 1e8).toFixed(4)} BTC in fees, ${pct === 0 ? "the usual amount" : `${Math.abs(pct)}% ${pct > 0 ? "more" : "less"} than usual`}. It came ${duration(s.gap)} after the block before.`;
 };
-
-/** Guesses and the footprint live in this browser only; there is no account and nothing to win. */
-function usePlayer(steps: Step[] | undefined) {
-  const [player, setPlayer] = useState<Player | null>(null);
-  useEffect(() => {
-    try {
-      setPlayer({ ...NEW_PLAYER, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Player>) });
-    } catch {
-      setPlayer(NEW_PLAYER);
-    }
-  }, []);
-  // A visitor who returns after the block has left the trail still gets an answer.
-  const away = player?.guess && steps && player.guess.height < steps[0]!.height ? player.guess.height : null;
-  const past = useQuery({ queryKey: ["beast", away], enabled: away !== null, queryFn: async () => (await api.get<Step>(`/api/beast/${away}`)).data, staleTime: Infinity });
-  const settled = player && steps ? settle(player, away !== null && past.data ? [past.data, ...steps] : steps) : player;
-  useEffect(() => {
-    if (!settled) return;
-    if (settled !== player) setPlayer(settled);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(settled));
-    } catch {
-      // Private browsing: the game still works until the tab closes.
-    }
-  }, [settled, player]);
-  return [settled, (p: Partial<Player>) => settled && setPlayer({ ...settled, ...p })] as const;
-}
 
 function Clock({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now());
@@ -61,7 +35,7 @@ function Clock({ since }: { since: number }) {
   return <span className="font-mono tabular-nums">{s >= 3600 && `${Math.floor(s / 3600)}:`}{String(Math.floor(s / 60) % 60).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</span>;
 }
 
-function Trail({ steps, mine }: { steps: Step[]; mine?: number }) {
+function Trail({ steps, mine, prints }: { steps: Step[]; mine?: number; prints: Record<number, number> }) {
   const latest = steps.at(-1)!;
   const [picked, setPicked] = useState<number | null>(null);
   const step = steps.find((s) => s.height === picked) ?? latest;
@@ -89,7 +63,10 @@ function Trail({ steps, mine }: { steps: Step[]; mine?: number }) {
       </ol>
       <div className="min-h-28 px-4 pb-4 sm:px-8" data-testid="step">
         <p className="text-lg font-bold">Block {num(step.height)}: {COPY[step.mood].label}</p>
-        <p className="max-w-2xl">{describe(step)}</p>
+        <p className="max-w-2xl">
+          {describe(step)}
+          {prints[step.height] ? ` ${plural(prints[step.height]!, "person", "people")} stepped in here.` : ""}
+        </p>
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-6 text-sm sm:px-8" aria-label="Footprint colours">
         {MOODS.map((m) => (
@@ -100,8 +77,11 @@ function Trail({ steps, mine }: { steps: Step[]; mine?: number }) {
   );
 }
 
-function Guess({ player, next, steps, onGuess }: { player: Player; next: number; steps: Step[]; onGuess: (m: Mood) => void }) {
-  const open = player.guess;
+function Guess({ game, next, steps, busy, error, onGuess }: { game: Game; next: number; steps: Step[]; busy: boolean; error: string | null; onGuess: (m: Mood) => void }) {
+  const { me, crowd } = game;
+  // A guess for a block that has just landed stays "open" until it is scored a moment later.
+  const open = me?.guess ?? null;
+  const calls = MOODS.reduce((n, m) => n + crowd.counts[m], 0);
   return (
     <section aria-labelledby="guess" className="min-w-0">
       <h2 id="guess" className="text-3xl font-black tracking-tight">What will it do next?</h2>
@@ -113,37 +93,70 @@ function Guess({ player, next, steps, onGuess }: { player: Player; next: number;
             <button
               key={m}
               type="button"
-              disabled={!!open}
+              disabled={!!open || busy}
               aria-pressed={chosen}
               onClick={() => onGuess(m)}
-              className={cn("border-2 border-[var(--ink)] p-4 text-left enabled:hover:bg-[var(--sun)]", chosen ? "bg-[var(--ink)] text-[var(--paper)]" : open ? "opacity-45" : "bg-[var(--paper)]")}
+              className={cn("border-2 border-[var(--ink)] p-4 text-left enabled:hover:bg-[var(--sun)]", chosen ? "bg-[var(--ink)] text-[var(--paper)]" : open ? "bg-[var(--sky)] text-[var(--ink-soft)]" : "bg-[var(--paper)]")}
             >
-              <span className="block text-xl font-bold">{COPY[m].label}</span>
+              <span className="flex items-baseline justify-between text-xl font-bold">
+                {COPY[m].label}
+                {crowd.counts[m] > 0 && <span className="text-sm">{plural(crowd.counts[m], "call")}</span>}
+              </span>
               <span className="block text-sm">{COPY[m].rule}</span>
               <span className="mt-2 block font-mono text-xs tabular-nums">{steps.filter((s) => s.mood === m).length} of the last {steps.length}</span>
+              <span className="mt-2 block h-1.5 bg-black/10"><span className="block h-full bg-[var(--toe)]" style={{ width: `${calls ? (crowd.counts[m] / calls) * 100 : 0}%` }} /></span>
             </button>
           );
         })}
       </div>
       <div role="status" className="mt-4 min-h-6" data-testid="guess-status">
-        {open ? (
+        {error ? (
+          <p className="font-bold text-[#a02a17]">{error}</p>
+        ) : open ? (
           <p>You called <b>{COPY[open.mood].label.toLowerCase()}</b> for block {num(open.height)}. This page updates when the block arrives.</p>
-        ) : player.last ? (
+        ) : me?.last ? (
           <p>
-            Block {num(player.last.height)} was a <b>{COPY[player.last.actual].label.toLowerCase()}</b>. {player.last.guess === player.last.actual ? "You called it." : `You called ${COPY[player.last.guess].label.toLowerCase()}, so your streak starts over.`}
+            Block {num(me.last.height)} was a <b>{COPY[me.last.actual].label.toLowerCase()}</b>. {me.last.guess === me.last.actual ? "You called it." : `You called ${COPY[me.last.guess].label.toLowerCase()}, so your streak starts over.`}
           </p>
         ) : null}
       </div>
-      <p className="mt-2 font-mono text-sm tabular-nums">Streak {player.streak} · Best {player.best} · {player.right} of {player.total} right</p>
+      {me && <p className="mt-2 font-mono text-sm tabular-nums">Streak {me.streak} · Best {me.best} · {me.right} of {me.total} right</p>}
+    </section>
+  );
+}
+
+function Board({ game }: { game: Game }) {
+  return (
+    <section aria-labelledby="board">
+      <h2 id="board" className="text-3xl font-black tracking-tight">Longest streaks</h2>
+      {game.board.length ? (
+        <ol className="mt-4 divide-y-2 divide-[var(--sun)]">
+          {game.board.map((p, i) => (
+            <li key={p.id} className={cn("flex items-baseline gap-3 py-2", p.id === game.me?.id && "font-bold")}>
+              <span className="w-6 font-mono tabular-nums">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{walkerName(p.id)}{p.id === game.me?.id && " (you)"}</span>
+              <span className="font-mono tabular-nums">{p.streak} in a row</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-[var(--ink-soft)]">Nobody is on a streak right now. One right call puts you on top.</p>
+      )}
     </section>
   );
 }
 
 export function BeastPage() {
-  const { data, isError, refetch, isFetching } = useQuery({ queryKey: ["beast"], queryFn: async () => (await api.get<Life>("/api/beast")).data, refetchInterval: 20_000 });
-  const [player, update] = usePlayer(data?.steps);
+  const { data, isError, refetch, isFetching } = useQuery({ queryKey: ["beast"], queryFn: async () => (await api.get<Life>("/api/beast")).data, refetchInterval: 10_000 });
   const now = data?.steps.at(-1);
-  const mark = player?.footprint;
+  const client = useQueryClient();
+  const game = useQuery({ queryKey: ["beast-game"], queryFn: async () => (await api.get<Game>("/api/beast/game")).data, refetchInterval: 10_000 });
+  // The server decides everything; an action just refreshes what it says.
+  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ["beast"] }), client.invalidateQueries({ queryKey: ["beast-game"] })]);
+  const apply = (me: Me) => client.setQueryData<Game>(["beast-game"], (g) => g && { ...g, me });
+  const guess = useMutation({ mutationFn: async (mood: Mood) => (await api.post<Me>("/api/beast/guess", { height: now!.height + 1, mood })).data, onSuccess: apply, onSettled: refresh });
+  const step = useMutation({ mutationFn: async () => (await api.post<Me>("/api/beast/footprint")).data, onSuccess: apply, onSettled: refresh });
+  const mark = game.data?.me?.footprint;
 
   // Celebrate blocks that land while the page is open, not the one it loaded with.
   const seen = useRef<number | null>(null);
@@ -205,18 +218,25 @@ export function BeastPage() {
         </div>
       </header>
 
-      {now && data && <Trail steps={data.steps} mine={mark?.height} />}
+      {now && data && <Trail steps={data.steps} mine={mark?.height} prints={game.data?.footprints.recent ?? {}} />}
 
-      {now && data && player && (
+      {now && data && !game.data && (
+        <p className="px-4 py-12 text-center text-[var(--ink-soft)] sm:px-8" role={game.isError ? "alert" : undefined}>
+          {game.isError ? "The guessing game is resting. It will be back as soon as the server responds." : "Loading the game…"}
+        </p>
+      )}
+      {now && data && game.data && (
         <main className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Guess player={player} next={now.height + 1} steps={data.steps} onGuess={(mood) => update({ guess: { height: now.height + 1, mood } })} />
+          <Guess game={game.data} next={now.height + 1} steps={data.steps} busy={guess.isPending} error={guess.error?.message ?? null} onGuess={(m) => guess.mutate(m)} />
+          <div className="space-y-12">
+          <Board game={game.data} />
           <section aria-labelledby="mark">
             <h2 id="mark" className="text-3xl font-black tracking-tight">Your footprint</h2>
             {mark ? (
               <>
               <div className="mt-4 flex items-center gap-5" data-testid="footprint">
                 <Footprint className="h-28 w-auto shrink-0" style={{ color: COPY[mark.mood].color }} />
-                <p>You joined at block <b className="tabular-nums">{num(mark.height)}</b>, a {COPY[mark.mood].label.toLowerCase()}. {now.height === mark.height ? "The trail starts here." : `${BEAST_NAME} has walked ${num(now.height - mark.height)} ${now.height - mark.height === 1 ? "step" : "steps"} since.`}</p>
+                <p>{game.data.me && <b className="block">{walkerName(game.data.me.id)}</b>}You joined at block <b className="tabular-nums">{num(mark.height)}</b>, a {COPY[mark.mood].label.toLowerCase()}. {now.height === mark.height ? "The trail starts here." : `${BEAST_NAME} has walked ${num(now.height - mark.height)} ${now.height - mark.height === 1 ? "step" : "steps"} since.`}</p>
               </div>
               <button type="button" onClick={() => void shareFootprint({ name: BEAST_NAME, ...mark, color: COPY[mark.mood].color }).catch(() => undefined)} className="mt-5 border-2 border-[var(--ink)] bg-[var(--paper)] px-5 py-3 font-bold hover:bg-[var(--sun)]">
                 Share your footprint
@@ -224,17 +244,19 @@ export function BeastPage() {
               </>
             ) : (
               <>
-                <p className="mt-2 text-[var(--ink-soft)]">Mark the block where you joined. One per browser, so pick your moment.</p>
-                <button type="button" onClick={() => update({ footprint: { height: now.height, mood: now.mood } })} className="mt-5 bg-[var(--ink)] px-5 py-3 font-bold text-[var(--paper)] hover:bg-[var(--hide)]">
+                <p className="mt-2 text-[var(--ink-soft)]">Mark the block where you joined. You only get one, so pick your moment.{game.data.footprints.total > 0 && ` ${plural(game.data.footprints.total, "person has", "people have")} stepped in so far.`}</p>
+                <button type="button" onClick={() => step.mutate()} disabled={step.isPending} className="mt-5 bg-[var(--ink)] px-5 py-3 font-bold text-[var(--paper)] hover:bg-[var(--hide)]">
                   Step in at block {num(now.height)}
                 </button>
+                {step.error && <p role="alert" className="mt-3 font-bold text-[#a02a17]">{step.error.message}</p>}
               </>
             )}
           </section>
+          </div>
         </main>
       )}
       <footer className="px-4 pb-10 text-sm text-[var(--ink-soft)] sm:px-8">
-        <p className="max-w-2xl">There is no token yet. Guessing is free and wins nothing but a streak. Your guesses and footprint are saved in this browser only. Block data from mempool.space.</p>
+        <p className="max-w-2xl">Guessing is free and wins nothing but a streak. A cookie remembers which walker you are; there is no account to make. Block data from mempool.space.</p>
       </footer>
     </div>
   );

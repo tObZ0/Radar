@@ -14,3 +14,4 @@ export const dec = (v: bigint | string | number) => new Prisma.Decimal(v.toStrin
 
 export * from "./ingest";
 export * from "./checkpoints";
+export * from "./beast";

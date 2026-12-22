@@ -57,31 +57,31 @@ export function live(blocks: Block[]): Life {
   return { steps, armour: Math.min(6, Math.floor(steps.filter((s) => s.mood === "feast").length / 4)) };
 }
 
-export interface Player {
-  guess: { height: number; mood: Mood } | null;
+/** Guesses older than this are dropped unscored. */
+export const GUESS_MEMORY = 4_320;
+
+/** One visitor's game, as the server sees it. */
+export interface Me {
+  id: number;
   streak: number;
   best: number;
   right: number;
   total: number;
-  /** Outcome of the latest settled guess. */
+  guess: { height: number; mood: Mood } | null;
   last: { height: number; guess: Mood; actual: Mood } | null;
-  /** The step during which this visitor left a footprint. */
   footprint: { height: number; mood: Mood } | null;
 }
 
-export const NEW_PLAYER: Player = { guess: null, streak: 0, best: 0, right: 0, total: 0, last: null, footprint: null };
-
-/** Guesses older than this can no longer be looked up. */
-export const GUESS_MEMORY = 4_320;
-
-/** Settles an open guess once its block is among `steps`. Guesses nobody can look up any more are dropped without breaking the streak. */
-export function settle(p: Player, steps: Step[]): Player {
-  if (!p.guess || !steps.length) return p;
-  const { height, mood } = p.guess;
-  if (height <= steps.at(-1)!.height - GUESS_MEMORY) return { ...p, guess: null };
-  const step = steps.find((s) => s.height === height);
-  if (!step) return p;
-  const hit = step.mood === mood;
-  const streak = hit ? p.streak + 1 : 0;
-  return { ...p, guess: null, streak, best: Math.max(p.best, streak), right: p.right + (hit ? 1 : 0), total: p.total + 1, last: { height, guess: mood, actual: step.mood } };
+export interface Game {
+  me: Me | null;
+  /** Everyone's calls for the next block. */
+  crowd: { height: number; counts: Record<Mood, number> };
+  board: { id: number; streak: number; right: number; total: number }[];
+  /** Footprints left on recent blocks, by height. */
+  footprints: { total: number; recent: Record<number, number> };
 }
+
+const FIRST = ["Dusty", "Lucky", "Quiet", "Bold", "Rusty", "Swift", "Sleepy", "Brave", "Odd", "Merry", "Stormy", "Golden", "Wild", "Gentle", "Hungry", "Clever", "Restless"];
+const SECOND = ["Boot", "Claw", "Heel", "Hoof", "Paw", "Sole", "Stride", "Talon", "Toe", "Tracker", "Walker", "Wanderer", "Stomper"];
+/** Names are made up from the visitor's number, so nobody can post an abusive one. */
+export const walkerName = (id: number) => `${FIRST[id % FIRST.length]} ${SECOND[id % SECOND.length]} #${id}`;

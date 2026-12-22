@@ -36,7 +36,9 @@ Base path: `/api`. All responses are JSON:
 | `GET /transactions/:chain/:hash` | 60 | Tx, receipt, fee, RADAR-decoded logs |
 | `GET /transactions/recent?chain=&block=` | 60 | Transactions in the latest (or given) block |
 | `GET /beast` | 60 | Recent Bitcoin mainnet blocks (mempool.space) read as the beast's steps: `steps[]` with `mood`, `gap`, `ratio`, and `armour` |
-| `GET /beast/:height` | 20 | One past step, for settling a guess later. 404 unless mined and among the latest 4,320 blocks |
+| `GET /beast/game` | 60 | The shared game: `me` (from the `beast_walker` cookie), `crowd` calls for the next block, `board`, `footprints` |
+| `POST /beast/guess` | 20 | `{height, mood}`. Only the next block can be called, once. 409 otherwise |
+| `POST /beast/footprint` | 10 | Leaves this visitor's one footprint on the current block. 409 if already left |
 
 ## Auth (EIP-4361)
 

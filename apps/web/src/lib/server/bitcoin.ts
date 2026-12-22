@@ -14,7 +14,8 @@ const get = (path: string) => fetchJson<unknown>(`https://mempool.space/api/${pa
 const loadPage = async (from: number): Promise<Block[]> =>
   page.parse(await get(`v1/blocks/${from}`)).map((b) => ({ height: b.height, id: b.id, prev: b.previousblockhash, timestamp: b.timestamp, txs: b.tx_count, fees: b.extras.totalFees }));
 
-const tipHeight = () => cached("btc-tip", 10_000, async () => z.number().int().positive().parse(await get("blocks/tip/height")));
+/** Tip height, at most `maxAgeMs` old. */
+export const tipHeight = (maxAgeMs = 10_000) => cached(`btc-tip:${maxAgeMs}`, maxAgeMs, async () => z.number().int().positive().parse(await get("blocks/tip/height")));
 
 /** Blocks from `end - count + 1` to `end`, oldest first, reusing `have` where it still links up. */
 async function chain(end: number, count: number, have: Map<number, Block>): Promise<Block[]> {

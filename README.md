@@ -37,4 +37,6 @@ packages/db      Prisma schema, migrations, idempotent ingestion helpers
 
 ## The beast
 
-`/beast` is a separate experience: a creature that takes one step per Bitcoin block, with its mood and armour derived from fees and block timing (`apps/web/src/lib/beast/life.ts`). It is not linked from the RADAR navigation. Set `NEXT_PUBLIC_BEAST_NAME` at build time to give it its public name.
+`/beast` is a separate experience: a creature that takes one step per Bitcoin block, with its mood and armour derived from fees and block timing (`apps/web/src/lib/beast/life.ts`). It is not linked from the RADAR navigation. Guesses, streaks and footprints are shared and scored on the server (`apps/web/src/lib/server/beast.ts`), so it needs `DATABASE_URL` with migrations applied; no worker is required.
+
+To deploy it as its own site, set `BEAST_SITE=1` and, at build time, `NEXT_PUBLIC_BEAST_NAME` and `APP_URL`.
