@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm --filter @radar/db generate && pnpm --filter @radar/web build",
+  "buildCommand": "cd ../.. && sh apps/web/vercel-build.sh",
   "regions": ["iad1"]
 }
