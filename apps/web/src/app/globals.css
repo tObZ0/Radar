@@ -59,3 +59,12 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
 .num { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--primary-soft); }
 *:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Rune Forge */
+@keyframes rune-spin { to { transform: rotate(360deg); } }
+@keyframes rune-strike { from { opacity: 0; transform: scale(1.5); } }
+.rune-seal-spin { animation: rune-spin 90s linear infinite; }
+.rune-stave { animation: rune-strike 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .rune-seal-spin, .rune-stave { animation: none; }
+}

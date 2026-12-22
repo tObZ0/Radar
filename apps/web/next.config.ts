@@ -9,7 +9,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@radar/core", "@radar/chains", "@radar/db"],
+  transpilePackages: ["@radar/core", "@radar/chains", "@radar/db", "@radar/runes"],
   serverExternalPackages: ["@prisma/client", "pino", "ioredis"],
   poweredByHeader: false,
   async headers() {

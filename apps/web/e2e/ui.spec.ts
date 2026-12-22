@@ -28,6 +28,7 @@ test("sidebar navigation reaches every app page", async ({ page }) => {
     ["Contracts", /Smart contract intelligence/],
     ["Deployers", /Deployer investigation/],
     ["Transactions", /Transaction explorer/],
+    ["Rune Forge", /^Rune Forge$/],
     ["Alerts", /^Alerts$/],
     ["Watchlist", /Saved tokens/],
     ["Settings", /^Settings$/],

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Coins, Droplets, Hammer, ShieldAlert, Wallet, Waves, Bell, Compass } from "lucide-react";
+import { ArrowRight, Coins, Droplets, Hammer, ShieldAlert, Wallet, Waves, Bell, Compass, Flame } from "lucide-react";
 import { CHAINS } from "@radar/chains";
 import { Button } from "@/components/ui/button";
 import { Wordmark, RadarIcon } from "@/components/radar/logo";
@@ -18,6 +18,7 @@ const more = [
   { icon: Hammer, title: "Deployer Radar", href: "/app/deployers", text: "Contracts created by an address — direct and factory-traced, labelled separately." },
   { icon: Compass, title: "Discovery", href: "/app/discover", text: "New pools and tokens ranked only by measured activity." },
   { icon: Bell, title: "Alerts", href: "/app/alerts", text: "Rules evaluated by background workers with in-app and webhook delivery." },
+  { icon: Flame, title: "Rune Forge", href: "/app/runes", text: "Design a Bitcoin rune, inspect its exact bytes, and race bots to mint it. Simulation only." },
 ];
 
 const steps = [
