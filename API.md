@@ -35,6 +35,7 @@ Base path: `/api`. All responses are JSON:
 | `GET /discover?view=new-pools\|new-tokens\|active\|volume\|liquidity-change\|transfers&chain=&hours=&minVolumeUsd=&verified=` | 60 | Rankings from indexed measurements, each with its `metric` |
 | `GET /transactions/:chain/:hash` | 60 | Tx, receipt, fee, RADAR-decoded logs |
 | `GET /transactions/recent?chain=&block=` | 60 | Transactions in the latest (or given) block |
+| `GET /beast` | 60 | Recent Bitcoin mainnet blocks (mempool.space) read as the beast's steps: `steps[]` with `mood`, `gap`, `ratio`, and `armour` |
 
 ## Auth (EIP-4361)
 

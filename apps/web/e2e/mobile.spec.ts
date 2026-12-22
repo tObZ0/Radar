@@ -13,7 +13,7 @@ test("mobile: navigation drawer and network selector", async ({ page }) => {
   await page.getByTestId("mobile-nav").click();
   await page.getByRole("dialog").getByRole("link", { name: "Liquidity" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Liquidity monitoring" })).toBeVisible();
-  for (const p of ["/app", "/app/tokens", "/app/whales", "/app/runes", "/app/alerts", "/app/settings"]) {
+  for (const p of ["/app", "/app/tokens", "/app/whales", "/app/alerts", "/app/settings", "/beast"]) {
     await page.goto(p);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `overflow on ${p}`).toBeLessThanOrEqual(1);

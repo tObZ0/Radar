@@ -1,0 +1,42 @@
+.beast-page {
+  --sky: #f6e3b4;
+  --sun: #f2c66d;
+  --ground: #c9794a;
+  --ground-2: #b3643a;
+  --ink: #2c1230;
+  --ink-soft: #6b4a5c;
+  --paper: #fff6de;
+  --hide: #4b2450;
+  --hide-far: #331638;
+  --belly: #7a3f6e;
+  --plate: #d2543a;
+  --eye: #fff6de;
+  --claw: #e6cfa0;
+  --toe: #f7931a;
+  background: var(--sky);
+  color: var(--ink);
+  color-scheme: light;
+}
+.beast-page ::selection { background: var(--toe); }
+.beast-page *:focus-visible { outline-color: var(--ink); }
+
+.beast { --stride: 1.6s; }
+.beast-frenzy { --stride: 0.5s; }
+.beast-feast { --stride: 2.1s; }
+.beast-famine { --stride: 3.2s; --hide: #75566f; --hide-far: #523a50; }
+
+@keyframes beast-step { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-14deg) translateY(-4px); } }
+@keyframes beast-bob { 50% { transform: translateY(5px); } }
+@keyframes beast-chomp { 0%, 60%, 100% { transform: rotate(0); } 30% { transform: rotate(14deg); } }
+@keyframes beast-eat { from { transform: translateX(150px); } 85% { opacity: 1; } to { transform: translateX(-60px); opacity: 0; } }
+@keyframes beast-ground { to { transform: translateX(-96px); } }
+.beast-leg { animation: beast-step var(--stride) ease-in-out infinite; }
+.beast-leg-b { animation-delay: calc(var(--stride) / -2); }
+.beast-body { animation: beast-bob calc(var(--stride) / 2) ease-in-out infinite; }
+.beast-jaw { animation: beast-chomp var(--stride) ease-in-out infinite; }
+.beast-food { animation: beast-eat var(--stride) linear infinite; }
+.beast-famine .beast-food { display: none; }
+.beast-ground { animation: beast-ground 3s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .beast *, .beast-ground { animation: none !important; }
+}

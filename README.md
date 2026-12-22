@@ -34,3 +34,7 @@ packages/chains  EVM chain registry and env overrides
 packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, explorer adapters
 packages/db      Prisma schema, migrations, idempotent ingestion helpers
 ```
+
+## The beast
+
+`/beast` is a separate experience: a creature that takes one step per Bitcoin block, with its mood and armour derived from fees and block timing (`apps/web/src/lib/beast/life.ts`). It is not linked from the RADAR navigation. Set `NEXT_PUBLIC_BEAST_NAME` at build time to give it its public name.
