@@ -71,11 +71,14 @@ export interface Player {
 
 export const NEW_PLAYER: Player = { guess: null, streak: 0, best: 0, right: 0, total: 0, last: null, footprint: null };
 
-/** Settles an open guess once its block is known. Guesses older than the trail are dropped without breaking the streak. */
+/** Guesses older than this can no longer be looked up. */
+export const GUESS_MEMORY = 4_320;
+
+/** Settles an open guess once its block is among `steps`. Guesses nobody can look up any more are dropped without breaking the streak. */
 export function settle(p: Player, steps: Step[]): Player {
   if (!p.guess || !steps.length) return p;
   const { height, mood } = p.guess;
-  if (height < steps[0]!.height) return { ...p, guess: null };
+  if (height <= steps.at(-1)!.height - GUESS_MEMORY) return { ...p, guess: null };
   const step = steps.find((s) => s.height === height);
   if (!step) return p;
   const hit = step.mood === mood;

@@ -7,12 +7,14 @@ import { api } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 import { Beast } from "./beast";
 import { Footprint } from "./footprint";
+import { shareFootprint } from "./share";
 
-const COPY: Record<Mood, { label: string; now: string; rule: string; color: string }> = {
-  feast: { label: "Feast", now: "is feasting", rule: "Fees at least 40% above usual", color: "#b5301c" },
-  graze: { label: "Graze", now: "is grazing", rule: "Fees close to usual", color: "#4b2450" },
-  famine: { label: "Famine", now: "is starving", rule: "Fees at least 30% below usual", color: "#8a6a7e" },
-  frenzy: { label: "Frenzy", now: "is in a frenzy", rule: "Arrives under 2 minutes after the last block", color: "#0f6b66" },
+/** `color` is for light backgrounds, `track` for the trail. */
+const COPY: Record<Mood, { label: string; now: string; rule: string; color: string; track: string }> = {
+  feast: { label: "Feast", now: "is feasting", rule: "Fees at least 40% above usual", color: "#b5301c", track: "#5e0f0a" },
+  graze: { label: "Graze", now: "is grazing", rule: "Fees close to usual", color: "#4b2450", track: "#7d3f20" },
+  famine: { label: "Famine", now: "is starving", rule: "Fees at least 30% below usual", color: "#8a6a7e", track: "#eab48c" },
+  frenzy: { label: "Frenzy", now: "is in a frenzy", rule: "Arrives under 2 minutes after the last block", color: "#0f6b66", track: "#0b4a4a" },
 };
 const KEY = "beast-player";
 const num = (n: number) => n.toLocaleString("en-US");
@@ -33,7 +35,10 @@ function usePlayer(steps: Step[] | undefined) {
       setPlayer(NEW_PLAYER);
     }
   }, []);
-  const settled = player && steps ? settle(player, steps) : player;
+  // A visitor who returns after the block has left the trail still gets an answer.
+  const away = player?.guess && steps && player.guess.height < steps[0]!.height ? player.guess.height : null;
+  const past = useQuery({ queryKey: ["beast", away], enabled: away !== null, queryFn: async () => (await api.get<Step>(`/api/beast/${away}`)).data, staleTime: Infinity });
+  const settled = player && steps ? settle(player, away !== null && past.data ? [past.data, ...steps] : steps) : player;
   useEffect(() => {
     if (!settled) return;
     if (settled !== player) setPlayer(settled);
@@ -46,12 +51,25 @@ function usePlayer(steps: Step[] | undefined) {
   return [settled, (p: Partial<Player>) => settled && setPlayer({ ...settled, ...p })] as const;
 }
 
+function Clock({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(t);
+  }, []);
+  const s = Math.max(0, Math.floor(now / 1000) - since);
+  return <span className="font-mono tabular-nums">{s >= 3600 && `${Math.floor(s / 3600)}:`}{String(Math.floor(s / 60) % 60).padStart(2, "0")}:{String(s % 60).padStart(2, "0")}</span>;
+}
+
 function Trail({ steps, mine }: { steps: Step[]; mine?: number }) {
   const latest = steps.at(-1)!;
   const [picked, setPicked] = useState<number | null>(null);
   const step = steps.find((s) => s.height === picked) ?? latest;
   const box = useRef<HTMLOListElement>(null);
-  useEffect(() => box.current?.scrollTo({ left: box.current.scrollWidth }), [latest.height]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise from scrollTo, which React would treat as a cleanup function.
+    box.current?.scrollTo({ left: box.current.scrollWidth });
+  }, [latest.height]);
   return (
     <section aria-label="Trail" className="bg-[var(--ground-2)] text-[var(--paper)]">
       <ol ref={box} className="flex gap-1 overflow-x-auto px-4 pt-5 pb-3 [scrollbar-color:var(--ground)_transparent] sm:px-8">
@@ -64,20 +82,25 @@ function Trail({ steps, mine }: { steps: Step[]; mine?: number }) {
               onClick={() => setPicked(s.height)}
               className={cn("block rounded-sm p-1.5 hover:bg-black/15", s.height === step.height && "bg-[var(--paper)]!")}
             >
-              <Footprint className="size-7 rotate-90" style={{ color: s.height === step.height ? COPY[s.mood].color : s.mood === "graze" ? "#7d3f20" : s.mood === "famine" ? "#cf8a60" : s.mood === "feast" ? "#5e0f0a" : "#0b4a4a" }} toe={s.height === mine ? "#f7931a" : "currentColor"} />
+              <Footprint className="size-7 rotate-90" style={{ color: s.height === step.height ? COPY[s.mood].color : COPY[s.mood].track }} toe={s.height === mine ? "#f7931a" : "currentColor"} />
             </button>
           </li>
         ))}
       </ol>
-      <div className="min-h-28 px-4 pb-6 sm:px-8" data-testid="step">
+      <div className="min-h-28 px-4 pb-4 sm:px-8" data-testid="step">
         <p className="text-lg font-bold">Block {num(step.height)}: {COPY[step.mood].label}</p>
         <p className="max-w-2xl">{describe(step)}</p>
       </div>
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-6 text-sm sm:px-8" aria-label="Footprint colours">
+        {MOODS.map((m) => (
+          <li key={m} className="flex items-center gap-2"><span className="size-3" style={{ background: COPY[m].track }} />{COPY[m].label}</li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-function Guess({ player, next, onGuess }: { player: Player; next: number; onGuess: (m: Mood) => void }) {
+function Guess({ player, next, steps, onGuess }: { player: Player; next: number; steps: Step[]; onGuess: (m: Mood) => void }) {
   const open = player.guess;
   return (
     <section aria-labelledby="guess" className="min-w-0">
@@ -96,7 +119,8 @@ function Guess({ player, next, onGuess }: { player: Player; next: number; onGues
               className={cn("border-2 border-[var(--ink)] p-4 text-left enabled:hover:bg-[var(--sun)]", chosen ? "bg-[var(--ink)] text-[var(--paper)]" : open ? "opacity-45" : "bg-[var(--paper)]")}
             >
               <span className="block text-xl font-bold">{COPY[m].label}</span>
-              <span className="text-sm">{COPY[m].rule}</span>
+              <span className="block text-sm">{COPY[m].rule}</span>
+              <span className="mt-2 block font-mono text-xs tabular-nums">{steps.filter((s) => s.mood === m).length} of the last {steps.length}</span>
             </button>
           );
         })}
@@ -121,10 +145,25 @@ export function BeastPage() {
   const now = data?.steps.at(-1);
   const mark = player?.footprint;
 
+  // Celebrate blocks that land while the page is open, not the one it loaded with.
+  const seen = useRef<number | null>(null);
+  const [landed, setLanded] = useState<number | null>(null);
+  const height = now?.height;
+  useEffect(() => {
+    if (height === undefined) return;
+    if (seen.current !== null && height > seen.current) setLanded(height);
+    seen.current = height;
+  }, [height]);
+  useEffect(() => {
+    if (landed === null) return;
+    const t = setTimeout(() => setLanded(null), 8_000);
+    return () => clearTimeout(t);
+  }, [landed]);
+
   return (
     <div className="beast-page min-h-screen">
       <header className="relative overflow-hidden">
-        <div className="relative z-10 px-4 pt-6 sm:px-8">
+        <div className="px-4 pt-6 sm:px-8">
           <h1 className="flex items-center gap-3 text-6xl leading-none font-black tracking-tighter sm:text-8xl lg:text-9xl">
             <Footprint className="h-[0.8em] w-auto shrink-0" /> {BEAST_NAME}
           </h1>
@@ -133,10 +172,20 @@ export function BeastPage() {
             A beast walking the Bitcoin blockchain, eating every block it steps on. It woke at block {num(BIRTH_HEIGHT)}
             {now ? <> and has taken <b className="text-[var(--ink)] tabular-nums" data-testid="steps">{num(now.height - BIRTH_HEIGHT)}</b> steps since.</> : "."}
           </p>
+          {now && (
+            <div className="mt-6" data-testid="now">
+              <p role="status" key={landed} className={cn("text-2xl font-black tracking-tight", landed && "beast-land inline-block bg-[var(--ink)] px-3 py-1 text-[var(--paper)]")}>
+                {landed ? `Stomp! Block ${num(landed)} is a ${COPY[now.mood].label.toLowerCase()}.` : `${BEAST_NAME} ${COPY[now.mood].now}.`}
+              </p>
+              <p className="mt-1 text-[var(--ink-soft)]">Last step <Clock since={now.timestamp} /> ago</p>
+            </div>
+          )}
         </div>
-        <div className="relative mx-auto mt-4 w-[min(92vw,760px)] lg:-mt-24 lg:mr-[6vw]">
+        <div className="relative mx-auto mt-4 w-[min(92vw,760px)] lg:-mt-60 lg:mr-[5vw] lg:w-[min(52vw,760px)]">
           {now && data ? (
-            <Beast mood={now.mood} armour={data.armour} label={`${BEAST_NAME} ${COPY[now.mood].now}, with ${data.armour} of 6 armour plates`} />
+            <div key={landed} className={landed ? "beast-stomp" : undefined}>
+              <Beast mood={now.mood} armour={data.armour} label={`${BEAST_NAME} ${COPY[now.mood].now}, with ${data.armour} of 6 armour plates`} />
+            </div>
           ) : (
             <div className="flex aspect-[2/1] items-center justify-center text-center">
               {isError ? (
@@ -160,14 +209,19 @@ export function BeastPage() {
 
       {now && data && player && (
         <main className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Guess player={player} next={now.height + 1} onGuess={(mood) => update({ guess: { height: now.height + 1, mood } })} />
+          <Guess player={player} next={now.height + 1} steps={data.steps} onGuess={(mood) => update({ guess: { height: now.height + 1, mood } })} />
           <section aria-labelledby="mark">
             <h2 id="mark" className="text-3xl font-black tracking-tight">Your footprint</h2>
             {mark ? (
+              <>
               <div className="mt-4 flex items-center gap-5" data-testid="footprint">
                 <Footprint className="h-28 w-auto shrink-0" style={{ color: COPY[mark.mood].color }} />
                 <p>You joined at block <b className="tabular-nums">{num(mark.height)}</b>, a {COPY[mark.mood].label.toLowerCase()}. {now.height === mark.height ? "The trail starts here." : `${BEAST_NAME} has walked ${num(now.height - mark.height)} ${now.height - mark.height === 1 ? "step" : "steps"} since.`}</p>
               </div>
+              <button type="button" onClick={() => void shareFootprint({ name: BEAST_NAME, ...mark, color: COPY[mark.mood].color }).catch(() => undefined)} className="mt-5 border-2 border-[var(--ink)] bg-[var(--paper)] px-5 py-3 font-bold hover:bg-[var(--sun)]">
+                Share your footprint
+              </button>
+              </>
             ) : (
               <>
                 <p className="mt-2 text-[var(--ink-soft)]">Mark the block where you joined. One per browser, so pick your moment.</p>

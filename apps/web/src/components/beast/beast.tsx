@@ -8,7 +8,7 @@ const PLATES = [[20, 4], [17, 3], [14, 3], [11, 4], [8, 5], [5, 7]] as const;
 
 function Leg({ x, far, phase }: { x: number; far?: boolean; phase: "a" | "b" }) {
   return (
-    <g className={`beast-leg beast-leg-${phase} ${far ? "fill-[var(--hide-far)]" : "fill-[var(--hide)]"}`} style={{ transformOrigin: `${(x + 2) * U}px ${15 * U}px` }}>
+    <g className={`beast-leg beast-leg-${phase} ${far ? "fill-[var(--hide-far)]" : "fill-[var(--hide)]"}`}>
       <R x={x} y={14} w={4} h={7} />
       <R x={x - 0.5} y={20} w={6} h={2} />
       {!far && [0, 2, 4].map((t) => <R key={t} x={x + t} y={21} w={1.25} h={1} className={t === 4 && phase === "a" ? "fill-[var(--toe)]" : "fill-[var(--claw)]"} />)}
@@ -39,15 +39,17 @@ export function Beast({ mood, armour, label }: { mood: Mood; armour: number; lab
         <R x={8} y={7} w={15} h={3} />
         <R x={12} y={6} w={9} h={2} />
         {belly > 0 && <R x={11} y={15} w={11} h={belly} className="fill-[var(--belly)]" />}
-        {mood === "famine" && [12, 15, 18].map((x) => <R key={x} x={x} y={10} w={0.75} h={5} className="fill-[var(--hide-far)]" />)}
+        {mood === "famine" && [10.5, 13, 15.5].map((x) => <R key={x} x={x} y={10} w={0.75} h={5} className="fill-[var(--hide-far)]" />)}
         <g className="beast-head">
           <R x={24} y={6} w={5} h={8} />
+          <R x={28} y={9} w={7.5} h={4} className="fill-[var(--mouth)]" />
+          <g className="beast-food fill-[var(--toe)]"><R x={38} y={10} w={2} h={2} /></g>
           <R x={28} y={4} w={10} h={6} />
           <R x={29} y={2.5} w={2} h={2} />
           <R x={33} y={5.5} w={2.5} h={mood === "famine" ? 1 : 2.5} className="fill-[var(--eye)]" />
-          <R x={34.25} y={mood === "famine" ? 5.5 : 6.25} w={1.25} h={1} className="fill-[var(--hide-far)]" />
+          <R x={34} y={mood === "famine" ? 5.5 : 6} w={1} h={mood === "famine" ? 1 : 1.5} className="fill-[var(--hide-far)]" />
           {[31, 33, 35].map((x) => <R key={x} x={x} y={10} w={1} h={1} className="fill-[var(--eye)]" />)}
-          <g className="beast-jaw" style={{ transformOrigin: `${28 * U}px ${11 * U}px` }}>
+          <g className="beast-jaw">
             <R x={28} y={11} w={8.5} h={2.5} />
             {[32, 34].map((x) => <R key={x} x={x} y={10} w={1} h={1} className="fill-[var(--eye)]" />)}
           </g>
@@ -55,9 +57,6 @@ export function Beast({ mood, armour, label }: { mood: Mood; armour: number; lab
       </g>
       <Leg x={5} phase="a" />
       <Leg x={18} phase="b" />
-      <g className="beast-food fill-[var(--toe)]">
-        <R x={39} y={9.5} w={1.5} h={1.5} />
-      </g>
     </svg>
   );
 }
