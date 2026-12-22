@@ -27,41 +27,22 @@ const pfp = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" 
 </svg>`;
 
 // ---------- Banner 1500x500 ----------
-const falling = [];
-{
-  const rand = rng(3), spots = [];
-  let i = 0, tries = 0;
-  while (spots.length < 11 && tries++ < 5000) {
-    const x = 880 + rand() * 600, y = 20 + rand() * 230, r = 15 + rand() * 17;
-    if (x > 990 && x < 1430 && y > 95) continue; // keep the heap clear
-    if (spots.some((c) => Math.hypot(c.x - x, c.y - y) < c.r + r + 14)) continue;
-    spots.push({ x, y, r });
-    falling.push(coin(x, y, r, ["ARM", "LLY", "MSTR", "GLD", "IWM", "DIA", "RBLX", "DKNG", "MCD", "PEP", "BA"][i], i + 3, 0.75 + rand() * 0.25, (rand() - 0.5) * 50));
-    i++;
-  }
-}
+// X puts the profile picture over the bottom-left (about x < 470, y > 320) and crops the edges on
+// some screens, so the text starts right of the avatar and nothing important sits near the edges.
 const grid = Array.from({ length: 16 }, (_, i) => `<path d="M${i * 100} 0 V500" />`).join("") + Array.from({ length: 6 }, (_, i) => `<path d="M0 ${i * 100} H1500" />`).join("");
-const chart = (() => {
-  const rand = rng(21); let y = 430, d = "M0 430";
-  for (let x = 0; x <= 1500; x += 30) { y = Math.max(120, Math.min(470, y - 6 + (rand() - 0.42) * 34)); d += ` L${x} ${y.toFixed(1)}`; }
-  return d;
-})();
 const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="500" viewBox="0 0 1500 500">
   <defs>
-    <radialGradient id="glow" cx="1210" cy="260" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9efe6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="line" x1="0" x2="1"><stop offset="0" stop-color="#16876f" stop-opacity="0"/><stop offset=".5" stop-color="#16876f" stop-opacity=".35"/><stop offset="1" stop-color="#16876f" stop-opacity=".08"/></linearGradient>
+    <radialGradient id="glow" cx="1250" cy="250" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e3f3ec"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1500" height="500" fill="#ffffff"/>
-  <g stroke="#0b4a3d" stroke-opacity=".05" stroke-width="1">${grid}</g>
-  <path d="${chart}" fill="none" stroke="url(#line)" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#0b4a3d" stroke-opacity=".045" stroke-width="1">${grid}</g>
   <rect width="1500" height="500" fill="url(#glow)"/>
-  ${falling.join("")}
-  ${pot({ cx: 1210, rimY: 280, s: 1.05, seed: 5, heapCount: 60, rMin: 14, rMax: 20, dome: 1.1, id: "b" })}
+  ${pot({ cx: 1250, rimY: 300, s: 0.92, seed: 5, heapCount: 46, rMin: 15, rMax: 21, dome: 1.1, id: "b" })}
   <g font-family="Inter Display, Inter">
-    <text x="110" y="150" font-size="20" font-weight="700" letter-spacing="5" fill="#16876f">BUILT ON ROBINHOOD CHAIN</text>
-    <text x="104" y="262" font-size="128" font-weight="900" letter-spacing="-5" fill="#0b4a3d">Stockpot</text>
-    <text x="110" y="320" font-size="30" font-weight="600" fill="#16201b">Launch a token. Pick its basket.</text>
-    <text x="110" y="362" font-size="30" font-weight="600" fill="#16201b" fill-opacity=".6">Every hour, fees buy stocks for your top 100 holders.</text>
+    <text x="476" y="160" font-size="19" font-weight="800" letter-spacing="5" fill="#16876f">BUILT ON ROBINHOOD CHAIN</text>
+    <text x="470" y="268" font-size="118" font-weight="900" letter-spacing="-3" fill="#0b4a3d">Stockpot</text>
+    <text x="476" y="322" font-size="28" font-weight="600" fill="#16201b">Launch a token. Pick its basket.</text>
+    <text x="476" y="360" font-size="28" font-weight="600" fill="#16201b" fill-opacity=".6">Every hour, fees buy stocks for holders.</text>
   </g>
 </svg>`;
 
