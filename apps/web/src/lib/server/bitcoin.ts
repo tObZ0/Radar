@@ -37,7 +37,9 @@ let latest = new Map<number, Block>();
 /** The newest `count` mainnet blocks. Only pages that are missing get fetched. */
 export const latestBlocks = (count: number): Promise<Block[]> =>
   cached(`btc-latest:${count}`, 10_000, async () => {
-    const blocks = await chain(await tipHeight(), count, latest);
+    const tip = await tipHeight();
+    // Right after a block lands, some mempool.space servers do not have it yet: stay one block behind until they agree.
+    const blocks = await chain(tip, count, latest).catch(() => chain(tip - 1, count, latest));
     latest = new Map(blocks.map((b) => [b.height, b]));
     return blocks;
   });
