@@ -1,35 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { useReadContract, useReadContracts } from "wagmi";
+import { useAccount, useReadContract, useReadContracts } from "wagmi";
 import type { Address } from "viem";
-import { launchpadAbi, tokenAbi, vaultAbi } from "@stockpot/abi";
+import { launchpadAbi, registryAbi, tokenAbi, vaultAbi } from "@stockpot/abi";
 import { contracts } from "./config";
 import { decodeMetadata, type ProjectMetadata } from "./metadata";
-
-export interface AssetInfo {
-  address: Address;
-  symbol: string;
-  enabled: boolean;
-}
-
-export function useAssets() {
-  const vault = contracts.vault;
-  const list = useReadContract({ address: vault, abi: vaultAbi, functionName: "listedAssets", query: { enabled: !!vault } });
-  const configs = useReadContracts({
-    contracts: (list.data ?? []).map((a) => ({ address: vault!, abi: vaultAbi, functionName: "assetConfig" as const, args: [a] as const })),
-    query: { enabled: !!list.data?.length },
-  });
-  const assets: AssetInfo[] = useMemo(
-    () =>
-      (list.data ?? []).map((address, i) => {
-        const c = configs.data?.[i]?.result;
-        return { address, symbol: c?.symbol ?? "…", enabled: c?.enabled ?? false };
-      }),
-    [list.data, configs.data],
-  );
-  return { assets, symbolOf: (a: string) => assets.find((x) => x.address.toLowerCase() === a.toLowerCase())?.symbol ?? "?", isLoading: list.isLoading };
-}
 
 export function useFees() {
   const pad = contracts.launchpad;
@@ -66,9 +42,11 @@ export interface TokenSummary {
     realEth: bigint;
   };
   pot?: bigint;
-  distributed?: bigint;
+  /** ETH settled from the pot to the ZEC payout desk, all rounds */
+  settled?: bigint;
   rounds?: bigint;
-  basket?: { assets: readonly Address[]; weights: readonly number[] };
+  /** ZEC paid to holders' shielded addresses, in zatoshi (from the desk's on-chain receipts) */
+  zecPaidZat?: bigint;
 }
 
 const FIELDS = 8;
@@ -82,14 +60,13 @@ function tokenCalls(a: Address) {
     { address: a, abi: tokenAbi, functionName: "metadataURI" },
     { address: p, abi: launchpadAbi, functionName: "launchOf", args: [a] },
     { address: v, abi: vaultAbi, functionName: "potBalance", args: [a] },
-    { address: v, abi: vaultAbi, functionName: "totalDistributedEth", args: [a] },
+    { address: v, abi: vaultAbi, functionName: "totalSettledEth", args: [a] },
     { address: v, abi: vaultAbi, functionName: "roundCount", args: [a] },
-    { address: v, abi: vaultAbi, functionName: "portfolioOf", args: [a] },
+    { address: v, abi: vaultAbi, functionName: "totalZecPaidZat", args: [a] },
   ] as const;
 }
 
 function toSummary(address: Address, r: readonly { result?: unknown }[]): TokenSummary {
-  const basket = r[7]?.result as readonly [readonly Address[], readonly number[]] | undefined;
   return {
     address,
     name: (r[0]?.result as string) ?? "…",
@@ -97,9 +74,9 @@ function toSummary(address: Address, r: readonly { result?: unknown }[]): TokenS
     meta: decodeMetadata(r[2]?.result as string | undefined),
     launch: r[3]?.result as TokenSummary["launch"],
     pot: r[4]?.result as bigint | undefined,
-    distributed: r[5]?.result as bigint | undefined,
+    settled: r[5]?.result as bigint | undefined,
     rounds: r[6]?.result as bigint | undefined,
-    basket: basket ? { assets: basket[0], weights: basket[1] } : undefined,
+    zecPaidZat: r[7]?.result as bigint | undefined,
   };
 }
 
@@ -118,4 +95,33 @@ export function useTokenList(limit = 48) {
 export function useToken(address: Address) {
   const r = useReadContracts({ contracts: [...tokenCalls(address)], query: { enabled: !!contracts.launchpad } });
   return { token: r.data ? toSummary(address, r.data) : undefined, isLoading: r.isLoading, refetch: r.refetch, error: r.error };
+}
+
+/** The connected wallet's shielded-address registration (only ciphertext is on-chain) and the desk's public key. */
+export function useShieldedRegistration() {
+  const { address } = useAccount();
+  const reg = contracts.registry;
+  const r = useReadContracts({
+    contracts: [
+      { address: reg!, abi: registryAbi, functionName: "encryptionKey" },
+      { address: reg!, abi: registryAbi, functionName: "keyVersion" },
+      { address: reg!, abi: registryAbi, functionName: "entryOf", args: [address!] },
+    ],
+    query: { enabled: !!reg && !!address },
+  });
+  const key = r.data?.[0]?.result as `0x${string}` | undefined;
+  const keyVersion = r.data?.[1]?.result as number | undefined;
+  const entry = r.data?.[2]?.result as { sealedAddress: `0x${string}`; keyVersion: number; updatedAt: bigint } | undefined;
+  const registered = !!entry && entry.updatedAt > 0n;
+  return {
+    address,
+    deskKey: key && key !== "0x" ? key : undefined,
+    keyVersion,
+    registered,
+    /** registered under an older desk key: the holder should enter the address again */
+    stale: registered && keyVersion !== undefined && entry!.keyVersion !== keyVersion,
+    updatedAt: registered ? entry!.updatedAt : undefined,
+    isLoading: r.isLoading,
+    refetch: r.refetch,
+  };
 }

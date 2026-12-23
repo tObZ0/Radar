@@ -1,44 +1,41 @@
 # Stockpot
 
-**Launch a token. Fill its stockpot.** A utility token launchpad on Robinhood Chain.
+**Launch a token. Fill its pot. Loyal holders get ZEC, paid privately.**
 
-Teams shipping real products launch their token on Stockpot and pick a **basket** of up to five assets: Robinhood Chain Stock Tokens (NVDA, TSLA, SPY…) and/or ETH. Every trade pays a 1% fee. Every hour, the token's share of fees buys that basket on-chain and sends it straight to the token's top 100 **loyal** holders. Another share funds the project's treasury, so trading volume pays for the product.
+Stockpot is a token launchpad on Robinhood Chain. A project launches its token on a fair bonding curve. Every trade pays a 1% fee, and half of that fee fills the token's pot. Every hour, the pot pays the token's top 100 **loyal** holders in **ZEC**. Each reward is a shielded Zcash payment, so its recipient and amount don't appear on a public ledger.
 
-Stockpot is a separate product from RADAR. It lives in this folder and has its own workspace.
+## Why it exists
 
-## What's different from a meme launchpad
+Most launchpads reward whoever trades fastest. Stockpot exists to reward the people who stay, and to pay them privately:
+
+- **Loyal holders, not snipers.** Payout weight is the *lowest* balance a wallet held over the last hour. Buying minutes before a round earns nothing, and partly selling lowers your weight to what you kept.
+- **ZEC, paid privately.** On a public chain, every reward is a public record of who holds what and who got paid. Stockpot pays every reward in ZEC to a shielded Zcash address, so each holder's payment stays theirs.
+
+ZEC is the only reward. There is no asset to pick at launch: every Stockpot token's pot pays ZEC.
+
+Stockpot is an independent project. It is not affiliated with, endorsed by or connected to Zcash, the Electric Coin Company, the Zcash Foundation or Robinhood.
+
+## What else holders and projects get
 
 | | |
 | --- | --- |
-| **Holders paid in stocks** | Each token's basket is fixed at launch (assets + weights, validated on-chain against an allowlist). |
-| **Loyal holders, not snipers** | Payout weight is the *lowest* balance a wallet held over the last hour. Buying minutes before a round earns nothing. Partly selling lowers your weight to what you kept. |
 | **Treasury funding** | 20% of every fee goes to the project's treasury (pull-based, can't block trades). |
 | **Visible team lock** | Optional team allocation of up to 10%, sent at launch to a `TeamVesting` contract (cliff + linear, minimum 6 months). |
 | **Clean token** | Plain fixed-supply ERC-20 + permit. No owner, no mint, no tax, no blacklist. At graduation the LP tokens are burned. |
-| **Compliance-safe payouts** | Stock Tokens may refuse transfers (jurisdiction rules). A failed payout is credited to `claimable[asset][holder]`, and the holder can claim it later **to any address**. |
-| **Platform token** | Set `$POT` (itself launched on Stockpot) as the platform pot: 20% of every fee on every token fills the `$POT` holders' basket. |
+| **Platform token** | Set `$POT` (itself launched on Stockpot) as the platform pot: 20% of every fee on every token fills the `$POT` holders' pot, also paid in ZEC. |
 
 ### Fee split (owner-configurable, holders must keep the largest share)
 
 | Share of the 1% fee | Goes to |
 | --- | --- |
-| 50% | the token's stockpot → its basket → its top 100 holders |
+| 50% | the token's pot → ZEC → its top 100 loyal holders |
 | 20% | the project treasury |
-| 20% | the `$POT` stockpot (until `$POT` is set, this goes to the token's own stockpot) |
-| 10% | protocol (operations, keeper gas) |
+| 20% | the `$POT` pot (until `$POT` is set, this goes to the token's own pot) |
+| 10% | protocol (operations, keeper gas, payout fees) |
 
-## Layout
+## How ZEC payouts work
 
-```
-contracts/   Foundry: StockpotLaunchpad, StockpotVault, StockpotToken, TeamVesting,
-             UniswapV3SwapAdapter, UniswapV2Graduator; tests; deploy scripts
-keeper/      TypeScript bot: ranks holders from Transfer logs, runs hourly rounds
-web/         Next.js app: landing, launch wizard, token pages (trade, basket, payouts, claims)
-abi/         ABIs exported from contracts/out (pnpm abi)
-scripts/     e2e-local.sh, seed-local.sh
-```
-
-## How it works
+Robinhood Chain is an EVM chain, and it can't send a shielded Zcash payment. So every round has two halves: a public settlement on Robinhood Chain and a private payment on Zcash.
 
 ```
  trader ──buy/sell──▶ StockpotLaunchpad (bonding curve, 1% fee in ETH)
@@ -47,15 +44,48 @@ scripts/     e2e-local.sh, seed-local.sh
                         │  20% ─────────────▶ StockpotVault.potBalance[$POT]
                         └─ sells out ──▶ IGraduator: curve ETH + 200M tokens → DEX pool, LP burned
 
- keeper (hourly) ── reads Transfer logs, ranks top 100 by loyal balance ──▶
-   StockpotVault.executeRound(pot, holders, weights, minOuts)
-     for each basket asset: ISwapAdapter buys it with the pot's ETH (balance-checked, slippage floor)
-     pays every holder pro-rata; failed sends become claimable; every send emits Payout
+ holder ── Rewards page: enters a shielded address (u1… / zs1…), encrypted in the browser
+           to the desk's public key ──▶ ShieldedAddressRegistry (stores ciphertext only)
+
+ keeper (hourly) ── reads Transfer logs, ranks top 100 by loyal balance
+   1. StockpotVault.executeRound(pot, allocationRoot, recipients)
+        sends the whole pot's ETH to the payout desk; publishes only the round total,
+        the holder count and a Merkle root of salted (holder, weight) leaves
+   2. payout desk converts the ETH to ZEC and, for every holder with a registered address,
+        sends z_sendmany(..., privacyPolicy = "FullPrivacy") to their shielded address
+   3. StockpotVault.confirmZecPayout(pot, round, zatoshi, payments, paymentsRoot)
+        an on-chain receipt: total ZEC paid and a commitment to the payments, no per-holder data
+```
+
+- **Holders without an address** keep their share on record in the desk's private ledger. It is paid in the first batch after they add a shielded address, with a receipt for that round.
+- **Small rewards** below `MIN_PAYOUT_ZAT` (0.001 ZEC by default) wait until they add up, so fees don't eat them.
+- **Transparent Zcash addresses are refused** (`t1…`, `t3…`, `tex1…`), in the browser and again by the desk. A Unified Address is only paid if it has an Orchard or Sapling receiver.
+- **Nobody is ever asked for a seed phrase, spending key, viewing key or private key.** A receiving address is all a holder enters.
+
+### Trust model and privacy limits
+
+Be precise about what is private:
+
+- **Private:** each ZEC payment's recipient and amount (a fully shielded Zcash transaction), and the link between a holder's EVM wallet and their Zcash address (the registry stores only ciphertext, encrypted with ECDH P-256 + HKDF-SHA256 + AES-256-GCM and bound to the holder's wallet).
+- **Public:** token balances and transfers on Robinhood Chain, each round's ETH total and holder count, and each receipt's ZEC total. Because balances are public, anyone can *estimate* a holder's share of a round. The ZEC payment itself stays private.
+- **Custody:** the payout desk receives each round's ETH and holds it until the ZEC is paid, and it can read registered addresses. It is operated by Stockpot. Rounds, allocation roots and receipts are on-chain so the desk's work can be checked against the published totals. Each holder's leaf (holder, weight, total weight, salt) can be given to them to check against the root.
+- **Price:** ZEC amounts use the ETH/ZEC rate at payment time (`PRICE_SOURCE=fixed` or `coingecko`). The desk keeps a ZEC float and rebalances off-chain.
+- **Desk changes** are delayed: `proposePayoutDesk` → wait 2 days → `applyPayoutDesk`.
+- **Keeper:** it submits a commitment and a holder count. It can't change the pot amount or send the pot anywhere but the configured desk, and it can run at most one round per pot per 55 minutes.
+
+## Layout
+
+```
+contracts/   Foundry: StockpotLaunchpad, StockpotVault (rounds settle to the ZEC desk),
+             ShieldedAddressRegistry, StockpotToken, TeamVesting, UniswapV2Graduator; tests; deploy scripts
+keeper/      TypeScript: ranks holders, settles rounds, pays shielded ZEC through a Zcash wallet's RPC,
+             posts receipts, keeps the private ledger
+web/         Next.js app: landing, launch, token pages, /rewards (shielded address)
+abi/         ABIs exported from contracts/out (pnpm abi) + shielded.ts (address checks, browser sealing)
+scripts/     e2e-local.sh, seed-local.sh
 ```
 
 **Curve.** Constant product on virtual reserves (defaults: 1.5 ETH × 1.073B tokens). 800M tokens sell on the curve, minus any team allocation. 200M are reserved for DEX liquidity. With the defaults about 4.4 ETH graduates a token. Change `VIRTUAL_ETH` at deploy to scale this.
-
-**Trust model.** The keeper only submits the holder list and weights. It cannot change assets, weights or amounts, or send funds anywhere except to listed holders. The vault spends the whole pot each round, and at most one round per pot per 55 minutes. Anyone can recompute a round from public Transfer logs with `keeper/src/ranking.ts`.
 
 ## Run it locally
 
@@ -73,7 +103,13 @@ cd stockpot && pnpm install && pnpm test
 cd stockpot && ./scripts/e2e-local.sh
 ```
 
-That script starts anvil, deploys with mock Stock Tokens, launches a token, trades from three wallets, advances an hour, and runs the keeper. It checks that the two loyal holders got NVDA/TSLA/ETH and the last-minute buyer got nothing.
+The end-to-end script starts anvil and a **mock** Zcash wallet RPC, which records payments and sends nothing. It deploys the contracts, launches a token and trades from three wallets. One holder registers a sealed shielded address, then the script advances an hour, lets a sniper buy, and runs the keeper once. It checks that:
+
+- the whole pot settled to the desk;
+- the registered loyal holder got exactly one shielded payment;
+- the unregistered holder is still owed;
+- the sniper got nothing;
+- the ZEC receipt is on-chain.
 
 To click around the app with demo data:
 
@@ -89,30 +125,40 @@ Open http://localhost:3100 with a wallet on chain 31337 at http://127.0.0.1:8545
 
 ## Verified in this build
 
-- `forge test`: 17 tests, including a fuzz test on curve solvency, graduation with refund, restricted-recipient claims, keeper guards and a 100-holder round (~11.7M gas for 3 assets).
-- Keeper `vitest`: 8 ranking tests (anti-snipe, partial sells, exclusions, ordering, ties).
-- Web `vitest`: 4 tests (on-chain metadata encoding, link sanitizing, curve quote).
+- `forge test`: 20 tests. They cover:
+  - curve solvency (fuzz) and graduation;
+  - rounds settling to the desk, guards (top 100 only, empty pot, interval) and a desk that rejects ETH;
+  - ZEC receipts, including late batches;
+  - the desk-change delay;
+  - registry key and ciphertext rules.
+- Keeper `vitest`: 13 tests. They cover ranking, plus:
+  - shielded-address validation (bech32/bech32m checksums; transparent, testnet and typo'd addresses refused);
+  - browser-sealing round trip, which is bound to the holder's wallet;
+  - allocation split and Merkle proofs;
+  - zatoshi conversion.
+- Web `vitest`: 5 tests. `next build` passes.
 - `scripts/e2e-local.sh`: passes.
-- Browser flow on the local chain (Playwright, injected wallet): launch with an initial buy, buy, and sell all succeeded.
 
 ## Before mainnet (not done yet)
 
-1. **Addresses.** Robinhood Chain Stock Token addresses, WETH, and the Uniswap SwapRouter02/QuoterV2 (and a v2 router for the graduator) must come from the official deployment lists. None are hard-coded. Then list each asset with `vault.configureAsset(token, adapter, abi.encode(uint24 feeTier), true, "NVDA")`.
-2. **Can the vault hold Stock Tokens?** Confirm that a contract may hold and transfer Stock Tokens under their issuer terms, and which recipients they allow. The claim path covers refusals, but the vault itself must be allowed to buy them.
-3. **Legal review.** Paying holders in tokenized equities from trading fees may be treated as a security or a dividend-like arrangement in some jurisdictions. Get counsel before launch, and geofence if required.
-4. **Audit** the contracts. Run the keeper with a dedicated low-balance key, and set `QUOTER_V2` + `WETH` so every swap has a slippage floor. Without a quoter the keeper refuses to run unless `ALLOW_UNPROTECTED_SWAPS=true`, which is meant for local mocks only.
-5. **After graduation**, fees stop: the curve closes and the DEX pool has its own LP fee. The natural next step is a Uniswap v4 hook that charges the same fee on the pool and routes it to the vault, so pots keep filling forever.
-6. Use a multisig as `OWNER` (both contracts use two-step ownership transfer).
+1. **Payout desk.** Run a Zcash wallet (zcashd or Zallet) holding a shielded-only ZEC float. Create the desk key with `pnpm --filter @stockpot/keeper desk-keygen` and keep `DESK_PRIVATE_KEYS` only on the desk host. Back up `ledger.json`.
+2. **Legal review.** Paying holders from trading fees, and operating a desk that converts and sends ZEC, may be regulated (money transmission, securities, sanctions screening) in some jurisdictions. Get counsel before launch, and geofence if required.
+3. **Audit** the contracts and the keeper. Run the keeper with a dedicated low-balance key.
+4. **After graduation**, fees stop: the curve closes and the DEX pool has its own LP fee. A Uniswap v4 hook that charges the same fee on the pool and routes it to the vault would keep pots filling.
+5. Use a multisig as `OWNER` (all contracts use two-step ownership transfer).
 
 ## Deploy
 
 ```bash
 cd stockpot/contracts
-OWNER=0x... KEEPER=0x... PROTOCOL_RECIPIENT=0x... UNISWAP_V3_ROUTER=0x... WETH=0x... \
+OWNER=0x... KEEPER=0x... PROTOCOL_RECIPIENT=0x... PAYOUT_DESK=0x... DESK_ENCRYPTION_KEY=0x04... \
   forge script script/Deploy.s.sol --rpc-url $RPC_URL --broadcast --private-key $DEPLOYER_KEY
 ```
 
 Then:
 
-- **Web:** set `NEXT_PUBLIC_CHAIN_ID` (4663 mainnet / 46630 testnet), `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_LAUNCHPAD` and `NEXT_PUBLIC_VAULT`, and deploy `web/` to any Next.js host.
-- **Keeper:** run `pnpm keeper` on a persistent host, configured from `keeper/.env.example`.
+- **Web:** set the following, then deploy `web/` to any Next.js host:
+  - `NEXT_PUBLIC_CHAIN_ID` (4663 mainnet / 46630 testnet);
+  - `NEXT_PUBLIC_RPC_URL`;
+  - `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_VAULT` and `NEXT_PUBLIC_REGISTRY`.
+- **Keeper / payout desk:** run `pnpm keeper` on a persistent host, configured from `keeper/.env.example`.

@@ -12,9 +12,9 @@ import {IGraduator} from "./interfaces/IGraduator.sol";
 
 /// @title StockpotLaunchpad
 /// @notice Launches utility tokens on a bonding curve. Every trade pays a fee in ETH that is split between:
-///           - the token's own stockpot (bought into the token's basket and paid to its top holders),
+///           - the token's own pot (paid every hour to its top 100 holders in ZEC, as shielded payments),
 ///           - the project's treasury (funds the product being built),
-///           - the platform stockpot ($POT holders),
+///           - the platform pot ($POT holders),
 ///           - the protocol.
 ///         When the curve sells out the token graduates: curve ETH and the reserved tokens become DEX liquidity.
 ///
@@ -31,9 +31,9 @@ contract StockpotLaunchpad is Ownable2Step, ReentrancyGuard {
     uint256 public constant LP_RESERVE = 200_000_000 ether;
 
     struct FeeSplit {
-        uint16 holdersBps; // token's own stockpot
+        uint16 holdersBps; // token's own pot, paid to holders in ZEC
         uint16 treasuryBps; // project treasury
-        uint16 platformBps; // $POT stockpot
+        uint16 platformBps; // $POT pot
         uint16 protocolBps; // protocol
     }
 
@@ -59,8 +59,6 @@ contract StockpotLaunchpad is Ownable2Step, ReentrancyGuard {
         address teamBeneficiary;
         uint64 teamCliff;
         uint64 teamDuration;
-        address[] basketAssets;
-        uint16[] basketWeightsBps;
     }
 
     IStockpotVault public immutable vault;
@@ -146,7 +144,7 @@ contract StockpotLaunchpad is Ownable2Step, ReentrancyGuard {
         emit ConfigUpdated();
     }
 
-    /// @notice Points the platform share at the $POT stockpot. The vault must know the pot's basket.
+    /// @notice Points the platform share at the $POT pot. The vault must have the pot enabled.
     function setPlatformPot(address pot) external onlyOwner {
         platformPot = pot;
         emit ConfigUpdated();
@@ -162,10 +160,9 @@ contract StockpotLaunchpad is Ownable2Step, ReentrancyGuard {
                 revert BadParams();
             }
         }
-        vault.validatePortfolio(p.basketAssets, p.basketWeightsBps);
 
         token = address(new StockpotToken(p.name, p.symbol, p.metadataURI, TOTAL_SUPPLY, address(this)));
-        vault.setPortfolioFromLaunchpad(token, p.basketAssets, p.basketWeightsBps);
+        vault.registerPot(token);
 
         uint256 teamAmount = (TOTAL_SUPPLY * p.teamBps) / BPS;
         address vesting;

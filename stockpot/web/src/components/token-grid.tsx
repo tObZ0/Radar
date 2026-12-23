@@ -4,7 +4,7 @@ import Link from "next/link";
 import { deployed } from "@/lib/config";
 import { useTokenList } from "@/lib/hooks";
 import { fmtEth, pct } from "@/lib/format";
-import { BasketBar } from "./basket-bar";
+import { formatZec } from "@stockpot/abi/shielded";
 
 export function TokenGrid() {
   const { tokens, isLoading, error } = useTokenList();
@@ -47,10 +47,9 @@ export function TokenGrid() {
               <span className="shrink-0 rounded-full bg-pot-soft px-2 py-0.5 text-[11px] font-semibold text-pot">{t.meta?.category ?? "Project"}</span>
             </div>
             <p className="mt-3 line-clamp-2 min-h-10 text-sm text-muted">{t.meta?.description || "No description provided."}</p>
-            {t.basket && <div className="mt-4"><BasketBar assets={t.basket.assets} weights={t.basket.weights} /></div>}
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-xs">
               <Stat label="In the pot" value={`${fmtEth(t.pot)} ETH`} />
-              <Stat label="Paid out" value={`${fmtEth(t.distributed)} ETH`} />
+              <Stat label="ZEC paid" value={formatZec(t.zecPaidZat ?? 0n, 3)} />
               <Stat label={t.launch?.migrated ? "Status" : "Curve"} value={t.launch?.migrated ? "Graduated" : `${progress.toFixed(1)}%`} />
             </div>
           </Link>

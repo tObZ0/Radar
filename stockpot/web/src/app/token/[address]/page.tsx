@@ -6,10 +6,10 @@ import { formatUnits, isAddress, parseEther, parseUnits, type Address } from "vi
 import { useAccount, useBlock, usePublicClient, useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import { launchpadAbi, tokenAbi, vaultAbi } from "@stockpot/abi";
-import { contracts, ETH_ASSET, explorerLink } from "@/lib/config";
-import { useAssets, useFees, useToken } from "@/lib/hooks";
+import { contracts, explorerLink } from "@/lib/config";
+import { useFees, useShieldedRegistration, useToken } from "@/lib/hooks";
 import { countdown, fmtEth, fmtTokens, pct, short } from "@/lib/format";
-import { BasketBreakdownFromChain } from "@/components/basket-bar";
+import { formatZec } from "@stockpot/abi/shielded";
 import { ConnectButton } from "@/components/connect";
 
 export default function TokenPage({ params }: { params: Promise<{ address: string }> }) {
@@ -69,7 +69,7 @@ function TokenView({ token }: { token: Address }) {
             <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-4">
               <Stat label="Market cap (FDV)" value={price.data !== undefined ? `${fmtEth(price.data * 1_000_000_000n, 3)} ETH` : "—"} />
               <Stat label="Curve ETH" value={`${fmtEth(l.realEth)} ETH`} />
-              <Stat label="Holders paid so far" value={`${fmtEth(t.distributed)} ETH`} />
+              <Stat label="ZEC paid to holders" value={`${formatZec(t.zecPaidZat ?? 0n)} ZEC`} />
               <Stat label="Rounds" value={String(t.rounds ?? 0n)} />
             </div>
             {!l.migrated && (
@@ -87,19 +87,26 @@ function TokenView({ token }: { token: Address }) {
 
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-line bg-pot p-6 text-white">
-              <div className="text-sm text-white/70">In the stockpot now</div>
+              <div className="text-sm text-white/70">In the pot now</div>
               <div className="mt-1 font-mono text-3xl font-bold">{fmtEth(t.pot)} ETH</div>
-              <div className="mt-4 text-sm text-white/70">Next round</div>
+              <div className="mt-4 text-sm text-white/70">Next ZEC round</div>
               <div className="font-mono text-xl font-semibold">{due === 0 || due <= chainNow ? "due now" : countdown(due, chainNow)}</div>
               <p className="mt-4 text-xs leading-relaxed text-white/60">
-                Paid to the top 100 wallets by the lowest balance they held over the past hour. Curve, vault, pools and vesting are
-                excluded.
+                Paid in ZEC to the top 100 wallets by the lowest balance they held over the past hour. Curve, vault, pools and
+                vesting are excluded.
               </p>
             </div>
             <div className="rounded-2xl border border-line bg-card p-6">
-              <div className="font-bold">Holder basket</div>
-              <p className="mt-0.5 text-sm text-muted">Each round the whole pot is spent in these proportions.</p>
-              {t.basket && <div className="mt-4"><BasketBreakdownFromChain assets={t.basket.assets} weights={t.basket.weights} potWei={t.pot} /></div>}
+              <div className="font-bold">Paid in ZEC, privately</div>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                Each round, the whole pot is settled to the payout desk, converted to ZEC and sent to each holder&apos;s shielded
+                Zcash address. The recipients and amounts of those payments don&apos;t appear on a public ledger.
+              </p>
+              <dl className="mt-4 space-y-1.5 text-sm">
+                <div className="flex justify-between"><dt className="text-muted">Settled for ZEC</dt><dd className="font-mono">{fmtEth(t.settled)} ETH</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">ZEC paid privately</dt><dd className="font-mono">{formatZec(t.zecPaidZat ?? 0n)} ZEC</dd></div>
+              </dl>
+              <Link href="/rewards" className="mt-4 inline-block text-sm font-semibold text-pot">Add your shielded address →</Link>
             </div>
           </div>
 
@@ -115,7 +122,7 @@ function TokenView({ token }: { token: Address }) {
           ) : (
             <TradePanel token={token} symbol={t.symbol} onDone={() => { void refetch(); void price.refetch(); }} />
           )}
-          <MyRewards token={token} basket={t.basket?.assets ?? []} />
+          <MyRewards />
         </aside>
       </div>
     </Shell>
@@ -231,7 +238,7 @@ function TradePanel({ token, symbol, onDone }: { token: Address; symbol: string;
           <span className="font-mono">{quote.data ? (side === "buy" ? `${fmtTokens(quote.data.out)} ${symbol}` : `${fmtEth(quote.data.out)} ETH`) : "—"}</span>
         </div>
         <div className="flex justify-between text-xs">
-          <span className="text-muted">Fee ({feeBps / 100}%, {split.holders / 100}%+ of it fills the stockpot)</span>
+          <span className="text-muted">Fee ({feeBps / 100}%, {split.holders / 100}% of it fills the pot)</span>
           <span className="font-mono">{quote.data ? `${fmtEth(quote.data.fee, 6)} ETH` : "—"}</span>
         </div>
         <div className="flex items-center justify-between text-xs">
@@ -257,122 +264,102 @@ function TradePanel({ token, symbol, onDone }: { token: Address; symbol: string;
   );
 }
 
-function MyRewards({ token, basket }: { token: Address; basket: readonly Address[] }) {
-  const { address } = useAccount();
-  const { symbolOf } = useAssets();
-  const { writeContractAsync } = useWriteContract();
-  const claimables = useReadContracts({
-    contracts: basket.map((a) => ({ address: contracts.vault!, abi: vaultAbi, functionName: "claimable" as const, args: [a, address!] as const })),
-    query: { enabled: !!address && !!contracts.vault && basket.length > 0 },
-  });
-  const received = usePayouts(token, address);
-  if (!address) return null;
-  const pending = basket.map((a, i) => ({ asset: a, amount: (claimables.data?.[i]?.result as bigint | undefined) ?? 0n })).filter((c) => c.amount > 0n);
-  const totals = new Map<string, bigint>();
-  for (const p of received.data ?? []) if (p.delivered) totals.set(p.asset, (totals.get(p.asset) ?? 0n) + p.amount);
-
+function MyRewards() {
+  const { address, registered, stale, deskKey } = useShieldedRegistration();
+  if (!address || !contracts.registry) return null;
   return (
     <div className="rounded-2xl border border-line bg-card p-5">
-      <div className="font-bold">Your rewards</div>
-      {totals.size === 0 && pending.length === 0 && <p className="mt-1 text-sm text-muted">Nothing yet. Hold for a full hour to qualify for the next round.</p>}
-      {totals.size > 0 && (
-        <ul className="mt-3 space-y-1 font-mono text-sm">
-          {[...totals].map(([a, amt]) => (
-            <li key={a} className="flex justify-between"><span>{symbolOf(a)}</span><span>{fmtTokens(amt)}</span></li>
-          ))}
-        </ul>
+      <div className="font-bold">Your ZEC rewards</div>
+      {registered && !stale ? (
+        <p className="mt-1 text-sm text-muted">
+          <span className="font-semibold text-up">Shielded address on file.</span> Rewards from rounds you qualify for are paid to it
+          in ZEC. Check your Zcash wallet for incoming shielded payments.
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-muted">
+          {stale
+            ? "The payout desk rotated its key. Enter your shielded address again so rewards keep arriving."
+            : "Add a shielded Zcash address to receive rewards. Until you do, rewards you earn are held for you and paid once it is added."}
+        </p>
       )}
-      {pending.length > 0 && (
-        <div className="mt-4 rounded-xl bg-gold-soft p-3 text-sm">
-          <div className="font-semibold">Claimable</div>
-          <p className="text-xs text-muted">These payouts couldn&apos;t be delivered to this wallet, usually because of Stock Token transfer rules.</p>
-          {pending.map((c) => (
-            <div key={c.asset} className="mt-2 flex items-center justify-between font-mono">
-              <span>{fmtTokens(c.amount)} {symbolOf(c.asset)}</span>
-              <button
-                className="rounded-full bg-ink px-3 py-1 font-sans text-xs font-semibold text-paper"
-                onClick={async () => {
-                  const to = window.prompt("Send to which address? (must be allowed to hold this asset)", address);
-                  if (to && isAddress(to)) {
-                    await writeContractAsync({ address: contracts.vault!, abi: vaultAbi, functionName: "claim", args: [c.asset, to] });
-                    void claimables.refetch();
-                  }
-                }}
-              >
-                Claim
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <Link href="/rewards" className={`mt-4 block rounded-full py-2.5 text-center text-sm font-semibold ${registered && !stale ? "border border-line hover:border-ink" : "bg-pot text-white"}`}>
+        {registered && !stale ? "Manage shielded address" : deskKey ? "Add shielded address" : "About ZEC rewards"}
+      </Link>
     </div>
   );
 }
 
-interface PayoutRow {
+interface RoundRow {
   round: bigint;
-  holder: Address;
-  asset: Address;
-  amount: bigint;
-  delivered: boolean;
+  eth: bigint;
+  recipients: number;
   tx: `0x${string}`;
+  zat: bigint;
+  receipts: number;
 }
 
 const LOOKBACK = 200_000n;
 
-function usePayouts(token: Address, holder?: Address) {
+function useRounds(token: Address) {
   const client = usePublicClient();
   return useQuery({
-    queryKey: ["payouts", token, holder],
+    queryKey: ["rounds", token],
     enabled: !!client && !!contracts.vault,
-    queryFn: async (): Promise<PayoutRow[]> => {
+    queryFn: async (): Promise<RoundRow[]> => {
       const latest = await client!.getBlockNumber();
-      const logs = await client!.getContractEvents({
-        address: contracts.vault!,
-        abi: vaultAbi,
-        eventName: "Payout",
-        args: holder ? { pot: token, holder } : { pot: token },
-        fromBlock: latest > LOOKBACK ? latest - LOOKBACK : 0n,
-        toBlock: latest,
-      });
-      return logs
-        .map((l) => ({ round: l.args.round!, holder: l.args.holder!, asset: l.args.asset!, amount: l.args.amount!, delivered: l.args.delivered!, tx: l.transactionHash }))
+      const range = { address: contracts.vault!, abi: vaultAbi, args: { pot: token }, fromBlock: latest > LOOKBACK ? latest - LOOKBACK : 0n, toBlock: latest } as const;
+      const [settled, paid] = await Promise.all([
+        client!.getContractEvents({ ...range, eventName: "RoundSettled" }),
+        client!.getContractEvents({ ...range, eventName: "ZecPaid" }),
+      ]);
+      const zec = new Map<string, { zat: bigint; receipts: number }>();
+      for (const p of paid) {
+        const k = String(p.args.round);
+        const cur = zec.get(k) ?? { zat: 0n, receipts: 0 };
+        zec.set(k, { zat: cur.zat + (p.args.zecPaidZat ?? 0n), receipts: cur.receipts + 1 });
+      }
+      return settled
+        .map((l) => ({
+          round: l.args.round!,
+          eth: l.args.eth!,
+          recipients: Number(l.args.recipients!),
+          tx: l.transactionHash,
+          ...(zec.get(String(l.args.round)) ?? { zat: 0n, receipts: 0 }),
+        }))
         .reverse();
     },
   });
 }
 
 function Payouts({ token }: { token: Address }) {
-  const { data, isLoading, error } = usePayouts(token);
-  const { symbolOf } = useAssets();
-  const rows = (data ?? []).filter((r) => r.asset !== ETH_ASSET || r.amount > 0n).slice(0, 25);
+  const { data, isLoading, error } = useRounds(token);
+  const rows = (data ?? []).slice(0, 25);
   return (
     <div className="rounded-2xl border border-line bg-card p-6">
-      <div className="flex items-baseline justify-between">
-        <div className="font-bold">Recent payouts</div>
-        <span className="text-xs text-muted">every send is an on-chain event</span>
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="font-bold">Recent ZEC rounds</div>
+        <span className="text-right text-xs text-muted">round totals only · each holder&apos;s payment is shielded</span>
       </div>
       {isLoading && <div className="mt-4 h-20 animate-pulse rounded-xl bg-paper" />}
-      {error && <p className="mt-3 text-sm text-down">Couldn&apos;t load payout events.</p>}
+      {error && <p className="mt-3 text-sm text-down">Couldn&apos;t load round events.</p>}
       {!isLoading && rows.length === 0 && !error && <p className="mt-3 text-sm text-muted">No rounds yet. The first round runs once holders have held for an hour.</p>}
       {rows.length > 0 && (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted">
-              <tr><th className="pb-2 font-medium">Round</th><th className="pb-2 font-medium">Holder</th><th className="pb-2 font-medium">Asset</th><th className="pb-2 text-right font-medium">Amount</th><th className="pb-2 text-right font-medium">Status</th></tr>
+              <tr><th className="pb-2 font-medium">Round</th><th className="pb-2 font-medium">Holders</th><th className="pb-2 text-right font-medium">Pot settled</th><th className="pb-2 text-right font-medium">ZEC paid privately</th><th className="pb-2 text-right font-medium">Status</th></tr>
             </thead>
             <tbody className="font-mono">
-              {rows.map((r, i) => {
+              {rows.map((r) => {
                 const link = explorerLink("tx", r.tx);
+                const status = r.receipts > 0 ? "paid" : "converting";
                 return (
-                  <tr key={`${r.tx}-${i}`} className="border-t border-line">
-                    <td className="py-2">#{String(r.round)}</td>
-                    <td className="py-2">{short(r.holder)}</td>
-                    <td className="py-2">{symbolOf(r.asset)}</td>
-                    <td className="py-2 text-right">{fmtTokens(r.amount)}</td>
-                    <td className="py-2 text-right">
-                      {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="underline decoration-line">{r.delivered ? "sent" : "claimable"}</a> : r.delivered ? "sent" : "claimable"}
-                    </td>
+                  <tr key={String(r.round)} className="border-t border-line">
+                    <td className="py-2">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="underline decoration-line">#{String(r.round)}</a> : `#${r.round}`}</td>
+                    <td className="py-2">{r.recipients}</td>
+                    <td className="py-2 text-right">{fmtEth(r.eth)} ETH</td>
+                    <td className="py-2 text-right">{r.zat > 0n ? `${formatZec(r.zat)} ZEC` : "—"}</td>
+                    <td className={`py-2 text-right ${status === "paid" ? "text-up" : "text-muted"}`}>{status}</td>
                   </tr>
                 );
               })}

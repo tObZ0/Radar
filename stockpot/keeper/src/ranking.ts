@@ -83,9 +83,3 @@ export function rankHolders(transfers: readonly TransferLog[], opts: RankOptions
   );
   return ranked.slice(0, limit);
 }
-
-/** Applies slippage in basis points to a quoted amount. */
-export function withSlippage(quoted: bigint, slippageBps: number): bigint {
-  if (slippageBps < 0 || slippageBps > 10_000) throw new Error("slippage out of range");
-  return (quoted * BigInt(10_000 - slippageBps)) / 10_000n;
-}

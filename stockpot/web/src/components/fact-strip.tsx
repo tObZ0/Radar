@@ -1,7 +1,7 @@
 const FACTS = [
   ["1%", "trading fee"],
   ["50%", "of fees to holders"],
-  ["Hourly", "payouts"],
+  ["ZEC", "hourly, to shielded addresses"],
   ["Top 100", "loyal holders"],
   ["≥ 6 months", "team vesting"],
   ["0%", "token tax"],

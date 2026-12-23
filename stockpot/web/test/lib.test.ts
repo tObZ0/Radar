@@ -41,3 +41,14 @@ describe("format", () => {
     expect(pct(1n, 4n)).toBe(25);
   });
 });
+
+describe("shielded addresses on the rewards page", () => {
+  it("refuses transparent and non-Zcash addresses with a reason", async () => {
+    const { checkShieldedAddress } = await import("@stockpot/abi/shielded");
+    const t = checkShieldedAddress("t1Hsc1LR8yKnbbe3twRp88p6vFfC5t7DLbs");
+    expect(t.ok).toBe(false);
+    expect(!t.ok && t.reason).toMatch(/transparent/);
+    expect(checkShieldedAddress("0x000000000000000000000000000000000000dEaD").ok).toBe(false);
+    expect(checkShieldedAddress("").ok).toBe(false);
+  });
+});

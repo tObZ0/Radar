@@ -13,6 +13,7 @@ export function Header() {
         <nav className="hidden items-center gap-6 text-sm font-medium text-muted sm:flex">
           <Link href="/#explore" className="hover:text-ink">Explore</Link>
           <Link href="/#how" className="hover:text-ink">How it works</Link>
+          <Link href="/rewards" className="hover:text-ink">Rewards</Link>
           <Link href="/launch" className="hover:text-ink">Launch</Link>
         </nav>
         <div className="flex items-center gap-3">

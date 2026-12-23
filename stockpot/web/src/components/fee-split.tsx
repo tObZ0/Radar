@@ -5,9 +5,9 @@ import { useFees } from "@/lib/hooks";
 export function FeeSplit() {
   const { feeBps, split } = useFees();
   const parts = [
-    { label: "Holders' stockpot", sub: "bought into the token's basket, paid hourly", bps: split.holders, color: "var(--color-pot)" },
+    { label: "Holders' pot", sub: "paid hourly in ZEC to the top 100 loyal holders", bps: split.holders, color: "var(--color-pot)" },
     { label: "Project treasury", sub: "funds the product", bps: split.treasury, color: "var(--color-gold)" },
-    { label: "$POT stockpot", sub: "platform holders' basket", bps: split.platform, color: "#7cc4a4" },
+    { label: "$POT pot", sub: "paid in ZEC to $POT holders", bps: split.platform, color: "#7cc4a4" },
     { label: "Protocol", sub: "operations and keeper gas", bps: split.protocol, color: "var(--color-ink)" },
   ];
   return (

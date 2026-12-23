@@ -6,7 +6,8 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "desk-keygen": "tsx src/desk-keygen.ts"
   },
   "dependencies": {
     "@stockpot/abi": "workspace:*",

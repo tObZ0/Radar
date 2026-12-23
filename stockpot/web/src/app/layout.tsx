@@ -3,11 +3,28 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Header } from "@/components/header";
+import { PITCH, SITE_URL } from "@/lib/config";
+
+const DESCRIPTION =
+  "A token launchpad on Robinhood Chain. Half of every trading fee fills the token's pot, and every hour the pot pays its top 100 loyal holders in ZEC, sent to shielded Zcash addresses.";
 
 export const metadata: Metadata = {
-  title: "Stockpot — Launch a token. Fill its stockpot.",
-  description:
-    "A utility token launchpad on Robinhood Chain. Every trade's fees buy a basket of Stock Tokens and pay it to the token's loyal holders every hour.",
+  metadataBase: new URL(SITE_URL),
+  title: `Stockpot — ${PITCH}`,
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Stockpot",
+    title: `Stockpot — ${PITCH}`,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@Spot_hood",
+    title: `Stockpot — ${PITCH}`,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -24,9 +41,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 operated by Robinhood.
               </p>
               <p>
-                Stock Tokens are tokenized instruments with their own issuer terms and may be restricted in some
-                jurisdictions. Payouts that a Stock Token refuses to deliver stay claimable in the vault. Nothing here is
-                investment advice; tokens launched here are not shares in any company.
+                Stockpot pays holder rewards in ZEC. It is not affiliated with, endorsed by or connected to Zcash, the Electric
+                Coin Company or the Zcash Foundation.
+              </p>
+              <p>
+                Rewards depend on trading volume and are not guaranteed. ZEC amounts follow the exchange rate at payment time.
+                Stockpot never asks for a seed phrase or private key. Nothing here is investment advice; tokens launched here are
+                not shares in any company.
               </p>
             </div>
           </footer>

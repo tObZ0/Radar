@@ -6,15 +6,9 @@ import { decodeEventLog, isAddress, parseEther, type Address } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { launchpadAbi } from "@stockpot/abi";
 import { contracts, deployed } from "@/lib/config";
-import { useAssets, useFees } from "@/lib/hooks";
+import { useFees } from "@/lib/hooks";
 import { CATEGORIES, encodeMetadata } from "@/lib/metadata";
-import { slotColor } from "@/lib/assets";
 import { ConnectButton } from "@/components/connect";
-
-interface Slot {
-  asset: string;
-  weight: number;
-}
 
 const DAY = 86_400;
 
@@ -23,9 +17,7 @@ export default function LaunchPage() {
   const { address, isConnected } = useAccount();
   const client = usePublicClient();
   const { writeContractAsync } = useWriteContract();
-  const { assets } = useAssets();
   const { feeBps, split } = useFees();
-  const enabled = assets.filter((a) => a.enabled);
 
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
@@ -39,12 +31,8 @@ export default function LaunchPage() {
   const [teamWallet, setTeamWallet] = useState("");
   const [cliffMonths, setCliffMonths] = useState(3);
   const [vestMonths, setVestMonths] = useState(12);
-  const [slots, setSlots] = useState<Slot[]>([]);
   const [initialBuy, setInitialBuy] = useState("");
   const [status, setStatus] = useState<{ kind: "idle" | "busy" | "error"; msg?: string }>({ kind: "idle" });
-
-  const basket = slots.length ? slots : enabled.slice(0, 3).map((a, i, arr) => ({ asset: a.address, weight: i === 0 ? 100 - 25 * (arr.length - 1) : 25 }));
-  const weightSum = basket.reduce((s, b) => s + b.weight, 0);
 
   const errors = useMemo(() => {
     const e: string[] = [];
@@ -55,16 +43,9 @@ export default function LaunchPage() {
     if (teamPct > 0 && !isAddress(teamWallet || (address ?? ""))) e.push("Team wallet must be a valid address");
     if (teamPct > 0 && vestMonths < 6) e.push("Team vesting must last at least 6 months");
     if (cliffMonths > vestMonths) e.push("Cliff can't be longer than vesting");
-    if (basket.length === 0) e.push("Pick at least one basket asset");
-    if (weightSum !== 100) e.push(`Basket weights must add up to 100% (now ${weightSum}%)`);
-    if (basket.some((b) => b.weight <= 0)) e.push("Every basket asset needs a weight above 0");
     if (initialBuy && !(Number(initialBuy) >= 0)) e.push("Initial buy must be a number");
     return e;
-  }, [name, symbol, description, treasury, teamPct, teamWallet, vestMonths, cliffMonths, basket, weightSum, initialBuy, address]);
-
-  function updateSlot(i: number, patch: Partial<Slot>) {
-    setSlots(basket.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-  }
+  }, [name, symbol, description, treasury, teamPct, teamWallet, vestMonths, cliffMonths, initialBuy, address]);
 
   async function submit() {
     if (!contracts.launchpad || !client || errors.length) return;
@@ -80,8 +61,6 @@ export default function LaunchPage() {
         teamBeneficiary: (teamPct > 0 ? teamWallet || address : treasuryAddr) as Address,
         teamCliff: BigInt(Math.round(cliffMonths * 30 * DAY)),
         teamDuration: BigInt(Math.round(vestMonths * 30 * DAY)),
-        basketAssets: basket.map((b) => b.asset as Address),
-        basketWeightsBps: basket.map((b) => b.weight * 100),
       };
       const hash = await writeContractAsync({
         address: contracts.launchpad,
@@ -145,37 +124,21 @@ export default function LaunchPage() {
             </div>
           </Section>
 
-          <Section title="Holder basket" subtitle="What your holders get paid in, every hour. Up to 5 assets.">
-            {enabled.length === 0 && <p className="text-sm text-muted">No basket assets are listed on the vault yet.</p>}
-            <div className="space-y-3">
-              {basket.map((b, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: slotColor(i) }} />
-                  <select className={`${input} font-mono`} value={b.asset} onChange={(e) => updateSlot(i, { asset: e.target.value })}>
-                    {enabled.map((a) => (
-                      <option key={a.address} value={a.address} disabled={basket.some((s, j) => j !== i && s.asset === a.address)}>{a.symbol}</option>
-                    ))}
-                  </select>
-                  <input type="range" min={5} max={100} step={5} value={b.weight} onChange={(e) => updateSlot(i, { weight: Number(e.target.value) })} className="w-full accent-[var(--color-pot)]" aria-label="weight" />
-                  <span className="w-12 text-right font-mono text-sm">{b.weight}%</span>
-                  <button type="button" onClick={() => setSlots(basket.filter((_, j) => j !== i))} className="text-muted hover:text-down" aria-label="Remove asset">✕</button>
-                </div>
+          <Section title="Holder rewards: ZEC, paid privately" subtitle="Nothing to pick. Every Stockpot token rewards its holders the same way.">
+            <ol className="space-y-3 text-sm leading-relaxed">
+              {[
+                ["Fees fill the pot", `${split.holders / 100}% of every ${feeBps / 100}% trading fee goes into your token's pot, in ETH.`],
+                ["Every hour, the pot pays out in ZEC", "The pot is converted to ZEC and split across your top 100 holders, weighted by the lowest balance each one held during the hour."],
+                ["Paid to shielded addresses", "Holders add a shielded Zcash address on the Rewards page. Each payment is a shielded Zcash transaction, so its recipient and amount don't appear on a public ledger."],
+              ].map(([t, b], i) => (
+                <li key={t} className="flex gap-3">
+                  <span className="mt-0.5 font-mono text-xs font-bold text-gold">0{i + 1}</span>
+                  <span>
+                    <span className="font-semibold">{t}.</span> <span className="text-muted">{b}</span>
+                  </span>
+                </li>
               ))}
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <button
-                type="button"
-                disabled={basket.length >= 5 || basket.length >= enabled.length}
-                onClick={() => {
-                  const next = enabled.find((a) => !basket.some((b) => b.asset === a.address));
-                  if (next) setSlots([...basket, { asset: next.address, weight: 10 }]);
-                }}
-                className="text-sm font-semibold text-pot disabled:opacity-40"
-              >
-                + Add asset
-              </button>
-              <span className={`font-mono text-sm ${weightSum === 100 ? "text-up" : "text-down"}`}>Total {weightSum}%</span>
-            </div>
+            </ol>
           </Section>
 
           <Section title="Treasury & team" subtitle={`The treasury receives ${split.treasury / 100}% of every trading fee.`}>
@@ -206,9 +169,10 @@ export default function LaunchPage() {
             <div className="font-mono text-sm text-muted">${symbol || "TICKER"}</div>
             <dl className="mt-5 space-y-2 text-sm">
               <Row k="Trading fee" v={`${feeBps / 100}%`} />
-              <Row k="→ holders' stockpot" v={`${split.holders / 100}%`} />
+              <Row k="→ holders' pot" v={`${split.holders / 100}%`} />
               <Row k="→ your treasury" v={`${split.treasury / 100}%`} />
               <Row k="Team allocation" v={teamPct ? `${teamPct}% · ${cliffMonths}m cliff · ${vestMonths}m` : "none"} />
+              <Row k="Holder rewards" v="ZEC · shielded" />
               <Row k="Payouts" v="hourly · top 100" />
             </dl>
             {errors.length > 0 && (

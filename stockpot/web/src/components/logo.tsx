@@ -1,4 +1,4 @@
-/** Mark: a pot drawn as a segmented basket, the same three parts the product shows. */
+/** Mark: the Stockpot pot, drawn as three segments filling up. */
 export function PotMark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>

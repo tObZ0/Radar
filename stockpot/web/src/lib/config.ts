@@ -24,11 +24,16 @@ const addr = (v: string | undefined): Address | undefined => (v && isAddress(v) 
 export const contracts = {
   launchpad: addr(process.env.NEXT_PUBLIC_LAUNCHPAD),
   vault: addr(process.env.NEXT_PUBLIC_VAULT),
+  registry: addr(process.env.NEXT_PUBLIC_REGISTRY),
 };
 
 export const deployed = Boolean(contracts.launchpad && contracts.vault);
 
-export const ETH_ASSET = "0x0000000000000000000000000000000000000000" as const;
+/** Zcash network the payout desk pays on: mainnet everywhere except testnet/devnet builds. */
+export const zcashNetwork: "main" | "test" = process.env.NEXT_PUBLIC_ZCASH_NETWORK === "test" || (base.testnet && process.env.NEXT_PUBLIC_ZCASH_NETWORK !== "main") ? "test" : "main";
+
+export const SITE_URL = "https://stockpott.xyz";
+export const PITCH = "Launch a token. Fill its pot. Loyal holders get ZEC, paid privately.";
 
 export function explorerLink(kind: "address" | "tx", value: string): string | undefined {
   const url = chain.blockExplorers?.default.url;

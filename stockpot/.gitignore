@@ -3,3 +3,6 @@ node_modules/
 .env
 .env.local
 *.tsbuildinfo
+# payout desk ledger: per-holder amounts, never commit
+ledger.json
+ledger.json.tmp

@@ -7,19 +7,18 @@ import {StockpotLaunchpad} from "../src/StockpotLaunchpad.sol";
 import {StockpotVault} from "../src/StockpotVault.sol";
 import {TeamVesting} from "../src/TeamVesting.sol";
 import {IStockpotVault} from "../src/interfaces/IStockpotVault.sol";
-import {ISwapAdapter} from "../src/interfaces/ISwapAdapter.sol";
+import {ShieldedAddressRegistry} from "../src/ShieldedAddressRegistry.sol";
 import {IGraduator} from "../src/interfaces/IGraduator.sol";
-import {MockStockToken, MockSwapAdapter, MockGraduator, RejectEth} from "./mocks/Mocks.sol";
+import {MockGraduator, RejectEth} from "./mocks/Mocks.sol";
 
 contract StockpotTest is Test {
     StockpotVault vault;
     StockpotLaunchpad pad;
-    MockSwapAdapter adapter;
-    MockStockToken nvda;
-    MockStockToken tsla;
+    ShieldedAddressRegistry registry;
 
     address owner = makeAddr("owner");
     address keeper = makeAddr("keeper");
+    address desk = makeAddr("zecPayoutDesk");
     address protocol = makeAddr("protocol");
     address creator = makeAddr("creator");
     address treasury = makeAddr("treasury");
@@ -27,21 +26,17 @@ contract StockpotTest is Test {
     address alice = makeAddr("alice");
     address bob = makeAddr("bob");
 
+    bytes32 constant ROOT = keccak256("allocations");
+    bytes32 constant RECEIPT = keccak256("payments");
+
     function setUp() public {
-        vault = new StockpotVault(owner);
+        vault = new StockpotVault(owner, desk);
         pad = new StockpotLaunchpad(owner, IStockpotVault(address(vault)), protocol);
-        adapter = new MockSwapAdapter();
-        nvda = new MockStockToken("NVDA");
-        tsla = new MockStockToken("TSLA");
-        adapter.setRate(address(nvda), 20e18); // 20 NVDA per ETH
-        adapter.setRate(address(tsla), 10e18);
+        registry = new ShieldedAddressRegistry(owner);
 
         vm.startPrank(owner);
         vault.setLaunchpad(address(pad));
         vault.setKeeper(keeper, true);
-        vault.configureAsset(address(nvda), ISwapAdapter(address(adapter)), "", true, "NVDA");
-        vault.configureAsset(address(tsla), ISwapAdapter(address(adapter)), "", true, "TSLA");
-        vault.configureAsset(address(0), ISwapAdapter(address(0)), "", true, "ETH");
         vm.stopPrank();
 
         vm.deal(creator, 100 ether);
@@ -50,14 +45,6 @@ contract StockpotTest is Test {
     }
 
     function _params(uint16 teamBps) internal view returns (StockpotLaunchpad.LaunchParams memory p) {
-        address[] memory assets = new address[](3);
-        assets[0] = address(nvda);
-        assets[1] = address(tsla);
-        assets[2] = address(0);
-        uint16[] memory w = new uint16[](3);
-        w[0] = 5_000;
-        w[1] = 3_000;
-        w[2] = 2_000;
         p = StockpotLaunchpad.LaunchParams({
             name: "Relay Network",
             symbol: "RELAY",
@@ -66,9 +53,7 @@ contract StockpotTest is Test {
             teamBps: teamBps,
             teamBeneficiary: team,
             teamCliff: 90 days,
-            teamDuration: 365 days,
-            basketAssets: assets,
-            basketWeightsBps: w
+            teamDuration: 365 days
         });
     }
 
@@ -79,7 +64,7 @@ contract StockpotTest is Test {
 
     // ------------------------------------------------------------- launch
 
-    function test_launch_setsPortfolioVestingAndCurve() public {
+    function test_launch_registersPotVestingAndCurve() public {
         address token = _launch(500);
         StockpotLaunchpad.Launch memory l = pad.launchOf(token);
         assertEq(l.creator, creator);
@@ -89,10 +74,7 @@ contract StockpotTest is Test {
         assertEq(IERC20(token).balanceOf(address(pad)), 950_000_000 ether);
         assertEq(TeamVesting(payable(l.vesting)).owner(), team);
 
-        (address[] memory a, uint16[] memory w) = vault.portfolioOf(token);
-        assertEq(a.length, 3);
-        assertEq(a[0], address(nvda));
-        assertEq(w[0], 5_000);
+        assertTrue(vault.isPot(token));
         assertEq(pad.tokenCount(), 1);
     }
 
@@ -119,15 +101,9 @@ contract StockpotTest is Test {
         pad.launch(p, 0);
 
         p = _params(0);
-        p.basketWeightsBps[0] = 4_000; // sums to 9000
+        p.treasury = address(0);
         vm.prank(creator);
-        vm.expectRevert(StockpotVault.BadPortfolio.selector);
-        pad.launch(p, 0);
-
-        p = _params(0);
-        p.basketAssets[1] = address(0xBEEF);
-        vm.prank(creator);
-        vm.expectRevert(abi.encodeWithSelector(StockpotVault.AssetDisabled.selector, address(0xBEEF)));
+        vm.expectRevert(StockpotLaunchpad.BadParams.selector);
         pad.launch(p, 0);
     }
 
@@ -286,128 +262,170 @@ contract StockpotTest is Test {
         pad.buy{value: 2 ether}(token, 0); // pot gets 0.014 ETH
     }
 
-    function _round(address token, address[] memory r, uint256[] memory s) internal {
-        uint256[] memory mins = new uint256[](3);
+    function test_round_settlesPotToZecDesk() public {
+        address token = _launch(0);
+        _fillPot(token);
+        assertEq(vault.potBalance(token), 0.014 ether);
+
         vm.prank(keeper);
-        vault.executeRound(token, r, s, mins);
-    }
+        vault.executeRound(token, ROOT, 2);
 
-    function test_round_paysBasketProRata() public {
-        address token = _launch(0);
-        _fillPot(token);
-        uint256 pot = vault.potBalance(token);
-        assertEq(pot, 0.014 ether);
-
-        address[] memory r = new address[](2);
-        r[0] = alice;
-        r[1] = bob;
-        uint256[] memory s = new uint256[](2);
-        s[0] = 3;
-        s[1] = 1;
-        uint256 bobEth = bob.balance;
-        _round(token, r, s);
-
-        // NVDA: 50% of 0.014 ETH at 20/ETH = 0.14 NVDA; alice 3/4
-        assertEq(nvda.balanceOf(alice), 0.105 ether);
-        assertEq(nvda.balanceOf(bob), 0.035 ether);
-        // TSLA: 30% at 10/ETH = 0.042
-        assertEq(tsla.balanceOf(alice) + tsla.balanceOf(bob), 0.042 ether);
-        // ETH: 20% = 0.0028 ETH; bob 1/4
-        assertEq(bob.balance - bobEth, 0.0007 ether);
+        assertEq(desk.balance, 0.014 ether);
         assertEq(vault.potBalance(token), 0);
-        assertEq(vault.roundCount(token), 1);
         assertEq(address(vault).balance, 0);
+        assertEq(vault.roundCount(token), 1);
+        assertEq(vault.totalSettledEth(token), 0.014 ether);
+        StockpotVault.Round memory r = vault.roundOf(token, 1);
+        assertEq(r.eth, 0.014 ether);
+        assertEq(r.allocationRoot, ROOT);
+        assertEq(r.recipients, 2);
+        assertEq(r.zecPaidZat, 0);
     }
 
-    function test_round_restrictedHolderCanClaimElsewhere() public {
+    function test_round_zecReceipts() public {
         address token = _launch(0);
         _fillPot(token);
-        nvda.setBlocked(bob, true);
-        RejectEth rejector = new RejectEth();
+        vm.prank(keeper);
+        vault.executeRound(token, ROOT, 2);
 
-        address[] memory r = new address[](2);
-        r[0] = bob;
-        r[1] = address(rejector);
-        uint256[] memory s = new uint256[](2);
-        s[0] = 1;
-        s[1] = 1;
-        _round(token, r, s);
+        vm.prank(alice);
+        vm.expectRevert(StockpotVault.NotDesk.selector);
+        vault.confirmZecPayout(token, 1, 1e8, 1, RECEIPT);
 
-        assertEq(nvda.balanceOf(bob), 0);
-        assertEq(vault.claimable(address(nvda), bob), 0.07 ether);
-        assertGt(tsla.balanceOf(bob), 0); // other assets still delivered
-        assertEq(vault.claimable(address(0), address(rejector)), 0.0014 ether);
+        vm.prank(desk);
+        vm.expectRevert(StockpotVault.BadRound.selector);
+        vault.confirmZecPayout(token, 2, 1e8, 1, RECEIPT); // round does not exist
 
-        address bobColdWallet = makeAddr("bobCold");
-        vm.prank(bob);
-        vault.claim(address(nvda), bobColdWallet);
-        assertEq(nvda.balanceOf(bobColdWallet), 0.07 ether);
-        assertEq(vault.totalClaimable(address(nvda)), 0);
+        vm.prank(desk);
+        vault.confirmZecPayout(token, 1, 0.3e8, 1, RECEIPT);
+        // a holder who registered late is paid in a second batch
+        vm.prank(keeper);
+        vault.confirmZecPayout(token, 1, 0.1e8, 1, keccak256("late"));
+
+        StockpotVault.Round memory r = vault.roundOf(token, 1);
+        assertEq(r.zecPaidZat, 0.4e8);
+        assertEq(r.receipts, 2);
+        assertEq(vault.totalZecPaidZat(token), 0.4e8);
     }
 
     function test_round_guards() public {
         address token = _launch(0);
-        address[] memory r = new address[](1);
-        r[0] = alice;
-        uint256[] memory s = new uint256[](1);
-        s[0] = 1;
-        uint256[] memory mins = new uint256[](3);
 
         vm.prank(alice);
         vm.expectRevert(StockpotVault.NotKeeper.selector);
-        vault.executeRound(token, r, s, mins);
+        vault.executeRound(token, ROOT, 1);
 
         vm.prank(keeper);
         vm.expectRevert(StockpotVault.EmptyPot.selector);
-        vault.executeRound(token, r, s, mins);
+        vault.executeRound(token, ROOT, 1);
 
         _fillPot(token);
-        _round(token, r, s);
+        vm.startPrank(keeper);
+        vm.expectRevert(StockpotVault.BadRound.selector);
+        vault.executeRound(token, ROOT, 0);
+        vm.expectRevert(StockpotVault.BadRound.selector);
+        vault.executeRound(token, ROOT, 101); // top 100 only
+        vm.expectRevert(StockpotVault.BadRound.selector);
+        vault.executeRound(token, bytes32(0), 1);
+
+        vault.executeRound(token, ROOT, 1);
+        vm.stopPrank();
         _fillPot(token);
         vm.prank(keeper);
         vm.expectRevert();
-        vault.executeRound(token, r, s, mins); // too soon
+        vault.executeRound(token, ROOT, 1); // too soon
 
         vm.warp(block.timestamp + 55 minutes);
-        mins[0] = type(uint256).max;
         vm.prank(keeper);
-        vm.expectRevert();
-        vault.executeRound(token, r, s, mins); // slippage
-
-        mins[0] = 0;
-        vm.prank(keeper);
-        vault.executeRound(token, r, s, mins);
+        vault.executeRound(token, ROOT, 1);
         assertEq(vault.roundCount(token), 2);
     }
 
-    function test_round_rejectsTooManyRecipients() public {
-        address token = _launch(0);
-        _fillPot(token);
-        address[] memory r = new address[](101);
-        uint256[] memory s = new uint256[](101);
-        for (uint256 i; i < 101; ++i) {
-            r[i] = address(uint160(i + 1));
-            s[i] = 1;
-        }
-        uint256[] memory mins = new uint256[](3);
-        vm.prank(keeper);
-        vm.expectRevert(StockpotVault.BadRecipients.selector);
-        vault.executeRound(token, r, s, mins);
+    function test_round_unknownPotRejectsDeposits() public {
+        vm.prank(alice);
+        vm.expectRevert(StockpotVault.UnknownPot.selector);
+        vault.deposit{value: 1 ether}(address(0xBEEF));
     }
 
-    function test_round_100holdersGas() public {
-        address token = _launch(0);
-        _fillPot(token);
-        address[] memory r = new address[](100);
-        uint256[] memory s = new uint256[](100);
-        for (uint256 i; i < 100; ++i) {
-            r[i] = address(uint160(0x1000 + i));
-            s[i] = 100 - i;
-        }
-        uint256 g = gasleft();
-        _round(token, r, s);
-        uint256 used = g - gasleft();
-        emit log_named_uint("gas for 100 holders x 3 assets", used);
-        assertLt(used, 15_000_000);
+    function test_round_revertsWhenDeskRejectsEth() public {
+        RejectEth rejector = new RejectEth();
+        StockpotVault v = new StockpotVault(owner, address(rejector));
+        vm.startPrank(owner);
+        v.setKeeper(keeper, true);
+        v.setPot(address(0xA11CE), true);
+        vm.stopPrank();
+        vm.prank(alice);
+        v.deposit{value: 1 ether}(address(0xA11CE));
+        vm.prank(keeper);
+        vm.expectRevert(StockpotVault.EthTransferFailed.selector);
+        v.executeRound(address(0xA11CE), ROOT, 1);
+        assertEq(v.potBalance(address(0xA11CE)), 1 ether); // nothing lost
+    }
+
+    function test_deskChangeIsDelayed() public {
+        address newDesk = makeAddr("newDesk");
+        vm.prank(alice);
+        vm.expectRevert();
+        vault.proposePayoutDesk(newDesk);
+
+        vm.startPrank(owner);
+        vault.proposePayoutDesk(newDesk);
+        vm.expectRevert();
+        vault.applyPayoutDesk();
+        vm.warp(block.timestamp + 2 days);
+        vault.applyPayoutDesk();
+        vm.stopPrank();
+        assertEq(vault.payoutDesk(), newDesk);
+    }
+
+    // ------------------------------------------------------------ registry
+
+    function _sealed(uint256 len) internal pure returns (bytes memory b) {
+        b = new bytes(len);
+        b[0] = 0x01;
+    }
+
+    function _deskKey() internal pure returns (bytes memory k) {
+        k = new bytes(65);
+        k[0] = 0x04;
+    }
+
+    function test_registry_storesOnlySealedAddresses() public {
+        vm.prank(alice);
+        vm.expectRevert(ShieldedAddressRegistry.NoEncryptionKey.selector);
+        registry.setShieldedAddress(_sealed(200));
+
+        vm.prank(owner);
+        registry.setEncryptionKey(_deskKey());
+
+        vm.startPrank(alice);
+        vm.expectRevert(ShieldedAddressRegistry.BadSealedAddress.selector);
+        registry.setShieldedAddress(_sealed(100)); // too short to hold a shielded address
+        vm.expectRevert(ShieldedAddressRegistry.BadSealedAddress.selector);
+        registry.setShieldedAddress(new bytes(200)); // wrong version byte
+
+        registry.setShieldedAddress(_sealed(200));
+        assertTrue(registry.isRegistered(alice));
+        ShieldedAddressRegistry.Entry memory e = registry.entryOf(alice);
+        assertEq(e.keyVersion, 1);
+        assertEq(e.sealedAddress.length, 200);
+
+        registry.clearShieldedAddress();
+        assertFalse(registry.isRegistered(alice));
+        vm.stopPrank();
+    }
+
+    function test_registry_keyRules() public {
+        vm.prank(alice);
+        vm.expectRevert();
+        registry.setEncryptionKey(_deskKey());
+
+        vm.startPrank(owner);
+        vm.expectRevert(ShieldedAddressRegistry.BadKey.selector);
+        registry.setEncryptionKey(new bytes(65)); // not an uncompressed point
+        registry.setEncryptionKey(_deskKey());
+        registry.setEncryptionKey(_deskKey());
+        vm.stopPrank();
+        assertEq(registry.keyVersion(), 2);
     }
 }

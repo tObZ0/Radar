@@ -1,16 +1,17 @@
 // Shared drawing helpers for Stockpot brand images and video.
+// Coins are ZEC: warm golds, cream, and the occasional brand-green coin. Plain lettered coins, no third-party logos.
+// Tone 0 stays brand green (used for project-token coins such as "$RELAY").
 const TONES = [
   ["#16876f", "#0f6352", "#ffffff"],
+  ["#e3a823", "#b07f10", "#16201b"],
+  ["#f0c75a", "#c49a2c", "#16201b"],
+  ["#c98d14", "#9a6a0a", "#ffffff"],
+  ["#f3e3b4", "#cdb980", "#16201b"],
   ["#d69a12", "#a7770b", "#16201b"],
-  ["#3f63b8", "#2e4a8c", "#ffffff"],
-  ["#cc5a2e", "#9c4220", "#ffffff"],
-  ["#8a63c9", "#6a4aa0", "#ffffff"],
-  ["#16201b", "#000000", "#ffffff"],
-  ["#f4efe2", "#c9c0a8", "#16201b"],
-  ["#c43d5a", "#962b43", "#ffffff"],
-  ["#1f8fb0", "#176c86", "#ffffff"],
+  ["#ecbb3c", "#b98b1a", "#16201b"],
+  ["#e3a823", "#b07f10", "#16201b"],
 ];
-const TICKERS = ["NVDA","TSLA","AAPL","SPY","ETH","MSFT","AMZN","META","GOOGL","QQQ","COIN","HOOD","AMD","NFLX","PLTR","AVGO","JPM","V","MA","WMT","KO","COST","TSM","UBER","SHOP","DIS","NKE","ORCL","CRM","GME","SOFI","ABNB","SNOW","MU","GS","XOM","IBM","INTC","QCOM","CAT","GE","JNJ","PG","HD","CVX","BAC","ADBE","T","F","GM","PFE"];
+const TICKERS = ["ZEC"];
 
 function rng(seed) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32); }
 
@@ -27,7 +28,7 @@ function coin(x, y, r, t, tone, tilt = 0.9, rot = 0) {
   </g>`;
 }
 
-/** Green enamel stockpot overflowing with coins. Geometry is given at scale s around (cx, rimY). */
+/** Green enamel pot overflowing with ZEC coins. Geometry is given at scale s around (cx, rimY). */
 function pot({ cx, rimY, s, seed, heapCount, rMin, rMax, dome = 1, id, show = Infinity }) {
   const RX = 168 * s, RY = 30 * s, BB = rimY + 156 * s;
   const rand = rng(seed);

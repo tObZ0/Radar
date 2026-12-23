@@ -3,82 +3,74 @@ pragma solidity 0.8.26;
 
 import {Ownable2Step, Ownable} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {ISwapAdapter} from "./interfaces/ISwapAdapter.sol";
 
 /// @title StockpotVault
-/// @notice Holds the ETH that trading fees route to each "pot" (one pot per launched token, plus the $POT pot),
-///         and once per round converts it into that pot's basket of assets (Stock Tokens, ETH, ...) and pays
-///         it out to the pot's top holders.
+/// @notice Holds the ETH that trading fees route to each pot (one pot per launched token, plus the $POT pot) and,
+///         once per round, settles the whole pot to the ZEC payout desk, which pays it to the pot's top 100 holders
+///         in shielded ZEC.
 ///
-///         Trust model: the keeper chooses recipients and their shares (the top-100 ranking is computed off-chain
-///         from Transfer logs and is reproducible by anyone). The keeper can NOT choose assets, weights, amounts
-///         or move funds anywhere except to the listed holders: assets and weights are fixed per pot, the whole
-///         pot is spent each round, and every payout is an event.
+///         Why a desk: Robinhood Chain cannot send shielded Zcash. Each round, this contract sends the pot's ETH to the
+///         payout desk and publishes only the round total, the number of holders paid and a Merkle root of the
+///         per-holder allocations. Per-holder amounts are not written on-chain. The desk converts the ETH to ZEC and
+///         pays every allocation as a shielded Zcash payment to the address the holder registered (encrypted) in the
+///         ShieldedAddressRegistry. It then posts a receipt here: the ZEC total and a commitment to the payments.
+///         A holder can check their own payment in their Zcash wallet, and the Zcash ledger shows neither who was paid
+///         nor how much.
 ///
-///         Stock Tokens can have transfer restrictions (jurisdiction / allowlists). A payout that fails is never
-///         lost: it is credited to `claimable[asset][holder]`, and the holder can claim it to any address later.
+///         Trust model, stated plainly:
+///           - The keeper picks recipients and weights off-chain (top 100 by lowest balance held over the last hour,
+///             reproducible by anyone from the token's Transfer logs) and commits to them with `allocationRoot`.
+///           - The payout desk custodies the ETH between settlement and the ZEC payment. Every round's ETH and every
+///             ZEC receipt is an event, so a desk that stops paying is visible to everyone.
+///           - Changing the desk takes DESK_CHANGE_DELAY, so holders see a new desk before it can receive any ETH.
 contract StockpotVault is Ownable2Step, ReentrancyGuard {
-    using SafeERC20 for IERC20;
-
-    /// @dev address(0) as an asset means native ETH, paid out without a swap.
-    address public constant ETH = address(0);
-    uint256 public constant MAX_ASSETS = 5;
     uint256 public constant MAX_RECIPIENTS = 100;
-    uint16 public constant BPS = 10_000;
-    /// @dev Gas forwarded to an ETH recipient; enough for a smart wallet, too little to grief the round.
-    uint256 public constant ETH_PAYOUT_GAS = 50_000;
+    uint256 public constant DESK_CHANGE_DELAY = 2 days;
 
-    struct AssetConfig {
-        bool enabled;
-        ISwapAdapter adapter; // unused for ETH
-        bytes adapterData;
-        string symbol;
-    }
-
-    struct Portfolio {
-        address[] assets;
-        uint16[] weightsBps;
+    struct Round {
+        uint256 eth; // ETH settled to the payout desk for conversion to ZEC
+        bytes32 allocationRoot; // Merkle root of (pot, round, holder, weight, ethWei, salt) leaves
+        uint32 recipients; // holders allocated in this round (at most 100)
+        uint64 settledAt;
+        uint64 lastPaidAt; // last time the desk posted a ZEC receipt for this round
+        uint64 zecPaidZat; // shielded ZEC paid so far for this round, in zatoshi (1 ZEC = 1e8)
+        uint32 receipts; // number of receipts posted (late registrants are paid in later batches)
     }
 
     address public launchpad;
+    address public payoutDesk;
+    address public pendingPayoutDesk;
+    uint256 public pendingPayoutDeskAt;
     uint256 public minRoundInterval = 55 minutes;
     mapping(address => bool) public isKeeper;
 
-    mapping(address asset => AssetConfig) internal _assetConfig;
-    address[] public assetList;
-
-    mapping(address pot => Portfolio) internal _portfolio;
+    mapping(address pot => bool) public isPot;
     mapping(address pot => uint256) public potBalance;
     mapping(address pot => uint256) public lastRoundAt;
     mapping(address pot => uint256) public roundCount;
-    mapping(address pot => uint256) public totalDistributedEth;
-
-    mapping(address asset => mapping(address holder => uint256)) public claimable;
-    mapping(address asset => uint256) public totalClaimable;
+    mapping(address pot => uint256) public totalSettledEth;
+    mapping(address pot => uint256) public totalZecPaidZat;
+    mapping(address pot => mapping(uint256 round => Round)) internal _rounds;
 
     event LaunchpadSet(address launchpad);
     event KeeperSet(address keeper, bool allowed);
     event MinRoundIntervalSet(uint256 seconds_);
-    event AssetConfigured(address indexed asset, address adapter, bool enabled, string symbol);
-    event PortfolioSet(address indexed pot, address[] assets, uint16[] weightsBps);
+    event PayoutDeskProposed(address desk, uint256 activeAt);
+    event PayoutDeskSet(address desk);
+    event PotRegistered(address indexed pot, bool enabled);
     event Deposited(address indexed pot, address indexed from, uint256 amount);
-    event RoundExecuted(address indexed pot, uint256 indexed round, uint256 ethSpent, uint256 recipients);
-    event AssetBought(address indexed pot, uint256 indexed round, address indexed asset, uint256 ethIn, uint256 amountOut);
-    event Payout(address indexed pot, uint256 indexed round, address indexed holder, address asset, uint256 amount, bool delivered);
-    event Claimed(address indexed holder, address indexed asset, address to, uint256 amount);
+    event RoundSettled(address indexed pot, uint256 indexed round, uint256 eth, uint32 recipients, bytes32 allocationRoot, address desk);
+    event ZecPaid(address indexed pot, uint256 indexed round, uint64 zecPaidZat, uint32 payments, bytes32 paymentsRoot);
 
     error NotLaunchpad();
     error NotKeeper();
-    error BadPortfolio();
-    error AssetDisabled(address asset);
-    error BadRecipients();
+    error NotDesk();
+    error UnknownPot();
+    error BadRound();
     error TooSoon(uint256 nextAt);
     error EmptyPot();
-    error SlippageLengthMismatch();
-    error InsufficientOutput(address asset, uint256 got, uint256 min);
-    error NothingToClaim();
+    error NoDesk();
+    error DeskNotReady(uint256 activeAt);
     error EthTransferFailed();
 
     modifier onlyKeeper() {
@@ -86,7 +78,10 @@ contract StockpotVault is Ownable2Step, ReentrancyGuard {
         _;
     }
 
-    constructor(address owner_) Ownable(owner_) {}
+    constructor(address owner_, address payoutDesk_) Ownable(owner_) {
+        payoutDesk = payoutDesk_;
+        emit PayoutDeskSet(payoutDesk_);
+    }
 
     // ---------------------------------------------------------------- admin
 
@@ -106,182 +101,94 @@ contract StockpotVault is Ownable2Step, ReentrancyGuard {
         emit MinRoundIntervalSet(seconds_);
     }
 
-    /// @notice Allowlist a basket asset. Only liquid assets with a working route should be enabled.
-    function configureAsset(address asset, ISwapAdapter adapter, bytes calldata adapterData, bool enabled, string calldata symbol)
-        external
-        onlyOwner
-    {
-        if (asset != ETH) require(address(adapter) != address(0), "adapter required");
-        AssetConfig storage c = _assetConfig[asset];
-        if (bytes(c.symbol).length == 0) assetList.push(asset);
-        c.enabled = enabled;
-        c.adapter = adapter;
-        c.adapterData = adapterData;
-        c.symbol = symbol;
-        emit AssetConfigured(asset, address(adapter), enabled, symbol);
+    /// @notice Start a desk change. It can be applied after DESK_CHANGE_DELAY, giving holders time to see it.
+    function proposePayoutDesk(address desk) external onlyOwner {
+        pendingPayoutDesk = desk;
+        pendingPayoutDeskAt = block.timestamp + DESK_CHANGE_DELAY;
+        emit PayoutDeskProposed(desk, pendingPayoutDeskAt);
     }
 
-    /// @notice Owner sets the portfolio of a pot that the launchpad does not manage (the $POT platform pot),
-    ///         or replaces a portfolio whose asset was delisted.
-    function setPortfolio(address pot, address[] calldata assets, uint16[] calldata weightsBps) external onlyOwner {
-        _setPortfolio(pot, assets, weightsBps);
+    function applyPayoutDesk() external onlyOwner {
+        if (pendingPayoutDeskAt == 0 || block.timestamp < pendingPayoutDeskAt) revert DeskNotReady(pendingPayoutDeskAt);
+        payoutDesk = pendingPayoutDesk;
+        pendingPayoutDesk = address(0);
+        pendingPayoutDeskAt = 0;
+        emit PayoutDeskSet(payoutDesk);
+    }
+
+    /// @notice Owner enables a pot the launchpad does not manage (the $POT platform pot).
+    function setPot(address pot, bool enabled) external onlyOwner {
+        isPot[pot] = enabled;
+        emit PotRegistered(pot, enabled);
     }
 
     // ------------------------------------------------------------- launchpad
 
-    function setPortfolioFromLaunchpad(address pot, address[] calldata assets, uint16[] calldata weightsBps) external {
+    function registerPot(address pot) external {
         if (msg.sender != launchpad) revert NotLaunchpad();
-        _setPortfolio(pot, assets, weightsBps);
-    }
-
-    function validatePortfolio(address[] calldata assets, uint16[] calldata weightsBps) public view {
-        uint256 n = assets.length;
-        if (n == 0 || n > MAX_ASSETS || n != weightsBps.length) revert BadPortfolio();
-        uint256 sum;
-        for (uint256 i; i < n; ++i) {
-            if (!_assetConfig[assets[i]].enabled) revert AssetDisabled(assets[i]);
-            if (weightsBps[i] == 0) revert BadPortfolio();
-            for (uint256 j; j < i; ++j) {
-                if (assets[j] == assets[i]) revert BadPortfolio();
-            }
-            sum += weightsBps[i];
-        }
-        if (sum != BPS) revert BadPortfolio();
-    }
-
-    function _setPortfolio(address pot, address[] calldata assets, uint16[] calldata weightsBps) internal {
-        validatePortfolio(assets, weightsBps);
-        _portfolio[pot] = Portfolio(assets, weightsBps);
-        emit PortfolioSet(pot, assets, weightsBps);
+        isPot[pot] = true;
+        emit PotRegistered(pot, true);
     }
 
     /// @notice Anyone may top up a pot (fees from the launchpad, a project's treasury, a sponsor...).
     function deposit(address pot) external payable {
         require(msg.value > 0, "zero deposit");
-        require(_portfolio[pot].assets.length > 0, "unknown pot");
+        if (!isPot[pot]) revert UnknownPot();
         potBalance[pot] += msg.value;
         emit Deposited(pot, msg.sender, msg.value);
     }
 
     // ----------------------------------------------------------------- rounds
 
-    /// @notice Spend the whole pot on its basket and pay the basket to `recipients` pro-rata to `shares`.
-    /// @param minOuts slippage floor per portfolio asset, in portfolio order (ignored for ETH).
-    function executeRound(address pot, address[] calldata recipients, uint256[] calldata shares, uint256[] calldata minOuts)
-        external
-        onlyKeeper
-        nonReentrant
-    {
-        uint256 n = recipients.length;
-        if (n == 0 || n > MAX_RECIPIENTS || n != shares.length) revert BadRecipients();
-        uint256 totalShares;
-        for (uint256 i; i < n; ++i) {
-            if (recipients[i] == address(0) || shares[i] == 0) revert BadRecipients();
-            totalShares += shares[i];
-        }
+    /// @notice Settle the whole pot to the payout desk for this round's shielded ZEC payout.
+    /// @param allocationRoot Merkle root of the round's allocations; each holder can fetch their own leaf and proof.
+    /// @param recipients number of holders allocated (1 to 100).
+    function executeRound(address pot, bytes32 allocationRoot, uint32 recipients) external onlyKeeper nonReentrant {
+        if (recipients == 0 || recipients > MAX_RECIPIENTS || allocationRoot == bytes32(0)) revert BadRound();
+        address desk = payoutDesk;
+        if (desk == address(0)) revert NoDesk();
 
         uint256 nextAt = lastRoundAt[pot] + minRoundInterval;
         if (lastRoundAt[pot] != 0 && block.timestamp < nextAt) revert TooSoon(nextAt);
 
         uint256 amount = potBalance[pot];
         if (amount == 0) revert EmptyPot();
-        Portfolio storage p = _portfolio[pot];
-        if (minOuts.length != p.assets.length) revert SlippageLengthMismatch();
 
         potBalance[pot] = 0;
         lastRoundAt[pot] = block.timestamp;
         uint256 round = ++roundCount[pot];
-        totalDistributedEth[pot] += amount;
+        totalSettledEth[pot] += amount;
+        Round storage r = _rounds[pot][round];
+        r.eth = amount;
+        r.allocationRoot = allocationRoot;
+        r.recipients = recipients;
+        r.settledAt = uint64(block.timestamp);
 
-        uint256 spent;
-        uint256 len = p.assets.length;
-        for (uint256 a; a < len; ++a) {
-            address asset = p.assets[a];
-            uint256 ethIn = a == len - 1 ? amount - spent : (amount * p.weightsBps[a]) / BPS;
-            spent += ethIn;
-            if (ethIn == 0) continue;
-            uint256 bought = _buy(asset, ethIn, minOuts[a]);
-            emit AssetBought(pot, round, asset, ethIn, bought);
-            _distribute(pot, round, asset, bought, recipients, shares, totalShares);
-        }
-        emit RoundExecuted(pot, round, amount, n);
+        (bool ok,) = desk.call{value: amount}("");
+        if (!ok) revert EthTransferFailed();
+        emit RoundSettled(pot, round, amount, recipients, allocationRoot, desk);
     }
 
-    function _buy(address asset, uint256 ethIn, uint256 minOut) internal returns (uint256 bought) {
-        if (asset == ETH) return ethIn;
-        AssetConfig storage c = _assetConfig[asset];
-        if (!c.enabled) revert AssetDisabled(asset);
-        uint256 before = IERC20(asset).balanceOf(address(this));
-        c.adapter.swapExactETHForToken{value: ethIn}(asset, c.adapterData, minOut, address(this));
-        bought = IERC20(asset).balanceOf(address(this)) - before;
-        if (bought < minOut || bought == 0) revert InsufficientOutput(asset, bought, minOut);
-    }
-
-    function _distribute(
-        address pot,
-        uint256 round,
-        address asset,
-        uint256 amount,
-        address[] calldata recipients,
-        uint256[] calldata shares,
-        uint256 totalShares
-    ) internal {
-        uint256 paid;
-        uint256 n = recipients.length;
-        for (uint256 i; i < n; ++i) {
-            // the last recipient receives the rounding remainder, so the full amount always leaves the vault
-            uint256 part = i == n - 1 ? amount - paid : (amount * shares[i]) / totalShares;
-            paid += part;
-            if (part == 0) continue;
-            bool ok = _send(asset, recipients[i], part);
-            if (!ok) {
-                claimable[asset][recipients[i]] += part;
-                totalClaimable[asset] += part;
-            }
-            emit Payout(pot, round, recipients[i], asset, part, ok);
-        }
-    }
-
-    function _send(address asset, address to, uint256 amount) internal returns (bool ok) {
-        if (asset == ETH) {
-            (ok,) = to.call{value: amount, gas: ETH_PAYOUT_GAS}("");
-            return ok;
-        }
-        bytes memory ret;
-        (ok, ret) = asset.call(abi.encodeCall(IERC20.transfer, (to, amount)));
-        ok = ok && (ret.length == 0 ? asset.code.length > 0 : abi.decode(ret, (bool)));
-    }
-
-    // ----------------------------------------------------------------- claims
-
-    /// @notice Claim payouts that could not be delivered, to any address (e.g. a wallet the Stock Token allows).
-    function claim(address asset, address to) external nonReentrant {
-        uint256 amount = claimable[asset][msg.sender];
-        if (amount == 0) revert NothingToClaim();
-        claimable[asset][msg.sender] = 0;
-        totalClaimable[asset] -= amount;
-        if (asset == ETH) {
-            (bool ok,) = to.call{value: amount}("");
-            if (!ok) revert EthTransferFailed();
-        } else {
-            IERC20(asset).safeTransfer(to, amount);
-        }
-        emit Claimed(msg.sender, asset, to, amount);
+    /// @notice The desk (or a keeper) posts a receipt for shielded ZEC paid against a round. It moves no funds.
+    /// @param zecPaidZat ZEC paid in this batch, in zatoshi.
+    /// @param payments number of shielded payments in this batch.
+    /// @param paymentsRoot commitment to the batch: (holder, zatoshi, Zcash txid, salt) leaves. It reveals nothing on
+    ///        its own; a holder can be given their leaf to check against it.
+    function confirmZecPayout(address pot, uint256 round, uint64 zecPaidZat, uint32 payments, bytes32 paymentsRoot) external {
+        if (msg.sender != payoutDesk && !isKeeper[msg.sender]) revert NotDesk();
+        Round storage r = _rounds[pot][round];
+        if (r.settledAt == 0 || payments == 0 || paymentsRoot == bytes32(0)) revert BadRound();
+        r.zecPaidZat += zecPaidZat;
+        r.receipts += 1;
+        r.lastPaidAt = uint64(block.timestamp);
+        totalZecPaidZat[pot] += zecPaidZat;
+        emit ZecPaid(pot, round, zecPaidZat, payments, paymentsRoot);
     }
 
     // ------------------------------------------------------------------ views
 
-    function portfolioOf(address pot) external view returns (address[] memory assets, uint16[] memory weightsBps) {
-        Portfolio storage p = _portfolio[pot];
-        return (p.assets, p.weightsBps);
-    }
-
-    function assetConfig(address asset) external view returns (AssetConfig memory) {
-        return _assetConfig[asset];
-    }
-
-    function listedAssets() external view returns (address[] memory) {
-        return assetList;
+    function roundOf(address pot, uint256 round) external view returns (Round memory) {
+        return _rounds[pot][round];
     }
 
     function nextRoundAt(address pot) external view returns (uint256) {

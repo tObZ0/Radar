@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankHolders, withSlippage, type TransferLog } from "../src/ranking.js";
+import { rankHolders, type TransferLog } from "../src/ranking.js";
 
 const Z = "0x0000000000000000000000000000000000000000" as const;
 const CURVE = "0x00000000000000000000000000000000000000c0" as const;
@@ -63,12 +63,5 @@ describe("rankHolders", () => {
     const logs = [t(A, CURVE, 40n, 12), t(CURVE, A, 100n, 5), mint];
     const r = rankHolders(logs, { windowStart: 10n, windowEnd: 20n, exclude: [CURVE] });
     expect(r[0]).toEqual({ address: A, loyalBalance: 60n, balance: 60n });
-  });
-});
-
-describe("withSlippage", () => {
-  it("applies basis points", () => {
-    expect(withSlippage(10_000n, 100)).toBe(9_900n);
-    expect(() => withSlippage(1n, 10_001)).toThrow();
   });
 });

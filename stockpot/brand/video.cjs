@@ -15,7 +15,6 @@ const W = 1080;
 // Everything below runs inside the page.
 function scene() {
   const G = "#0b4a3d", G2 = "#16876f", INK = "#16201b", MUTE = "#6b7570", LINE = "#e7e3d8";
-  const SLOTS = [["NVDA", "#16876f", 40], ["TSLA", "#d69a12", 25], ["SPY", "#3f63b8", 20], ["ETH", "#cc5a2e", 15]];
   const FONT = "Inter Display, Inter";
 
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -99,31 +98,32 @@ function scene() {
     </g>`;
   }
 
-  // 7.6 – 11.8  02 pick a basket
-  function basket(t) {
+  // 7.6 – 11.8  02 every pot pays in ZEC, privately
+  function zec(t) {
     const a = 7.6, b = 11.8, v = shown(t, a, b);
     if (v <= 0) return "";
-    const coins = SLOTS.map(([tk], i) => {
+    const coins = [0, 1, 2].map((i) => {
       const p = back(seg(t, a + 0.3 + i * 0.18, a + 0.85 + i * 0.18));
-      const x = 225 + i * 210, y = 450;
-      return `<g transform="translate(${x} ${y}) scale(${p}) translate(${-x} ${-y})">${coin(x, y, 78, tk, [0, 1, 2, 3][i], 0.92, 0)}</g>`;
+      const x = 330 + i * 210, y = 450;
+      return `<g transform="translate(${x} ${y}) scale(${p}) translate(${-x} ${-y})">${coin(x, y, 84, "ZEC", [1, 2, 3][i], 0.92, 0)}</g>`;
     }).join("");
-    // segmented bar fills left to right, 4px gaps
-    const X0 = 96, BW = 888, GAP = 6;
-    let x = X0, bars = "";
-    SLOTS.forEach(([tk, col, w], i) => {
-      const full = (BW - GAP * 3) * (w / 100);
-      const grow = inOut(seg(t, a + 1.4 + i * 0.32, a + 1.9 + i * 0.32));
-      bars += `<rect x="${x}" y="640" width="${Math.max(0, full * grow)}" height="110" rx="12" fill="${col}"/>`;
-      const lab = seg(t, a + 1.8 + i * 0.32, a + 2.1 + i * 0.32);
-      bars += `<g opacity="${lab}">${txt(x + 22, 694, 30, 800, i === 1 ? INK : "#fff", tk)}${txt(x + 22, 732, 26, 600, i === 1 ? INK : "#fff", `${w}%`, 'opacity=".85"')}</g>`;
-      x += full + GAP;
-    });
-    const note = out3(seg(t, a + 2.9, a + 3.4));
+    const rows = [
+      ["Paid to shielded Zcash addresses", "Holders add a receiving address. Never a seed phrase."],
+      ["Recipient and amount stay private", "Not written to a public ledger."],
+    ].map(([h, s2], i) => {
+      const p = out3(seg(t, a + 1.4 + i * 0.45, a + 1.9 + i * 0.45));
+      const y = 610 + i * 130;
+      return `<g opacity="${p}" transform="translate(${(1 - p) * -30} 0)">
+        <rect x="96" y="${y}" width="888" height="108" rx="22" fill="#eef6f2"/>
+        <circle cx="152" cy="${y + 54}" r="22" fill="${G2}"/>
+        <path d="M141 ${y + 54} l8 8 l15 -16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        ${txt(196, y + 48, 32, 800, INK, h)}
+        ${txt(196, y + 84, 25, 600, MUTE, s2)}
+      </g>`;
+    }).join("");
     return `<g opacity="${v}">
-      ${header(t, a, b, "02 · BASKET", "Pick its basket")}
-      ${coins}${bars}
-      <g opacity="${note}">${txt(540, 850, 34, 600, MUTE, "Up to 5 Stock Tokens or ETH, weighted your way.", 'text-anchor="middle"')}</g>
+      ${header(t, a, b, "02 · ZEC", "Every pot pays in ZEC")}
+      ${coins}${rows}
     </g>`;
   }
 
@@ -165,13 +165,13 @@ function scene() {
     </g>`;
   }
 
-  // 16.4 – 20.6  04 every hour, the basket is paid out
+  // 16.4 – 20.6  04 every hour, loyal holders get ZEC, privately
   function payout(t) {
     const a = 16.4, b = 20.6, v = shown(t, a, b);
     if (v <= 0) return "";
     const secs = Math.max(0, Math.ceil(3 - (t - (a + 0.3)) * 2.2));
     const fire = a + 1.7;
-    const holders = [["#1", "0x8f3…a21", "+0.84 NVDA"], ["#2", "0x1c7…9e0", "+0.52 TSLA"], ["#3", "0xa44…07b", "+0.31 SPY"], ["#4", "0x5d2…c18", "+0.0021 ETH"]];
+    const holders = [["#1", "zs1 •••••••", "ZEC · shielded"], ["#2", "u1 ••••••••", "ZEC · shielded"], ["#3", "zs1 •••••••", "ZEC · shielded"], ["#4", "u1 ••••••••", "ZEC · shielded"]];
     let rows = "", flying = "";
     holders.forEach(([rank, addr, got], i) => {
       const y = 380 + i * 112;
@@ -186,13 +186,13 @@ function scene() {
       const f = seg(t, hit, hit + 0.55);
       if (f > 0 && f < 1) {
         const [px, py] = arc([270, 520], [600, y + 46], 160, inOut(f));
-        flying += coin(px, py, 30, SLOTS[i][0], i, 0.9, 0);
+        flying += coin(px, py, 30, "ZEC", i + 1, 0.9, 0);
       }
     });
     const clockOn = t < fire ? 1 : 0.35;
     const note = out3(seg(t, a + 2.9, a + 3.4));
     return `<g opacity="${v}">
-      ${header(t, a, b, "04 · PAYOUT", "Every hour, holders get paid")}
+      ${header(t, a, b, "04 · PAYOUT", "Every hour, paid privately")}
       ${pot({ cx: 270, rimY: 590, s: 0.95, seed: 4, heapCount: 36, rMin: 17, rMax: 23, dome: 1.0, id: "p", show: lerp(36, 6, seg(t, fire, fire + 1.6)) })}
       <g opacity="${clockOn}">
         <rect x="170" y="760" width="200" height="64" rx="32" fill="${INK}"/>
@@ -212,10 +212,10 @@ function scene() {
     return `<g opacity="${v}">
       ${pot({ cx: 540, rimY: 430, s: 1.3, seed: 9, heapCount: 52, rMin: 18, rMax: 24, dome: 1.15, id: "o", show: fill })}
       <g opacity="${l1}" transform="translate(0 ${(1 - l1) * 20})">
-        ${txt(540, 760, 64, 900, INK, "Hold a token.", 'text-anchor="middle" letter-spacing="-1"')}
-        ${txt(540, 836, 64, 900, G, "Earn real-world assets.", 'text-anchor="middle" letter-spacing="-1"')}
+        ${txt(540, 760, 64, 900, INK, "Launch a token. Fill its pot.", 'text-anchor="middle" letter-spacing="-1"')}
+        ${txt(540, 836, 56, 900, G, "Loyal holders get ZEC, paid privately.", 'text-anchor="middle" letter-spacing="-1"')}
       </g>
-      <g opacity="${l2}">${txt(540, 930, 30, 700, MUTE, "Stockpot · Launching soon on Robinhood Chain", 'text-anchor="middle"')}</g>
+      <g opacity="${l2}">${txt(540, 930, 30, 700, MUTE, "Stockpot · stockpott.xyz · Robinhood Chain", 'text-anchor="middle"')}</g>
     </g>`;
   }
 
@@ -225,7 +225,7 @@ function scene() {
     document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
       <rect width="1080" height="1080" fill="#fff"/>
       <g stroke="${G}" stroke-opacity=".045">${grid}</g>
-      ${intro(t)}${launch(t)}${basket(t)}${fees(t)}${payout(t)}${outro(t)}
+      ${intro(t)}${launch(t)}${zec(t)}${fees(t)}${payout(t)}${outro(t)}
       ${footnote(ill * 0.8, "Illustrative example")}
     </svg>`;
   };

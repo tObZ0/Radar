@@ -1,30 +1,21 @@
 /**
- * Hero illustration: a stockpot overflowing with Stock Token coins.
+ * Hero illustration: a stockpot overflowing with ZEC coins, the reward every pot pays its holders.
  * Default is a solid green enamel pot with cast loop handles; coins heap into a dome above the rim.
  * Coin layout is generated once with a fixed seed, so server and client render the same SVG.
  */
 
-const TICKERS = [
-  "NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "META", "GOOGL", "SPY", "QQQ", "ETH", "COIN", "HOOD",
-  "AMD", "NFLX", "PLTR", "UBER", "SHOP", "PYPL", "INTC", "ORCL", "CRM", "ADBE", "AVGO", "DIS",
-  "NKE", "SBUX", "V", "MA", "JPM", "BAC", "WMT", "KO", "PEP", "MCD", "BA", "IBM", "GME", "SOFI",
-  "RIVN", "ABNB", "SNOW", "ARM", "TSM", "MSTR", "XOM", "CVX", "LLY", "UNH", "COST", "T",
-  "F", "GM", "CSCO", "QCOM", "MU", "ASML", "BABA", "SQ", "RBLX", "DKNG", "LULU", "HD", "TGT",
-  "GS", "MS", "C", "AXP", "VZ", "PFE", "MRK", "CAT", "DE", "GE", "IWM", "DIA", "VTI", "GLD",
-];
+// Every coin in the pot is ZEC: that is what holders are paid in. Plain lettered coins, no third-party logos.
+const TICKERS = ["ZEC"];
 
-// face, edge, text
+// face, edge, text: warm golds, with a few coins in the brand green
 const TONES: [string, string, string][] = [
+  ["#e3a823", "#b07f10", "#16201b"],
+  ["#f0c75a", "#c49a2c", "#16201b"],
+  ["#c98d14", "#9a6a0a", "#ffffff"],
+  ["#f3e3b4", "#cdb980", "#16201b"],
   ["#16876f", "#0f6352", "#ffffff"],
   ["#d69a12", "#a7770b", "#16201b"],
-  ["#3f63b8", "#2e4a8c", "#ffffff"],
-  ["#cc5a2e", "#9c4220", "#ffffff"],
-  ["#8a63c9", "#6a4aa0", "#ffffff"],
-  ["#16201b", "#000000", "#ffffff"],
-  ["#2f7d64", "#215a48", "#ffffff"],
-  ["#e6e1d4", "#bdb6a5", "#16201b"],
-  ["#c43d5a", "#962b43", "#ffffff"],
-  ["#1f8fb0", "#176c86", "#ffffff"],
+  ["#ecbb3c", "#b98b1a", "#16201b"],
 ];
 
 const CX = 240;
@@ -139,7 +130,7 @@ export function PotVisual({ variant = "enamel" }: { variant?: PotVariant }) {
       viewBox="40 96 400 328"
       className="h-auto w-full max-w-[520px]"
       role="img"
-      aria-label="A stockpot overflowing with Stock Token coins such as NVDA, TSLA, AAPL, SPY and ETH"
+      aria-label="A pot overflowing with ZEC coins, paid hourly to loyal holders"
     >
       <defs>
         <linearGradient id="pot-glass" x1="0" x2="1" y1="0" y2="0">
@@ -198,7 +189,7 @@ export function PotVisual({ variant = "enamel" }: { variant?: PotVariant }) {
       {/* label plate */}
       <rect x={CX - 66} y={BODY_BOTTOM - 74} width="132" height="28" rx="14" fill="#fffdf8" stroke="#0f5c4d" strokeOpacity=".25" />
       <text x={CX} y={BODY_BOTTOM - 55.5} textAnchor="middle" fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" fontWeight={700} fontSize="11" letterSpacing="2.4" fill="#0f5c4d">
-        PAID HOURLY
+        ZEC · HOURLY
       </text>
     </svg>
   );
@@ -214,7 +205,7 @@ function SolidPot({ variant }: { variant: "enamel" | "steel" }) {
   const handleLight = enamel ? "#4a5a52" : "#c9cfd2";
   const id = `pot-${variant}`;
   return (
-    <svg viewBox="20 96 440 328" className="h-auto w-full max-w-[540px]" role="img" aria-label="A stockpot overflowing with Stock Token coins such as NVDA, TSLA, AAPL, SPY and ETH">
+    <svg viewBox="20 96 440 328" className="h-auto w-full max-w-[540px]" role="img" aria-label="A pot overflowing with ZEC coins, paid hourly to loyal holders">
       <defs>
         <linearGradient id={`${id}-body`} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor={body[0]} />
@@ -247,7 +238,7 @@ function SolidPot({ variant }: { variant: "enamel" | "steel" }) {
       <PotHandle side={1} dark={handle} light={handleLight} />
       <path d={`M${CX + RX} ${RIM_Y} A${RX} ${RY} 0 0 1 ${CX - RX} ${RIM_Y}`} fill="none" stroke={rim} strokeWidth="9" />
       <text x={CX} y={BODY_BOTTOM - 60} textAnchor="middle" fontFamily="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" fontWeight={700} fontSize="12" letterSpacing="3" fill={enamel ? "#e2efe9" : "#3b4246"} fillOpacity=".8">
-        PAID HOURLY
+        ZEC · HOURLY
       </text>
     </svg>
   );
