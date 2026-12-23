@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zecret</title>
+<meta name="claude:search" content="Zecret is a cozy top-down pixel-art browser game about a small lamplighter in a town that has gone dark. Players walk with keys, touch or mouse, collect keys, lanterns and folded notes, open sealed rooms, prove things to doors without showing their bag, and light one hidden place per chapter. Deep plum night with warm lantern light. An adventure and puzzle game inspired by privacy ideas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1130">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap">
+
+<script>
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  EDIT ME: town name, colors, characters, quests, notes, talk.    ║
+   ║  Everything you are likely to change lives in this one block.    ║
+   ║  {town} and {you} are filled in automatically inside any text.   ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+const CONFIG = {
+  town: 'Zecret',
+  you: 'Wick',                       // the little lamplighter's name
+  disclaimer: 'Zecret is a game inspired by privacy ideas. It is not connected to Zcash.',
+
+  colors: {
+    night:   '#1a1130',              // the dark, and the menus
+    lantern: '#ffb85c',              // your warm lantern light
+    viewing: '#6fe3d6',              // the viewing lantern's light
+    moon:    '#cfe9ff',              // moonflowers and proofs
+    grass:   '#6fa05a',
+    path:    '#c2a88a',
+    trees:   '#4b8a5c',
+    water:   '#5aa7c4',
+    blank:   '#7d7596',              // sealed rooms: blank walls
+    coat:    '#dd6a63',              // your coat
+    scarf:   '#ffd873',
+    paper:   '#fff0d0',              // notes and speech boxes
+    ink:     '#3a2140',
+  },
+
+  people: { pim: 'Pim the baker', juniper: 'Juniper', otto: 'Otto the clockmaker', door: 'The door', none: '' },
+
+  places: { home: 'Your room', bakery: "Pim's bakery", garden: 'The Moon Garden',
+            juniper: "Juniper's room", cave: 'The Whispering Cave', tower: 'The Clock Tower', otto: "Otto's room" },
+
+  // Quest titles and hints. Keep the ids; change the words.
+  chapters: [
+    { title: 'The dark square', steps: [
+      { id: 'key',     title: 'Something glints',        text: 'A small bright thing is lying in the square. The moth seems to know where.' },
+      { id: 'home',    title: 'A wall with a keyhole',   text: 'West of the square stands a blank wall. Your key might disagree with it.' },
+      { id: 'memo',    title: 'Addressed to you',        text: 'There is a folded note on the desk in your room.' },
+      { id: 'stump',   title: 'The crooked stump',       text: 'The note mentions a stump, just north-east of the square.' },
+      { id: 'bakery',  title: 'The wall that smells of bread', text: 'Try the flour-dusted key on the blank wall to the east.' },
+      { id: 'pim',     title: 'Somebody home',           text: 'Talk to Pim, inside the bakery.' },
+      { id: 'flowers', title: 'Three moonflowers',       text: 'Moonflowers only open when light touches them. Find any three.' },
+      { id: 'garden',  title: 'Prove it, politely',      text: 'The northern door wants proof of three moonflowers. Keep your bag shut.' },
+      { id: 'light1',  title: 'For everyone',            text: 'Light the moon lamp in the garden.' } ] },
+    { title: 'A light on loan', steps: [
+      { id: 'juniper', title: 'A friend by the pond',    text: 'Juniper is waiting outside her house, south-east.' },
+      { id: 'look',    title: 'Look, do not touch',      text: "Light the viewing lantern, step into Juniper's room and study the wall." },
+      { id: 'bells',   title: 'Four quiet bells',        text: 'Ring the bells by the south-west cave in the order Juniper painted.' },
+      { id: 'light2',  title: 'For everyone, again',     text: 'Light the lamp in the cave.' } ] },
+    { title: 'Folded small', steps: [
+      { id: 'otto',    title: 'The clock has stopped',   text: 'Otto is fretting beside the north-west tower.' },
+      { id: 'find',    title: 'Lost post',               text: 'Three notes are hidden: in a barrel, a hollow tree and an old well.' },
+      { id: 'deliver', title: 'Not for your eyes',       text: 'Match each wax seal to the person it belongs to.' },
+      { id: 'tower',   title: 'The last door',           text: 'Prove to the tower that the post was delivered. Not who, not what.' },
+      { id: 'light3',  title: 'Light the town',          text: 'Climb in and wake the great lamp.' } ] },
+  ],
+  finished: { title: 'The town is awake', text: 'Wander as long as you like. Some walls are still blank, and that is fine.' },
+  extras: { lamps: 'Light every street lamp', chest: 'Open the stone that is not a stone', flowers: 'Find every moonflower' },
+
+  // Memo notes. to: 'you' can be read. Anyone else's stay folded.
+  notes: {
+    welcome: { to: 'you', from: 'someone who left early', text: "{you},\n\nIf you can read this, it is yours. Nobody else can so much as unfold it.\n\nThe town went dark so gently that we all slept through it. You were always the one with the lantern.\n\nPim's spare key is under the crooked stump, just north-east of the square. Bring your appetite." },
+    chest:   { to: 'you', from: 'the stone', text: "{you},\n\nMost people walk past me and see a rock. I do not mind. It has been a very peaceful life.\n\nTake the scarf. It was knitted for you before you got here." },
+    cave:    { to: 'you', from: 'Moss, who lives in the cave', text: "{you},\n\nI saw you ring the bells. I will not tell anyone who told you the order, because I do not know, and you did not say.\n\nThat was nicely done." },
+    tower:   { to: 'you', from: 'everyone, more or less', text: "{you},\n\nLighting a town is not the same as looking through its windows. You seem to have known that all along.\n\nThe kettle is on. Come by whenever you like. Knock first." },
+    lamps:   { to: 'you', from: 'the street lamps', text: "{you},\n\nEvery one of us! We have not all been awake together in years.\n\nWe took a vote and you are our favorite." },
+    loaf:    { to: 'pim',     seal: 'loaf', from: '', text: '' },
+    star:    { to: 'juniper', seal: 'star', from: '', text: '' },
+    gear:    { to: 'otto',    seal: 'gear', from: '', text: '' },
+  },
+  seals: { loaf: 'a loaf of bread', star: 'a star', gear: 'a gear' },
+
+  // Bell puzzle: the order painted in Juniper's room.
+  bellOrder: ['rose', 'gold', 'mint', 'blue'],
+  bellColors: { rose: '#f0839a', gold: '#ffd166', mint: '#8fe0a8', blue: '#84b6ff' },
+
+  proofs: {
+    garden: { ask: 'Prove to me that you hold three moonflowers.', rounds: 3,
+              pass: 'I am convinced you hold three moonflowers. I have no idea what else is in there, and I would not dream of asking.',
+              fail: 'That proof does not hold. I still know nothing about your bag, only that I am not convinced.' },
+    tower:  { ask: 'Prove to me that three lost notes reached the right hands. Do not tell me whose.', rounds: 4,
+              pass: 'Three notes, all delivered. To whom, I will never know. How restful.',
+              fail: 'That proof does not hold. Somewhere, a note is still waiting. I cannot tell which, of course.' },
+  },
+
+  talk: {
+    wake: ['...', 'Cold cobbles. No moon. You cannot see your own mittens.', 'Your lantern is still in your hand. There is one match left in your pocket.'],
+    lit: ['There. A small circle of town, just big enough to stand in.', 'A pale moth has noticed your light. It seems to want you to follow.'],
+    pim1: ['Light! And somebody attached to it! Come in, come in, mind the flour.', 'From outside this is only a blank wall. That is how we like our rooms here. If you have the key, there is a room. If not, there is a wall, and no hard feelings.',
+           'Listen. North of the square is a garden nobody has seen since the dark came. Its door does not take keys. It wants proof that you found three moonflowers.',
+           'Proof, mind, not flowers. Do not go emptying your bag in front of a door.', 'And take this little copper key. It fits a stone by the pond that is not really a stone.'],
+    pim2: ['The dough is rising. So are spirits, generally.', 'I left a note on my table. Try reading it if you like. It will not mind, and it will not work.'],
+    juniperEarly: ['Is that a lantern? I will talk when there is a bit more light about. Something to the north, perhaps.'],
+    juniper1: ['You lit the garden! I saw it over the rooftops.', 'I know how to open the cave. Four bells, in the right order. But I will not say it out loud, not in the street.',
+               'So borrow this. It is a viewing lantern, and it is tuned to my room and nobody else\'s. Light it and my wall turns to glass for you.',
+               'You can walk right in and see everything I own. You just cannot touch any of it. Not even the cake. Especially not the cake.'],
+    juniper2: ['The order is painted on my wall. Light the viewing lantern and step inside.'],
+    juniper3: ['You looked at the cake, did you not? It is all right. Looking is what the lantern is for.'],
+    ottoEarly: ['Tick. No tock. I cannot think with the clock stopped. Come back when the cave is lit, it helps my knees.'],
+    otto1: ['The cave is glowing! Then the old post is waking up too.', 'Three notes were lost when the dark came. One in a barrel, one in a hollow tree, one down a well.',
+            'You will not be able to read them. They are not addressed to you. But each has a wax seal, and a seal tells you plenty.',
+            'Get them to the right people and the tower will open for you. My own room is north-east, and it stays shut. I like it that way.'],
+    otto2: ['A barrel near your house. A hollow tree out east. A well south of the square. Mind your sleeves.'],
+    otto3: ['Tick. Tock. Lovely.'],
+    askPost: ['Is one of those notes for me?'],
+    wrong: ['It will not unfold for me. Not mine, then. Best keep looking.'],
+    right: { pim: ['Oh. Oh, it is from her.', 'No, I will not tell you what it says. But thank you. Truly.'],
+             juniper: ['Mine! It opened as soon as I touched it.', '...Ha! Well. That is between me and this piece of paper.'],
+             otto: ['Hm. Hm! After all these years.', 'It is good news. That is all you will get out of me.'] },
+    touch: ['Your hand goes through it like moonlight. With a viewing lantern you can see everything here, and change nothing.'],
+    moons: 'Four painted moons, left to right: ',
+    noKey: ['A blank wall with a small keyhole. Whatever is behind it is not meant for you yet.'],
+    ottoRoom: ["A blank wall. Your light slides right off it.", 'Somebody lives here, and would rather not be seen. You leave it be.'],
+    showBag: ['Goodness, no. Close that. I asked for proof, not for your things.'],
+    asleep: ['A smooth wall with a ring of runes. It hums in its sleep. Perhaps somebody nearby knows what it wants.'],
+    caveShut: ['Blank rock, cool to the touch. Four bells stand nearby, as if waiting for a tune.'],
+    pimNote: ['The letters slide away from you like shy fish. This note is addressed to Pim.'],
+  },
+
+  reveals: {
+    garden: ['The Moon Garden is lit for everyone.', 'Across {town}, shutters open. The garden was always there. Now it belongs to all of them.'],
+    cave:   ['The Whispering Cave is lit for everyone.', 'The crystals pass the light along, one to the next, until the whole hill hums.'],
+    tower:  ['The great lamp wakes, and {town} is lit for everyone.', 'Every street, every tree, every startled cat. But the rooms stay as their owners left them. Some light is for sharing. Some is not.'],
+  },
+};
+</script>
+
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--night:#1a1130;--paper:#fff0d0;--ink:#3a2140;--glow:#ffb85c;--view:#6fe3d6;--coat:#dd6a63;
+ --plum:color-mix(in srgb,var(--night) 78%,#a88bd6);--dim:color-mix(in srgb,var(--paper) 74%,var(--night));
+ --st:max(12px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px));--sl:max(12px,env(safe-area-inset-left,0px));--sr:max(12px,env(safe-area-inset-right,0px))}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--night);color:var(--paper);font:22px/1.25 'Jersey 15',ui-monospace,Menlo,Consolas,monospace;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--view);outline-offset:3px}
+h1,h2,h3,p{margin:0;font-weight:400}
+
+/* chunky pixel frame: stepped corners from four shadows */
+.frame{--c:var(--ink);border-radius:0;box-shadow:0 -4px 0 var(--c),0 4px 0 var(--c),-4px 0 0 var(--c),4px 0 0 var(--c)}
+.btn{min-height:44px;padding:8px 18px;background:var(--glow);color:var(--ink);font-weight:400;margin:4px}
+.btn:active{transform:translateY(2px)}
+.btn.soft{background:var(--plum);color:var(--paper)}
+.btn[aria-pressed=true]{background:var(--view);color:var(--ink)}
+
+#hud{position:fixed;top:0;left:0;right:0;padding:var(--st) var(--sr) 0 var(--sl);display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
+#hud>*{pointer-events:auto}
+#quest{text-align:left;max-width:min(330px,58vw);padding:8px 12px;margin:4px;background:var(--plum)}
+#quest b{display:block;font-weight:400;color:var(--glow);line-height:1.2}
+#quest span{display:block;font-size:19px;line-height:1.15;margin-top:3px}
+#tools{display:flex;gap:4px}
+#tools .btn{padding:8px 12px}
+#acts{position:fixed;right:var(--sr);bottom:var(--sb);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#act{min-height:56px;padding:10px 24px;font-size:26px}
+kbd{font:inherit;font-size:18px;opacity:.75;margin-left:8px}
+@media(pointer:coarse){kbd{display:none}}
+
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:8px 16px;max-width:86vw;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
+#toast.on{opacity:1}
+
+.shade{position:fixed;inset:0;display:grid;place-items:center;padding:var(--st) var(--sr) var(--sb) var(--sl);background:color-mix(in srgb,var(--night) 72%,transparent);overflow:auto}
+
+#title{background:none;pointer-events:none;align-content:space-between;justify-items:center;text-align:center}
+#title>*{pointer-events:auto}
+#title h1{font-size:clamp(100px,25vw,200px);font-weight:400;line-height:.85;color:var(--glow);text-shadow:0 6px 0 var(--ink),0 12px 0 color-mix(in srgb,var(--ink) 55%,var(--night));margin-top:8vh}
+#title .sub{font-size:25px;max-width:19em;margin:16px auto 0;padding:2px 14px;background:color-mix(in srgb,var(--night) 82%,transparent);text-wrap:balance}
+#title .go{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px}
+#title .go .btn{font-size:26px;min-height:52px;padding:10px 24px}
+.fine{font-size:19px;color:var(--paper);max-width:44em;padding:2px 12px;margin:0 auto;width:fit-content;background:color-mix(in srgb,var(--night) 82%,transparent);text-wrap:balance}
+
+#talk{position:fixed;left:50%;bottom:calc(var(--sb) + 6px);transform:translateX(-50%);width:min(680px,calc(100% - 40px));background:var(--paper);color:var(--ink);padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;cursor:pointer}
+#talk canvas{width:64px;height:64px;grid-row:1/4;image-rendering:pixelated}
+#talk.solo{grid-template-columns:minmax(0,1fr)}
+#talk h3{font-weight:400;font-size:21px;color:color-mix(in srgb,var(--coat) 72%,var(--ink))}
+#line{min-height:3.75em;font-size:24px}
+#picks{display:flex;flex-wrap:wrap;gap:6px;margin:2px -4px 0;justify-content:flex-end}
+#picks,#more{grid-column:-2}
+#more{justify-self:end;font-size:18px;opacity:.7}
+
+#note{cursor:pointer}
+#note article{width:min(430px,100%);background:var(--paper);color:var(--ink);padding:28px 26px 22px;white-space:pre-line;font-size:24px;transform-origin:50% 0;animation:unfold .7s steps(7) both;
+ background-image:linear-gradient(transparent calc(33.3% - 1px),#0002 33.3%,transparent calc(33.3% + 1px),transparent calc(66.6% - 1px),#0002 66.6%,transparent calc(66.6% + 1px))}
+#note footer{margin-top:18px;font-size:19px;opacity:.8}
+@keyframes unfold{from{transform:scaleY(.12)}to{transform:none}}
+
+.panel{width:min(640px,100%);max-height:100%;overflow:auto;background:var(--plum);padding:18px 18px 20px;margin:4px}
+.panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.panel h2{font-size:36px;font-weight:400;line-height:1.05;color:var(--glow)}
+.panel h3{font-size:23px;font-weight:400;margin:16px 0 6px}
+.cells{display:flex;flex-wrap:wrap;gap:12px;padding:4px}
+.cell{width:60px;height:60px;background:var(--night);display:grid;place-items:center;position:relative;--c:color-mix(in srgb,var(--night) 60%,#000)}
+.cell[aria-pressed=true]{--c:var(--glow)}
+.cell canvas{width:48px;height:48px;image-rendering:pixelated}
+.cell i{position:absolute;right:3px;bottom:0;font-style:normal;font-size:19px}
+.none{color:var(--dim);font-size:20px}
+#detail{margin:18px 4px 4px;padding:12px 14px;background:var(--paper);color:var(--ink);min-height:92px}
+#detail b{font-weight:400}
+#detail .btn{margin-top:8px}
+.steps{list-style:none;margin:0;padding:0;font-size:21px}
+.steps li{padding:4px 0 4px 26px;position:relative}
+.steps li::before{content:'';position:absolute;left:4px;top:11px;width:10px;height:10px;background:var(--night);box-shadow:0 0 0 2px var(--dim)}
+.steps li.done{color:var(--dim)}
+.steps li.done::before{background:var(--glow)}
+.steps li.now{color:var(--paper);font-weight:400}
+.steps li small{display:block;font-weight:400;font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#menu p{margin:10px 0;font-size:21px}
+
+#zk .panel{width:min(600px,100%);text-align:center}
+#zkask{font-size:24px;margin:4px 0 14px}
+#sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:4px}
+#sides>div{background:var(--night);padding:12px 8px;--c:color-mix(in srgb,var(--night) 60%,#000)}
+#sides h3{margin:0 0 6px;font-size:21px}
+#sides canvas{width:72px;height:72px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+#sides p{font-size:19px;min-height:3.75em;color:var(--dim)}
+#ticks{display:flex;justify-content:center;gap:10px;margin:14px 0}
+#ticks i{width:18px;height:18px;background:var(--night);--c:var(--dim)}
+#ticks i.ok{background:var(--view)}
+#runes{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:6px 0 10px}
+#runes .cell{width:64px;height:64px}
+#runes .warm{--c:var(--glow);background:color-mix(in srgb,var(--glow) 34%,var(--night))}
+
+#card{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;background:color-mix(in srgb,var(--night) 60%,transparent);padding:20px}
+#card.on{opacity:1}
+#card p{font-size:25px}
+#card h2{font-size:clamp(40px,9vw,68px);font-weight:400;line-height:1.05;color:var(--glow);text-shadow:0 4px 0 var(--ink)}
+@media(max-width:560px){#quest span{font-size:18px}#tools{flex-direction:column}#talk canvas{width:48px;height:48px}#line{font-size:22px;min-height:5em}}
+@media(max-height:430px){#title h1{margin-top:0;font-size:72px}#title .sub{font-size:20px;max-width:none;margin-top:8px}#title .go{margin-bottom:4px}#quest span{display:none}#line{min-height:2.8em}#tools{flex-direction:row}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="The town, seen from above"></canvas>
+
+<div id="hud" hidden>
+  <button id="quest" class="frame" aria-label="Open the journal"><b id="qt"></b><span id="qx"></span></button>
+  <div id="tools">
+    <button class="btn soft frame" id="bBag">Bag</button>
+    <button class="btn soft frame" id="bLog">Journal</button>
+    <button class="btn soft frame" id="bMenu">Menu</button>
+  </div>
+</div>
+<div id="acts" hidden>
+  <button class="btn soft frame" id="view" aria-pressed="false" hidden>Viewing lantern<kbd>L</kbd></button>
+  <button class="btn frame" id="act" hidden></button>
+</div>
+<div id="toast" class="frame" role="status"></div>
+<div id="card"><p id="cardk"></p><h2 id="cardt"></h2></div>
+
+<div id="talk" class="frame" role="dialog" aria-label="Conversation" hidden>
+  <canvas id="face" width="18" height="18"></canvas><h3 id="who"></h3><p id="line"></p><div id="picks"></div><span id="more">Tap to go on</span>
+</div>
+
+<div id="note" class="shade" role="dialog" aria-label="Memo note" hidden><article class="frame"><div id="notet"></div><footer id="notef"></footer></article></div>
+
+<div id="panel" class="shade" role="dialog" hidden><section class="panel frame"><header><h2 id="ph"></h2><button class="btn soft frame" id="pclose">Close</button></header><div id="pb"></div></section></div>
+
+<div id="zk" class="shade" role="dialog" aria-label="Zero-knowledge door" hidden><section class="panel frame">
+  <h2>Prove it, bag closed</h2><p id="zkask"></p>
+  <div id="sides">
+    <div class="frame"><h3>What you know</h3><canvas id="zkme" width="18" height="18"></canvas><p id="zkmine"></p></div>
+    <div class="frame"><h3>What the door sees</h3><canvas id="zkit" width="18" height="18"></canvas><p id="zkdoor"></p></div>
+  </div>
+  <div id="ticks"></div><p id="zkmsg"></p><div id="runes"></div>
+  <button class="btn soft frame" id="zkquit">Step back</button>
+</section></div>
+
+<div id="title" class="shade">
+  <div><h1 id="tname"></h1><p class="sub">A small town has gone dark. You have a lantern, and somewhere there is a key.</p></div>
+  <div><div class="go"><button class="btn frame" id="cont" hidden>Continue</button><button class="btn frame" id="start">Light the lantern</button></div><p class="fine" id="disc"></p></div>
+</div>
+
+<script>
+'use strict';
+/* ───────────── helpers ───────────── */
+const $ = id => document.getElementById(id), C = CONFIG.colors, T = 16, MW = 48, MH = 40;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fill = s => String(s).replaceAll('{town}', CONFIG.town).replaceAll('{you}', CONFIG.you);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const hash = (x, y, s = 0) => { let h = x * 374761393 + y * 668265263 + s * 1274126177; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function shade(hex, a) { const n = parseInt(hex.slice(1), 16), t = a < 0 ? [26, 14, 52] : [255, 244, 214], k = Math.abs(a);
+  return '#' + [n >> 16, n >> 8 & 255, n & 255].map((v, i) => Math.round(v + (t[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+for (const [k, v] of Object.entries({ '--night': C.night, '--paper': C.paper, '--ink': C.ink, '--glow': C.lantern, '--view': C.viewing, '--coat': C.coat })) document.documentElement.style.setProperty(k, v);
+
+/* ───────────── saved state ───────────── */
+const SAVE = 'zecret.save.v1';
+const fresh = () => ({ v: 1, x: 24 * T + 8, y: 23 * T + 10, keys: {}, rooms: {}, lit: {}, flags: {}, notes: {}, flowers: [], lamps: [], bells: [], scarf: false, view: false, seen: '', sound: true });
+let S = fresh();
+const seen = new Uint8Array(MW * MH);
+function save() { S.seen = seen.join(''); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const o = JSON.parse(localStorage.getItem(SAVE)); return o && o.v === 1 ? { ...fresh(), ...o } : null; } catch (e) { return null; } }
+
+/* ───────────── sound: a few soft notes, no files ───────────── */
+let AC = null, nextNote = 0;
+function audio() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
+function tone(f, d = .3, v = .06, type = 'triangle', at = 0) {
+  if (!AC || !S.sound) return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05); }
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659];
+const sfx = { pick: () => [523, 659, 784].forEach((f, i) => tone(f, .35, .06, 'triangle', i * .07)), step: () => tone(95 + Math.random() * 25, .05, .03, 'sine'),
+  talk: () => tone(300 + Math.random() * 80, .04, .018, 'square'), open: () => [262, 330, 392, 523, 659].forEach((f, i) => tone(f, .7, .055, 'triangle', i * .1)),
+  no: () => { tone(196, .2, .05); tone(165, .3, .05, 'triangle', .12); }, lamp: () => { tone(392, .5, .05); tone(587, .7, .05, 'triangle', .1); },
+  paper: () => [900, 700, 1000].forEach((f, i) => tone(f, .05, .014, 'square', i * .06)), big: () => [196, 262, 330, 392, 523, 659, 784].forEach((f, i) => tone(f, 1.8, .05, 'triangle', i * .16)) };
+const BELL = { rose: 392, gold: 440, mint: 523, blue: 659 };
+function music(now) { if (!AC || !S.sound || now < nextNote) return; nextNote = now + 1500 + Math.random() * 2200;
+  const f = SCALE[Math.random() * 8 | 0]; tone(f, 2.6, .02, 'sine'); if (Math.random() < .4) tone(f / 2, 3, .02, 'sine', .3); }
+
+/* ───────────── sprites: painted with rectangles, outlined automatically ───────────── */
+const SPR = {}, INK = C.ink;
+function sprite(name, w, h, paint, outline = true) {
+  const c = mk(w + 2, h + 2), g = c.getContext('2d');
+  const p = (x, y, W, H, col) => { g.fillStyle = col; g.fillRect(x + 1, y + 1, W, H); };
+  p.disc = (cx, cy, r, col, sq = 1) => { g.fillStyle = col; for (let y = -r; y <= r; y++) { const q = Math.round(Math.sqrt(Math.max(0, r * r + r * .6 - y * y))); g.fillRect(cx - q + 1, Math.round(cy + y * sq) + 1, q * 2, 1); } };
+  p.art = (rows, pal, mirror, ox = 0, oy = 0) => rows.forEach((r, y) => { const s = mirror ? r + [...r].reverse().join('') : r; [...s].forEach((ch, x) => { if (pal[ch]) p(x + ox, y + oy, 1, 1, pal[ch]); }); });
+  p.clear = (x, y, W, H) => g.clearRect(x + 1, y + 1, W, H);
+  paint(p);
+  if (outline) { const W = w + 2, H = h + 2, d = g.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0; g.fillStyle = INK;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillRect(x, y, 1, 1); }
+  return SPR[name] = c;
+}
+const wood = '#a9714b', woodD = '#855238', woodL = '#c98f60', stone = '#a49bb5', stoneD = '#7b7290', stoneL = '#c4bdd0', gold = '#ffd166', cream = '#fff0d0';
+
+function hero(scarf) {
+  const pal = { h: C.coat, d: shade(C.coat, -.28), l: shade(C.coat, .25), f: '#ffdcb8', e: '#3b2436', p: '#ffab91', s: scarf };
+  const front = ['......hh', '....hhll', '...hhlhh', '..hhhhhh', '..hhffff', '..hfffff', '..hffeff', '..hfpfff', '...hffff', '...sssss', '..hhhhhh', '..hhhhhd', '..fhhhhd', '...hhhhd'];
+  const back = front.map((r, i) => i > 3 && i < 9 ? r.replace(/[fpe]/g, 'h') : r);
+  const side = ['......hhhh......', '....hhllhhhh....', '...hhlhhhhhhh...', '...hhhhhhhhhh...', '..hhhhhhffff....', '..hhhhhfffff....', '..hhhhhffeff....', '..hdhhhffffp....', '...hdhhffff.....', '....sssssss.....', '...shhhhhhh.....', '...shhhhhhhf....', '....hhhhhhhf....', '....hhhhhhd.....'];
+  const boot = '#6b4152';
+  for (const [n, art, m] of [['down', front, 1], ['up', back, 1], ['right', side, 0]])
+    for (let f = 0; f < 4; f++) sprite(n + f, 16, 16, p => { p.art(art, pal, m);
+      const a = f === 1 ? 1 : 2, b = f === 3 ? 1 : 2; if (n === 'right') { const s = f === 1 ? 1 : f === 3 ? -1 : 0; p(5 - s, 14, 3, a, boot); p(8 + s, 14, 3, b, boot); } else { p(4, 14, 3, a, boot); p(9, 14, 3, b, boot); } });
+}
+hero(C.scarf);
+sprite('pim', 16, 16, p => p.art(['....wwww', '...wwwww', '...wwwww', '...vvvvv', '.aa.aaaa', '.aaaaaaa', '..aaeaaa', '..apaaan', '..aaalln', '...aalll', '..wwwwww', '.aawwwww', '.aawwwwg', '..wwwwww', '...bbb..', '...bbb..'],
+  { w: '#fffaf0', v: '#e3d3c4', a: '#b57b54', e: '#2f1b2c', p: '#ea9a86', n: '#4a2b30', l: '#e8bf94', g: C.coat, b: '#7d4f3b' }, 1));
+sprite('juniper', 16, 16, p => p.art(['..a.....', '.aaa....', '.apaa.aa', '.aaaaaaa', '.aaaaaaa', '.aaaeaaa', '.wwwaaaa', '..wwwwwn', '....wwww', '...ccccc', '..cccccc', '..ccccmm', '..accccm', '...cccmm', '...bbb..', '...bbb..'],
+  { a: '#f08a4b', p: '#7a3b3f', e: '#2f1b2c', w: '#fff3e2', n: '#2f1b2c', c: '#5b7fc7', m: '#82a5e6', b: '#7a3b3f' }, 1));
+sprite('otto', 16, 16, p => p.art(['.a......', '.aaa....', '.aaaaaaa', '.aaaaaaa', '.aagggga', '.aagyyga', '.aagyega', '.aaagggn', '..aaaaan', '..llllll', '.aalvllv', '.aallvll', '.aalvllv', '..llllll', '...llll.', '....yy..'],
+  { a: '#8d7a9c', g: '#ffd166', y: '#fff6dc', e: '#2f1b2c', n: '#f0a04b', l: '#d6c8d8', v: '#a593b3' }, 1));
+
+for (const [i, r] of [[0, 0], [1, 1], [2, 2]]) sprite('tree' + i, 24, 32, p => { const g = [C.trees, shade(C.trees, -.14), shade(C.trees, .1)][i], d = shade(g, -.24), l = shade(g, .2);
+  p(10, 22, 4, 9, wood); p(10, 22, 1, 9, woodD); p(9, 30, 6, 1, woodD);
+  if (i === 1) { for (let k = 0; k < 4; k++) { const y = k * 6, w = 4 + k * 3; for (let q = 0; q < 8; q++) { const W = Math.round(w * (q + 2) / 9); p(12 - W, y + q, W * 2, 1, q > 5 ? d : g); if (q < 5) p(12 - W, y + q, 2, 1, l); } } }
+  else { p.disc(12, 15, 10, d, .9); p.disc(7, 13, 6, g); p.disc(16, 13, 6, g); p.disc(12, 8, 7, g); p.disc(10, 6, 4, l); p.disc(5, 12, 2, l); p(15, 9, 2, 1, l); p(18, 13, 2, 1, l); p(9, 17, 3, 1, d); p(14, 19, 3, 1, d); if (i === 2) [[6, 10], [16, 6], [18, 15], [11, 14]].forEach(([x, y]) => p(x, y, 2, 2, '#f28b82')); } });
+sprite('hollow', 24, 32, p => { p.disc(12, 9, 9, shade(C.trees, -.2), .8); p.disc(8, 8, 5, C.trees); p.disc(16, 7, 5, C.trees); p.disc(11, 5, 4, shade(C.trees, .2)); p(6, 15, 12, 15, wood); p(6, 15, 3, 15, woodD); p(16, 15, 2, 15, woodL); p.disc(12, 23, 4, '#3a2140'); p(4, 28, 16, 2, woodD); });
+sprite('bush', 16, 12, p => { p.disc(8, 7, 5, shade(C.trees, -.2), .9); p.disc(5, 6, 4, C.trees); p.disc(11, 6, 4, C.trees); p.disc(7, 4, 3, shade(C.trees, .2)); p(10, 5, 2, 2, '#f7a1b0'); p(4, 7, 2, 2, '#f7a1b0'); });
+const lampPost = (n, on) => sprite(n, 12, 30, p => { const m = '#6a5a7d'; p(5, 11, 2, 17, m); p(3, 27, 6, 3, shade(m, -.3)); p(4, 14, 4, 1, shade(m, .2)); p(2, 2, 8, 9, m); p(3, 3, 6, 7, on ? '#fff3c4' : '#41335c'); if (on) p(4, 5, 4, 4, C.lantern); else p(4, 4, 1, 3, '#6a5a8d'); p(1, 1, 10, 1, shade(m, .2)); p(4, 0, 4, 1, m); });
+lampPost('lamp0', 0); lampPost('lamp1', 1);
+sprite('key', 10, 6, p => { p(0, 0, 5, 6, C.lantern); p.clear(2, 2, 1, 2); p(5, 2, 5, 2, C.lantern); p(7, 4, 1, 1, C.lantern); p(9, 4, 1, 2, C.lantern); p(0, 0, 4, 1, '#fff3c4'); });
+sprite('kbrass', 14, 14, p => { p(1, 3, 6, 7, gold); p.clear(3, 5, 2, 3); p(7, 5, 6, 3, gold); p(9, 8, 1, 2, gold); p(12, 8, 1, 3, gold); p(1, 3, 5, 1, '#fff3c4'); });
+sprite('kflour', 14, 14, p => { const k = '#f3e6d6'; p(1, 3, 6, 7, k); p.clear(3, 5, 2, 3); p(7, 5, 6, 3, k); p(9, 8, 1, 3, k); p(11, 8, 1, 2, k); p(1, 9, 5, 1, '#cbb39e'); });
+sprite('kcopper', 14, 14, p => { const k = '#e08b5c'; p(2, 4, 5, 6, k); p.clear(4, 6, 1, 2); p(7, 6, 5, 2, k); p(10, 8, 2, 2, k); p(2, 4, 4, 1, '#ffc7a1'); });
+const lant = (n, col) => sprite(n, 12, 14, p => { p(4, 0, 4, 1, '#6a5a7d'); p(3, 1, 1, 2, '#6a5a7d'); p(8, 1, 1, 2, '#6a5a7d'); p(2, 3, 8, 2, '#8a789f'); p(2, 5, 8, 7, shade(col, .55)); p(4, 7, 4, 4, col); p(5, 5, 1, 7, '#6a5a7d'); p(2, 12, 8, 2, '#6a5a7d'); });
+lant('lantern', C.lantern); lant('viewer', C.viewing);
+const tiny = (n, col) => sprite(n, 5, 6, p => { p(1, 0, 3, 1, '#6a5a7d'); p(0, 1, 5, 4, shade(col, .6)); p(1, 2, 3, 2, col); p(0, 5, 5, 1, '#6a5a7d'); });
+tiny('tiny0', C.lantern); tiny('tiny1', C.viewing);
+sprite('flower0', 10, 12, p => { p(4, 5, 2, 7, '#5f9a6b'); p(2, 8, 2, 1, '#5f9a6b'); p(3, 1, 4, 5, '#8f9cc9'); });
+sprite('flower1', 12, 13, p => { p(5, 7, 2, 6, '#5f9a6b'); p(3, 10, 2, 1, '#5f9a6b'); p(7, 9, 2, 1, '#5f9a6b'); p(4, 0, 4, 8, C.moon); p(1, 2, 10, 4, C.moon); p(2, 1, 8, 6, C.moon); p(4, 2, 4, 4, '#fff'); p(5, 3, 2, 2, gold); });
+sprite('barrel', 14, 16, p => { p(1, 1, 12, 14, wood); p(0, 4, 14, 8, wood); p(3, 1, 2, 14, woodL); p(9, 1, 1, 14, woodD); p(0, 4, 14, 1, '#6a5a7d'); p(0, 11, 14, 1, '#6a5a7d'); p(2, 0, 10, 2, woodD); });
+sprite('stump', 16, 12, p => { p(2, 4, 12, 7, wood); p(2, 4, 3, 7, woodD); p(1, 10, 14, 2, woodD); p(3, 1, 11, 5, '#e2b483'); p(5, 2, 7, 3, '#c98f60'); p(7, 3, 3, 1, '#e2b483'); p(12, 0, 2, 3, wood); });
+sprite('well', 18, 26, p => { p(1, 14, 16, 11, stone); p(1, 14, 16, 3, stoneL); p(4, 15, 10, 2, '#2b1c44'); for (let y = 18; y < 25; y += 3) for (let x = 1 + (y % 2) * 2; x < 17; x += 5) p(x, y, 1, 2, stoneD); p(1, 22, 16, 1, stoneD); p(2, 5, 2, 9, woodD); p(14, 5, 2, 9, woodD); p(0, 2, 18, 4, '#c25d5d'); p(2, 0, 14, 3, '#dd7b71'); p(8, 6, 1, 6, cream); });
+sprite('rock', 16, 14, p => { p(1, 2, 14, 11, C.blank); p(1, 2, 14, 2, shade(C.blank, .2)); p(1, 10, 14, 3, shade(C.blank, -.2)); });
+sprite('chest', 16, 14, p => { p(1, 5, 14, 8, wood); p(1, 0, 14, 4, woodL); p(2, 4, 12, 2, '#3a2140'); p(7, 6, 2, 3, gold); p(1, 12, 14, 1, woodD); p(1, 0, 1, 13, gold); p(14, 0, 1, 13, gold); });
+for (const [n, col] of Object.entries(CONFIG.bellColors)) sprite('bell_' + n, 12, 24, p => { p(1, 0, 10, 2, woodD); p(1, 0, 1, 24, wood); p(10, 0, 1, 24, wood); p(4, 3, 4, 2, col); p(3, 5, 6, 5, col); p(2, 10, 8, 2, col); p(3, 5, 1, 5, shade(col, .5)); p(5, 12, 2, 2, gold); });
+sprite('bench', 22, 12, p => { p(0, 0, 22, 3, woodL); p(0, 4, 22, 2, wood); p(0, 6, 22, 2, woodL); p(2, 8, 2, 4, woodD); p(18, 8, 2, 4, woodD); });
+/* furniture */
+sprite('bed', 14, 28, p => { p(0, 0, 14, 4, woodD); p(0, 4, 14, 22, '#fff6e6'); p(2, 5, 10, 5, '#fff'); p(2, 9, 10, 1, '#dcd0dd'); p(0, 12, 14, 14, C.coat); p(0, 12, 14, 2, shade(C.coat, .4)); for (let y = 16; y < 25; y += 4) for (let x = (y % 8 ? 2 : 5); x < 13; x += 6) p(x, y, 2, 2, shade(C.coat, .3)); p(0, 26, 14, 2, wood); });
+sprite('bedblue', 14, 28, p => { p(0, 0, 14, 4, woodD); p(0, 4, 14, 22, '#fff6e6'); p(2, 5, 10, 5, '#fff'); p(0, 12, 14, 14, '#4d68b0'); p(0, 12, 14, 2, '#a9c0f5'); [[3, 16], [9, 18], [5, 22], [11, 23]].forEach(([x, y]) => p(x, y, 1, 1, gold)); p(0, 26, 14, 2, wood); });
+sprite('desk', 16, 18, p => { p(0, 6, 16, 5, woodL); p(0, 9, 16, 2, wood); p(1, 11, 2, 7, woodD); p(13, 11, 2, 7, woodD); p(10, 11, 3, 4, wood); p(12, 1, 2, 6, '#fff6e6'); p(12, 0, 2, 1, C.lantern); });
+sprite('shelf', 16, 28, p => { p(0, 0, 16, 28, woodD); for (let r = 0; r < 3; r++) { p(1, 2 + r * 9, 14, 7, '#4a2d3b'); for (let x = 1; x < 14; x += 2) { const h = 4 + (hash(x, r, 5) * 3 | 0); p(x, 9 + r * 9 - h, 2, h, ['#dd6a63', '#ffd166', '#7fb7a4', '#84a6e0', '#e8a0b8'][hash(x, r, 9) * 5 | 0]); } } });
+sprite('plant', 14, 20, p => { p(3, 13, 8, 6, '#cf7a57'); p(2, 12, 10, 2, '#e39a72'); p.disc(7, 7, 5, '#5f9a6b'); p.disc(5, 5, 3, '#83bd7f'); p(9, 3, 2, 2, '#f7a1b0'); });
+sprite('oven', 16, 30, p => { p(1, 8, 14, 22, '#b46a5a'); p(4, 0, 8, 9, '#9a5650'); p(0, 7, 16, 3, stoneL); for (let y = 12; y < 29; y += 4) for (let x = 1 + (y % 8 ? 0 : 3); x < 14; x += 6) p(x, y, 4, 1, '#d08a72'); p(3, 16, 10, 9, '#3a1f2f'); p(4, 20, 8, 5, '#f0843f'); p(6, 18, 4, 6, gold); });
+sprite('counter', 16, 18, p => { p(0, 6, 16, 5, '#f3dfc2'); p(0, 11, 16, 7, wood); p(2, 12, 5, 5, woodL); p(9, 12, 5, 5, woodL); p(1, 2, 7, 4, '#d9924f'); p(2, 1, 5, 2, '#f0b877'); p(3, 2, 1, 2, '#fff0d0'); p(9, 3, 6, 3, '#c97f41'); p(10, 2, 4, 2, '#eeb06a'); });
+sprite('table', 16, 16, p => { p(1, 2, 14, 7, woodL); p(1, 8, 14, 2, wood); p(2, 10, 2, 5, woodD); p(12, 10, 2, 5, woodD); });
+sprite('tnote', 16, 16, p => { p(1, 2, 14, 7, woodL); p(1, 8, 14, 2, wood); p(2, 10, 2, 5, woodD); p(12, 10, 2, 5, woodD); p(5, 3, 6, 4, cream); p(5, 3, 6, 1, '#fff'); p(7, 5, 2, 1, C.coat); });
+sprite('cake', 16, 20, p => { p(1, 7, 14, 6, woodL); p(1, 12, 14, 2, wood); p(2, 14, 2, 5, woodD); p(12, 14, 2, 5, woodD); p(4, 4, 8, 6, '#fff6e6'); p(4, 3, 8, 3, '#f7a1b0'); p(5, 6, 1, 1, '#f7a1b0'); p(9, 6, 1, 2, '#f7a1b0'); p(7, 0, 2, 3, '#dd6a63'); });
+sprite('scope', 16, 26, p => { p(7, 12, 2, 12, woodD); p(3, 20, 2, 6, wood); p(11, 20, 2, 6, wood); p(5, 18, 6, 2, wood); p(2, 9, 5, 5, gold); p(6, 6, 5, 5, '#d9a94a'); p(10, 3, 5, 5, gold); p(13, 2, 3, 4, C.moon); });
+sprite('jar', 14, 18, p => { p(0, 12, 14, 6, wood); p(0, 12, 14, 2, woodL); p(4, 2, 7, 10, '#a9d8e8'); p(5, 0, 5, 2, woodD); p(5, 5, 1, 1, gold); p(8, 4, 1, 1, '#fff'); p(7, 8, 1, 1, gold); p(9, 9, 1, 1, gold); });
+sprite('crystal0', 16, 22, p => { const c = '#9b8cf0'; p(6, 2, 5, 19, c); p(7, 0, 3, 2, c); p(6, 2, 2, 19, '#cfc6ff'); p(1, 10, 5, 11, '#7f9cf0'); p(2, 8, 3, 2, '#7f9cf0'); p(1, 10, 1, 11, '#c6dcff'); p(11, 13, 4, 8, '#e08bd0'); p(12, 11, 2, 2, '#e08bd0'); });
+sprite('crystal1', 14, 16, p => { p(2, 5, 4, 10, '#66c9c3'); p(3, 3, 2, 2, '#66c9c3'); p(2, 5, 1, 10, '#c9fff6'); p(7, 2, 5, 13, '#7f9cf0'); p(8, 0, 3, 2, '#7f9cf0'); p(7, 2, 2, 13, '#c6dcff'); });
+sprite('shroom', 14, 14, p => { p(4, 6, 4, 7, cream); p(1, 2, 10, 5, '#dd6a63'); p(3, 0, 6, 3, '#dd6a63'); p(3, 3, 2, 2, '#fff'); p(7, 1, 2, 2, '#fff'); p(10, 10, 2, 3, cream); p(9, 8, 4, 2, '#dd6a63'); });
+sprite('gear', 16, 16, p => { p.disc(8, 8, 6, '#c9a25a'); [[7, 0], [7, 14], [0, 7], [14, 7], [2, 2], [12, 2], [2, 12], [12, 12]].forEach(([x, y]) => p(x, y, 2, 2, '#c9a25a')); p.disc(8, 8, 3, '#6a5a7d'); p(7, 7, 2, 2, gold); });
+for (const on of [0, 1]) sprite('brazier' + on, 18, 28, p => { p(3, 24, 12, 4, stoneD); p(6, 15, 6, 10, stone); p(6, 15, 2, 10, stoneL); p(1, 11, 16, 5, stone); p(1, 11, 16, 2, stoneL); p.disc(9, 6, 5, on ? '#fff3c4' : '#5d4f78'); if (on) p.disc(9, 6, 3, C.lantern); else p.disc(7, 5, 2, '#7a6a98'); });
+/* icons */
+sprite('note', 14, 14, p => { p(1, 2, 12, 9, cream); p(1, 2, 12, 1, '#fff'); for (let i = 0; i < 6; i++) { p(1 + i, 3 + (i * .8 | 0), 1, 1, '#c9ad8c'); p(12 - i, 3 + (i * .8 | 0), 1, 1, '#c9ad8c'); } });
+const seal = (n, art, col) => sprite('note_' + n, 14, 14, p => { p(1, 2, 12, 10, cream); p.disc(7, 7, 4, col); p.art(art, { x: '#fff6e6' }, 0, 4, 4); });
+seal('loaf', ['......', '.xxxx.', 'xxxxxx', 'xxxxxx', '.xxxx.'], '#a85a3a'); seal('star', ['..xx..', 'xxxxxx', '.xxxx.', '.xxxx.', 'xx..xx'], '#4d68b0'); seal('gear', ['.x..x.', 'xxxxxx', '.x..x.', 'xxxxxx', '.x..x.'], '#6a5a7d');
+sprite('bag', 16, 16, p => { p(6, 1, 4, 2, woodD); p(3, 4, 10, 11, '#b9774d'); p(2, 6, 12, 8, '#b9774d'); p(3, 4, 10, 4, '#d3945f'); p(7, 7, 2, 3, gold); p(3, 13, 10, 1, woodD); });
+sprite('bagq', 16, 16, p => { const d = '#5d4f78'; p(6, 1, 4, 2, d); p(3, 4, 10, 11, d); p(2, 6, 12, 8, d); p.art(['.xx.', 'x..x', '...x', '..x.', '....', '..x.'], { x: '#cfc6e6' }, 0, 6, 6); });
+sprite('scarf', 14, 14, p => { p(2, 3, 10, 4, '#7fd1b0'); p(8, 7, 4, 6, '#7fd1b0'); p(8, 9, 4, 1, cream); p(4, 3, 1, 4, cream); p(8, 12, 1, 1, cream); });
+const RUNES = ['moon', 'star', 'leaf', 'drop'];
+sprite('r_moon', 14, 14, p => { p.disc(7, 7, 6, C.moon); for (let y = 1; y < 11; y++) for (let x = 7; x < 14; x++) if ((x - 10) ** 2 + (y - 5) ** 2 < 19) p.clear(x, y, 1, 1); });
+sprite('r_star', 14, 14, p => p.art(['......xx......', '......xx......', '.....xxxx.....', '.....xxxx.....', 'xxxxxxxxxxxxxx', '.xxxxxxxxxxxx.', '..xxxxxxxxxx..', '...xxxxxxxx...', '...xxxxxxxx...', '..xxxxxxxxxx..', '..xxxx..xxxx..', '.xxx......xxx.', '.x..........x.'], { x: gold }));
+sprite('r_leaf', 14, 14, p => p.art(['.........xxxx.', '......xxxxxxx.', '....xxxxxxdxx.', '...xxxxxxdxxx.', '..xxxxxxdxxxx.', '..xxxxxdxxxx..', '..xxxxdxxxxx..', '..xxxdxxxxx...', '..xxdxxxxx....', '...dxxxxx.....', '..d.xxx.......', '.d............'], { x: '#8fe0a8', d: '#4b8a5c' }));
+sprite('r_drop', 14, 14, p => p.art(['......xx......', '......xx......', '.....xxxx.....', '.....xxxx.....', '....xxxxxx....', '...xxxxxxxx...', '...xxxxxxxx...', '..xxwxxxxxxx..', '..xxwxxxxxxx..', '..xxxwxxxxxx..', '...xxxxxxxx...', '....xxxxxx....'], { x: '#84b6ff', w: '#fff' }));
+
+/* ───────────── the town ───────────── */
+const map = new Uint8Array(MW * MH);                 // 0 grass, 1 path, 2 water
+const at = (x, y) => y * MW + x, put = (x, y, w, h, v) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) map[at(i, j)] = v; };
+[[19, 17, 11, 8], [12, 21, 8, 2], [29, 20, 9, 2], [36, 20, 1, 1], [23, 12, 2, 6], [11, 11, 1, 2], [11, 12, 28, 1], [38, 10, 1, 3], [23, 24, 2, 13], [24, 33, 16, 1], [38, 32, 1, 2], [9, 35, 15, 2]].forEach(r => put(...r, 1));
+put(29, 28, 4, 3, 2); put(30, 27, 2, 5, 2);
+
+/* Rooms sit right on the town map. Sealed, they are blank walls. items: [sprite, col, row, wide, tall] inside the room. */
+const ROOMS = {
+  home:    { x: 8,  y: 14, w: 8,  h: 7, door: 4, key: 'brass', floor: 'wood', wall: '#e9c79c', items: [['bed', 1, 3, 1, 2], ['desk', 3, 2], ['shelf', 5, 2], ['shelf', 6, 2], ['plant', 6, 5], ['plant', 1, 5]], rug: [3, 3, 3, 2, C.coat] },
+  bakery:  { x: 33, y: 13, w: 8,  h: 7, door: 3, key: 'flour', floor: 'tile', wall: '#f2b8a0', items: [['oven', 1, 2], ['counter', 3, 2], ['counter', 4, 2], ['counter', 5, 2], ['tnote', 1, 4], ['plant', 6, 2]] },
+  garden:  { x: 19, y: 4,  w: 10, h: 8, door: 5, zk: 'garden', floor: 'grass', wall: '#5f9a6b', items: [['bush', 1, 2], ['bush', 8, 2], ['bush', 1, 6], ['bush', 8, 6], ['bench', 2, 4], ['plant', 8, 4]], lamp: [5, 4] },
+  juniper: { x: 35, y: 25, w: 8,  h: 7, door: 3, view: true, floor: 'blue', wall: '#6d7fc0', items: [['scope', 1, 2], ['bedblue', 6, 3, 1, 2], ['cake', 5, 5], ['jar', 1, 4]], rug: [2, 3, 3, 2, '#c7a6e8'], moons: true },
+  cave:    { x: 5,  y: 27, w: 9,  h: 8, door: 4, bells: true, floor: 'cave', wall: '#6b5f86', items: [['crystal0', 1, 2], ['crystal1', 2, 2], ['crystal1', 6, 2], ['crystal0', 7, 2], ['crystal0', 1, 5], ['shroom', 7, 4], ['crystal1', 7, 6]], lamp: [4, 3] },
+  tower:   { x: 8,  y: 3,  w: 7,  h: 8, door: 3, zk: 'tower', floor: 'stone', wall: '#b99a7c', items: [['shelf', 1, 2], ['tnote', 5, 5], ['barrel', 1, 5], ['shelf', 5, 2]], gears: true, lamp: [3, 4] },
+  otto:    { x: 35, y: 3,  w: 7,  h: 7, door: 3, never: true, floor: 'wood', wall: '#999', items: [] },
+};
+for (const [id, r] of Object.entries(ROOMS)) { r.id = id; r.t = 0; r.glow = 0; r.dx = r.x + r.door; r.dy = r.y + r.h - 1; r.cx = (r.x + r.w / 2) * T; r.cy = (r.y + r.h / 2) * T;
+  r.block = new Set(); for (const [, x, y, w = 1, h = 1] of r.items) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) r.block.add((r.x + x + i) + ',' + (r.y + y - j)); if (r.lamp) r.block.add((r.x + r.lamp[0]) + ',' + (r.y + r.lamp[1])); }
+const RL = Object.values(ROOMS);
+const roomAt = (x, y) => RL.find(r => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
+const viewing = r => r.view && S.view && !!S.keys.view;
+const enterable = r => !!S.rooms[r.id] || viewing(r);
+
+const LAMPS = [[18, 18], [30, 18], [18, 24], [30, 24], [14, 23], [34, 22], [22, 14], [25, 28], [36, 34], [16, 34], [13, 13], [37, 11]];
+const FLOWERS = [[16, 7], [31, 7], [43, 21], [4, 23], [27, 26]];
+const VOICES = { pim: [39, 17], juniper: [40, 33], otto: [13, 11] };
+const BELLS = { blue: [5, 36], rose: [7, 37], mint: [11, 37], gold: [13, 36] };
+const SPOTS = { barrel: [17, 15, 'barrel', 'star'], hollow: [44, 13, 'hollow', 'loaf'], well: [19, 28, 'well', 'gear'] };
+
+/* trees: a thick border, then a scatter kept clear of paths and things */
+const solid = new Uint8Array(MW * MH), TREES = [], DECO = [];
+{
+  const keep = new Set(), k = (x, y, r = 1) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) keep.add((x + i) + ',' + (y + j)); };
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[at(x, y)]) k(x, y); 
+  RL.forEach(r => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) k(x, y); });
+  [...LAMPS, ...FLOWERS, ...Object.values(VOICES), ...Object.values(BELLS), ...Object.values(SPOTS), [28, 15], [34, 31]].forEach(p => k(p[0], p[1]));
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const edge = x < 2 || y < 2 || x > MW - 3 || y > MH - 3, h = hash(x, y);
+    if (edge ? (x + y) % 2 === 0 : !keep.has(x + ',' + y) && h < .17) TREES.push([x, y, hash(x, y, 3) * 3 | 0]);
+    if (edge) solid[at(x, y)] = 1;
+    else if (!map[at(x, y)] && !roomAt(x, y) && h > .86) DECO.push([x, y, h > .985 ? 'shroom' : h > .93 ? 'bloom' : 'tuft']);
+    if (map[at(x, y)] === 2) solid[at(x, y)] = 1;
+  }
+  TREES.forEach(([x, y]) => solid[at(x, y)] = 1);
+  for (const [x, y] of [[23, 20], [24, 20], [23, 21], [24, 21], ...LAMPS, ...Object.values(BELLS), ...Object.values(SPOTS), ...Object.values(VOICES), [28, 15], [34, 31]]) solid[at(x, y)] = 1;
+}
+function isSolid(x, y) {
+  if (x < 0 || y < 0 || x >= MW || y >= MH) return true;
+  const r = roomAt(x, y);
+  if (r) { if (!enterable(r)) return true; if (x === r.dx && y === r.dy) return false;
+    if (x === r.x || x === r.x + r.w - 1 || y < r.y + 2 || y === r.dy || r.block.has(x + ',' + y)) return true; }
+  return !!solid[at(x, y)];
+}
+
+/* paint the ground once */
+const ground = mk(MW * T, MH * T);
+function paintGround(g, x, y, kind) {
+  const X = x * T, Y = y * T, R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h); }, h = n => hash(x, y, n);
+  if (kind === 'grass') { R(0, 0, 16, 16, C.grass); for (let i = 0; i < 5; i++) { const a = h(i + 10) * 14 | 0, b = h(i + 20) * 14 | 0; R(a, b, 1, 2, shade(C.grass, i % 2 ? .16 : -.12)); R(a + 1, b + 1, 1, 1, shade(C.grass, i % 2 ? .16 : -.12)); } }
+  if (kind === 'path') { R(0, 0, 16, 16, shade(C.path, -.16)); [[0, 0, 7, 7], [8, 1, 7, 6], [1, 8, 6, 7], [8, 8, 8, 7]].forEach(([a, b, w, q], i) => { const c = shade(C.path, h(i + 30) * .16 - .04); R(a + 1, b, w - 2, q, c); R(a, b + 1, w, q - 2, c); R(a + 1, b, w - 2, 1, shade(C.path, .28)); }); }
+  if (kind === 'wood') { R(0, 0, 16, 16, '#c08a5d'); for (let j = 0; j < 4; j++) { R(0, j * 4 + 3, 16, 1, '#a3704a'); R((h(j) * 14) | 0, j * 4, 1, 3, '#a3704a'); } }
+  if (kind === 'tile') { R(0, 0, 16, 16, '#f6e3c6'); R(0, 0, 8, 8, '#e7bfa2'); R(8, 8, 8, 8, '#e7bfa2'); }
+  if (kind === 'blue') { R(0, 0, 16, 16, '#4c5a94'); for (let j = 0; j < 4; j++) R(0, j * 4 + 3, 16, 1, '#40497d'); }
+  if (kind === 'stone' || kind === 'cave') { const b = kind === 'cave' ? '#574c74' : '#9a8fa6'; R(0, 0, 16, 16, b); R(0, 7, 16, 1, shade(b, -.2)); R(0, 15, 16, 1, shade(b, -.2)); R(5, 0, 1, 7, shade(b, -.2)); R(12, 8, 1, 7, shade(b, -.2)); R((h(1) * 12) | 0, 3, 2, 1, shade(b, .15)); }
+}
+{
+  const g = ground.getContext('2d');
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const m = map[at(x, y)]; paintGround(g, x, y, m === 1 ? 'path' : 'grass');
+    const X = x * T, Y = y * T, n = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    if (m === 1) n.forEach(([a, b], s) => { if (map[at(x + a, y + b)] !== 1) for (let i = 0; i < 16; i++) { const d = 1 + hash(x * 16 + i, y, s) * 2.6 | 0; g.fillStyle = C.grass; if (s === 0) g.fillRect(X + i, Y, 1, d); if (s === 1) g.fillRect(X + i, Y + 16 - d, 1, d); if (s === 2) g.fillRect(X, Y + i, d, 1); if (s === 3) g.fillRect(X + 16 - d, Y + i, d, 1); } });
+    if (m === 2) { g.fillStyle = C.water; g.fillRect(X, Y, 16, 16); g.fillStyle = shade(C.water, .3); if (hash(x, y) > .4) g.fillRect(X + 3 + hash(x, y, 2) * 6, Y + 6, 5, 1);
+      n.forEach(([a, b], s) => { if (map[at(x + a, y + b)] !== 2) { g.fillStyle = '#d9c59a'; if (s === 0) g.fillRect(X, Y, 16, 3); if (s === 1) g.fillRect(X, Y + 14, 16, 2); if (s === 2) g.fillRect(X, Y, 2, 16); if (s === 3) g.fillRect(X + 14, Y, 2, 16); if (s === 0) { g.fillStyle = shade(C.water, -.25); g.fillRect(X, Y + 3, 16, 2); } } }); } }
+  for (const [x, y, k] of DECO) { const X = x * T + 4, Y = y * T + 4; if (k === 'shroom') g.drawImage(SPR.shroom, X, Y);
+    else if (k === 'bloom') { const c = ['#ffd873', '#f7a1b0', '#fff6e6', '#c3b1f0'][hash(x, y, 4) * 4 | 0]; [[0, 2], [6, 0], [4, 7]].forEach(([a, b]) => { g.fillStyle = shade(C.trees, -.1); g.fillRect(X + a + 1, Y + b + 2, 1, 3); g.fillStyle = c; g.fillRect(X + a, Y + b, 3, 2); g.fillStyle = '#fff'; g.fillRect(X + a + 1, Y + b, 1, 1); }); }
+    else { g.fillStyle = shade(C.trees, -.05); [[0, 3, 4], [2, 0, 7], [4, 2, 5], [6, 4, 3]].forEach(([a, b, h]) => g.fillRect(X + a, Y + b, 1, h)); } }
+  /* fountain */
+  const F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(23 * T + x, 20 * T + y, w, h); };
+  F(2, -2, 28, 34, INK); F(0, 1, 32, 28, INK); F(3, -1, 26, 28, stoneL); F(1, 2, 30, 24, stoneL); F(1, 24, 30, 5, stoneD); F(4, 28, 24, 3, stoneD); F(5, 4, 22, 18, C.water); F(4, 6, 24, 14, C.water); F(5, 4, 22, 2, shade(C.water, -.3)); F(12, -6, 8, 22, INK); F(13, -5, 6, 20, stone); F(13, -5, 2, 20, stoneL); F(9, -8, 14, 5, INK); F(10, -7, 12, 3, stoneL);
+}
+/* paint every room twice: blank from outside, full from inside */
+for (const r of RL) {
+  const W = r.w * T, H = r.h * T, D = r.door * T, b = r.blank = mk(W, H), q = b.getContext('2d'), Q = (x, y, w, h, c) => { q.fillStyle = c; q.fillRect(x, y, w, h); };
+  Q(0, 0, W, H, INK); Q(1, 1, W - 2, H - 2, C.blank); Q(1, 1, W - 2, 2, shade(C.blank, .22)); Q(1, 1, 2, H - 2, shade(C.blank, .1)); Q(1, H - 22, W - 2, 21, shade(C.blank, -.2)); Q(1, H - 22, W - 2, 1, shade(C.blank, .1)); Q(1, H - 4, W - 2, 3, shade(C.blank, -.36));
+  if (r.zk) { Q(D + 3, H - 17, 10, 10, C.moon); Q(D + 4, H - 18, 8, 12, C.moon); Q(D + 5, H - 16, 6, 8, shade(C.blank, -.3)); Q(D + 7, H - 13, 2, 2, C.moon); }
+  else if (!r.bells) { Q(D + 6, H - 15, 4, 4, INK); Q(D + 7, H - 12, 2, 5, INK); Q(D + 6, H - 8, 4, 1, INK); if (r.key) Q(D + 6, H - 16, 4, 1, C.lantern); }
+  const a = r.inside = mk(W, H), g = a.getContext('2d'), P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, w = r.wall, wd = shade(w, -.32);
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { g.save(); g.translate(-r.x * T, -r.y * T); paintGround(g, r.x + x, r.y + y, r.floor); g.restore(); }
+  P(0, 0, W, 12, wd); P(4, 12, W - 8, 20, w); P(4, 12, W - 8, 2, shade(w, -.18)); for (let x = 8; x < W - 6; x += 8) P(x, 14, 1, 14, shade(w, .16)); P(4, 28, W - 8, 4, shade(w, -.22)); P(4, 32, W - 8, 3, 'rgba(40,20,60,.28)');
+  P(0, 0, 5, H, wd); P(W - 5, 0, 5, H, wd); P(0, H - 12, W, 12, wd); P(0, H - 12, W, 1, shade(w, -.1)); P(0, 0, W, 1, INK); P(0, 0, 1, H, INK); P(W - 1, 0, 1, H, INK); P(0, H - 1, W, 1, INK);
+  g.save(); g.beginPath(); g.rect(D, H - 16, 16, 16); g.clip(); g.translate(-r.x * T, -r.y * T); paintGround(g, r.dx, r.dy, r.floor); g.restore(); P(D, H - 12, 1, 12, INK); P(D + 15, H - 12, 1, 12, INK); P(D + 1, H - 3, 14, 3, 'rgba(255,240,208,.35)');
+  if (r.rug) { const [x, y, ww, hh, c] = r.rug; P(x * T, y * T + 6, ww * T, hh * T - 4, shade(c, -.2)); P(x * T + 2, y * T + 8, ww * T - 4, hh * T - 8, c); P(x * T + 5, y * T + 11, ww * T - 10, hh * T - 14, shade(c, .3)); P(x * T + 7, y * T + 13, ww * T - 14, hh * T - 18, c); }
+  if (r.moons) CONFIG.bellOrder.forEach((n, i) => { const x = 30 + i * 18; P(x - 2, 13, 15, 14, '#3b2f5e'); P(x + 2, 15, 7, 10, CONFIG.bellColors[n]); P(x, 17, 11, 6, CONFIG.bellColors[n]); P(x + 3, 17, 2, 2, '#fff'); });
+  else if (r.gears) [[26, 13], [44, 11], [70, 14]].forEach(([x, y]) => g.drawImage(SPR.gear, x, y));
+  else if (r.floor === 'wood' || r.floor === 'tile') { const x = r.floor === 'wood' ? 30 : 38; P(x, 14, 14, 12, woodD); P(x + 1, 15, 12, 10, '#ffe7ab'); P(x + 6, 15, 2, 10, woodD); P(x + 1, 19, 12, 1, woodD); }
+  if (r.id === 'garden') { for (let i = 0; i < 16; i++) { const x = 1 + i % 8, y = 2 + (i / 8 | 0) * 4; if (hash(i, 7) > .25 && !(x === 5)) g.drawImage(SPR.flower1, x * T + hash(i, 3) * 4, y * T + 14 + hash(i, 5) * 6); } P(3, 24, W - 6, 4, '#7fb873'); }
+  for (const [s, x, y] of r.items) { const i = SPR[s]; P(x * T + 1, y * T + 14, 14, 2, 'rgba(40,20,60,.25)'); g.drawImage(i, x * T + 8 - (i.width >> 1), (y + 1) * T - i.height); }
+}
+
+/* ───────────── light ───────────── */
+const glows = new Map(), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function glow(r, col) { r = Math.max(4, Math.round(r / 2) * 2); const key = r + col; if (glows.has(key)) return glows.get(key);
+  const c = mk(r * 2, r * 2), g = c.getContext('2d'), im = g.createImageData(r * 2, r * 2), n = parseInt(col.slice(1), 16);
+  for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const d = Math.hypot(x - r + .5, y - r + .5) / r; if (d >= 1) continue;
+    let v = d < .45 ? 1 : 1 - (d - .45) / .55; v = v * v * (3 - 2 * v); v = Math.min(1, Math.floor(v * 7 + BAY[(y & 3) * 4 + (x & 3)] / 16) / 7);
+    const i = (y * r * 2 + x) * 4; im.data[i] = n >> 16; im.data[i + 1] = n >> 8 & 255; im.data[i + 2] = n & 255; im.data[i + 3] = v * 255; }
+  g.putImageData(im, 0, 0); if (glows.size > 160) glows.clear(); glows.set(key, c); return c; }
+const memo = mk(MW, MH), mg = memo.getContext('2d');
+function remember(x, y, r) { let ch = false; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = x + i, b = y + j; if (i * i + j * j <= r * r + 1 && a >= 0 && b >= 0 && a < MW && b < MH && !seen[at(a, b)]) { seen[at(a, b)] = 1; ch = true; mg.fillStyle = 'rgba(0,0,0,.2)'; mg.fillRect(a, b, 1, 1); } } return ch; }
+function loadSeen() { mg.clearRect(0, 0, MW, MH); for (let i = 0; i < seen.length; i++) { seen[i] = S.seen[i] === '1' ? 1 : 0; if (seen[i]) { mg.fillStyle = 'rgba(0,0,0,.2)'; mg.fillRect(i % MW, i / MW | 0, 1, 1); } } }
+
+/* ───────────── quests: worked out from what you have done ───────────── */
+const got = n => !!S.notes[n], given = () => ['loaf', 'star', 'gear'].filter(n => S.notes[n] === 'given').length;
+const near = list => list.sort((a, b) => Math.hypot(a[0] * T - S.x, a[1] * T - S.y) - Math.hypot(b[0] * T - S.x, b[1] * T - S.y))[0];
+const door = id => [ROOMS[id].dx, ROOMS[id].dy + 1], inRoom = (id, x, y) => [ROOMS[id].x + x, ROOMS[id].y + y];
+const LOGIC = {
+  key: [() => S.keys.brass, () => [20, 18]], home: [() => S.rooms.home, () => door('home')], memo: [() => S.notes.welcome, () => inRoom('home', 3, 3)],
+  stump: [() => S.keys.flour, () => [28, 16]], bakery: [() => S.rooms.bakery, () => door('bakery')], pim: [() => S.flags.pim, () => VOICES.pim],
+  flowers: [() => S.flowers.length >= 3 || S.rooms.garden, () => near(FLOWERS.filter((f, i) => !S.flowers.includes(i)))], garden: [() => S.rooms.garden, () => door('garden')], light1: [() => S.lit.garden, () => inRoom('garden', 5, 5)],
+  juniper: [() => S.flags.juniper, () => VOICES.juniper], look: [() => S.flags.saw || S.rooms.cave, () => S.view ? inRoom('juniper', 3, 2) : door('juniper')], bells: [() => S.rooms.cave, () => [9, 36]], light2: [() => S.lit.cave, () => inRoom('cave', 4, 4)],
+  otto: [() => S.flags.otto, () => VOICES.otto], find: [() => Object.values(SPOTS).every(s => got(s[3])), () => near(Object.values(SPOTS).filter(s => !got(s[3])))],
+  deliver: [() => given() === 3, () => near(['loaf', 'star', 'gear'].filter(n => S.notes[n] !== 'given').map(n => VOICES[CONFIG.notes[n].to]))], tower: [() => S.rooms.tower, () => door('tower')], light3: [() => S.lit.tower, () => inRoom('tower', 3, 5)],
+};
+function quest() { for (let c = 0; c < CONFIG.chapters.length; c++) for (const s of CONFIG.chapters[c].steps) if (!LOGIC[s.id][0]()) return { c, s, to: LOGIC[s.id][1]() }; return null; }
+let lastQ = '';
+function hud() { const q = quest(), s = q ? q.s : CONFIG.finished; $('qt').textContent = fill(s.title); let x = fill(s.text); if (q && s.id === 'flowers') x += ` (${S.flowers.length} of 3)`; if (q && s.id === 'deliver') x += ` (${given()} of 3)`; $('qx').textContent = x;
+  $('view').hidden = !S.keys.view; $('view').setAttribute('aria-pressed', S.view); if (lastQ && lastQ !== s.title && !calm) $('quest').animate([{ transform: 'translateY(-6px)' }, { transform: 'none' }], { duration: 260, easing: 'steps(3)' }); lastQ = s.title; }
+
+/* ───────────── dialogs ───────────── */
+let mode = 'title', busy = 0, talkNext = null;       // busy > 0 pauses walking
+const icon = (name, el) => { const c = el || mk(18, 18), s = SPR[name]; c.width = c.height = 18; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; if (s) g.drawImage(s, 9 - s.width / 2 | 0, 9 - s.height / 2 | 0); return c; };
+async function say(who, lines, picks) {
+  busy++; $('acts').hidden = true; const box = $('talk'); box.hidden = false; const face = { pim: 'pim', juniper: 'juniper', otto: 'otto', you: 'down0' }[who];
+  $('face').hidden = !face; if (face) icon(face, $('face')); box.classList.toggle('solo', !face); $('who').textContent = fill(CONFIG.people[who] || ''); $('who').hidden = !CONFIG.people[who];
+  let res = 0; lines = [].concat(lines);
+  for (let i = 0; i < lines.length; i++) { const s = fill(lines[i]), last = i === lines.length - 1 && picks; $('picks').replaceChildren(); $('more').hidden = true; let n = calm ? s.length : 0, skip = false; talkNext = () => { skip = true; };
+    while (n < s.length && !skip) { n += 2; $('line').textContent = s.slice(0, n); if (n % 6 === 0) sfx.talk(); await wait(24); }
+    $('line').textContent = s;
+    if (last) { talkNext = null; res = await new Promise(r => { picks.forEach((t, k) => { const b = document.createElement('button'); b.className = 'btn frame' + (k === picks.length - 1 && k ? ' soft' : ''); b.textContent = fill(t); b.onclick = e => { e.stopPropagation(); r(k); }; $('picks').append(b); }); $('picks').firstChild.focus({ focusVisible: false }); }); }
+    else { $('more').hidden = false; await new Promise(r => { talkNext = r; }); } }
+  talkNext = null; box.hidden = true; busy--; if (mode === 'play') $('acts').hidden = false; document.activeElement?.blur?.(); return res; }
+$('talk').onclick = () => { if (talkNext) { const f = talkNext; f(); } };
+let toastT; function toast(s) { $('toast').textContent = fill(s); $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2600); }
+let noteDone = null;
+async function readNote(id) { const n = CONFIG.notes[id]; busy++; sfx.paper(); $('notet').textContent = fill(n.text); $('notef').textContent = 'From ' + fill(n.from) + '. Tap to fold it away.'; $('note').hidden = false; const a = $('note').firstChild; a.style.animation = 'none'; a.offsetWidth; a.style.animation = ''; await wait(300); await new Promise(r => { noteDone = r; }); noteDone = null; $('note').hidden = true; busy--; sfx.paper(); }
+$('note').onclick = () => noteDone && noteDone();
+async function card(k, t) { busy++; $('cardk').textContent = k; $('cardt').textContent = fill(t); $('card').classList.add('on'); await wait(2600); $('card').classList.remove('on'); busy--; }
+
+/* A zero-knowledge door, as a toy. Each round the door names a random challenge that only
+   someone who really has the thing can answer. One lucky guess proves little; several in a
+   row are convincing. The door only ever sees right answers, never the bag. */
+function prove(id, honest) { const Z = CONFIG.proofs[id]; busy++; $('zk').hidden = false; $('zkask').textContent = fill(Z.ask); icon('bag', $('zkme')); icon('bagq', $('zkit')); let round = 0, want = -1;
+  return new Promise(done => { const end = v => { $('zk').hidden = true; busy--; done(v); };
+    $('zkquit').onclick = () => end(null);
+    const draw = msg => { $('ticks').innerHTML = Array.from({ length: Z.rounds }, (_, i) => `<i class="frame ${i < round ? 'ok' : ''}"></i>`).join(''); $('zkmsg').textContent = msg; let n; do n = Math.random() * 4 | 0; while (n === want); want = n;
+      $('zkmine').textContent = honest ? `Your closed bag hums. The ${RUNES[want]} rune feels warm.` : 'Your bag is silent. No rune feels warm. You could guess.';
+      $('zkdoor').textContent = round ? `${round} good answer${round > 1 ? 's' : ''}. Contents of the bag: no idea.` : 'A closed bag. Nothing else.';
+      $('runes').replaceChildren(...RUNES.map((r, i) => { const b = document.createElement('button'); b.className = 'cell frame' + (honest && i === want ? ' warm' : ''); b.setAttribute('aria-label', r + ' rune'); b.append(icon('r_' + r)); b.onclick = () => pick(i); return b; })); };
+    const pick = i => { if (!honest && round === Z.rounds - 1) want = (i + 1) % 4;      // luck always runs out before the end
+      if (i === want) { tone(SCALE[2 + round], .5); if (++round === Z.rounds) return end(true); draw(['', 'Right. That could be luck, though.', 'Right again. Luck is getting unlikely.', 'Once more, and I will believe you.'][round] || 'Right.'); }
+      else if (honest) { sfx.no(); draw('Not that one. Listen to your bag and try again.'); }
+      else { sfx.no(); end(false); } };
+    draw('Touch the rune the door is thinking of.'); }); }
+
+/* ───────────── things you can do ───────────── */
+const parts = []; const puff = (x, y, n, col, v = 26) => { for (let i = 0; i < (calm ? n / 3 : n); i++) { const a = Math.random() * 6.28, s = v * (.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 12, t: .6 + Math.random() * .9, c: Math.random() < .3 ? '#ffffff' : col }); } };
+let cam = null, amb = 1, wake = 0, bellLit = {}, villagers = 0;
+async function openRoom(r) { S.rooms[r.id] = 1; sfx.open(); puff(r.dx * T + 8, r.dy * T + 8, 26, r.zk ? C.moon : C.lantern); toast(CONFIG.places[r.id]); after(); }
+function after() { hud(); save(); }
+async function doorAct(r) {
+  if (r.never) { return say('none', CONFIG.talk.ottoRoom); }
+  if (r.view) { if (S.keys.view) { setView(true); return; } return say('none', CONFIG.talk.noKey); }
+  if (r.bells) return say('none', CONFIG.talk.caveShut);
+  if (r.key) { if (S.keys[r.key]) return openRoom(r); sfx.no(); return say('none', CONFIG.talk.noKey); }
+  if (r.id === 'garden' ? !S.flags.pim : !S.flags.otto) return say('none', CONFIG.talk.asleep);
+  const Z = CONFIG.proofs[r.zk], ok = r.id === 'garden' ? S.flowers.length >= 3 : given() === 3;
+  for (;;) { const c = await say('door', Z.ask, ['Offer a proof', 'Open my bag and show it', 'Come back later']); if (c === 2) return; if (c === 1) { await say('door', CONFIG.talk.showBag); continue; }
+    const v = await prove(r.zk, ok); if (v === null) return; if (!v) return say('door', Z.fail); await say('door', Z.pass); return openRoom(r); } }
+async function lightLamp(r) { busy++; S.lit[r.id] = 1; save(); sfx.big(); cam = [r.cx, r.cy + 44]; villagers = 1; $('hud').hidden = true; $('acts').hidden = true;
+  for (let i = 0; i < 5; i++) { puff((r.x + r.lamp[0]) * T + 8, (r.y + r.lamp[1]) * T, 22, [C.lantern, C.moon, '#f7a1b0'][i % 3], 60); await wait(420); }
+  await say('none', CONFIG.reveals[r.id]); cam = null; villagers = 0; const n = ['garden', 'cave', 'tower'].indexOf(r.id) + 1;
+  if (n < 3) await card('Chapter ' + (n + 1), CONFIG.chapters[n].title); else { await card('The end, more or less', 'Thank you for the light'); }
+  $('hud').hidden = false; $('acts').hidden = false; busy--; after(); }
+function setView(v) { if (!S.keys.view || v === S.view) return; const r = ROOMS.juniper; if (!v && roomAt(S.x / T | 0, S.y / T | 0) === r) { S.x = r.dx * T + 8; S.y = (r.dy + 1) * T + 10; path = null; toast('You step back out as the wall closes over.'); }
+  S.view = v; sfx.lamp(); if (v && Math.hypot(r.cx - S.x, r.cy - S.y) > 130) toast("This lantern only knows Juniper's room."); after(); }
+async function post(who) { // returns true if a note changed hands or was tried
+  const mine = Object.keys(CONFIG.seals).filter(n => S.notes[n] === 'bag'); if (!mine.length || Object.keys(CONFIG.notes).some(n => CONFIG.notes[n].to === who && S.notes[n] === 'given')) return false;
+  const c = await say(who, CONFIG.talk.askPost, [...mine.map(n => 'Seal: ' + CONFIG.seals[n]), 'Not now']); if (c === mine.length) return true;
+  if (CONFIG.notes[mine[c]].to !== who) { sfx.no(); await say(who, CONFIG.talk.wrong); return true; }
+  S.notes[mine[c]] = 'given'; sfx.open(); puff(VOICES[who][0] * T + 8, VOICES[who][1] * T, 14, '#f7a1b0'); after(); await say(who, CONFIG.talk.right[who]); return true; }
+const talkTo = { async pim() { if (await post('pim')) return; if (!S.flags.pim) { await say('pim', CONFIG.talk.pim1); S.flags.pim = 1; S.keys.copper = 1; sfx.pick(); toast('You got a small copper key'); after(); } else await say('pim', CONFIG.talk.pim2); },
+  async juniper() { if (await post('juniper')) return; if (!S.lit.garden) return say('juniper', CONFIG.talk.juniperEarly); if (!S.flags.juniper) { await say('juniper', CONFIG.talk.juniper1); S.flags.juniper = 1; S.keys.view = 1; sfx.pick(); toast('You got a viewing lantern'); after(); } else await say('juniper', S.flags.saw ? CONFIG.talk.juniper3 : CONFIG.talk.juniper2); },
+  async otto() { if (await post('otto')) return; if (!S.lit.cave) return say('otto', CONFIG.talk.ottoEarly); if (!S.flags.otto) { await say('otto', CONFIG.talk.otto1); S.flags.otto = 1; after(); } else await say('otto', S.lit.tower || S.notes.gear === 'given' ? CONFIG.talk.otto3 : CONFIG.talk.otto2); } };
+async function takeNote(id) { S.notes[id] = 'read'; after(); await readNote(id); hud(); }
+async function ring(n) { if (!S.keys.view) return say('none', 'The bell is fast asleep. It does not so much as wobble.'); tone(BELL[n], 1.6, .08); tone(BELL[n] * 2, 1.2, .03); bellLit[n] = 1; puff(BELLS[n][0] * T + 8, BELLS[n][1] * T - 6, 8, CONFIG.bellColors[n]); if (S.rooms.cave) return;
+  if (CONFIG.bellOrder[S.bells.length] === n) { S.bells.push(n); toast(`${n[0].toUpperCase() + n.slice(1)} bell. The ground hums.`); if (S.bells.length === 4) { await wait(500); openRoom(ROOMS.cave); } }
+  else { const again = CONFIG.bellOrder[0] === n; S.bells = again ? [n] : []; if (!again) { await wait(220); sfx.no(); } toast(again ? `Starting over with the ${n} bell.` : `The ${n} bell sounds wrong. The humming stops.`); } }
+
+const THINGS = []; // {x,y,s(prite),when,label,act,glint,room}
+const add = o => { o.when ??= () => true; THINGS.push(o); };   // no spread: some sprites are getters
+add({ x: 20, y: 18, s: 'kbrass', glint: 1, when: () => !S.keys.brass, label: 'Pick up', act() { S.keys.brass = 1; sfx.pick(); puff(20 * T + 8, 18 * T + 8, 12, C.lantern); toast('You found a brass key'); after(); } });
+add({ x: 28, y: 15, s: 'stump', label: 'Search', async act() { if (S.keys.flour) return say('none', 'A crooked stump. It has done its part.'); if (!S.notes.welcome) return say('none', 'A crooked stump. You have no reason to go digging under it. Yet.'); S.keys.flour = 1; sfx.pick(); toast('You found a flour-dusted key'); after(); } });
+FLOWERS.forEach(([x, y], i) => add({ x, y, flower: 1, s: 'flower1', glint: 1, when: () => !S.flowers.includes(i), label: 'Pick', act() { S.flowers.push(i); sfx.pick(); puff(x * T + 8, y * T + 8, 14, C.moon); toast(`Moonflower. That makes ${S.flowers.length}.`); after(); } }));
+LAMPS.forEach(([x, y], i) => add({ x, y, lamp: 1, get s() { return S.lamps.includes(i) || S.lit.tower || mode === 'title' && i < 4 ? 'lamp1' : 'lamp0'; }, label: 'Light', can: () => !S.lamps.includes(i), async act() { S.lamps.push(i); sfx.lamp(); puff(x * T + 8, y * T - 8, 12, C.lantern); toast(`Street lamps lit: ${S.lamps.length} of ${LAMPS.length}`); after(); if (S.lamps.length === LAMPS.length) { await wait(1200); while (busy) await wait(200); await takeNote('lamps'); } } }));
+for (const [id, [x, y]] of Object.entries(VOICES)) add({ x, y, s: id, npc: 1, room: id === 'pim' ? 'bakery' : null, label: 'Talk', act: talkTo[id] });
+for (const [n, [x, y]] of Object.entries(BELLS)) add({ x, y, s: 'bell_' + n, label: `Ring ${n}`, act: () => ring(n) });
+for (const [id, [x, y, s, n]] of Object.entries(SPOTS)) add({ x, y, s, label: 'Search', async act() { if (!S.flags.otto || got(n)) return say('none', 'Dust, a leaf, and a spider who would like some privacy.'); S.notes[n] = 'bag'; sfx.paper(); sfx.pick(); after(); await say('none', [`Tucked inside is a memo note, sealed with ${CONFIG.seals[n]}.`, 'You try to unfold it. It politely refuses. It is addressed to somebody else.']); } });
+add({ x: 34, y: 31, get s() { return S.flags.chest ? 'chest' : 'rock'; }, label: 'Look', async act() { if (S.flags.chest) return say('none', 'An open chest. It used to be a stone, and rather misses it.'); if (!S.keys.copper) return say('none', 'A blank stone. Suspiciously square.'); S.flags.chest = 1; S.scarf = true; hero('#7fd1b0'); sfx.open(); puff(34 * T + 8, 31 * T + 6, 20, C.lantern); after(); await say('none', 'The copper key turns, and the stone remembers it is a chest. Inside: a mint-green scarf, and a note.'); await takeNote('chest'); } });
+for (const r of RL) { add({ x: r.dx, y: r.dy, label: r.zk ? 'Knock' : r.key ? 'Try the keyhole' : 'Look', door: 1, when: () => !enterable(r), act: () => doorAct(r) });
+  if (r.lamp) add({ x: r.x + r.lamp[0], y: r.y + r.lamp[1], room: r.id, brazier: 1, get s() { return S.lit[r.id] ? 'brazier1' : 'brazier0'; }, label: 'Light it for everyone', can: () => !S.lit[r.id], act: () => lightLamp(r) }); }
+const inside = (room, x, y, label, act, extra) => add({ x: ROOMS[room].x + x, y: ROOMS[room].y + y, room, label, act, ...extra });
+inside('home', 3, 2, 'Read the note', () => takeNote('welcome'), { glint: 1 });
+inside('home', 1, 3, 'Look', () => say('none', 'Your own bed. Still warm, which is odd, but nice.'));
+inside('home', 5, 2, 'Look', () => say('none', 'Your books. "On Lanterns", "More on Lanterns", and one about ducks.'));
+inside('bakery', 1, 4, 'Read the note', () => { sfx.no(); return say('none', CONFIG.talk.pimNote); });
+inside('bakery', 4, 2, 'Look', () => say('none', 'Honey loaves, still steaming.'));
+inside('cave', 7, 4, 'Look', () => S.notes.cave ? say('none', 'A mushroom with excellent posture.') : takeNote('cave'), {});
+inside('tower', 5, 5, 'Read the note', () => takeNote('tower'));
+const see = () => { S.flags.saw = 1; after(); return say('none', CONFIG.talk.moons + CONFIG.bellOrder.join(', ') + '.'); };
+for (const x of [2, 3, 4, 5]) inside('juniper', x, 1, 'Study the moons', see);
+[['scope', 1, 2], ['cake', 5, 5], ['jar', 1, 4], ['bed', 6, 3]].forEach(([, x, y]) => inside('juniper', x, y, 'Touch', () => { sfx.no(); return say('none', CONFIG.talk.touch); }));
+const showing = o => o.when() && (!o.room || enterable(ROOMS[o.room]));
+
+/* ───────────── walking ───────────── */
+const keys = new Set(); let dir = 'down', step = 0, moving = false, path = null, goal = null, hold = null, focus = null;
+const DIRS = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+function free(x, y) { for (const [a, b] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) if (isSolid(Math.floor((x + a) / T), Math.floor((y + b) / T))) return false; return true; }
+function findPath(tx, ty) { const sx = S.x / T | 0, sy = S.y / T | 0, from = new Map([[at(sx, sy), -1]]), q = [[sx, sy]]; let best = [sx, sy], bd = 1e9;
+  while (q.length) { const [x, y] = q.shift(), d = Math.abs(x - tx) + Math.abs(y - ty); if (d < bd) { bd = d; best = [x, y]; } if (!d) break; for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const n = at(x + a, y + b); if (!from.has(n) && !isSolid(x + a, y + b)) { from.set(n, at(x, y)); q.push([x + a, y + b]); } } }
+  const out = []; let n = at(...best); while (n !== -1) { out.unshift([(n % MW) * T + 8, (n / MW | 0) * T + 10]); n = from.get(n); } out.shift(); return out; }
+function pickFocus() { let b = null, bd = 25; const [fx, fy] = { up: [0, -7], down: [0, 5], left: [-7, 0], right: [7, 0] }[dir];
+  for (const o of THINGS) { if (!showing(o) || o.can && !o.can()) continue; const d = Math.hypot(o.x * T + 8 - S.x - fx, o.y * T + 9 - S.y - fy) + (o === goal ? -8 : 0) + (o.lamp ? 2 : 0); if (d < bd) { bd = d; b = o; } } return b; }
+let acting = false;
+async function act() { if (busy || acting || !focus || mode !== 'play') return; acting = true; const o = focus, dx = o.x * T + 8 - S.x, dy = o.y * T + 8 - S.y; dir = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down'; path = null; goal = null; hold = null; keys.clear(); try { await o.act(); } finally { acting = false; } }
+
+function update(dt, now) {
+  for (const r of RL) { r.t = clamp(r.t + (enterable(r) && (S.rooms[r.id] || Math.hypot(clamp(S.x, r.x * T, (r.x + r.w) * T) - S.x, clamp(S.y, r.y * T, (r.y + r.h) * T) - S.y) < 70) ? dt / .9 : -dt / .5), 0, 1); r.glow = clamp(r.glow + (S.lit[r.id] ? dt / 2.4 : -1), 0, 1); }
+  amb += ((S.lit.tower && mode === 'play' ? .34 : 1) - amb) * Math.min(1, dt * .8);
+  for (const k in bellLit) if ((bellLit[k] -= dt) <= 0) delete bellLit[k];
+  for (let i = parts.length; i--;) { const p = parts[i]; p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 22 * dt; p.vx *= .985; if (p.t <= 0) parts.splice(i, 1); }
+  if (mode !== 'play') return; if (S.flags.awake) wake = Math.min(1, wake + dt / 1.6);
+  moving = false; if (busy || acting) { focus = null; return; }
+  let vx = 0, vy = 0; for (const k of keys) { vx += DIRS[k][0]; vy += DIRS[k][1]; }
+  if (vx || vy) { path = null; goal = null; } else if (hold && hold.drag) { const p = toWorld(hold.x, hold.y), a = p[0] - S.x, b = p[1] - S.y; if (Math.hypot(a, b) > 7) { vx = a; vy = b; } }
+  else if (path) { while (path.length && Math.hypot(path[0][0] - S.x, path[0][1] - S.y) < 2) path.shift(); if (path.length) { vx = path[0][0] - S.x; vy = path[0][1] - S.y; } else { path = null; if (goal) { focus = pickFocus(); if (focus === goal) return void act(); goal = null; } } }
+  const l = Math.hypot(vx, vy); if (l) { const sp = 74 * dt, m = path && path.length < 2 ? Math.min(sp, l) : sp, ax = vx / l * m, ay = vy / l * m, ox = S.x, oy = S.y;
+    if (free(S.x + ax, S.y)) S.x += ax; if (free(S.x, S.y + ay)) S.y += ay; const go = Math.hypot(S.x - ox, S.y - oy); moving = go > .05;
+    dir = Math.abs(vx) > Math.abs(vy) * 1.1 ? vx < 0 ? 'left' : 'right' : vy < 0 ? 'up' : 'down'; const o = step | 0; step += go / 7; if (moving && (step | 0) !== o && (step | 0) % 2) sfx.step(); if (path && !moving) { update.stuck = (update.stuck || 0) + dt; if (update.stuck > .4) { path = null; goal = null; update.stuck = 0; } } else update.stuck = 0; }
+  else step = 0;
+  remember(S.x / T | 0, S.y / T | 0, 4); focus = pickFocus(); if (now - (update.saved || 0) > 4000) { update.saved = now; save(); } }
+
+/* ───────────── drawing ───────────── */
+const screen = $('game'), sg = screen.getContext('2d'); let VW, VH, SC, buf = mk(1, 1), bg, dark = mk(1, 1), dg, camX = 0, camY = 0, ptr = null;
+function resize() { const dpr = window.devicePixelRatio || 1, w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); if (!w || !h) return; screen.width = w; screen.height = h; SC = Math.max(1, Math.round(Math.min(w, h * 1.12) / 215)); VW = Math.ceil(w / SC); VH = Math.ceil(h / SC); buf = mk(VW, VH); dark = mk(VW, VH); bg = buf.getContext('2d'); dg = dark.getContext('2d'); }
+addEventListener('resize', resize); resize();
+const toWorld = (x, y) => { const k = (window.devicePixelRatio || 1) / SC; return [x * k + camX, y * k + camY]; };
+const axis = (c, v, m) => v >= m ? (m - v) / 2 : clamp(c - v / 2, 0, m - v);
+function draw(now) {
+  const t = now / 1000, playing = mode === 'play', px = Math.round(S.x), py = Math.round(S.y);
+  let cx = playing ? S.x : 24 * T, cy = playing ? S.y - 6 : 20 * T; if (cam) [cx, cy] = cam; cx = axis(cx, VW, MW * T); cy = axis(cy, VH, MH * T); const e = cam || draw.back > 0 ? .06 : 1; draw.back = cam ? 60 : (draw.back || 0) - 1; camX += (cx - camX) * e; camY += (cy - camY) * e; if (!cam && draw.back <= 0) { camX = cx; camY = cy; }
+  const X = Math.round(camX), Y = Math.round(camY), on = (x, y, m = 40) => x > X - m && y > Y - m && x < X + VW + m && y < Y + VH + m;
+  bg.fillStyle = C.night; bg.fillRect(0, 0, VW, VH); bg.save(); bg.translate(-X, -Y); bg.drawImage(ground, 0, 0);
+  const inJ = playing && viewing(ROOMS.juniper) && roomAt(px / T | 0, py / T | 0) === ROOMS.juniper;
+  for (const r of RL) { const x = r.x * T, y = r.y * T; if (r.t < 1) bg.drawImage(r.blank, x, y);
+    if (r.t > 0) { bg.save(); if (r.t < 1) { bg.beginPath(); const R = r.t * 190; for (let j = -R; j < R; j += 4) { const q = Math.round(Math.sqrt(R * R - j * j) / 4) * 4; bg.rect(r.dx * T + 8 - q, r.dy * T + j, q * 2, 4); } bg.clip(); } bg.beginPath(); bg.rect(x, y, r.w * T, r.h * T); bg.clip(); bg.drawImage(r.inside, x, y); bg.restore(); } }
+  /* water: fountain and pond twinkle */
+  for (let i = 0; i < 6; i++) { const a = (t * .5 + i / 6) % 1; bg.fillStyle = shade(C.water, .55); if (i < 4) bg.fillRect(23 * T + 9 + i * 4, 20 * T + 2 + a * 14 | 0, 1, 3); else bg.fillRect((29.5 + (i - 4) * 1.6) * T + Math.sin(t + i) * 5 | 0, (28.7 + (i - 4) * .7) * T | 0, 6, 1); }
+  /* everything that stands up, back to front */
+  const L = []; for (const [x, y, k] of TREES) if (on(x * T, y * T)) L.push([y * T + 15, () => { const s = SPR['tree' + k]; bg.fillStyle = 'rgba(40,20,60,.25)'; bg.fillRect(x * T, y * T + 13, 16, 3); bg.drawImage(s, x * T + 8 - 13, y * T + 17 - s.height); }]);
+  for (const o of THINGS) { if (!o.s || o.npc && villagers || !showing(o) || !on(o.x * T, o.y * T)) continue; if (o.room && ROOMS[o.room].t < .6) continue;
+    L.push([o.y * T + 13, () => { let n = o.s; if (o.flower && Math.hypot(o.x * T + 8 - S.x, o.y * T + 8 - S.y) > 44) n = 'flower0'; const s = SPR[n], b = o.npc ? Math.round(Math.sin(t * 2.2 + o.x)) * .5 | 0 : o === focus && o.glint ? Math.round(Math.sin(t * 5)) : 0, X2 = o.x * T + 8 - (s.width >> 1), sw = n.startsWith('bell_') && bellLit[n.slice(5)] ? Math.round(Math.sin(t * 26) * 1.4) : 0;
+      if (o.s === 'kbrass') { bg.drawImage(s, X2, o.y * T + b); return; } bg.fillStyle = 'rgba(40,20,60,.28)'; bg.fillRect(o.x * T + 2, o.y * T + 13, 12, 3); bg.drawImage(s, X2 + sw, o.y * T + 16 - s.height + (o.npc ? b : 0)); }]); }
+  if (!playing) L.push([23 * T + 13, () => { bg.fillStyle = 'rgba(40,20,60,.3)'; bg.fillRect(24 * T - 5, 23 * T + 12, 10, 3); bg.drawImage(SPR.down0, 24 * T - 9, 23 * T - 4); bg.drawImage(SPR.tiny0, 24 * T + 4, 23 * T + 4); }]);
+  if (playing) L.push([S.y + 3, () => { const f = moving ? (step | 0) % 4 : 0, s = SPR[(dir === 'left' ? 'right' : dir) + f], bob = f % 2 ? -1 : 0, la = SPR[S.view ? 'tiny1' : 'tiny0']; bg.globalAlpha = inJ ? .62 : 1; bg.fillStyle = 'rgba(40,20,60,.3)'; bg.fillRect(px - 5, py + 2, 10, 3);
+      const lx = dir === 'left' ? px - 9 : px + 4 - (dir === 'up' ? 13 : 0); if (dir === 'up') bg.drawImage(la, lx, py - 6 + bob);
+      if (dir === 'left') { bg.save(); bg.translate(px, 0); bg.scale(-1, 1); bg.drawImage(s, -9, py - 14 + bob); bg.restore(); } else bg.drawImage(s, px - 9, py - 14 + bob); if (dir !== 'up') bg.drawImage(la, lx, py - 6 + bob); bg.globalAlpha = 1; }]);
+  if (cam && villagers) { const r = RL.find(r => Math.abs(r.cx - cam[0]) < 1 && Math.abs(r.cy + 44 - cam[1]) < 1), who = ['pim', 'juniper', 'otto']; who.forEach((w, i) => L.push([r.dy * T + 40, () => { const h = calm ? 0 : Math.abs(Math.sin(t * 5 + i * 1.3)) * 5 | 0, x = r.dx * T + 8 + [-26, 22, 42][i]; bg.fillStyle = 'rgba(40,20,60,.3)'; bg.fillRect(x - 5, r.dy * T + 32, 10, 3); bg.drawImage(SPR[w], x - 9, r.dy * T + 17 - h); }])); }
+  L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]()); bg.restore();
+
+  /* the dark, with holes in it */
+  const fl = calm ? 0 : Math.sin(t * 7) * .9 + Math.sin(t * 3.1) * 1.2, lights = [];
+  if (playing && wake > 0) lights.push([px, py - 4, (S.view ? 62 : 68) * (1 - (1 - wake) ** 3) + fl, S.view ? C.viewing : C.lantern]);
+  if (!playing) { lights.push([24 * T, 22 * T, 66 + fl, C.lantern]); const p = ptr && now - ptr.t < 6000 ? toWorld(ptr.x, ptr.y) : [24 * T + Math.sin(t * .4) * VW * .42, 17 * T + Math.sin(t * .67) * VH * .34]; draw.lx = (draw.lx ?? p[0]) + (p[0] - (draw.lx ?? p[0])) * .08; draw.ly = (draw.ly ?? p[1]) + (p[1] - (draw.ly ?? p[1])) * .08; lights.push([draw.lx | 0, draw.ly | 0, 74 + fl, C.lantern]); }
+  LAMPS.forEach(([x, y], i) => { if ((playing ? S.lamps.includes(i) || S.lit.tower : i < 4) && on(x * T, y * T, 90)) lights.push([x * T + 8, y * T - 4, 50 + (calm ? 0 : Math.sin(t * 4 + i) * .9), C.lantern]); });
+  for (const r of RL) { if (r.t > 0) { const V = r.view && !S.rooms[r.id]; lights.push([r.dx * T + 8, r.dy * T + 14, 34 * r.t, V ? C.viewing : C.lantern]); } if (r.glow > 0) lights.push([r.cx, r.cy, 34 + 124 * r.glow, r.id === 'garden' ? C.moon : r.id === 'cave' ? '#b9a6ff' : C.lantern]); }
+  for (const n in bellLit) lights.push([BELLS[n][0] * T + 8, BELLS[n][1] * T, 30 * bellLit[n], CONFIG.bellColors[n]]);
+  dg.globalCompositeOperation = 'source-over'; dg.globalAlpha = 1; dg.clearRect(0, 0, VW, VH); dg.globalAlpha = amb; dg.fillStyle = C.night; dg.fillRect(0, 0, VW, VH); dg.globalAlpha = 1; dg.globalCompositeOperation = 'destination-out';
+  if (playing) { dg.imageSmoothingEnabled = true; dg.drawImage(memo, -X, -Y, MW * T, MH * T); }
+  for (const [x, y, r] of lights) if (on(x, y, r) && r > 3) { const g = glow(r, '#000000'); dg.drawImage(g, x - X - (g.width >> 1), y - Y - (g.width >> 1)); }
+  for (const r of RL) if (r.t > 0) { dg.globalAlpha = r.t; dg.fillRect(r.x * T - X, r.y * T - Y, r.w * T, r.h * T); dg.globalAlpha = 1; }
+  bg.drawImage(dark, 0, 0);
+  bg.globalCompositeOperation = 'soft-light'; for (const [x, y, r, c] of lights) if (on(x, y, r) && r > 3) { bg.globalAlpha = .5; const g = glow(r, c); bg.drawImage(g, x - X - (g.width >> 1), y - Y - (g.width >> 1)); }
+  for (const r of RL) if (r.t > 0) { bg.globalAlpha = r.t * (r.view ? .6 : .32); bg.fillStyle = r.view ? C.viewing : r.id === 'garden' ? C.moon : C.lantern; bg.fillRect(r.x * T - X, r.y * T - Y, r.w * T, r.h * T); }
+  bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1;
+
+  /* small lights that float above the dark */
+  bg.save(); bg.translate(-X, -Y); const R = (x, y, w, h, c) => { bg.fillStyle = c; bg.fillRect(x | 0, y | 0, w, h); };
+  if (playing && wake > .5) for (const o of THINGS) if (o.glint && showing(o) && !(o.room === 'home' && got('welcome'))) { const s = (t * .8 + o.x * .37) % 1.6; if (s < .5) { const x = o.x * T + 10, y = o.y * T + 3, c = o.flower ? C.moon : '#fff3c4', q = s > .12 && s < .36 ? 2 : 1; R(x, y - q, 1, q * 2 + 1, c); R(x - q, y, q * 2 + 1, 1, c); } }
+  for (const r of RL) if (r.glow > .5) for (let i = 0; i < 9; i++) { const a = t * .3 + i * 2.4; if (Math.sin(t * 2 + i * 1.7) > -.3) R(r.cx + Math.cos(a) * (30 + i * 7), r.cy + Math.sin(a * 1.3) * (24 + i * 5), 1, 1, '#fff6c9'); }
+  for (const p of parts) R(p.x, p.y, p.t > .5 ? 2 : 1, p.t > .5 ? 2 : 1, p.c);
+  const q = playing && wake >= 1 && !cam ? quest() : null;
+  if (q) { const tx = q.to[0] * T + 8, ty = q.to[1] * T, d = Math.hypot(tx - S.x, ty - S.y), k = d > 46 ? 34 / d : 1, mx = (d > 46 ? S.x + (tx - S.x) * k : tx) + Math.sin(t * 1.9) * 5, my = (d > 46 ? S.y - 10 + (ty - S.y) * k : ty - 8) + Math.sin(t * 2.7) * 4; draw.mx = (draw.mx ?? mx) + (mx - (draw.mx ?? mx)) * .05; draw.my = (draw.my ?? my) + (my - (draw.my ?? my)) * .05;
+    const f = (t * 9 | 0) % 2, x = draw.mx | 0, y = draw.my | 0; R(x, y - 1, 1, 4, '#8a789f'); if (f) { R(x - 3, y - 2, 3, 3, '#fff8e3'); R(x + 1, y - 2, 3, 3, '#fff8e3'); R(x - 2, y + 1, 2, 1, '#e8d9f5'); R(x + 1, y + 1, 2, 1, '#e8d9f5'); } else { R(x - 2, y - 3, 2, 4, '#fff8e3'); R(x + 1, y - 3, 2, 4, '#fff8e3'); } }
+  if (focus && !busy) { const s = focus.s ? SPR[focus.s].height : 14, x = focus.x * T + 8, y = focus.y * T + 8 - Math.max(12, s - 6) + (calm ? 0 : Math.sin(t * 5) * 1.4 | 0); R(x - 3, y - 4, 7, 3, INK); R(x - 2, y - 1, 5, 1, INK); R(x - 1, y, 3, 1, INK); R(x - 2, y - 3, 5, 1, C.lantern); R(x - 1, y - 2, 3, 1, C.lantern); R(x, y - 1, 1, 1, C.lantern); }
+  bg.restore();
+  sg.imageSmoothingEnabled = false; sg.drawImage(buf, 0, 0, VW * SC, VH * SC);
+}
+let prev = 0, lastFocus;
+function frame(now) { const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now; update(dt, now); draw(now); music(now);
+  if (focus !== lastFocus) { lastFocus = focus; $('act').hidden = !focus; if (focus) { $('act').textContent = focus.label; const k = document.createElement('kbd'); k.textContent = 'E'; $('act').append(k); } } requestAnimationFrame(frame); }
+
+/* ───────────── panels ───────────── */
+let panel = null; const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+function openPanel(name) { if (mode !== 'play' || busy && !panel) return; if (panel === name) return closePanel(); if (!panel) busy++; panel = name; $('panel').hidden = false; $('panel').setAttribute('aria-label', name); $('ph').textContent = { bag: 'Your bag', log: 'Journal', menu: 'Menu' }[name]; $('pb').replaceChildren(); ({ bag: bagPanel, log: logPanel, menu: menuPanel })[name]($('pb')); hold = null; keys.clear(); }
+function closePanel() { if (!panel) return; panel = null; busy--; $('panel').hidden = true; document.activeElement?.blur?.(); }
+function bagPanel(b) { const det = el('div', 'frame'); det.id = 'detail';
+  const group = (title, list, none) => { b.append(el('h3', '', title)); const g = el('div', 'cells'); if (!list.length) g.append(el('span', 'none', none));
+    for (const [ic, name, text, btn, fn, n] of list) { const c = el('button', 'cell frame'); c.append(icon(ic)); if (n) c.append(el('i', '', n)); c.setAttribute('aria-label', name); c.onclick = () => { b.querySelectorAll('.cell').forEach(x => x.setAttribute('aria-pressed', x === c)); det.replaceChildren(el('b', '', name), el('div', '', fill(text))); if (btn) { const a = el('button', 'btn frame', btn); a.onclick = fn; det.append(a); } }; g.append(c); } b.append(g); };
+  const K = [['brass', 'kbrass', 'Brass key', 'It opens your own room.'], ['flour', 'kflour', 'Flour-dusted key', 'It opens the bakery, and smells like it.'], ['copper', 'kcopper', 'Copper key', S.flags.chest ? 'It opened the stone by the pond.' : 'For a stone by the pond that is not really a stone.']];
+  group('Keys', K.filter(k => S.keys[k[0]]).map(k => k.slice(1)), 'None yet');
+  group('Lanterns', [['lantern', 'Your lantern', 'It shows you whatever is meant for you.'], ...(S.keys.view ? [['viewer', 'Viewing lantern', "Lent by Juniper. It shows you everything in her room and lets you change none of it.", S.view ? 'Put it out' : 'Light it', () => { closePanel(); setView(!S.view); }]] : [])]);
+  group('Memo notes', Object.keys(S.notes).filter(n => S.notes[n] !== 'given').map(n => { const N = CONFIG.notes[n]; return N.to === 'you' ? ['note', 'A note for you', 'From ' + N.from + '.', 'Unfold it', () => { closePanel(); readNote(n); }] : ['note_' + n, 'A sealed note', `The wax shows ${CONFIG.seals[n]}. It is not addressed to you.`, 'Try to unfold it', () => { sfx.no(); det.lastChild.remove(); det.append(el('div', '', 'It holds itself shut. Only the person it was written for can read it.')); }]; }), 'None yet');
+  group('Everything else', [...(S.flowers.length ? [['flower1', 'Moonflowers', 'They open when light touches them. Doors may ask about these. Doors do not need to see them.', null, null, S.flowers.length]] : []), ...(S.scarf ? [['scarf', 'Mint scarf', 'Knitted for you. You are wearing it.']] : [])], 'Lint');
+  b.append(det); const f = b.querySelector('.cell'); f.click(); }
+function logPanel(b) { const q = quest(); CONFIG.chapters.forEach((c, i) => { if (q && i > q.c) return; b.append(el('h3', '', `Chapter ${i + 1}: ${fill(c.title)}`)); const u = el('ul', 'steps'); for (const s of c.steps) { const d = LOGIC[s.id][0](), now = q && q.s === s; if (!d && !now) continue; const l = el('li', now ? 'now' : 'done', fill(s.title)); if (now) l.append(el('small', '', fill(s.text))); u.append(l); } b.append(u); });
+  b.append(el('h3', '', 'If you have a moment')); const u = el('ul', 'steps'); [[CONFIG.extras.lamps, S.lamps.length, LAMPS.length], [CONFIG.extras.flowers, S.flowers.length, FLOWERS.length], [CONFIG.extras.chest, S.flags.chest ? 1 : 0, 1]].forEach(([t, n, m]) => u.append(el('li', n >= m ? 'done' : '', `${t} (${n} of ${m})`))); b.append(u); }
+function menuPanel(b) { b.append(el('p', '', 'Walk with the arrow keys or WASD, by tapping where you want to go, or by holding and dragging. E, Space or the big button does things. I opens your bag, J your journal, L the viewing lantern.'), el('p', '', 'If you are lost, follow the moth. Your progress saves by itself in this browser.'), el('p', '', fill(CONFIG.disclaimer)), el('p', '', 'The game has no wallet and no payments. It will never ask you for a seed phrase or a private key.'));
+  const r = el('div', 'row'), s = el('button', 'btn soft frame'), t = () => s.textContent = S.sound ? 'Sound: on' : 'Sound: off'; t(); s.onclick = () => { S.sound = !S.sound; t(); save(); sfx.pick(); }; const n = el('button', 'btn soft frame', 'Start over'); let sure = false; n.onclick = () => { if (!sure) { sure = true; n.textContent = 'Really erase everything?'; n.classList.remove('soft'); return; } closePanel(); begin(true); }; r.append(s, n); b.append(r); }
+$('bBag').onclick = () => openPanel('bag'); $('bLog').onclick = $('quest').onclick = () => openPanel('log'); $('bMenu').onclick = () => openPanel('menu'); $('pclose').onclick = closePanel; $('panel').onclick = e => { if (e.target === $('panel')) closePanel(); };
+$('act').onclick = () => act(); $('view').onclick = () => { if (!busy && !acting) setView(!S.view); document.activeElement?.blur?.(); };
+
+/* ───────────── input ───────────── */
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), onBtn = document.activeElement?.tagName === 'BUTTON', go = k === 'e' || k === ' ' || k === 'enter';
+  if (mode !== 'play') return;
+  if (k === 'escape') { if (panel) closePanel(); else if (!$('zk').hidden) $('zkquit').click(); else if (noteDone) noteDone(); else if (!busy) openPanel('menu'); return; }
+  if (panel) { if (k === 'i' && panel === 'bag' || k === 'j' && panel === 'log') closePanel(); return; }
+  if (busy) { if (e.repeat) { if (go) e.preventDefault(); return; } if ($('talk').hidden === false && $('picks').children.length) { if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's'].includes(k)) { const a = [...$('picks').children], i = a.indexOf(document.activeElement); a[(i + (DIRS[k][0] + DIRS[k][1]) + a.length) % a.length].focus(); e.preventDefault(); } else if (k === 'e' && onBtn) document.activeElement.click(); return; }
+    if (go && talkNext) { e.preventDefault(); talkNext(); } else if (go && noteDone) { e.preventDefault(); noteDone(); } return; }
+  if (DIRS[k]) { keys.add(k); e.preventDefault(); } else if (go && (k === 'e' || !onBtn)) { e.preventDefault(); if (!e.repeat) act(); } else if (k === 'i' || k === 'b') openPanel('bag'); else if (k === 'j' || k === 'q') openPanel('log'); else if (k === 'l') setView(!S.view); });
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); hold = null; }); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') save(); });
+screen.addEventListener('pointerdown', e => { audio(); if (mode !== 'play') { ptr = { x: e.clientX, y: e.clientY, t: performance.now() }; return; } if (busy || acting) { if (talkNext) talkNext(); return; } try { screen.setPointerCapture(e.pointerId); } catch (_) {} hold = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), id: e.pointerId }; path = null; goal = null; const h = hold; setTimeout(() => { if (hold === h) h.drag = true; }, 220); });
+addEventListener('pointermove', e => { if (mode !== 'play') ptr = { x: e.clientX, y: e.clientY, t: performance.now() }; if (hold && e.pointerId === hold.id) { hold.x = e.clientX; hold.y = e.clientY; if (Math.hypot(e.clientX - hold.x0, e.clientY - hold.y0) > 12) hold.drag = true; } });
+addEventListener('pointerup', e => { if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null; if (h.drag || busy) return; const [x, y] = toWorld(h.x, h.y); tapAt(x, y); }); addEventListener('pointercancel', () => { hold = null; });
+function tapAt(x, y) { let b = null, bd = 15; for (const o of THINGS) { if (!showing(o) || o.can && !o.can()) continue; const h = o.s ? SPR[o.s].height / 2 : 8, d = Math.max(Math.abs(o.x * T + 8 - x), Math.abs((o.y + 1) * T - h - y) - Math.max(0, h - 10)); if (d < bd) { bd = d; b = o; } } goal = b; const tx = b ? b.x : x / T | 0, ty = b ? b.y : y / T | 0; path = findPath(tx, ty); if (b && !path.length) { focus = pickFocus(); if (focus === b) act(); } }
+
+/* ───────────── start ───────────── */
+async function begin(isNew) { audio(); const snd = S.sound; S = isNew ? { ...fresh(), sound: snd } : load() || fresh(); hero(S.scarf ? '#7fd1b0' : C.scarf); loadSeen(); mode = 'play'; path = goal = hold = null; draw.back = 0; draw.mx = draw.my = undefined; lastQ = ''; for (const r of RL) { r.t = S.rooms[r.id] ? 1 : 0; r.glow = S.lit[r.id] ? 1 : 0; } amb = S.lit.tower ? .34 : 1; wake = S.flags.awake ? .3 : 0; dir = 'down';
+  if (!free(S.x, S.y)) { S.x = fresh().x; S.y = fresh().y; }
+  $('title').hidden = true; document.activeElement?.blur?.();
+  if (!S.flags.awake) { busy++; $('hud').hidden = true; await wait(500); await say('none', CONFIG.talk.wake, ['Strike the match']); S.flags.awake = 1; sfx.lamp(); await wait(700); await say('none', CONFIG.talk.lit); await card('Chapter 1', CONFIG.chapters[0].title); busy--; save(); toast(matchMedia('(pointer:coarse)').matches ? 'Tap or drag to walk' : 'Arrow keys, WASD or click to walk'); }
+  $('hud').hidden = false; $('acts').hidden = false; hud(); }
+$('tname').textContent = document.title = CONFIG.town; $('disc').textContent = fill(CONFIG.disclaimer);
+{ const s = load(); if (s && s.flags.awake) { S.sound = s.sound; $('cont').hidden = false; $('start').textContent = 'New game'; $('start').classList.add('soft'); let sure = false; $('start').onclick = () => { if (!sure) { sure = true; $('start').textContent = 'Erase the old one?'; return; } begin(true); }; $('cont').onclick = () => begin(false); } else $('start').onclick = () => begin(true); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
