@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zecmas Eve</title>
-<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is the village Etcher, who carves a rune mark into every gift, seals it, leaves it in a stocking, meets Santa, peeks with a viewing candle, proves kindness with rune seals, writes sealed wishes to Santa, and rings in a midnight tree lighting. A small holiday adventure inspired by privacy ideas.">
+<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is a secret gift keeper who leaves wrapped gifts in stockings, meets Santa, peeks with a viewing candle, proves kindness with snowflake stamps, writes sealed wishes to Santa, and rings in a midnight tree lighting. A small Zelda-like or Stardew-like holiday adventure inspired by privacy ideas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
 <script>
@@ -12,21 +12,20 @@
    {village} inside any text is replaced with villageName.
    ==================================================================== */
 const CONFIG = {
-  villageName: "Runemere",
+  villageName: "Snowmere",
   blockSeconds: 75,          // time between snowfalls (Zcash blocks are about 75 seconds apart)
 
   colors: {
-    // interface: slabs of dark stone, bone-coloured text, ember runes
-    ink: "#0f131a", text: "#efe9dd", paper: "#2c3440", paperShade: "#1f2630",
-    berry: "#c4402c", pine: "#4fcfb2", gold: "#ffa63d",
+    // interface
+    ink: "#33264a", paper: "#fff3de", paperShade: "#f1dcbc",
+    berry: "#c8374f", pine: "#2f6b55", gold: "#f4b728",
     // world
-    snow: "#cbd8dc", snowShade: "#aebfc6", path: "#8f8c8c", stone: "#6f7a86", ice: "#7fc9c6",
-    night: "#48617a",        // tint of the night: lighter = brighter evening
-    lamp: "#ffa860",         // warmth added by windows and rune stones
-    treeLight: "#2c7a68", treeDark: "#17463f",
-    giftWrap: "#66727f", giftRibbon: "#ffa63d",   // gifts are stone boxes with an ember rune
-    ember: "#ff8a2b", frost: "#6fe8cf",           // lit runes, and the aurora
-    bulbs: ["#ffc766", "#ff8a2b", "#6fe8cf", "#ffe3a6", "#ff6a3d"],
+    snow: "#e9f0fc", snowShade: "#d3def3", path: "#c6b8cc", stone: "#a8a1c0", ice: "#a5d2ea",
+    night: "#606bb2",        // tint of the night: lighter = brighter evening
+    lamp: "#ffcb80",         // warmth added by windows and lamps
+    treeLight: "#2f7d5c", treeDark: "#1d5247",
+    giftWrap: "#c8374f", giftRibbon: "#fff3de",
+    bulbs: ["#ffd45e", "#ff6b6b", "#7fd8ff", "#9be38a", "#ffa94d"],
   },
 
   // Villagers, their homes and what they say.
@@ -34,62 +33,62 @@ const CONFIG = {
   villagers: {
     juniper: {
       name: "Elder Juniper", hat: "nightcap", hatColor: "#2f8a8a", coat: "#256a74", scarf: "#f4b728", hair: "#e9e4f2", skin: "#e8b48f",
-      before: ["Mind the ice, Etcher. And mind the secrets."],
-      end: ["Everyone can read the great ring. Nobody can read the small marks but the people they are for. That is how {village} likes it."],
+      before: ["Mind the ice, Keeper. And mind the secrets."],
+      end: ["Everyone shares the big gift. Nobody has to share the small ones. That is how {village} likes it."],
     },
     santa: {
       name: "Santa", hat: "nightcap", hatColor: "#d8283f", coat: "#d8283f", scarf: "#fff8ea", hair: "#fff8ea", skin: "#f3c0a0", beard: true, belt: true,
-      before: ["Ho ho ho! You must be the Etcher. I do the flying. You do the carving.", "I used to keep a list of who was naughty and who was nice. Then I thought, that is really none of my business."],
+      before: ["Ho ho ho! You must be the Keeper. I do the flying. You do the sneaking.", "I used to keep a list of who was naughty and who was nice. Then I thought, that is really none of my business."],
       hintIntro: "Three boxes slid off my sleigh on the way in. The snow will uncover them, one snowfall at a time.",
       hints: { bramble: "I spot one glittering by the bench, just below the frozen pond.", marlow: "I spot one glittering in the snow between Pip's house and the big tree.", tansy: "I spot one glittering down by the welcome sign." },
       hintsDone: "You found every box I dropped! I will not ask who they were for.",
-      end: ["Did you see me go over the tree? The reindeer insisted on a second lap.", "Best kept secrets of any village on my route. Merry Zecmas, Etcher!"],
+      end: ["Did you see me go over the tree? The reindeer insisted on a second lap.", "Best kept secrets of any village on my route. Merry Zecmas, Keeper!"],
     },
     pip: {
       name: "Pip", hat: "beanie", hatColor: "#f4b728", coat: "#3d7fb5", scarf: "#c8374f", hair: "#5b3a2a", skin: "#8d5a3c", small: true,
-      roof: "#a34a34", wall: "#8f8a88", icon: "star",
+      roof: "#b5475a", wall: "#d9a27c", icon: "star",
       before: ["I am NOT waiting for a present. I am just standing next to my stocking. For hours."],
-      after: ["There is a box in my stocking! It has a rune on it that only glows for ME. It will not tell me who carved it.", "It opened for me, though. And I am not telling YOU what it says."],
+      after: ["There is a box in my stocking! I shook it. I sniffed it. It will not tell me who sent it.", "It opened for me, though. And I am not telling YOU what it says."],
       end: ["This is the best night ever, and I have been alive for seven of them!"],
     },
     marlow: {
       name: "Marlow", hat: "beanie", hatColor: "#4b6a8f", coat: "#5c4a78", scarf: "#e58a3c", hair: "#d9d4e6", skin: "#f0c6a2", beard: true,
-      roof: "#5a5578", wall: "#85868f", icon: "candle",
+      roof: "#6a5a9c", wall: "#c9a98f", icon: "candle",
       before: ["Candles, candles. I pour them all winter. The special ones only shine on one gift each."],
-      after: ["Something was in my stocking. The rune only lit up for me. Lovely chisel work, whoever they are."],
+      after: ["Something was in my stocking. The ribbon only came loose for me. Lovely bit of work, whoever they are."],
       end: ["Look at that tree. Ten thousand candles could not do it better."],
     },
     odette: {
       name: "Odette", hat: "star", hatColor: "#3c4f91", coat: "#3c4f91", scarf: "#a5d2ea", hair: "#2c2238", skin: "#c98d62", glasses: true,
-      roof: "#33607e", wall: "#8b96a3", icon: "moon",
+      roof: "#3f6fa8", wall: "#b8b4cf", icon: "moon",
       before: ["I am looking for a very small star. My old lens is cracked, so every star is two stars."],
       after: ["Somebody knew exactly what I was missing. I have a theory about who. I have eleven theories."],
       end: ["Count the lights on the tree with me. I got to fifty-two and then I needed a hug."],
     },
     finch: {
       name: "Finch", hat: "none", hatColor: "#8a5a3c", coat: "#3f7f5f", scarf: "#fff3de", hair: "#b5542f", skin: "#f3cba8",
-      roof: "#3d6b52", wall: "#8d8f86", icon: "hammer",
-      before: ["I cut four new stones today. My fingers are blue. Pretty shade, but still."],
+      roof: "#3f7f5f", wall: "#cf9f74", icon: "hammer",
+      before: ["I fixed four roofs today. My fingers are blue. Pretty shade, but still."],
       after: ["My hands are warm. That is all I will say about what was in the box."],
       end: ["I built the tree stand, you know. Well, I built the third one. The other two were learning."],
     },
     bramble: {
       name: "Bramble", hat: "chef", hatColor: "#fff3de", coat: "#e07a5f", scarf: "#2f6b55", hair: "#4a2c2a", skin: "#6f4430", apron: true,
-      roof: "#b0662f", wall: "#989088", icon: "bread",
+      roof: "#c9743c", wall: "#e0bd93", icon: "bread",
       before: ["Two hundred buns since breakfast! Smell that? That is cinnamon and panic."],
       after: ["Someone left me a box. Me! I sat down for a whole minute. Then a bun caught fire. Worth it."],
       end: ["Buns for everybody! These ones are only slightly on fire."],
     },
     tansy: {
       name: "Tansy", hat: "postcap", hatColor: "#2f6b55", coat: "#2f6b55", scarf: "#f4b728", hair: "#d98a3d", skin: "#f3cba8",
-      roof: "#2c5a66", wall: "#94999c", icon: "letter",
-      before: ["I keep the bell key and the book of seals. I do not gossip. It is very hard for me."],
+      roof: "#2f6b75", wall: "#d8c6b4", icon: "letter",
+      before: ["I keep the bell key and the snowflake book. I do not gossip. It is very hard for me."],
       after: ["A gift in my own stocking! I did not even look at the snow for footprints. I am so proud of myself."],
-      end: ["I still do not know which house it was. I still do not want to. Merry Zecmas, Etcher."],
+      end: ["I still do not know which house it was. I still do not want to. Merry Zecmas, Keeper."],
     },
   },
-  keeperHouse: { name: "Your workshop", roof: "#3f9f90", wall: "#8d959c", icon: "key" },
-  keeper: { hat: "hood", hatColor: "#58cdb8", coat: "#2f8478", scarf: "#ff8a2b", hair: "#3f9f90", skin: "#eec09a" },
+  keeperHouse: { name: "Your cottage", roof: "#d9a33a", wall: "#caa58d", icon: "key" },
+  keeper: { hat: "hood", hatColor: "#f4b728", coat: "#d9962a", scarf: "#c8374f", hair: "#d9962a", skin: "#eec09a" },
 
   // What is inside each gift. toy: train | lens | mittens | cookie | musicbox | teapot | fox
   gifts: {
@@ -99,45 +98,45 @@ const CONFIG = {
     bramble: { toy: "cookie",   toyName: "a gingerbread friend",   memo: "Somebody should bake for the baker, for once." },
     marlow:  { toy: "musicbox", toyName: "a tiny music box",       memo: "For the long evenings at the wax bench." },
     tansy:   { toy: "teapot",   toyName: "a round blue teapot",    memo: "You carry everyone's letters. Here is one for you. Sit. Sip." },
-    keeper:  { toy: "fox",      toyName: "a carved wooden fox",    memo: "Nobody thanks the Etcher, because nobody knows who it is. I noticed anyway. Merry Zecmas, from someone who would rather not say." },
+    keeper:  { toy: "fox",      toyName: "a carved wooden fox",    memo: "Nobody thanks the keeper, because nobody knows who it is. I noticed anyway. Merry Zecmas, from someone who would rather not say." },
   },
 
   // Quest names, tracker lines and dialogue.
   quests: {
     shielded: {
-      title: "The first etching", teaches: "Sealed gifts",
-      steps: { meet: "Say hello to Elder Juniper by the big tree", pickup: "Pick up the stone box on Santa's sleigh", deliver: "Etch the gift for Pip (house with the star over the door)", memo: "Something is in your own stocking. Read what it says" },
-      intro: ["There you are! Welcome to {village}, Etcher. It is Zecmas Eve and you are our secret.", "Other villages just send a gift. Here, we etch it. You carve your mark into the stone, then you seal it.", "Everyone will see that a gift was etched. Nobody will see who etched it, or for whom. That is the rule.", "There is a box on Santa's sleigh for Pip. Carve something kind and slip it into the stocking at the house with the star."],
-      pickup: ["You lift the box. Plain grey stone, exactly like every other box in the village.", "Only you know it is for Pip. It still needs your mark."],
-      deliver: ["The mark sinks into the stone and the box settles in the stocking.", "In the square, one rune on the great ring begins to glow. It says a gift was etched. It says nothing else.", "Half a rune seal appears in your palm. It fits this gift and no other. Keep it safe."],
-      memoHint: ["Wait. Back at your workshop, the one with the teal roof, your own stocking looks a little heavier."],
+      title: "A plain wrapped box", teaches: "Shielded gifts",
+      steps: { meet: "Say hello to Elder Juniper by the big tree", pickup: "Pick up the gift on Santa's sleigh", deliver: "Leave the gift in Pip's stocking (star over the door)", memo: "Something is in your own stocking. Read the memo" },
+      intro: ["There you are! Welcome to {village}, Keeper. It is Zecmas Eve and you are our secret.", "Somebody here has to carry the gifts. Nobody is allowed to know who. That is you, and it is also the rule.", "There is a box on Santa's sleigh for Pip. Slip it into the stocking at the house with the star."],
+      pickup: ["You lift the box. Red paper, cream ribbon, exactly like every other box in the village.", "Only you know it is for Pip. Your bag will remember."],
+      deliver: ["The box settles into the stocking. From out here it is just a wrapped box: no sender, no label, no hint.", "A snowflake lands in your palm and stays. It is a stamp that fits this gift and no other. Keep it safe."],
+      memoHint: ["Wait. Back at your cottage, the one with the gold roof, your own stocking looks a little heavier."],
     },
     candle: {
       title: "The borrowed candle", teaches: "Viewing candles",
-      steps: { candle: "See Marlow the candle maker (candle over the door)", peek: "Open your bag and hold the candle up to one box", pair: "Etch each box for the right house: Odette (moon) and Finch (hammer)" },
-      intro: ["Etcher! Quietly. I have done something silly.", "I packed two gifts. A star lens for Odette, and mittens for Finch. Same stone, same lid. Now I cannot tell them apart.", "Do not open them! Take this viewing candle. Hold it up to one box and you will see inside. The lid stays shut and the gift stays the same.", "It only burns long enough for one box. I think one is all you need."],
-      peeked: ["The candle gutters out. The lid is still shut, and nobody could tell you looked.", "One box you have seen. The other you can work out."],
-      wrong: ["The stone goes cold and the box hops back into your bag. It was not meant for this house."],
+      steps: { candle: "See Marlow the candle maker (candle over the door)", peek: "Open your bag and hold the candle up to one box", pair: "Leave each box in the right stocking: Odette (moon) and Finch (hammer)" },
+      intro: ["Keeper! Quietly. I have done something silly.", "I wrapped two gifts. A star lens for Odette, and mittens for Finch. Same paper, same ribbon. Now I cannot tell them apart.", "Do not unwrap them! Take this viewing candle. Hold it up to one box and you will see inside. The ribbon stays tied and the gift stays the same.", "It only burns long enough for one box. I think one is all you need."],
+      peeked: ["The candle gutters out. The ribbon is still tied, and nobody could tell you looked.", "One box you have seen. The other you can work out."],
+      wrong: ["The ribbon pulls tight and the box hops back into your bag. It was not meant for this house."],
       notYet: ["You do not know which of Marlow's boxes this should be. Open your bag and use the candle first."],
-      done: ["Both boxes are etched and sealed, and nobody saw a thing. Tansy at the post house is asking for the Etcher."],
+      done: ["Both boxes found their homes, and nobody saw a thing. Tansy at the post house is asking for the Keeper."],
     },
     proof: {
       title: "Proof of kindness", teaches: "Proving without telling",
       steps: { proof: "Talk to Tansy at the post house (letter over the door)" },
-      intro: ["Halt! Friendly halt. I cannot unlock the midnight bell until I know a real gift was etched tonight.", "But do not spoil it. I do not want to know which house. I do not want to know what you carved."],
-      question: "So, did you etch a gift? How will you show me?",
-      choices: ["Show a rune seal", "Tell Tansy which house it was", "Come back later"],
-      spoil: ["LA LA LA! I am covering my ears! If you tell me, it is not a secret any more. Show me a seal instead."],
-      explain: ["The great ring kept half of every seal, right here in my book. You carry the other half.", "I will show you three halves. Match the cuts and I will believe you. Somebody guessing would slip up sooner or later."],
-      done: ["Three out of three. You really did etch gifts tonight. I believe you.", "And I still have no idea where, or what, or for whom. Perfect. The midnight bell is unlocked!"],
+      intro: ["Halt! Friendly halt. I cannot unlock the midnight bell until I know a real gift was left tonight.", "But do not spoil it. I do not want to know which house. I do not want to know what was inside."],
+      question: "So, did you leave a gift? How will you show me?",
+      choices: ["Show a snowflake stamp", "Tell Tansy which house it was", "Come back later"],
+      spoil: ["LA LA LA! I am covering my ears! If you tell me, it is not a secret any more. Show me a stamp instead."],
+      explain: ["The snow kept half of every stamp, right here in my book. You carry the other half.", "I will show you three halves. Match them and I will believe you. Somebody guessing would slip up sooner or later."],
+      done: ["Three out of three. You really did leave gifts tonight. I believe you.", "And I still have no idea where, or what, or for whom. Perfect. The midnight bell is unlocked!"],
     },
     bell: {
       title: "Midnight", teaches: "One gift for everyone",
       steps: { bell: "Ring the midnight bell beside the tree when you are ready" },
       locked: ["The midnight bell. Tansy keeps it locked until she knows that kindness happened tonight."],
-      question: "The ring will give the whole village one shared gift. What do you wish for?",
-      choices: ["A sled for everyone", "A great glowing runestone", "Not yet, I have more to do"],
-      reveal: ["Twelve bells! Look up, everyone!", "This one is from the ring, to all of us. We can all see it, and we can all share it.", "The rest of tonight's etchings stay with the people they were made for. No questions asked."],
+      question: "The tree will give the whole village one shared gift. What do you wish for?",
+      choices: ["A sled for everyone", "A giant snow globe", "Not yet, I have more to do"],
+      reveal: ["Twelve bells! Look up, everyone!", "This one is from the tree, to all of us. We can all see it, and we can all share it.", "The rest of tonight's gifts stay with the people they were meant for. No questions asked."],
     },
     lost: { title: "Lost in the snow", teaches: "Optional: three gifts that fell off the sleigh", step: "Each snowfall can uncover a lost gift. Look for sparkles" },
   },
@@ -152,39 +151,35 @@ const CONFIG = {
     replies: ["I read this one twice, then put it in my warmest pocket. I will see what I can do.", "A very good wish. I have told no one, not even the reindeer. They did ask.", "Some wishes take a little longer than one night. I have started on yours.", "I smiled so hard at this that my beard moved. Keep hoping for it.", "Wishes like this are why I still do the job. Leave it with me."],
   },
 
-  tagline: "Don't just send it. Etch it.",
-  // Rewards. Keep open: false until prizes are funded and a claim server exists.
-  rewards: { show: true, open: false, gift: 10, lost: 5, proof: 20, midnight: 30, terms: "Prize pool, number of winners and dates will be announced before claims open. Fan-made, not run by Etchy." },
-
   titleNote: "Inspired by privacy ideas",   // one line on the title screen
-  note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash or Etchy.",
+  note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash.",
 };
 </script>
 
 <style>
 *{box-sizing:border-box;margin:0;font-synthesis:none}
-html,body{height:100%;overflow:hidden;background:#10151d;color:var(--text);font:400 21px/1.3 "Jersey 15","Courier New",monospace;-webkit-text-size-adjust:100%}
+html,body{height:100%;overflow:hidden;background:#232048;color:var(--ink);font:400 21px/1.3 "Jersey 15","Courier New",monospace;-webkit-text-size-adjust:100%}
 canvas{image-rendering:pixelated}
 #view{position:fixed;inset:0;touch-action:none;display:block;cursor:pointer}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 [hidden]{display:none!important}
 .box{background:var(--paper);box-shadow:0 -4px var(--ink),0 4px var(--ink),4px 0 var(--ink),-4px 0 var(--ink),inset 0 -4px var(--shade);margin:4px}
-.btn{min-height:44px;padding:8px 16px;background:#36404d;box-shadow:0 -3px var(--ink),0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),inset 0 -4px var(--shade);margin:3px;text-align:left}
-.btn:hover{background:#3b4654}.btn:active{transform:translateY(2px)}
-.btn.main{background:var(--gold);color:#1a0f05;box-shadow:0 -3px var(--ink),0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),inset 0 -4px #0003}
-.btn.main:hover{background:#ffbd6b}
+.btn{min-height:44px;padding:8px 16px;background:var(--paper);box-shadow:0 -3px var(--ink),0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),inset 0 -4px var(--shade);margin:3px;text-align:left}
+.btn:hover{background:#fff}.btn:active{transform:translateY(2px)}
+.btn.main{background:var(--berry);color:#fff;box-shadow:0 -3px var(--ink),0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),inset 0 -4px #0003}
+.btn.main:hover{background:#d9465e}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* title */
-textarea{display:block;width:100%;font:inherit;font-size:24px;color:var(--text);background:#151a22;border:4px solid var(--ink);border-radius:0;padding:12px;resize:none}textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+textarea{display:block;width:100%;font:inherit;font-size:24px;color:var(--ink);background:#fffaf0;border:4px solid var(--ink);border-radius:0;padding:12px;resize:none}textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ideas{display:flex;flex-wrap:wrap;gap:6px}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7vh 20px 24px;text-align:center;pointer-events:none;color:#fff}
 #title>*{pointer-events:auto}
-h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8ea}h1 canvas{display:block;width:min(92vw,900px,120vh);height:auto}
-#title p{text-wrap:balance}#title p.sub{margin-top:18px;font-size:clamp(25px,7vw,34px);color:#ffe3a6;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
+h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8ea;text-shadow:0 4px var(--berry),0 8px var(--berry),0 12px var(--ink),4px 12px var(--ink),-4px 12px var(--ink)}
+#title p{text-wrap:balance}#title p.sub{margin-top:26px;font-size:25px;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
 #title #note{color:#fff8ea;font-size:clamp(15px,4.6vw,20px);white-space:nowrap;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
-#title .foot{display:grid;gap:14px;justify-items:center;color:var(--text)}
+#title .foot{display:grid;gap:14px;justify-items:center;color:var(--ink)}
 #title .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #title .btn{font-size:26px;padding:10px 24px}
 .note{font-size:19px;max-width:48ch;padding:8px 14px}
@@ -193,7 +188,7 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
 #hud{position:fixed;inset:10px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #hud>*,#hud button{pointer-events:auto}
 #quest{padding:9px 14px 11px;max-width:330px;text-align:left;line-height:1.25;background:var(--paper)}
-#quest b{display:block;color:var(--gold);font-weight:600;font-size:19px}
+#quest b{display:block;color:var(--berry);font-weight:600;font-size:19px}
 #tools{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end}
 #clock{padding:5px 12px 7px;min-width:124px;line-height:1.15}
 #clock b{font-size:25px;font-weight:600;display:block}
@@ -202,43 +197,43 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
 #tools .btn{display:flex;align-items:center;gap:6px;padding:4px 11px}
 #tools canvas{width:24px;height:24px}
 #act{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;display:flex;gap:10px;align-items:center;font-size:23px;min-height:48px;max-width:calc(100vw - 24px)}
-#act kbd{font:inherit;font-weight:700;background:var(--ink);color:var(--gold);padding:0 8px}
+#act kbd{font:inherit;font-weight:700;background:var(--ink);color:var(--paper);padding:0 8px}
 #act:active{transform:translate(-50%,2px)}
 #toast{position:fixed;left:50%;top:94px;transform:translateX(-50%);padding:9px 16px;display:flex;gap:10px;align-items:center;max-width:min(420px,calc(100vw - 32px));width:max-content;line-height:1.25;pointer-events:none}
-#toast canvas{width:40px;height:40px;padding:4px;background:#151a22;flex:none}
+#toast canvas{width:40px;height:40px;padding:4px;background:#46539b;flex:none}
 
 /* dialogue */
 #dlg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 24px));margin:0;padding:16px 18px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;cursor:pointer}
-#dlg canvas{width:80px;height:80px;background:#51657a;box-shadow:0 0 0 3px var(--ink);grid-row:1/4}
+#dlg canvas{width:80px;height:80px;background:#8d9ad6;box-shadow:0 0 0 3px var(--ink);grid-row:1/4}
 #dlg.plain{grid-template-columns:1fr}#dlg.plain canvas,#dlg.plain #who{display:none}
-#who{font-weight:700;color:var(--gold);font-size:24px}
+#who{font-weight:700;color:var(--berry);font-size:24px}
 #line{font-size:24px;min-height:3.9em;overflow-wrap:break-word}
 #opts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #opts.many{display:grid;justify-content:stretch}
 
 /* panels */
-#shade{position:fixed;inset:0;background:#0a0d13c4;display:grid;place-items:center;padding:16px}
+#shade{position:fixed;inset:0;background:#1d1838b8;display:grid;place-items:center;padding:16px}
 #panel{width:min(620px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
-#panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 8px 20px;background:#151a22;color:var(--gold)}
+#panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 8px 20px;background:var(--berry);color:#fff}
 #panel h2{font-size:31px;font-weight:600;line-height:1.1}
-#panel header .btn{color:var(--text);padding:4px 14px}
+#panel header .btn{color:var(--ink);padding:4px 14px}
 #body{padding:18px 20px 22px;overflow-y:auto;display:grid;gap:18px}
-#body h3{font-size:25px;color:var(--gold);font-weight:600;margin-bottom:6px}
+#body h3{font-size:25px;color:var(--berry);font-weight:600;margin-bottom:6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:10px}
 .card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px;background:var(--shade);line-height:1.25}
 .card canvas{width:48px;height:48px}.card .btn{grid-column:1/-1;text-align:center}
 .card b{font-weight:600;display:block}
-.stamps{display:flex;flex-wrap:wrap;gap:10px}.stamps canvas{width:68px;height:68px;background:#151a22;padding:8px}
-.led canvas{display:block}.big{display:grid;justify-items:center;gap:12px;text-align:center}
-.memo{background:#151a22;color:#ffe3a6;padding:20px;font-size:25px;max-width:34ch;box-shadow:0 0 0 3px var(--shade)}
+.stamps{display:flex;flex-wrap:wrap;gap:10px}.stamps canvas{width:68px;height:68px;background:#46539b;padding:8px}
+.big{display:grid;justify-items:center;gap:12px;text-align:center}
+.memo{background:#fffaf0;padding:20px;font-size:25px;max-width:34ch;box-shadow:0 0 0 3px var(--shade)}
 .half{display:flex;justify-content:center;gap:0;align-items:center}
-.half canvas,.pick canvas{width:72px;height:136px;background:#151a22}
+.half canvas,.pick canvas{width:72px;height:136px;background:#46539b}
 .picks{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
-.pick{padding:0;margin:4px;box-shadow:0 0 0 4px var(--ink)}.pick:hover{box-shadow:0 0 0 4px var(--gold)}.pick.no{opacity:.35}
+.pick{padding:0;margin:4px;box-shadow:0 0 0 4px var(--ink)}.pick:hover{box-shadow:0 0 0 4px var(--berry)}.pick.no{opacity:.35}
 .gap{width:72px;height:136px;background:repeating-conic-gradient(var(--shade) 0 25%,transparent 0 50%) 0 0/16px 16px}
 .facts{display:grid;gap:2px 14px;grid-template-columns:auto auto;justify-content:center;text-align:left}.facts b{font-weight:600}
-.led{border-collapse:collapse;width:100%}.led th{text-align:left;font-weight:600;color:var(--gold)}.led td,.led th{padding:6px 8px 6px 0;border-bottom:3px solid var(--shade)}
-#body ul{list-style:none;padding:0;display:grid;gap:8px}#body li.done{color:var(--pine)}#body li b{font-weight:600;color:var(--gold)}#body li.done b{color:var(--pine)}
+.led{border-collapse:collapse;width:100%}.led th{text-align:left;font-weight:600;color:var(--berry)}.led td,.led th{padding:6px 8px 6px 0;border-bottom:3px solid var(--shade)}
+#body ul{list-style:none;padding:0;display:grid;gap:8px}#body li.done{color:var(--pine)}#body li b{font-weight:600;color:var(--berry)}#body li.done b{color:var(--pine)}
 @media(max-width:640px){
  #hud{flex-direction:column-reverse;align-items:stretch;justify-content:flex-end;gap:8px}
  #quest{max-width:none}#tools{justify-content:space-between;flex-wrap:nowrap}#clock{min-width:0;flex:1;padding:5px 9px 7px}#clock b,#clock small{white-space:nowrap}
@@ -246,19 +241,13 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
  #dlg{padding:14px;gap:4px 12px}#dlg canvas{width:56px;height:56px;grid-row:1}#who{align-self:center}#dlg:not(.plain) #line,#dlg:not(.plain) #opts{grid-column:1/-1}
 }
 @media(max-width:370px){#tools .btn{padding:4px 4px;gap:3px}#clock{padding:5px 6px 7px}}
-
-/* etching */
-.slab{width:min(312px,74vw,48dvh);aspect-ratio:1;height:auto;touch-action:none;cursor:crosshair;box-shadow:0 0 0 4px var(--ink)}.slab:focus-visible{outline:3px solid var(--gold);outline-offset:6px}
-.row2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.btn:disabled{opacity:.45;cursor:default}
-.two{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}.two figure{margin:0;display:grid;gap:8px;justify-items:center;width:150px;line-height:1.2}.two canvas{width:132px;height:132px;box-shadow:0 0 0 4px var(--ink)}
-.marks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.marks canvas{width:60px;height:60px}
 </style>
 </head>
 <body>
-<canvas id="view" aria-label="A snowy pixel village of rune stones at night"></canvas>
+<canvas id="view" aria-label="A snowy pixel village at night"></canvas>
 
 <div id="title">
-  <div><h1 id="logo" role="img" aria-label="Zecmas Eve"></h1><p class="sub" id="tag"></p></div>
+  <div><h1>Zecmas Eve</h1><p class="sub" id="tag"></p></div>
   <div class="foot">
     <div class="row"><button class="btn main" id="start">Start the night</button><button class="btn" id="fresh" hidden>New night</button></div>
     <p id="note"></p>
@@ -302,7 +291,7 @@ function el(tag, props = {}, ...kids) { const e = Object.assign(document.createE
 // paint(w, h, r => r(color, x, y, w, h)) returns a small canvas
 function paint(w, h, fn) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); fn((col, x, y, a = 1, b = 1) => { g.fillStyle = col; g.fillRect(x, y, a, b); }, g); return c; }
 const copy = src => paint(src.width, src.height, (_, g) => g.drawImage(src, 0, 0));
-for (const [k, v] of Object.entries({ ink: C.ink, text: C.text, paper: C.paper, shade: C.paperShade, berry: C.berry, pine: C.pine, gold: C.gold })) document.documentElement.style.setProperty("--" + k, v);
+for (const [k, v] of Object.entries({ ink: C.ink, paper: C.paper, shade: C.paperShade, berry: C.berry, pine: C.pine, gold: C.gold })) document.documentElement.style.setProperty("--" + k, v);
 
 /* ---------- characters ---------- */
 const HATS = {
@@ -346,30 +335,9 @@ function person(o) {
 const SPR = { keeper: person(CONFIG.keeper) };
 for (const id in V) SPR[id] = person(V[id]);
 
-/* ---------- runes: every carving in the game is drawn from short strokes ---------- */
-function stroke(put, x0, y0, x1, y1) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) put(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n)); }
-const GLYPH = [ // on a 6 x 8 grid
-  [[3, 0, 3, 8], [0, 2, 3, 5], [6, 2, 3, 5]], [[1, 0, 1, 8], [1, 0, 5, 3], [1, 4, 5, 7]], [[1, 0, 1, 8], [5, 0, 5, 8], [1, 2, 5, 6]], [[3, 0, 3, 8], [0, 3, 3, 0], [6, 3, 3, 0]],
-  [[5, 0, 1, 4], [1, 4, 5, 8]], [[1, 0, 1, 8], [1, 0, 5, 2], [5, 2, 1, 5]], [[0, 0, 6, 8], [6, 0, 0, 8]], [[3, 0, 6, 4], [6, 4, 3, 8], [3, 8, 0, 4], [0, 4, 3, 0]],
-  [[1, 0, 1, 8], [1, 3, 5, 0], [1, 6, 5, 3]], [[1, 0, 1, 8], [5, 0, 5, 8], [1, 0, 5, 4], [5, 0, 1, 4]], [[5, 0, 1, 3], [1, 3, 5, 5], [5, 5, 1, 8]], [[3, 0, 3, 8], [0, 6, 6, 2]],
-];
-const glyph = (put, i, x, y, k = 1) => { for (const [a, b, c, d] of GLYPH[i % GLYPH.length]) stroke(put, x + a * k, y + b * k, x + c * k, y + d * k); };
-const LETTER = { Z: [6, [0, 0, 6, 0], [6, 0, 0, 10], [0, 10, 6, 10]], E: [5, [0, 0, 0, 10], [0, 0, 5, 0], [0, 5, 3, 5], [0, 10, 5, 10]], C: [5, [5, 0, 3, 0], [3, 0, 0, 3], [0, 3, 0, 7], [0, 7, 3, 10], [3, 10, 5, 10]], M: [7, [0, 0, 0, 10], [7, 0, 7, 10], [0, 0, 3, 5], [7, 0, 4, 5]], A: [6, [0, 10, 3, 0], [3, 0, 6, 10], [1, 6, 5, 7]], S: [5, [5, 0, 0, 3], [0, 3, 5, 7], [5, 7, 0, 10]], V: [6, [0, 0, 3, 10], [6, 0, 3, 10]], " ": [3] };
-function carve(text) { // a word cut in glowing rune letters
-  let w = 4; for (const c of text) w += LETTER[c][0] + 4;
-  return paint(w, 20, r => {
-    const on = new Set(); let x = 3; for (const c of text) { const [n, ...st] = LETTER[c]; for (const a of st) stroke((i, j) => { for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) on.add((x + i + p) + "," + (3 + j + q)); }, ...a); x += n + 4; }
-    const all = [...on].map(p => p.split(",").map(Number));
-    for (const [i, j] of all) { r("#7a2a12", i, j + 1); r(K0, i - 1, j - 1, 3, 5); } for (const [i, j] of all) r("#8f3416", i, j + 2); for (const [i, j] of all) r("#c9501c", i, j + 1);
-    for (const [i, j] of all) r(j < 6 ? "#fff0c2" : j < 9 ? "#ffd27a" : j < 12 ? "#ffa63d" : "#ff8a2b", i, j);
-  });
-}
-const K0 = C.ink;
-$("logo").append(carve("ZECMAS EVE"));
-
 /* ---------- items and icons, 16 x 16 ---------- */
 const K = C.ink, ITEM = {
-  gift: paint(16, 16, r => { const w = C.giftWrap, e = C.giftRibbon; r(K, 1, 3, 14, 13); r(lite(w, .3), 2, 4, 12, 1); r(lite(w, .14), 2, 5, 12, 2); r(K, 2, 7, 12, 1); r(w, 2, 8, 12, 7); r(dark(w, .3), 12, 8, 2, 7); r(dark(w, .3), 2, 14, 12, 1); r("#f7faff", 2, 2, 9, 1); r("#f7faff", 3, 3, 5, 1); r(e, 7, 8, 1, 6); r(e, 5, 9); r(e, 6, 10); r(e, 9, 9); r(e, 8, 10); r("#fff0c2", 7, 10, 1, 2); }),
+  gift: paint(16, 16, r => { const w = C.giftWrap, b = C.giftRibbon; r(K, 1, 5, 14, 11); r(w, 2, 6, 12, 9); r(lite(w, .18), 2, 6, 12, 3); r(dark(w), 2, 9, 12, 1); r(dark(w), 12, 10, 2, 5); r(b, 7, 6, 2, 9); r(K, 3, 1, 4, 5); r(K, 9, 1, 4, 5); r(K, 6, 3, 4, 3); r(b, 4, 2, 2, 2); r(b, 10, 2, 2, 2); r(b, 5, 4, 2, 1); r(b, 9, 4, 2, 1); r(dark(b, .15), 7, 4, 2, 2); }),
   candle: paint(16, 16, r => { r(K, 5, 6, 6, 8); r("#fff3de", 6, 7, 4, 6); r("#e5cfae", 9, 7, 1, 6); r("#fff", 6, 7, 1, 3); r(K, 3, 12, 10, 4); r(C.gold, 4, 13, 8, 2); r(K, 7, 5, 1, 2); r("#ff9b3d", 6, 1, 3, 4); r("#ffe27a", 7, 2, 1, 3); r("#ff9b3d", 7, 0, 1, 1); }),
   stub: paint(16, 16, r => { r(K, 5, 9, 6, 5); r("#e5cfae", 6, 10, 4, 3); r(K, 3, 12, 10, 4); r(dark(C.gold), 4, 13, 8, 2); r(K, 7, 8, 1, 2); r("#9c93b5", 8, 5, 1, 2); r("#9c93b5", 7, 3, 1, 2); r("#9c93b5", 8, 1, 1, 2); }),
   train: paint(16, 16, r => { r(K, 1, 2, 7, 11); r("#3d7fb5", 2, 3, 5, 9); r("#ffe9a8", 3, 5, 3, 3); r(K, 7, 6, 8, 7); r(C.berry, 8, 7, 6, 5); r(lite(C.berry), 8, 7, 6, 1); r(K, 10, 2, 4, 5); r(C.gold, 11, 3, 2, 3); for (const x of [2, 7, 11]) { r(K, x, 11, 4, 4); r(C.gold, x + 1, 12, 2, 2); } }),
@@ -388,18 +356,18 @@ const K = C.ink, ITEM = {
   on: paint(16, 16, r => { r(K, 2, 6, 3, 4); r(K, 5, 4, 2, 8); r(K, 7, 2, 1, 12); r(K, 10, 6, 1, 4); r(K, 12, 4, 1, 8); }),
   off: paint(16, 16, r => { r(K, 2, 6, 3, 4); r(K, 5, 4, 2, 8); r(K, 7, 2, 1, 12); for (let i = 0; i < 5; i++) { r(C.berry, 10 + i, 6 + i); r(C.berry, 14 - i, 6 + i); } }),
 };
-// a rune seal: every seed grows a different, eight-way symmetric crystal
-function flake(seed, half) { // a round stone seal; the cuts cross the middle, so only the right two halves line up
-  const R = rng(hash(seed)), own = /^stamp-(\d+)-(\w+)$/.exec(seed), at = own ? shuffleWith(rng(+own[1]), SEAMS)[Object.keys(HOUSES).indexOf(own[2])] : SEAMS[hash(seed) % SEAMS.length], c = paint(17, 17, (r, g) => {
-    for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) { const d = Math.hypot(x - 8, y - 8); if (d < 8.5) r(d > 7.4 ? "#8b97a4" : x + y < 13 ? "#626e7b" : "#525d69", x, y); }
-    const cut = (x, y) => { if (Math.hypot(x - 8, y - 8) < 7.4) r(x + y < 14 ? "#ffd27a" : C.ember, x, y); };
-    for (const y of at) { stroke(cut, 8, y, 1 + R() * 4 | 0, clamp(y + (R() * 9 | 0) - 4, 2, 14)); stroke(cut, 8, y, 12 + R() * 4 | 0, clamp(y + (R() * 9 | 0) - 4, 2, 14)); }
-  });
-  return half ? paint(9, 17, (_, g) => g.drawImage(c, half === "left" ? 0 : -8, 0)) : c;
+// a snowflake stamp: every seed grows a different, eight-way symmetric crystal
+function flake(seed, half) {
+  const R = rng(hash(seed)), on = [];
+  for (let y = 0; y <= 8; y++) for (let x = 0; x <= y; x++) if (x === 0 ? R() < .82 || y < 3 : x === y ? y < 6 && R() < .7 : R() < .34 && x + y < 12) on.push([x, y]);
+  on.push([0, 8 - (R() * 3 | 0)]);
+  const s = new Set();
+  for (const [x, y] of on) for (const [a, b] of [[x, y], [y, x]]) for (const i of [1, -1]) for (const j of [1, -1]) s.add((8 + a * i) + "," + (8 + b * j));
+  const c = paint(17, 17, r => { for (const p of s) { const [x, y] = p.split(",").map(Number); r((x + y) % 3 ? "#f4f9ff" : "#b9dcff", x, y); } });
+  if (!half) return c;
+  return paint(9, 17, (_, g) => g.drawImage(c, half === "left" ? 0 : -8, 0));
 }
-const SEAMS = []; for (let a = 2; a < 11; a += 2) for (let b = a + 2; b < 13; b += 2) for (let c = b + 2; c < 15; c += 2) SEAMS.push([a, b, c]); // no two houses share a seam
-function shuffleWith(R, a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const stampIcon = paint(16, 16, (_, g) => g.drawImage(flake("icon"), 0, 0, 17, 17, 0, 0, 16, 16));
+const stampIcon = paint(16, 16, (r, g) => { r(K, 0, 0, 16, 16); r("#5667b5", 1, 1, 14, 14); for (let i = 2; i < 14; i++) { r("#fff", 7, i, 2, 1); r("#fff", i, 7, 1, 2); r("#fff", i, i); r("#fff", 15 - i, i); } });
 
 /* ---------- world layout (pixels) ---------- */
 const MW = 704, MH = 560, TREE = { x: 352, y: 262 };
@@ -415,7 +383,7 @@ const inPond = (x, y) => ((x - 612) / 58) ** 2 + ((y - 306) / 34) ** 2;
 const ground = paint(MW, MH, (_, g) => {
   const im = g.createImageData(MW, MH), d = im.data, R = rng(7);
   const N = Array.from({ length: 64 * 64 }, R), nz = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), f = x - xi, h = y - yi, n = (a, b) => N[(b & 63) * 64 + (a & 63)]; return lerp(lerp(n(xi, yi), n(xi + 1, yi), f), lerp(n(xi, yi + 1), n(xi + 1, yi + 1), f), h); };
-  const col = { a: rgb(C.snow), b: rgb(C.snowShade), w: rgb(lite(C.snow, .6)), p: rgb(C.path), q: rgb(dark(C.path, .1)), s: rgb(C.stone), t: rgb(dark(C.stone, .1)), u: rgb(lite(C.stone, .16)), i: rgb(C.ice), j: rgb(lite(C.ice, .35)), k: rgb(dark(C.ice, .18)), r: rgb(mix(C.snowShade, "#7d929c", .5)) };
+  const col = { a: rgb(C.snow), b: rgb(C.snowShade), w: rgb(lite(C.snow, .6)), p: rgb(C.path), q: rgb(dark(C.path, .1)), s: rgb(C.stone), t: rgb(dark(C.stone, .1)), u: rgb(lite(C.stone, .16)), i: rgb(C.ice), j: rgb(lite(C.ice, .35)), k: rgb(dark(C.ice, .18)), r: rgb(mix(C.snowShade, "#8f9cc9", .5)) };
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const n = nz(x / 22, y / 15), m = nz(x / 5 + 9, y / 4), b = bay(x, y);
     let c = n * .8 + m * .2 > .42 + b * .22 ? col.a : col.b;
@@ -464,11 +432,11 @@ const PINES = [conifer(12, 34, 3, 1), conifer(14, 42, 4, 2), conifer(10, 27, 3, 
 function house(o) {
   return paint(96, 104, r => {
     const X = 8, B = 100, wall = o.wall, roof = o.roof;
-    r(K, 68, 8, 12, 24); r("#7a838e", 69, 9, 10, 22); for (let y = 12; y < 30; y += 4) { r("#565f6a", 69, y, 10, 1); r("#565f6a", y % 8 ? 72 : 75, y + 1, 1, 3); } r(K, 66, 6, 16, 5); r("#f7faff", 67, 5, 14, 4); // chimney
+    r(K, 68, 8, 12, 24); r("#a65a55", 69, 9, 10, 22); for (let y = 12; y < 30; y += 4) { r("#7f4149", 69, y, 10, 1); r("#7f4149", y % 8 ? 72 : 75, y + 1, 1, 3); } r(K, 66, 6, 16, 5); r("#f7faff", 67, 5, 14, 4); // chimney
     r(K, X - 1, 62, 82, 39); r(wall, X, 62, 80, 38);
-    for (let y = 72; y < 96; y += 6) { r(dark(wall, .3), X, y, 80, 1); for (let x = (y / 6 | 0) % 2 * 7 + 5; x < 80; x += 14) r(dark(wall, .3), X + x, y, 1, 6); }
+    for (let y = 72; y < 96; y += 6) r(dark(wall, .14), X, y, 80, 1);
     r(dark(wall, .3), X, 62, 80, 7); r(dark(wall, .3), X, 62, 4, 34); r(dark(wall, .38), X + 76, 62, 4, 34);
-    r("#66707c", X, 95, 80, 5); for (let x = 0; x < 80; x += 9) r("#4a535e", X + x, 95, 1, 5); r("#8f9aa6", X, 95, 80, 1);
+    r("#8a83a6", X, 95, 80, 5); for (let x = 0; x < 80; x += 9) r("#6e678c", X + x, 95, 1, 5); r("#a9a3c4", X, 95, 80, 1);
     for (let y = 0; y < 46; y++) { // roof
       const ins = Math.round(13 - 18 * y / 45), a = X + ins, b = X + 80 - ins;
       r(K, a - 1, 21 + y, b - a + 2, 1);
@@ -494,12 +462,12 @@ let hi = 0;
 const HSPR = Object.fromEntries(Object.keys(HOUSES).map(id => { const o = { ...(id === "keeper" ? CONFIG.keeperHouse : V[id]), n: ++hi }, c = house(o); c.getContext("2d").drawImage(ITEM[o.icon], 0, 0, 16, 16, 42, 50, 12, 12); return [id, c]; }));
 const SOCK = [false, true].map(full => paint(9, 16, r => { const c = full ? C.berry : dark(C.berry, .15); if (full) { r(K, 1, 0, 7, 5); r(C.giftWrap, 2, 1, 5, 4); r(C.giftRibbon, 4, 0, 1, 4); } r(K, 0, 4, 8, 5); r("#fff8ea", 1, 5, 6, 3); r(K, 1, 8, 7, 5); r(c, 2, 8, 5, 5); r(K, 1, 12, 8, 4); r(c, 2, 12, 6, 3); r(lite(c, .3), 3, 9, 1, 4); if (full) { r(K, 7, 8, 1, 4); } r("#fff8ea", 6, 12, 2, 3); }));
 const PROP = {
-  lamp: paint(11, 40, r => { r(K, 1, 3, 9, 36); r(K, 0, 34, 11, 6); r("#5d6874", 2, 4, 7, 34); r("#788592", 2, 4, 2, 34); r("#464f5a", 8, 4, 1, 34); r("#5d6874", 1, 35, 9, 4); r("#f7faff", 1, 1, 9, 3); r("#f7faff", 3, 0, 5, 1); r(K, 2, 6, 7, 9); const e = C.ember; r("#ffe3a6", 5, 6, 1, 9); r(e, 3, 8); r(e, 4, 9); r(e, 7, 8); r(e, 6, 9); r("#ffe3a6", 3, 18, 1, 6); r(e, 4, 19); r(e, 5, 20); r(e, 6, 21); r("#ffe3a6", 7, 18, 1, 6); r(e, 5, 27, 1, 6); r(e, 3, 28); r(e, 4, 29); r(e, 6, 31); r(e, 7, 32); }),
-  bell: paint(28, 40, r => { r(K, 1, 4, 5, 36); r(K, 22, 4, 5, 36); r("#66727f", 2, 5, 3, 34); r("#66727f", 23, 5, 3, 34); for (const x of [3, 24]) for (let y = 12; y < 36; y += 6) { r(C.ember, x, y, 1, 4); r("#ffd27a", x + (y % 12 ? 1 : -1), y + 1); }; r(K, 0, 3, 28, 6); r("#7b8895", 1, 4, 26, 4); r("#f7faff", 0, 0, 28, 4); r(C.snowShade, 0, 3, 28, 1); r(K, 12, 8, 4, 3); r(K, 9, 10, 10, 9); r(K, 7, 17, 14, 6); r(C.gold, 10, 11, 8, 8); r(C.gold, 8, 18, 12, 4); r("#fff0b3", 11, 12, 2, 6); r(dark(C.gold), 16, 11, 2, 8); r(dark(C.gold), 8, 21, 12, 1); r(K, 12, 23, 4, 3); r(C.berry, 13, 26, 2, 7); }),
-  board: paint(30, 32, r => { for (let y = 2; y < 32; y++) { const a = Math.max(0, 6 - y); r(K, 1 + a, y, 28 - a * 2, 1); if (y > 3 && y < 31) { r("#5d6874", 2 + a, y, 26 - a * 2, 1); r("#7b8895", 2 + a, y, 2, 1); r("#454e59", 26 - a, y, 2, 1); } } r("#f7faff", 6, 1, 18, 2); r("#f7faff", 9, 0, 12, 1); for (let i = 0; i < 6; i++) glyph((x, y) => r(i % 2 ? "#ffd27a" : C.ember, x, y), i * 5 + 1, 5 + i % 3 * 7, 7 + (i / 3 | 0) * 11, .8); }),
-  sign: paint(26, 26, r => { r(K, 11, 10, 4, 16); r("#66727f", 12, 10, 2, 15); r(K, 0, 3, 26, 13); r("#66727f", 1, 4, 24, 11); r(C.ember, 4, 7, 13, 1); r(C.ember, 4, 10, 18, 1); r(C.ember, 4, 12, 9, 1); r("#f7faff", 0, 1, 26, 3); }),
+  lamp: paint(11, 40, r => { r(K, 4, 12, 3, 27); r("#6a6190", 5, 12, 1, 26); r(K, 2, 36, 7, 4); r("#6a6190", 3, 37, 5, 2); r(K, 1, 3, 9, 11); r("#ffcf6b", 2, 5, 7, 7); r("#fff3c4", 4, 6, 3, 4); r(K, 0, 3, 11, 2); r("#f7faff", 1, 1, 9, 2); r("#f7faff", 3, 0, 5, 1); r(C.berry, 2, 14, 7, 2); r(C.pine, 1, 13, 2, 2); r(C.pine, 8, 13, 2, 2); }),
+  bell: paint(28, 40, r => { r(K, 1, 4, 5, 36); r(K, 22, 4, 5, 36); r("#8a5a3c", 2, 5, 3, 34); r("#8a5a3c", 23, 5, 3, 34); r(K, 0, 3, 28, 6); r("#a5704a", 1, 4, 26, 4); r("#f7faff", 0, 0, 28, 4); r(C.snowShade, 0, 3, 28, 1); r(K, 12, 8, 4, 3); r(K, 9, 10, 10, 9); r(K, 7, 17, 14, 6); r(C.gold, 10, 11, 8, 8); r(C.gold, 8, 18, 12, 4); r("#fff0b3", 11, 12, 2, 6); r(dark(C.gold), 16, 11, 2, 8); r(dark(C.gold), 8, 21, 12, 1); r(K, 12, 23, 4, 3); r(C.berry, 13, 26, 2, 7); }),
+  board: paint(30, 32, r => { r(K, 3, 8, 4, 24); r(K, 23, 8, 4, 24); r("#8a5a3c", 4, 8, 2, 23); r("#8a5a3c", 24, 8, 2, 23); r(K, 0, 4, 30, 19); r("#a5704a", 1, 5, 28, 17); r("#fff8ea", 4, 8, 9, 11); r("#fff8ea", 16, 7, 10, 9); for (let y = 10; y < 18; y += 2) r("#a79bb8", 5, y, 7, 1); for (let y = 9; y < 15; y += 2) r("#a79bb8", 17, y, 8, 1); r(C.berry, 8, 7, 2, 2); r(C.berry, 20, 6, 2, 2); r("#f7faff", 0, 1, 30, 4); r(C.snowShade, 0, 4, 30, 1); }),
+  sign: paint(26, 26, r => { r(K, 11, 10, 4, 16); r("#8a5a3c", 12, 10, 2, 15); r(K, 0, 3, 26, 13); r("#a5704a", 1, 4, 24, 11); r("#fff3de", 4, 7, 13, 1); r("#fff3de", 4, 10, 18, 1); r("#fff3de", 4, 12, 9, 1); r("#f7faff", 0, 1, 26, 3); }),
   sleigh: paint(48, 32, r => { const b = C.berry; r(K, 2, 27, 42, 3); r(C.gold, 3, 28, 40, 1); r(K, 42, 21, 3, 8); r(C.gold, 43, 21, 1, 7); r(K, 10, 23, 3, 5); r(K, 32, 23, 3, 5); r(K, 1, 6, 9, 19); r(K, 8, 13, 34, 12); r(K, 38, 9, 7, 8); r(b, 2, 7, 7, 17); r(b, 8, 14, 33, 10); r(b, 39, 10, 5, 6); r(lite(b), 3, 8, 2, 14); r(lite(b, .15), 9, 14, 30, 2); r(dark(b), 5, 21, 36, 3); r(C.gold, 9, 18, 32, 1); r("#f7faff", 1, 4, 9, 4); r("#f7faff", 38, 8, 7, 2); }),
-  globe: paint(44, 50, r => { for (let y = 1; y < 50; y++) { const w = Math.min(17, 6 + y * 1.1) + (y > 42 ? 3 : 0) | 0; r(K, 22 - w, y, w * 2, 1); if (y > 1 && y < 49) { r("#5d6874", 23 - w, y, w * 2 - 2, 1); r("#8592a0", 23 - w, y, 3, 1); r("#424b56", 18 + w, y, 3, 1); } } r("#f7faff", 16, 0, 12, 2); r("#f7faff", 14, 2, 7, 1); const lit = (x, y) => { r("#8f3416", x, y + 1); r("#fff0c2", x, y); r("#ffa63d", x + 1, y); }; glyph(lit, 0, 14, 7, 2.6); for (let i = 0; i < 4; i++) glyph((x, y) => r(C.ember, x, y), i * 3 + 1, 8 + i * 7, 34, 1); }),
+  globe: paint(44, 50, r => { r(K, 5, 38, 34, 12); r("#8a4f3a", 6, 39, 32, 10); r("#a5654a", 6, 39, 32, 3); r(C.gold, 14, 43, 16, 3); for (let y = 0; y < 40; y++) for (let x = 0; x < 44; x++) { const d = Math.hypot(x - 21.5, y - 20.5); if (d < 21) r(d > 19.5 ? K : y > 30 + Math.sin(x * .4) ? "#f7faff" : "#7fa6dc", x, y); } r("#fff", 9, 9, 3, 6); r("#fff", 12, 6, 4, 3); r("#b5475a", 11, 22, 10, 4); r("#ffcf6b", 13, 26, 6, 5); r("#f7faff", 11, 21, 10, 2); for (let i = 0; i < 13; i++) r(i % 4 === 3 ? "#f7faff" : C.treeLight, 29 - (i / 2 | 0), 17 + i, i + 1, 1); }),
   sled: paint(40, 22, r => { r(K, 0, 17, 38, 4); r("#c9cfe0", 1, 18, 36, 2); r(K, 34, 7, 5, 13); r("#c9cfe0", 35, 8, 3, 11); r(K, 6, 12, 3, 6); r(K, 28, 12, 3, 6); r(K, 1, 5, 35, 9); r(C.berry, 2, 6, 33, 7); r(lite(C.berry), 2, 6, 33, 2); r("#fff3de", 2, 9, 33, 1); r(C.gold, 14, 1, 10, 5); }),
   deer: paint(26, 26, r => { const c = "#a5704a"; r(K, 2, 11, 17, 9); r(c, 3, 12, 15, 7); r("#c9925f", 3, 12, 14, 2); r(K, 15, 6, 6, 10); r(c, 16, 7, 4, 8); r(K, 16, 4, 10, 7); r(c, 17, 5, 7, 5); r(K, 21, 6); r("#d8283f", 24, 7, 2, 2); r(K, 17, 0, 1, 4); r(K, 15, 1, 3, 1); r(K, 21, 0, 1, 4); r(K, 21, 1, 3, 1); r("#f7faff", 0, 11, 3, 3); r(C.berry, 9, 11, 2, 9); r(C.gold, 9, 18, 2, 2); r(K, 17, 18, 6, 2); r(K, 16, 20, 5, 2); r(K, 1, 19, 3, 3); r(K, 0, 22, 3, 2); r(K, 4, 19, 3, 5); }),
   mail: paint(20, 32, r => { const b = C.berry; r(K, 8, 20, 4, 12); r("#8a5a3c", 9, 20, 2, 11); r(K, 1, 5, 18, 16); r(b, 2, 6, 16, 14); r(lite(b), 2, 6, 16, 2); r(dark(b), 15, 8, 3, 12); r(K, 5, 10, 10, 2); r("#fff8ea", 7, 8, 6, 3); r(C.gold, 9, 14, 2, 4); r(C.gold, 8, 15, 4, 2); r("#f7faff", 0, 2, 20, 4); r("#f7faff", 3, 1, 14, 1); r(C.snowShade, 0, 5, 20, 1); }),
@@ -514,13 +482,6 @@ const SNOWMAN = [0, 1, 2, 3, 4].map(s => paint(26, 38, r => {
   if (s > 2) { ball(13, 9, 5); r(K, 11, 8); r(K, 15, 8); r("#ff9b3d", 13, 10, 4, 1); r("#7a4a35", 0, 15, 7, 1); r("#7a4a35", 20, 14, 6, 1); r("#7a4a35", 1, 13, 1, 2); }
   if (s > 3) { r(K, 7, 4, 13, 2); r(K, 9, 0, 9, 5); r(C.berry, 9, 3, 9, 1); r(C.berry, 8, 13, 11, 2); r(C.berry, 16, 14, 2, 6); }
 }));
-
-// the great ring: twelve carved flagstones around the tree. One lights up for every etched gift.
-const RING = Array.from({ length: 12 }, (_, i) => { const a = -Math.PI / 2 + (i + .5) / 12 * Math.PI * 2; return [Math.round(352 + Math.cos(a) * 92), Math.round(276 + Math.sin(a) * 58)]; });
-const FLAG = Array.from({ length: 12 }, (_, i) => [false, true].map(lit => paint(18, 14, r => { r("#2c343f", 1, 0, 16, 14); r("#2c343f", 0, 1, 18, 12); r("#4d5864", 1, 1, 16, 12); r("#5f6b78", 1, 1, 16, 1); glyph((x, y) => r(lit ? "#ffd27a" : "#2c343f", x, y), i, 6, 3, 1); if (lit) glyph((x, y) => r(C.ember, x + 1, y), i, 6, 3, 1); })));
-const RANK = [10, 8, 4, 2, 0, 6, 7, 1, 3, 5, 9, 11]; // stones in front of the tree light first
-const ringLit = () => S.stage === "done" ? Math.round(reveal * 12) : S.left.length;
-const AURORA = paint(352, 280, r => { for (let y = 0; y < 280; y++) for (let x = 0; x < 352; x++) { const u = y + Math.sin(x / 352 * Math.PI * 4) * 16 + Math.sin(x / 352 * Math.PI * 10) * 6, b = Math.max(0, Math.sin(u / 280 * Math.PI * 4)) ** 3, s = .65 + .35 * Math.sin(x / 352 * Math.PI * 34 + Math.sin(y / 18) * .6); if (b * s > bay(x, y) * .95 + .04) r(Math.sin(u / 280 * Math.PI * 2) > 0 ? C.frost : "#5b8cff", x, y); } });
 
 /* ---------- decor and collision ---------- */
 const pines = [];
@@ -565,7 +526,7 @@ function route(tx, ty) { // breadth-first search on an 8px grid, to the reachabl
 
 /* ---------- state and saving ---------- */
 const KEY = "zecmas-eve-save-1", STAGES = ["meet", "pickup", "deliver", "memo", "candle", "peek", "pair", "proof", "bell", "done"];
-const newNight = () => ({ v: 1, seed: Math.random() * 1e9 | 0, stage: "meet", x: 352, y: 404, blocks: 0, t: 0, gifts: [], left: [], candles: [], memos: [], found: [], ledger: [], shared: null, wishes: [], draft: "", answered: false, marks: {}, draftMark: "" });
+const newNight = () => ({ v: 1, seed: Math.random() * 1e9 | 0, stage: "meet", x: 352, y: 404, blocks: 0, t: 0, gifts: [], left: [], candles: [], memos: [], found: [], ledger: [], shared: null, wishes: [], draft: "", answered: false });
 let S = newNight(), muted = false, canSave = true;
 function load() { try { muted = localStorage.getItem(KEY + "-mute") === "1"; const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1 && STAGES.includes(d.stage)) return { ...newNight(), ...d }; } catch { } return null; }
 function save() { if (mode === "title") return; S.x = P.x; S.y = P.y; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { if (canSave) { canSave = false; toast("This browser will not let the game save. Your night lasts until you close the page."); } } }
@@ -687,15 +648,14 @@ function bagPanel() {
   if (mode !== "play") return;
   const live = S.candles.filter(c => !c.used);
   const gifts = S.gifts.map(g => {
-    const pair = g.pair, name = pair ? "Marlow's box " + pair : "Stone box", info = g.seen ? "You saw " + CONFIG.gifts[g.id].toyName + " inside. Still shut." : pair ? (S.stage === "peek" ? "The lens or the mittens? The stone gives nothing away." : "Not peeked at. You can work out what is in it.") : "For " + V[g.id].name + ". Only you know that.";
+    const pair = g.pair, name = pair ? "Marlow's box " + pair : "Wrapped box", info = g.seen ? "You saw " + CONFIG.gifts[g.id].toyName + " inside. Still wrapped." : pair ? (S.stage === "peek" ? "The lens or the mittens? The paper gives nothing away." : "Not peeked at. You can work out what is in it.") : "For " + V[g.id].name + ". Only you know that.";
     const c = live.find(c => c.from === "marlow" && pair && c.pair);
     return card(ITEM.gift, name, info, c && el("button", { className: "btn main", textContent: "Hold up the candle", onclick: () => peekPair(g, c) }));
   });
-  panel("Your bag", claimBtn(),
+  panel("Your bag",
     sec("Gifts", gifts.length ? el("div", { className: "cards" }, gifts) : para("No gifts to deliver right now.")),
     sec("Viewing candles", S.candles.length ? el("div", { className: "cards" }, S.candles.map(c => card(c.used ? ITEM.stub : ITEM.candle, (c.used ? "Burned down" : "Lent by " + V[c.from].name), c.used ? "It showed you one gift and changed nothing." : c.pair ? "Shines inside one of Marlow's two boxes." : "Shines inside the gift in " + V[c.from].name + "'s stocking."))) : para("None yet. A villager can lend you one.")),
-    sec("Rune seals", S.left.length ? el("div", {}, el("div", { className: "stamps" }, S.left.map(id => flake(stampSeed(id)))), para("One for each gift you etched. A seal proves the gift, and says nothing about whose it was.")) : para("Etch a gift and the great ring will give you a seal.")),
-    Object.keys(S.marks).length ? sec("Your marks", el("div", { className: "marks", style: "justify-content:start" }, Object.keys(S.marks).map(id => slab(markOf(id), 5))), para("Only you and the person it was for can read these.")) : null,
+    sec("Snowflake stamps", S.left.length ? el("div", {}, el("div", { className: "stamps" }, S.left.map(id => flake(stampSeed(id)))), para("One for each gift you left. A stamp proves the gift, and says nothing about whose it was.")) : para("Leave a gift and the snow will give you a stamp.")),
     S.memos.length ? sec("Kept safe", el("div", { className: "cards" }, card(ITEM[CONFIG.gifts.keeper.toy], "Your carved gift", CONFIG.gifts.keeper.memo))) : null);
 }
 function questPanel() {
@@ -711,45 +671,45 @@ function menuPanel() {
   const again = el("button", { className: "btn", textContent: "Start a new night", onclick: () => { if (again.dataset.sure) { S = newNight(); closePanel(); begin(); } else { again.dataset.sure = 1; again.textContent = "Really erase this night?"; again.classList.add("main"); } } });
   const mus = el("button", { className: "btn", textContent: musicOn ? "Turn music off" : "Turn music on", onclick: () => { musicOn = !musicOn; if (musicBus) musicBus.gain.value = musicOn ? .8 : 0; try { localStorage.setItem("zecmas-eve-music", musicOn ? "1" : "0"); } catch { } mus.textContent = musicOn ? "Turn music off" : "Turn music on"; } });
   panel(CONFIG.villageName,
-    sec("How to play", el("ul", {}, [touch ? "Drag anywhere to walk, or tap a place, person or stocking to go there." : "Walk with arrow keys or WASD, or click where you want to go.", touch ? "Tap the button at the bottom to talk, pick up or etch a gift." : "Press E or Space to talk, pick up or etch a gift. B opens your bag, Q your quests.", "Every " + CONFIG.blockSeconds + " seconds a new snowfall arrives and the lights grow brighter.", "Write a wish at the red letterbox by the sleigh. Santa answers after midnight.", "Your night saves by itself in this browser."].map(t => el("li", { textContent: t })))),
+    sec("How to play", el("ul", {}, [touch ? "Drag anywhere to walk, or tap a place, person or stocking to go there." : "Walk with arrow keys or WASD, or click where you want to go.", touch ? "Tap the button at the bottom to talk, pick up or leave a gift." : "Press E or Space to talk, pick up or leave a gift. B opens your bag, Q your quests.", "Every " + CONFIG.blockSeconds + " seconds a new snowfall arrives and the lights grow brighter.", "Write a wish at the red letterbox by the sleigh. Santa answers after midnight.", "Your night saves by itself in this browser."].map(t => el("li", { textContent: t })))),
     sec("Sound", para("The speaker button turns everything on or off. This one is only for the carols."), mus),
     sec("About", para(CONFIG.note), para("There is no wallet and nothing to buy, and the game will never ask for a key or a password.")), el("div", {}, again));
 }
 async function memoPanel() {
   const g = CONFIG.gifts.keeper; play("leave");
-  await panel("Etched for your eyes only", el("div", { className: "big" }, bigItem(ITEM[g.toy], 112), para("Inside the box: " + g.toyName + "."), el("p", { className: "memo", textContent: T(g.memo) }), para("The rune lit up because this one was etched for you. For anyone else it is just a stone.")));
+  await panel("A memo, for your eyes only", el("div", { className: "big" }, bigItem(ITEM[g.toy], 112), para("Inside the box: " + g.toyName + "."), el("p", { className: "memo", textContent: T(g.memo) }), para("The ribbon came loose because this one is addressed to you. For anyone else it is just a box.")));
 }
 const bigItem = (src, px) => { const c = copy(src); c.style.width = c.style.height = px + "px"; return c; };
 function peekView(id) { // the box, seen through by candlelight
   const c = paint(40, 40, (r, g) => {
-    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const d = Math.hypot(x - 20, y - 21) / 20; r(1 - d > bay(x, y) * .7 ? "#8f3a16" : "#151a22", x, y); }
-    r(K, 7, 12, 26, 25); r(C.giftWrap, 8, 13, 24, 23); r(lite(C.giftWrap, .25), 8, 13, 24, 2); for (let y = 14; y < 35; y++) for (let x = 9; x < 31; x++) { const d = Math.hypot(x - 20, y - 24.5) / 12; if (1.15 - d > bay(x, y) * .5) r(d < .75 ? "#ffe9a8" : "#ffbe5c", x, y); }
-    g.drawImage(ITEM[CONFIG.gifts[id].toy], 12, 17); r(K, 6, 7, 28, 6); r(lite(C.giftWrap, .3), 7, 8, 26, 1); r(lite(C.giftWrap, .1), 7, 9, 26, 3); for (let i = 0; i < 5; i++) { r(C.giftRibbon, 9 + i * 5, 9, 1, 3); r(C.giftRibbon, 10 + i * 5, 9 + i % 3); }
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const d = Math.hypot(x - 20, y - 21) / 20; r(1 - d > bay(x, y) * .7 ? "#8a4a3a" : "#33264a", x, y); }
+    r(K, 7, 12, 26, 25); r(C.giftWrap, 8, 13, 24, 23); for (let y = 14; y < 35; y++) for (let x = 9; x < 31; x++) { const d = Math.hypot(x - 20, y - 24.5) / 12; if (1.15 - d > bay(x, y) * .5) r(d < .75 ? "#ffe9a8" : "#ffbe5c", x, y); }
+    g.drawImage(ITEM[CONFIG.gifts[id].toy], 12, 17); r(C.giftRibbon, 12, 5, 6, 6); r(C.giftRibbon, 22, 5, 6, 6); r(K, 14, 7, 2, 2); r(K, 24, 7, 2, 2); r(C.giftRibbon, 17, 9, 6, 4); r(C.giftRibbon, 8, 13, 24, 1);
   }); return bigItem(c, 200);
 }
 async function peekPair(g, candle) {
   candle.used = true; g.seen = true; S.stage = "pair"; save(); hud(); play("leave");
-  await panel("By candlelight", el("div", { className: "big" }, peekView(g.id), el("p", { className: "memo", textContent: "Inside Marlow's box " + g.pair + ": " + CONFIG.gifts[g.id].toyName + "." }), para("The lid is still shut. The candle let you look, not touch.")));
+  await panel("By candlelight", el("div", { className: "big" }, peekView(g.id), el("p", { className: "memo", textContent: "Inside Marlow's box " + g.pair + ": " + CONFIG.gifts[g.id].toyName + "." }), para("The ribbon is still tied. The candle let you look, not touch.")));
   await talk(null, Q.candle.peeked);
 }
 async function peekStocking(id) {
   const c = S.candles.find(c => c.from === id && !c.used && !c.pair); c.used = true; save(); play("leave");
   const g = CONFIG.gifts[id];
-  await panel("By candlelight", el("div", { className: "big" }, peekView(id), para(V[id].name + " lent you this look: " + g.toyName + "."), S.marks[id] ? el("div", { className: "marks" }, slab(markOf(id), 5)) : null, el("p", { className: "memo", textContent: T(g.memo) }), para("Nothing was opened and nothing was changed.")));
+  await panel("By candlelight", el("div", { className: "big" }, peekView(id), para(V[id].name + " lent you this look: " + g.toyName + "."), el("p", { className: "memo", textContent: T(g.memo) }), para("Nothing was unwrapped and nothing was changed.")));
 }
 async function proofGame() {
   const mine = shuffle(S.left).slice(0, 3);
   for (let round = 0; round < 3; round++) {
     const ok = await new Promise(res => {
-      const want = mine[round], hint = para("Which of your halves lines up with the cuts?"), gap = el("div", { className: "gap" });
+      const want = mine[round], hint = para("Which of your halves completes the snowflake?"), gap = el("div", { className: "gap" });
       hint.setAttribute("role", "status");
-      const picks = shuffle(mine).map((id, i) => { const b = el("button", { className: "pick", ariaLabel: "Your seal half " + (i + 1) }, flake(stampSeed(id), "right")); b.onclick = () => {
+      const picks = shuffle(mine).map((id, i) => { const b = el("button", { className: "pick", ariaLabel: "Your stamp half " + (i + 1) }, flake(stampSeed(id), "right")); b.onclick = () => {
         if (gap.dataset.ok) return;
-        if (id !== want) { b.classList.add("no"); play("no"); hint.textContent = "The cuts do not meet. Try another half."; return; }
+        if (id !== want) { b.classList.add("no"); play("no"); hint.textContent = "The arms do not meet. Try another half."; return; }
         gap.dataset.ok = 1; gap.replaceWith(flake(stampSeed(id), "right")); play("win"); hint.textContent = "A perfect match."; setTimeout(() => res(true), 900);
       }; return b; });
       panel("Proof " + (round + 1) + " of 3", el("div", { className: "big" }, para("Tansy's half, and yours"), el("div", { className: "half" }, flake(stampSeed(want), "left"), gap), hint, el("div", { className: "picks" }, picks),
-        el("div", { className: "facts" }, el("b", { textContent: "A gift was etched" }), "Tansy checks this", el("b", { textContent: "Which house" }), "stays secret", el("b", { textContent: "What was inside" }), "stays secret"))).then(() => res(false));
+        el("div", { className: "facts" }, el("b", { textContent: "A gift was left" }), "Tansy checks this", el("b", { textContent: "Which house" }), "stays secret", el("b", { textContent: "What was inside" }), "stays secret"))).then(() => res(false));
     });
     if (!ok) return false;
   }
@@ -771,76 +731,13 @@ async function wishPanel() {
 }
 async function answerPanel() {
   const w = CONFIG.wishes; play("leave"); S.answered = true; save(); hud();
-  await panel("A letter from Santa", el("div", { className: "big" }, bigSprite(SPR.santa.down[0], 5), para("Sealed with a candy cane sticker. It is addressed to you, so only you can read it."), S.wishes.map((t, i) => el("div", { className: "memo" }, el("p", { textContent: "You wished: " + t, style: "color:var(--gold);overflow-wrap:anywhere" }), el("p", { textContent: T(w.replies[i % w.replies.length]) })))));
+  await panel("A letter from Santa", el("div", { className: "big" }, bigSprite(SPR.santa.down[0], 5), para("Sealed with a candy cane sticker. It is addressed to you, so only you can read it."), S.wishes.map((t, i) => el("div", { className: "memo" }, el("p", { textContent: "You wished: " + t, style: "color:var(--berry);overflow-wrap:anywhere" }), el("p", { textContent: T(w.replies[i % w.replies.length]) })))));
 }
 const mailWaiting = () => S.stage === "done" && S.wishes.length > 0 && !S.answered;
 function ledgerPanel() {
-  return panel("The etching stone", para("Anyone can read this stone. It says that gifts were etched, and nothing else."),
-    S.ledger.length ? el("table", { className: "led" }, el("tr", {}, ["When", "From", "To", "Mark"].map(t => el("th", { textContent: t }))), S.ledger.map((b, i) => el("tr", {}, ["Snowfall " + b, "hidden", "hidden"].map(t => el("td", { textContent: t })), el("td", {}, slab(sealed(i), 3))))) : para("No gifts yet tonight."), S.wishes.length ? para("Letters to Santa: " + S.wishes.length + ", all sealed.") : null);
+  return panel("The village ledger", para("Anyone can read this board. It says that gifts were left, and nothing else."),
+    S.ledger.length ? el("table", { className: "led" }, el("tr", {}, ["When", "From", "To", "Memo"].map(t => el("th", { textContent: t }))), S.ledger.map(b => el("tr", {}, ["Snowfall " + b, "hidden", "hidden", "sealed"].map(t => el("td", { textContent: t }))))) : para("No gifts yet tonight."), S.wishes.length ? para("Letters to Santa: " + S.wishes.length + ", all sealed.") : null);
 }
-
-/* ---------- etching: carve a mark, then seal it ---------- */
-const EN = 12, noMark = () => Array(EN * EN).fill(0);
-function guideOf(n) { const m = noMark(); glyph((x, y) => { for (const [a, b] of [[0, 0], [1, 0]]) if (x + a < EN && y < EN) m[y * EN + x + a] = 1; }, n, 2, 1, 1.25); return m; }
-function slab(mark, k, guide, hot = 1, cursor = -1) { // the stone, drawn k pixels to a cell
-  return paint(EN * k, EN * k, r => {
-    for (let y = 0; y < EN * k; y++) for (let x = 0; x < EN * k; x++) r(hash(x * 7 + "," + y * 13) % 9 ? "#56616e" : "#4c5662", x, y);
-    for (let j = 0; j < EN; j++) for (let i = 0; i < EN; i++) { const n = j * EN + i, x = i * k, y = j * k;
-      if (guide && guide[n] && !mark[n]) r("#6b7784", x + 1, y + 1, k - 2, k - 2);
-      if (mark[n]) { r("#2a1610", x, y, k, k); r(hot ? C.ember : "#2f363f", x + 1, y + 1, k - 1, k - 1); if (hot) r("#ffd27a", x + 1, y + 1, k - 2, k - 2); }
-      if (n === cursor) { r("#fff", x, y, k, 1); r("#fff", x, y + k - 1, k, 1); r("#fff", x, y, 1, k); r("#fff", x + k - 1, y, 1, k); } }
-  });
-}
-const markOf = id => (S.marks[id] || "").padEnd(EN * EN, "0").split("").map(Number);
-function sealed(n) { const m = noMark(); for (let y = 1; y < EN - 1; y++) for (let x = 1; x < EN - 1; x++) if (hash("sealed" + S.seed + "/" + n + "/" + x * 31 + "/" + y * 17) % 100 < 46) m[y * EN + x] = 1; return m; } // what everyone else sees: made from the order alone, never from the mark
-const TUNE = SONGS[0].tune.split(" ").map(n => parseInt(n) + 12); // each strike plays the next note of Jingle Bells
-function chip(n) { if (!AC || muted) return; const t = AC.currentTime; note(mid(TUNE[n % TUNE.length]), t, .5, .2, "triangle"); note(mid(TUNE[n % TUNE.length] + 12), t, .3, .08); hiss(t, 5200, .05, .22, fxBus); if (n % 4 === 0) shake(1, .2); }
-async function etchPanel(id) { // resolves true once the gift is etched and sealed
-  let m = S.draftMark ? [...S.draftMark].map(Number) : noMark(), n = 0, cur = -1, down = false, val = 1, sealedIt = false, timer = 0;
-  const guide = guideOf(hash("guide" + S.seed + id)), who = V[id].name, cv2 = el("canvas", { className: "slab", tabIndex: 0, width: EN * 8, height: EN * 8 }), hint = para("");
-  cv2.setAttribute("role", "img"); hint.setAttribute("role", "status");
-  const count = () => m.reduce((a, b) => a + b, 0);
-  const show = () => { cv2.getContext("2d").drawImage(slab(m, 8, guide, 1, cur), 0, 0); const c = count(); cv2.setAttribute("aria-label", "Stone to carve. " + c + " cuts so far. Arrow keys move, Space carves."); go.disabled = c < 4; hint.textContent = c < 4 ? (touch ? "Drag your finger to carve. Follow the faint lines, or make your own mark." : "Drag to carve. Follow the faint lines, or make your own mark.") : "Lovely. Seal it when you are happy with it."; };
-  const cut = (i, v) => { if (i < 0 || m[i] === v) return; m[i] = v; if (v) chip(n++); S.draftMark = m.join(""); show(); };
-  const cell = e => { const b = cv2.getBoundingClientRect(), x = Math.floor((e.clientX - b.left) / b.width * EN), y = Math.floor((e.clientY - b.top) / b.height * EN); return x < 0 || y < 0 || x >= EN || y >= EN ? -1 : y * EN + x; };
-  let lastCell = -1;
-  cv2.onpointerdown = e => { clearInterval(timer); down = true; cur = -1; const i = cell(e); val = i >= 0 && m[i] ? 0 : 1; lastCell = i; cut(i, val); try { cv2.setPointerCapture(e.pointerId); } catch { } e.preventDefault(); };
-  cv2.onpointermove = e => { if (!down) return; const i = cell(e); if (i < 0) { lastCell = -1; return; } if (lastCell >= 0) stroke((x, y) => cut(y * EN + x, val), lastCell % EN, lastCell / EN | 0, i % EN, i / EN | 0); else cut(i, val); lastCell = i; };
-  cv2.onpointerup = cv2.onpointercancel = () => { down = false; save(); };
-  cv2.onkeydown = e => { const d = { ArrowUp: -EN, ArrowDown: EN, ArrowLeft: -1, ArrowRight: 1 }[e.code]; if (d) { e.preventDefault(); if (cur < 0) cur = EN * 5 + 5; else { const t = cur + d; if (t >= 0 && t < EN * EN && (Math.abs(d) > 1 || (t / EN | 0) === (cur / EN | 0))) cur = t; } show(); } else if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); if (cur >= 0) cut(cur, m[cur] ? 0 : 1); } };
-  const auto = el("button", { className: "btn", textContent: "Carve the faint one", onclick: () => { clearInterval(timer); m = noMark(); const todo = guide.flatMap((g, i) => g ? [i] : []); if (calm) { todo.forEach(i => m[i] = 1); S.draftMark = m.join(""); show(); return; } timer = setInterval(() => { if (!todo.length || !cv2.isConnected) return clearInterval(timer); cut(todo.shift(), 1); }, 55); } });
-  const wipe = el("button", { className: "btn", textContent: "Smooth it over", onclick: () => { clearInterval(timer); m = noMark(); S.draftMark = ""; n = 0; show(); } });
-  const go = el("button", { className: "btn main", textContent: "Seal it", onclick: () => {
-    clearInterval(timer); if (count() < 4) return; sealedIt = true; S.marks[id] = m.join(""); S.draftMark = ""; play("leave");
-    const fig = (c, t) => el("figure", {}, c, el("figcaption", { textContent: t })), done = el("button", { className: "btn main", textContent: "Leave the gift", onclick: closePanel });
-    $("ph").textContent = "Etched and sealed"; $("body").replaceChildren(el("div", { className: "big" }, el("div", { className: "two" }, fig(slab(m, 8), "What " + who + " sees"), fig(slab(sealed(S.left.length), 8), "What everyone else sees")), para("The same stone. Only the right person can read it."), done)); done.focus({ preventScroll: true });
-  } });
-  const wait_ = panel("Etch a gift for " + who, el("div", { className: "big" }, cv2, hint, el("div", { className: "row2" }, auto, wipe, go)));
-  show(); if (!touch) cv2.focus({ preventScroll: true }); await wait_; clearInterval(timer); save(); return sealedIt;
-}
-
-/* ---------- rewards: Embers are counted from what you did tonight ---------- */
-const RW = CONFIG.rewards;
-const embers = () => S.left.length * RW.gift + S.found.filter(id => S.left.includes(id)).length * RW.lost + (at("bell") ? RW.proof : 0) + (S.stage === "done" ? RW.midnight : 0);
-function solAddress(t) { // a public address is exactly 32 bytes in base58
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t)) return false;
-  let n = 0n; for (const c of t) n = n * 58n + BigInt("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".indexOf(c));
-  let len = 0; while (n > 0n) { n >>= 8n; len++; } return len + /^1*/.exec(t)[0].length === 32;
-}
-function claimPanel() {
-  const ready = S.stage === "done", box = el("textarea", { id: "addr", rows: 2, maxLength: 200, placeholder: "Your public Solana address", autocomplete: "off", spellcheck: false }), hint = para("Public address only. Never type a seed phrase or private key here, or anywhere else.");
-  box.setAttribute("aria-label", "Your public Solana address"); hint.setAttribute("role", "status");
-  const go = el("button", { className: "btn main", textContent: "Check address", onclick: () => {
-    const t = box.value.trim();
-    if (/\s/.test(t) || t.length > 44) { box.value = ""; hint.textContent = "Stop. That looks like a seed phrase or private key, so it was erased. Never share those with anyone."; play("no"); return; }
-    if (!solAddress(t)) { hint.textContent = "That is not a valid Solana address. Copy it again from your wallet."; play("no"); return; }
-    hint.textContent = "Address looks right. Claims open after launch, so nothing was saved or sent today. Come back with it then."; play("win");
-  } });
-  return panel("Claim ETCHY", el("div", { className: "big" }, el("b", { textContent: embers() + " Embers", style: "font-size:44px;color:var(--gold)" }), para("ETCHY claims open after launch. Keep your Embers glowing.")),
-    sec("How you earn Embers", el("ul", {}, [RW.gift + " for each gift you etch", RW.lost + " more for each lost gift you deliver", RW.proof + " for proving your kindness", RW.midnight + " for ringing in midnight"].map(t => el("li", { textContent: t })))),
-    ready ? sec("Where should it go?", box, hint, go) : para("Ring the midnight bell to unlock your claim."), para(RW.terms));
-}
-const claimBtn = () => RW.show ? el("button", { className: "btn", textContent: "Embers: " + embers() + ". Claim ETCHY", onclick: claimPanel }) : null;
 
 /* ---------- things you can interact with ---------- */
 function things() {
@@ -848,15 +745,15 @@ function things() {
   for (const id in folk) a.push({ x: folk[id].x, y: folk[id].y, tall: 22, label: "Talk to " + V[id].name, act: () => chat(id) });
   for (const id in HOUSES) { const [x, y] = HOUSES[id]; a.push({ x: x + 53, y: y + 5, tall: 26, sock: id, label: id === "keeper" ? "Your stocking" : V[id].name + "'s stocking", act: () => stocking(id) }); }
   if (S.stage === "pickup") a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 32, label: "Pick up the gift", act: firstGift });
-  else a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 28, label: "Look at the sleigh", act: () => talk(null, S.stage === "meet" ? "Santa's sleigh, with one plain stone box on it. Better ask Elder Juniper first." : "Santa's sleigh is empty. A few boxes must have slid off on the way here.") });
+  else a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 28, label: "Look at the sleigh", act: () => talk(null, S.stage === "meet" ? "Santa's sleigh, with one plain box on it. Better ask Elder Juniper first." : "Santa's sleigh is empty. A few boxes must have slid off on the way here.") });
   a.push({ x: BELL[0], y: BELL[1] + 4, tall: 40, r: 26, label: S.stage === "bell" ? "Ring the midnight bell" : "Look at the bell", act: bell });
-  a.push({ x: BOARD[0], y: BOARD[1] + 4, tall: 30, label: "Read the etching stone", act: ledgerPanel });
+  a.push({ x: BOARD[0], y: BOARD[1] + 4, tall: 30, label: "Read the village ledger", act: ledgerPanel });
   a.push({ x: SNOWMAN_AT[0], y: SNOWMAN_AT[1] + 3, tall: 34, label: "Look at the snowman", act: () => talk(null, ["It is a small, hopeful lump of snow.", "The snowman has a tummy now.", "The snowman is nearly somebody.", "The snowman has a face, and it approves of you.", "A complete snowman, hat and all. It saw everything tonight. It is made of snow, so it will never tell."][man()]) });
   a.push({ x: CAT[0], y: CAT[1] + 3, tall: 12, label: "Pet the cat", act: () => talk(null, "The cat knows who sent every gift in {village}. The cat purrs and says nothing.") });
   a.push({ x: MAIL[0], y: MAIL[1] + 3, tall: 30, r: 20, label: "Write to Santa", act: wishPanel });
   a.push({ x: SIGN[0], y: SIGN[1] + 3, tall: 24, label: "Read the sign", act: () => talk(null, "Welcome to {village}. Please wipe your boots and keep your secrets.") });
   for (const id of lost()) a.push({ x: LOSTAT[id][0], y: LOSTAT[id][1], tall: 14, label: "Pick up the lost gift", act: () => pickLost(id) });
-  if (S.stage === "done" && !P.sled) a.push({ x: GIFT_AT[0], y: GIFT_AT[1] + 4, tall: 40, r: 32, label: S.shared === "sled" ? "Ride the sled" : "Touch the runestone", act: shared });
+  if (S.stage === "done" && !P.sled) a.push({ x: GIFT_AT[0], y: GIFT_AT[1] + 4, tall: 40, r: 32, label: S.shared === "sled" ? "Ride the sled" : "Shake the snow globe", act: shared });
   if (P.sled) a.push({ x: P.x, y: P.y, tall: 0, r: 1, label: "Hop off the sled", act: () => { P.sled = false; } });
   return a;
 }
@@ -903,7 +800,7 @@ async function chat(id) {
   return talk(id, v.before);
 }
 async function firstGift() { S.gifts.push({ id: "pip" }); play("pick"); setStage("deliver"); await talk(null, Q.shielded.pickup); }
-async function pickLost(id) { S.found.push(id); S.gifts.push({ id }); play("pick"); save(); hud(); await talk(null, "You brush the snow off a plain stone box. A faint scratch, which only you can read, says it is for " + V[id].name + "."); }
+async function pickLost(id) { S.found.push(id); S.gifts.push({ id }); play("pick"); save(); hud(); await talk(null, "You brush the snow off a plain wrapped box. The keeper's mark, which only you can read, says it is for " + V[id].name + "."); }
 async function stocking(id) {
   if (id === "keeper") {
     if (S.stage === "memo") { await memoPanel(); S.memos.push("keeper"); setStage("candle"); return; }
@@ -912,9 +809,9 @@ async function stocking(id) {
   }
   const name = V[id].name;
   if (S.left.includes(id)) {
-    const c = S.candles.some(c => c.from === id && !c.used && !c.pair), opts = ["Try the lid", ...(c ? ["Hold up " + name + "'s candle"] : []), "Leave it be"];
-    const n = await line(null, "A sealed stone box in " + name + "'s stocking. You cannot tell who etched it or what is inside.", opts);
-    if (n === 0) { play("no"); return talk(null, "The lid will not budge. It only opens for " + name + "."); }
+    const c = S.candles.some(c => c.from === id && !c.used && !c.pair), opts = ["Try the ribbon", ...(c ? ["Hold up " + name + "'s candle"] : []), "Leave it be"];
+    const n = await line(null, "A plain wrapped box in " + name + "'s stocking. You cannot tell who sent it or what is inside.", opts);
+    if (n === 0) { play("no"); return talk(null, "The ribbon will not budge. It only opens for " + name + "."); }
     if (c && n === 1) return peekStocking(id);
     return;
   }
@@ -923,12 +820,11 @@ async function stocking(id) {
   const g = S.gifts[n]; if (!g) return;
   if (g.pair && S.stage === "peek") return talk(null, Q.candle.notYet);
   if (g.id !== id) { play("no"); return talk(null, Q.candle.wrong); }
-  if (!await etchPanel(id)) return;
-  S.gifts.splice(S.gifts.indexOf(g), 1); S.left.push(id); S.ledger.push(S.blocks); play("leave"); sparkle(HOUSES[id][0] + 53, HOUSES[id][1] - 12, 16); save(); hud();
-  toast("New rune seal", flake(stampSeed(id)));
+  S.gifts.splice(n, 1); S.left.push(id); S.ledger.push(S.blocks); play("leave"); sparkle(HOUSES[id][0] + 53, HOUSES[id][1] - 12, 16); save(); hud();
+  toast("New snowflake stamp", flake(stampSeed(id)));
   if (S.stage === "deliver" && id === "pip") { await talk(null, Q.shielded.deliver); setStage("memo"); await talk(null, Q.shielded.memoHint); }
   else if (S.stage === "pair" && !S.gifts.some(g => g.pair)) { setStage("proof"); await talk(null, Q.candle.done); }
-  else await talk(null, "The box settles in, and one more rune lights up in the square. Nobody can tell whose.");
+  else await talk(null, "The box settles in. Just another plain wrapped box, as far as anyone can tell.");
 }
 async function bell() {
   if (S.stage === "done") { play("bell"); return; }
@@ -945,13 +841,13 @@ async function midnight(kind) {
   reveal = 1; play("win"); burst = 14; sparkle(352, 142, 50); await wait(1200); sparkle(GIFT_AT[0], GIFT_AT[1] - 16, 40); play("leave"); await wait(900);
   for (const id in folk) folk[id].dir = "down"; save();
   await talk("juniper", Q.bell.reveal); hud(); mode = "panel";
-  await panel("Merry Zecmas, Etcher", el("div", { className: "big" }, bigSprite(PROP[kind], 4),
-    el("div", { className: "facts" }, el("b", { textContent: "Everyone knows" }), kind === "sled" ? "there is a new sled" : "there is a great runestone", el("b", { textContent: "Gifts you etched" }), S.left.length + " of 6", el("b", { textContent: "Snowfalls" }), String(S.blocks), el("b", { textContent: "Who sent them" }), "still a secret"),
-    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), Object.keys(S.marks).length ? el("div", {}, para("Your marks tonight. Only you are seeing this."), el("div", { className: "marks" }, Object.keys(S.marks).map(id => slab(markOf(id), 5)))) : null, el("p", { className: "note", textContent: CONFIG.note }), claimBtn(), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
+  await panel("Merry Zecmas, Keeper", el("div", { className: "big" }, bigSprite(PROP[kind], 4),
+    el("div", { className: "facts" }, el("b", { textContent: "Everyone knows" }), kind === "sled" ? "there is a new sled" : "there is a giant snow globe", el("b", { textContent: "Gifts you left" }), S.left.length + " of 6", el("b", { textContent: "Snowfalls" }), String(S.blocks), el("b", { textContent: "Who sent them" }), "still a secret"),
+    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), el("p", { className: "note", textContent: CONFIG.note }), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
   camT = null; $("hud").hidden = false; save();
 }
 const bigSprite = (c, k) => { const d = copy(c); d.style.width = c.width * k + "px"; d.style.height = c.height * k + "px"; return d; };
-async function shared() { if (S.shared === "sled") { P.sled = true; P.path = null; play("win"); toast("Wheee! The sled is faster than boots"); } else { burst = 10; sparkle(GIFT_AT[0], GIFT_AT[1] - 26, 40); play("snow"); await talk(null, "You lay a hand on the runestone. Every mark in the village hums back, just for a moment. None of them says a name."); } }
+async function shared() { if (S.shared === "sled") { P.sled = true; P.path = null; play("win"); toast("Wheee! The sled is faster than boots"); } else { burst = 10; sparkle(GIFT_AT[0], GIFT_AT[1] - 26, 40); play("snow"); await talk(null, "You give the globe a shake. Inside, tiny snow falls on a tiny {village}. Then you look up."); } }
 
 /* ---------- HUD ---------- */
 function goal() {
@@ -967,10 +863,9 @@ function hud() {
   $("snd").replaceChildren(copy(muted ? ITEM.off : ITEM.on)); $("snd").ariaLabel = muted ? "Turn sound on" : "Turn sound off";
   const m = 20 * 60 + Math.min(S.blocks, 23) * 10; $("time").textContent = S.stage === "done" ? "Midnight" : (m / 60 | 0) - 12 + ":" + String(m % 60).padStart(2, "0") + " PM"; $("blk").textContent = "Snowfall " + S.blocks;
 }
-const snowIcon = paint(17, 17, r => { for (let i = 1; i < 16; i++) { r("#dff5ff", 8, i); r("#dff5ff", i, 8); if (i > 2 && i < 14) { r("#a5d2ea", i, i); r("#a5d2ea", 16 - i, i); } } });
 function snowfall() {
   S.t = 0; const had = lost().length; S.blocks++; burst = 9; prints = []; play("snow"); hud(); save();
-  toast("Snowfall " + S.blocks + (lost().length > had ? ". Something glitters in the fresh snow." : S.blocks < 5 ? ". The snowman grows and the lights burn brighter." : ". The village lights burn a little brighter."), snowIcon);
+  toast("Snowfall " + S.blocks + (lost().length > had ? ". Something glitters in the fresh snow." : S.blocks < 5 ? ". The snowman grows and the lights burn brighter." : ". The village lights burn a little brighter."), flake("block-" + S.blocks));
 }
 
 /* ---------- input ---------- */
@@ -1062,22 +957,20 @@ function draw() {
   const vx = view.x = Math.round(W >= MW ? (MW - W) / 2 : clamp(cam.x - W / 2, 0, MW - W)), vy = view.y = Math.round(H >= MH ? (MH - H) / 2 : clamp(cam.y - H / 2, 0, MH - H));
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.snowShade; ctx.fillRect(0, 0, W, H); ctx.translate(-vx, -vy);
   const g = ctx, img = (c, x, y) => g.drawImage(c, Math.round(x), Math.round(y)), box = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-  const shadow = (x, y, w) => { g.fillStyle = "#1a243055"; g.fillRect(Math.round(x - w / 2), y - 1, w, 3); g.fillRect(Math.round(x - w / 2) + 2, y - 2, w - 4, 5); };
+  const shadow = (x, y, w) => { g.fillStyle = "#4b558f55"; g.fillRect(Math.round(x - w / 2), y - 1, w, 3); g.fillRect(Math.round(x - w / 2) + 2, y - 2, w - 4, 5); };
   img(ground, 0, 0);
-  for (const [x, y] of prints) box("#5b707c88", x, y, 2, 2);
-  { const n = ringLit(); RING.forEach(([x, y], i) => { const k = RANK[i], lit = k < n; img(FLAG[i][+lit], x - 9, y - 7); }); }
+  for (const [x, y] of prints) box("#8f9cc966", x, y, 2, 2);
   // fresh drifts pile up as the night goes on
   const depth = Math.min(S.blocks, 14); for (let i = 0; i < depth * 5; i++) { const x = hash("d" + i) % 660 + 20, y = hash("e" + i * 3) % 440 + 90; if (Math.hypot((x - 352) / 124, (y - 272) / 84) < 1 || inPond(x, y) < 1.3) continue; box("#f7faff", x, y, 12, 3); box("#f7faff", x + 2, y - 1, 7, 1); box(C.snowShade, x + 1, y + 3, 11, 1); }
   const q = [], put = (y, fn) => q.push([y, fn]);
   const lights = []; // [x, y, sprite, strength]
   const spots = [];  // small areas shown at full colour
   const onscreen = (x, y, r) => x > vx - r && x < vx + W + r && y > vy - r && y < vy + H + r;
-  { const n = ringLit(); RING.forEach(([x, y], i) => { if (RANK[i] < n) { lights.push([x, y, L.small, .7]); spots.push([x - 4, y - 5, 9, 10]); } }); }
   for (const id in HOUSES) {
     const [x, y] = HOUSES[id]; if (!onscreen(x + 40, y - 40, 100)) continue;
     put(y, () => {
-      box("#1a243055", x - 4, y - 2, 90, 5); img(HSPR[id], x - 8, y - 100); img(SOCK[+(S.left.includes(id) || id === "keeper" && (S.stage === "memo" || mailWaiting()))], x + 50, y - 24);
-      const n = 13, on = Math.round(n * clamp(glow * 1.1, 0, 1)); for (let i = 0; i < n; i++) { const bx = x - 2 + i * 7, by = y - 33 + (i % 2); if (i > 4 && i < 8) continue; const lit = (i * 5) % n < on && (calm || Math.sin(now * 2 + i * 2.3 + x) > -.7); box(K, bx, by - 1, 2, 1); box(lit ? C.bulbs[i % 5] : "#4a535e", bx, by, 2, 2); if (lit) spots.push([bx - 1, by - 1, 4, 4]); }
+      box("#4b558f44", x - 4, y - 2, 90, 5); img(HSPR[id], x - 8, y - 100); img(SOCK[+(S.left.includes(id) || id === "keeper" && (S.stage === "memo" || mailWaiting()))], x + 50, y - 24);
+      const n = 13, on = Math.round(n * clamp(glow * 1.1, 0, 1)); for (let i = 0; i < n; i++) { const bx = x - 2 + i * 7, by = y - 33 + (i % 2); if (i > 4 && i < 8) continue; const lit = (i * 5) % n < on && (calm || Math.sin(now * 2 + i * 2.3 + x) > -.7); box(K, bx, by - 1, 2, 1); box(lit ? C.bulbs[i % 5] : "#6e678c", bx, by, 2, 2); if (lit) spots.push([bx - 1, by - 1, 4, 4]); }
     });
     spots.push([x + 6, y - 27, 15, 15], [x + 60, y - 27, 15, 15], [x + 34, y - 50, 12, 12]);
     lights.push([x + 14, y - 6, L.mid, .75 * glow + .2], [x + 67, y - 6, L.mid, .75 * glow + .2]);
@@ -1085,11 +978,11 @@ function draw() {
   }
   for (const [x, y, k] of pines) if (onscreen(x, y - 15, 40)) put(y, () => { shadow(x, y, 16); img(PINES[k], x - PINES[k].width / 2, y - PINES[k].height + 3); });
   for (const [x, y] of LAMPS) if (onscreen(x, y, 80)) { put(y, () => { shadow(x, y, 10); img(PROP.lamp, x - 5, y - 39); }); lights.push([x, y - 22, L.mid, .55 + glow * .55]); spots.push([x - 4, y - 36, 9, 9]); }
-  for (const [a, b] of WIRES) { const [x1, y1] = LAMPS[a], [x2, y2] = LAMPS[b], n = Math.round((x2 - x1) / 8); put(y1 + (a ? 0 : -8), () => { for (let i = 0; i <= n * 8; i++) { const t = i / (n * 8); box("#2b323c", x1 + (x2 - x1) * t, y1 - 34 + Math.sin(t * Math.PI) * 9); } for (let i = 1; i < n; i++) { const t = i / n, x = x1 + (x2 - x1) * t, y = y1 - 33 + Math.sin(t * Math.PI) * 9, lit = (i * 7) % n < n * clamp(glow * 1.15, 0, 1); box(lit ? C.bulbs[i % 5] : "#4a535e", x - 1, y, 2, 3); if (lit) spots.push([Math.round(x) - 2, Math.round(y) - 1, 4, 5]); } }); }
+  for (const [a, b] of WIRES) { const [x1, y1] = LAMPS[a], [x2, y2] = LAMPS[b], n = Math.round((x2 - x1) / 8); put(y1 + (a ? 0 : -8), () => { for (let i = 0; i <= n * 8; i++) { const t = i / (n * 8); box("#4a4470", x1 + (x2 - x1) * t, y1 - 34 + Math.sin(t * Math.PI) * 9); } for (let i = 1; i < n; i++) { const t = i / n, x = x1 + (x2 - x1) * t, y = y1 - 33 + Math.sin(t * Math.PI) * 9, lit = (i * 7) % n < n * clamp(glow * 1.15, 0, 1); box(lit ? C.bulbs[i % 5] : "#6e678c", x - 1, y, 2, 3); if (lit) spots.push([Math.round(x) - 2, Math.round(y) - 1, 4, 5]); } }); }
   put(TREE.y, () => { // the village tree
-    const bx = TREE.x - BIG.width / 2, by = TREE.y - BIG.height + 4; g.fillStyle = "#1a243055"; g.beginPath(); g.ellipse(TREE.x, TREE.y, 44, 11, 0, 0, 7); g.fill(); img(BIG, bx, by);
+    const bx = TREE.x - BIG.width / 2, by = TREE.y - BIG.height + 4; g.fillStyle = "#4b558f55"; g.beginPath(); g.ellipse(TREE.x, TREE.y, 44, 11, 0, 0, 7); g.fill(); img(BIG, bx, by);
     const B = BIG.bulbs, frac = S.stage === "done" ? reveal : clamp(S.blocks * .06 + .1, 0, .6);
-    B.forEach(([x, y], i) => { const lit = S.stage === "done" ? 1 - (y / BIG.height) <= frac : hash("b" + i) % 100 < frac * 100, tw = calm || Math.sin(now * 3 + i * 1.9) > -.75; const c = lit && tw ? C.bulbs[i % 5] : "#44575c"; box(c, bx + x - 1, by + y, 3, 3); if (lit && tw) { box("#fffbe8", bx + x - 1, by + y, 1, 1); spots.push([Math.round(bx + x) - 2, Math.round(by + y) - 1, 5, 5]); } });
+    B.forEach(([x, y], i) => { const lit = S.stage === "done" ? 1 - (y / BIG.height) <= frac : hash("b" + i) % 100 < frac * 100, tw = calm || Math.sin(now * 3 + i * 1.9) > -.75; const c = lit && tw ? C.bulbs[i % 5] : "#77719c"; box(c, bx + x - 1, by + y, 3, 3); if (lit && tw) { box("#fffbe8", bx + x - 1, by + y, 1, 1); spots.push([Math.round(bx + x) - 2, Math.round(by + y) - 1, 5, 5]); } });
     S.wishes.forEach((_, i) => { const [a, b] = [[-10, 88], [13, 70], [-6, 54], [9, 36], [22, 98]][i % 5]; g.drawImage(ITEM.star, TREE.x + a - 6, by + b, 12, 12); spots.push([TREE.x + a - 5, by + b + 3, 10, 5], [TREE.x + a - 2, by + b, 4, 11]); });
     const full = S.stage === "done" && reveal >= 1; g.globalAlpha = full ? 1 : .75; g.drawImage(ITEM.star, TREE.x - 9, by - 11, 18, 18); g.globalAlpha = 1; if (full) for (const [a, b, w, h] of [[-2, -11, 4, 17], [-9, -5, 18, 4], [-5, -7, 10, 11], [-7, 1, 14, 5]]) spots.push([TREE.x + a, by + b, w, h]);
   });
@@ -1114,13 +1007,12 @@ function draw() {
   q.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
 
   // night: multiply the scene by a dithered light map
-  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.fillStyle = mix(C.night, "#33506e", S.stage === "done" ? .15 : clamp(S.blocks / 24, 0, .7)); lx.fillRect(0, 0, W, H); lx.translate(-vx, -vy);
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.fillStyle = mix(C.night, "#4a4f96", S.stage === "done" ? .15 : clamp(S.blocks / 24, 0, .7)); lx.fillRect(0, 0, W, H); lx.translate(-vx, -vy);
   for (const [x, y, s, a] of lights) { let k = a * (calm ? 1 : 1 + Math.sin(now * 5 + x) * .025); for (; k > 0; k -= 1) { lx.globalAlpha = Math.min(1, k); lx.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); } }
   lx.globalAlpha = .85; lx.fillStyle = "#fff"; for (const [x, y, w, h] of spots) lx.fillRect(x, y, w, h);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "multiply"; g.drawImage(lm, 0, 0); g.globalCompositeOperation = "lighter"; g.translate(-vx, -vy);
   for (const [x, y, s, a] of lights) if (s === L.mid) { g.globalAlpha = .1 * a; g.drawImage(L.small, Math.round(x - 34), Math.round(y - 34)); }
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-  { const p = calm ? 0 : now, k = S.stage === "done" ? .2 + reveal * .1 : .15; g.globalCompositeOperation = "lighter"; for (const [sx, sy, a] of [[6, 2.5, k], [-4, 1.5, k * .7]]) { const ox = ((p * sx) % 704 + 704) % 704, oy = ((p * sy) % 560 + 560) % 560; g.globalAlpha = a * (.8 + .2 * Math.sin(p * .5 + sx)); for (const x of [ox - 704, ox]) for (const y of [oy - 560, oy]) g.drawImage(AURORA, Math.round(x), Math.round(y), 704, 560); } g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
   for (const s of sparks) box(s.c, s.x, s.y, s.t > .4 ? 2 : 1, s.t > .4 ? 2 : 1);
 
   if (fly !== null) { // Santa and two reindeer cross the sky
@@ -1146,7 +1038,7 @@ function draw() {
 
 /* ---------- start ---------- */
 function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; fly = camT = null; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
-const old = load(); $("tag").textContent = CONFIG.tagline; $("note").textContent = CONFIG.titleNote;
+const old = load(); $("tag").textContent = T("A snowy village, and a pocket full of secrets"); $("note").textContent = CONFIG.titleNote;
 if (old) { S = old; $("start").textContent = "Continue the night"; $("fresh").hidden = false; }
 $("start").onclick = begin; $("fresh").onclick = () => { S = newNight(); begin(); };
 placeFolk(); hud();
