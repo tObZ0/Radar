@@ -154,7 +154,7 @@ const CONFIG = {
 
   tagline: "Don't just send it. Etch it.",
   // Rewards. Keep open: false until prizes are funded and a claim server exists.
-  rewards: { show: true, open: false, gift: 10, lost: 5, proof: 20, midnight: 30, terms: "Prize pool, number of winners and end date: to be announced. Fan-made, not run by Etchy." },
+  rewards: { show: true, open: false, gift: 10, lost: 5, proof: 20, midnight: 30, terms: "Prize pool, number of winners and dates will be announced before claims open. Fan-made, not run by Etchy." },
 
   titleNote: "Inspired by privacy ideas",   // one line on the title screen
   note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash or Etchy.",
@@ -834,9 +834,9 @@ function claimPanel() {
     const t = box.value.trim();
     if (/\s/.test(t) || t.length > 44) { box.value = ""; hint.textContent = "Stop. That looks like a seed phrase or private key, so it was erased. Never share those with anyone."; play("no"); return; }
     if (!solAddress(t)) { hint.textContent = "That is not a valid Solana address. Copy it again from your wallet."; play("no"); return; }
-    hint.textContent = "Address looks right. Claims are not open yet, so nothing was saved or sent."; play("win");
+    hint.textContent = "Address looks right. Claims open after launch, so nothing was saved or sent today. Come back with it then."; play("win");
   } });
-  return panel("Claim ETCHY", el("div", { className: "big" }, el("b", { textContent: embers() + " Embers", style: "font-size:44px;color:var(--gold)" }), para("Claims are not open yet. This is a preview, and no tokens are promised.")),
+  return panel("Claim ETCHY", el("div", { className: "big" }, el("b", { textContent: embers() + " Embers", style: "font-size:44px;color:var(--gold)" }), para("ETCHY claims open after launch. Keep your Embers glowing.")),
     sec("How you earn Embers", el("ul", {}, [RW.gift + " for each gift you etch", RW.lost + " more for each lost gift you deliver", RW.proof + " for proving your kindness", RW.midnight + " for ringing in midnight"].map(t => el("li", { textContent: t })))),
     ready ? sec("Where should it go?", box, hint, go) : para("Ring the midnight bell to unlock your claim."), para(RW.terms));
 }
