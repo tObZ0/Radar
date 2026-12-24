@@ -15,6 +15,7 @@ A cozy pixel-art game about secret gifts, in one HTML file. It needs no build, i
 | World and interface colors | `colors` |
 | Villager names, outfits, houses, small talk | `villagers`, `keeperHouse`, `keeper` |
 | Toys and memos inside gifts | `gifts` |
+| Letters to Santa: ideas and replies | `wishes` |
 | Quest titles, objectives, dialogue | `quests` |
 
 Progress is saved in `localStorage`. Use Menu > Start a new night to reset it.

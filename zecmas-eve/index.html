@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zecmas Eve</title>
-<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is a secret gift keeper who leaves wrapped gifts in stockings, meets Santa, peeks with a viewing candle, proves kindness with snowflake stamps, and rings in a midnight tree lighting. A small Zelda-like or Stardew-like holiday adventure inspired by privacy ideas.">
+<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is a secret gift keeper who leaves wrapped gifts in stockings, meets Santa, peeks with a viewing candle, proves kindness with snowflake stamps, writes sealed wishes to Santa, and rings in a midnight tree lighting. A small Zelda-like or Stardew-like holiday adventure inspired by privacy ideas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
 <script>
@@ -141,6 +141,16 @@ const CONFIG = {
     lost: { title: "Lost in the snow", teaches: "Optional: three gifts that fell off the sleigh", step: "Each snowfall can uncover a lost gift. Look for sparkles" },
   },
 
+  // Letters to Santa. Wishes are kept in the player's own browser and never sent anywhere.
+  wishes: {
+    max: 5, length: 140,
+    ask: "Would you like to make a wish? I am the only one who will read it.",
+    ideas: ["A snow day tomorrow", "A quiet, cozy evening", "Good news for a friend", "A cat that likes me best"],
+    sealed: ["You seal the letter and drop it in. Only Santa can open it.", "A little gold star appears on the village tree. Everyone can see that somebody made a wish. Nobody can see what it was."],
+    full: "Your letters are all in Santa's bag. He is a fast reader, but he is only one Santa.",
+    replies: ["I read this one twice, then put it in my warmest pocket. I will see what I can do.", "A very good wish. I have told no one, not even the reindeer. They did ask.", "Some wishes take a little longer than one night. I have started on yours.", "I smiled so hard at this that my beard moved. Keep hoping for it.", "Wishes like this are why I still do the job. Leave it with me."],
+  },
+
   titleNote: "Inspired by privacy ideas",   // one line on the title screen
   note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash.",
 };
@@ -162,6 +172,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* title */
+textarea{display:block;width:100%;font:inherit;font-size:24px;color:var(--ink);background:#fffaf0;border:4px solid var(--ink);border-radius:0;padding:12px;resize:none}textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7vh 20px 24px;text-align:center;pointer-events:none;color:#fff}
 #title>*{pointer-events:auto}
 h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8ea;text-shadow:0 4px var(--berry),0 8px var(--berry),0 12px var(--ink),4px 12px var(--ink),-4px 12px var(--ink)}
@@ -458,6 +470,7 @@ const PROP = {
   globe: paint(44, 50, r => { r(K, 5, 38, 34, 12); r("#8a4f3a", 6, 39, 32, 10); r("#a5654a", 6, 39, 32, 3); r(C.gold, 14, 43, 16, 3); for (let y = 0; y < 40; y++) for (let x = 0; x < 44; x++) { const d = Math.hypot(x - 21.5, y - 20.5); if (d < 21) r(d > 19.5 ? K : y > 30 + Math.sin(x * .4) ? "#f7faff" : "#7fa6dc", x, y); } r("#fff", 9, 9, 3, 6); r("#fff", 12, 6, 4, 3); r("#b5475a", 11, 22, 10, 4); r("#ffcf6b", 13, 26, 6, 5); r("#f7faff", 11, 21, 10, 2); for (let i = 0; i < 13; i++) r(i % 4 === 3 ? "#f7faff" : C.treeLight, 29 - (i / 2 | 0), 17 + i, i + 1, 1); }),
   sled: paint(40, 22, r => { r(K, 0, 17, 38, 4); r("#c9cfe0", 1, 18, 36, 2); r(K, 34, 7, 5, 13); r("#c9cfe0", 35, 8, 3, 11); r(K, 6, 12, 3, 6); r(K, 28, 12, 3, 6); r(K, 1, 5, 35, 9); r(C.berry, 2, 6, 33, 7); r(lite(C.berry), 2, 6, 33, 2); r("#fff3de", 2, 9, 33, 1); r(C.gold, 14, 1, 10, 5); }),
   deer: paint(26, 26, r => { const c = "#a5704a"; r(K, 2, 11, 17, 9); r(c, 3, 12, 15, 7); r("#c9925f", 3, 12, 14, 2); r(K, 15, 6, 6, 10); r(c, 16, 7, 4, 8); r(K, 16, 4, 10, 7); r(c, 17, 5, 7, 5); r(K, 21, 6); r("#d8283f", 24, 7, 2, 2); r(K, 17, 0, 1, 4); r(K, 15, 1, 3, 1); r(K, 21, 0, 1, 4); r(K, 21, 1, 3, 1); r("#f7faff", 0, 11, 3, 3); r(C.berry, 9, 11, 2, 9); r(C.gold, 9, 18, 2, 2); r(K, 17, 18, 6, 2); r(K, 16, 20, 5, 2); r(K, 1, 19, 3, 3); r(K, 0, 22, 3, 2); r(K, 4, 19, 3, 5); }),
+  mail: paint(20, 32, r => { const b = C.berry; r(K, 8, 20, 4, 12); r("#8a5a3c", 9, 20, 2, 11); r(K, 1, 5, 18, 16); r(b, 2, 6, 16, 14); r(lite(b), 2, 6, 16, 2); r(dark(b), 15, 8, 3, 12); r(K, 5, 10, 10, 2); r("#fff8ea", 7, 8, 6, 3); r(C.gold, 9, 14, 2, 4); r(C.gold, 8, 15, 4, 2); r("#f7faff", 0, 2, 20, 4); r("#f7faff", 3, 1, 14, 1); r(C.snowShade, 0, 5, 20, 1); }),
   cat: paint(16, 12, r => { const c = "#e59a4a"; r(K, 0, 4, 14, 8); r(c, 1, 5, 12, 6); r(K, 9, 0, 7, 8); r(c, 10, 2, 5, 5); r(c, 10, 1); r(c, 14, 1); r(K, 11, 4); r(K, 14, 4); r("#fff3de", 12, 5, 2, 1); r("#b5642f", 3, 5, 1, 4); r("#b5642f", 6, 5, 1, 4); r("#fff3de", 1, 10, 4, 1); }),
   crates: paint(28, 26, r => { const b = (x, y) => { r(K, x, y, 14, 13); r("#a5704a", x + 1, y + 1, 12, 11); r("#7a4a35", x + 1, y + 6, 12, 1); r("#c9925f", x + 1, y + 1, 12, 1); }; b(0, 13); b(14, 13); b(7, 2); r("#f7faff", 7, 0, 14, 3); r("#f7faff", 0, 12, 7, 2); r("#f7faff", 21, 12, 7, 2); }),
   bench: paint(30, 16, r => { r(K, 0, 0, 30, 6); r("#a5704a", 1, 1, 28, 4); r(K, 0, 7, 30, 5); r("#c9925f", 1, 8, 28, 3); r(K, 2, 11, 3, 5); r(K, 25, 11, 3, 5); r("#f7faff", 3, 6, 20, 2); }),
@@ -476,10 +489,10 @@ const pines = [];
   for (let x = 4; x < MW; x += 17) { add(x + R() * 6, 14 + R() * 12); add(x + 8, 32 + R() * 8); if (Math.abs(x - 352) > 34) { add(x + R() * 6, 545 + R() * 10); add(x + 8 + R() * 6, 560 + R() * 14); } }
   for (let y = 46; y < 545; y += 19) { add(4 + R() * 9, y); add(MW - 12 + R() * 8, y); if (R() < .6) { add(22 + R() * 8, y + 8); add(MW - 30 + R() * 8, y + 8); } }
   for (const [x, y] of [[178, 96], [312, 98], [350, 86], [388, 96], [530, 100], [656, 118], [44, 210], [70, 222], [58, 366], [82, 384], [46, 430], [94, 500], [280, 500], [300, 516], [262, 516], [452, 520], [588, 500], [616, 516], [640, 470], [612, 440], [648, 392], [668, 356], [196, 196], [500, 178], [280, 400], [430, 412], [636, 214], [664, 236]]) add(x, y); }
-const SNOWMAN_AT = [236, 352], BELL = [420, 262], BOARD = [284, 250], SLEIGH = [470, 322], CAT = [190, 128], SIGN = [386, 512], GIFT_AT = [352, 306];
+const SNOWMAN_AT = [236, 352], BELL = [420, 262], BOARD = [284, 250], SLEIGH = [470, 322], CAT = [190, 128], SIGN = [386, 512], MAIL = [531, 321], GIFT_AT = [352, 306];
 let solids = [], walk = null;
 function buildSolids() {
-  solids = [[0, 0, 16, MH], [MW - 16, 0, 16, MH], [0, 0, MW, 52], [0, 532, MW, 40], [332, 246, 40, 18], [BELL[0] - 14, BELL[1] - 8, 28, 9], [BOARD[0] - 15, BOARD[1] - 7, 30, 8], [SLEIGH[0] - 24, SLEIGH[1] - 14, 46, 14], [SNOWMAN_AT[0] - 9, SNOWMAN_AT[1] - 8, 18, 9], [SIGN[0] - 4, SIGN[1] - 5, 8, 6], [CAT[0] - 6, CAT[1] - 6, 12, 6], [574, 160 - 4, 0, 0], [644, 150, 28, 12], [548, 296 + 38, 30, 7]];
+  solids = [[0, 0, 16, MH], [MW - 16, 0, 16, MH], [0, 0, MW, 52], [0, 532, MW, 40], [332, 246, 40, 18], [BELL[0] - 14, BELL[1] - 8, 28, 9], [BOARD[0] - 15, BOARD[1] - 7, 30, 8], [SLEIGH[0] - 24, SLEIGH[1] - 14, 46, 14], [SNOWMAN_AT[0] - 9, SNOWMAN_AT[1] - 8, 18, 9], [SIGN[0] - 4, SIGN[1] - 5, 8, 6], [MAIL[0] - 6, MAIL[1] - 5, 12, 6], [CAT[0] - 6, CAT[1] - 6, 12, 6], [574, 160 - 4, 0, 0], [644, 150, 28, 12], [548, 296 + 38, 30, 7]];
   for (const [x, y] of Object.values(HOUSES)) solids.push([x - 1, y - 62, 82, 63]);
   for (const [x, y] of LAMPS) solids.push([x - 3, y - 4, 6, 5]);
   for (const [x, y] of pines) solids.push([x - 5, y - 6, 10, 8]);
@@ -513,7 +526,7 @@ function route(tx, ty) { // breadth-first search on an 8px grid, to the reachabl
 
 /* ---------- state and saving ---------- */
 const KEY = "zecmas-eve-save-1", STAGES = ["meet", "pickup", "deliver", "memo", "candle", "peek", "pair", "proof", "bell", "done"];
-const newNight = () => ({ v: 1, seed: Math.random() * 1e9 | 0, stage: "meet", x: 352, y: 404, blocks: 0, t: 0, gifts: [], left: [], candles: [], memos: [], found: [], ledger: [], shared: null });
+const newNight = () => ({ v: 1, seed: Math.random() * 1e9 | 0, stage: "meet", x: 352, y: 404, blocks: 0, t: 0, gifts: [], left: [], candles: [], memos: [], found: [], ledger: [], shared: null, wishes: [], draft: "", answered: false });
 let S = newNight(), muted = false, canSave = true;
 function load() { try { muted = localStorage.getItem(KEY + "-mute") === "1"; const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1 && STAGES.includes(d.stage)) return { ...newNight(), ...d }; } catch { } return null; }
 function save() { if (mode === "title") return; S.x = P.x; S.y = P.y; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { if (canSave) { canSave = false; toast("This browser will not let the game save. Your night lasts until you close the page."); } } }
@@ -603,7 +616,7 @@ function menuPanel() {
   if (mode !== "play") return;
   const again = el("button", { className: "btn", textContent: "Start a new night", onclick: () => { if (again.dataset.sure) { S = newNight(); closePanel(); begin(); } else { again.dataset.sure = 1; again.textContent = "Really erase this night?"; again.classList.add("main"); } } });
   panel(CONFIG.villageName,
-    sec("How to play", el("ul", {}, [touch ? "Drag anywhere to walk, or tap a place, person or stocking to go there." : "Walk with arrow keys or WASD, or click where you want to go.", touch ? "Tap the button at the bottom to talk, pick up or leave a gift." : "Press E or Space to talk, pick up or leave a gift. B opens your bag, Q your quests.", "Every " + CONFIG.blockSeconds + " seconds a new snowfall arrives and the lights grow brighter.", "Your night saves by itself in this browser."].map(t => el("li", { textContent: t })))),
+    sec("How to play", el("ul", {}, [touch ? "Drag anywhere to walk, or tap a place, person or stocking to go there." : "Walk with arrow keys or WASD, or click where you want to go.", touch ? "Tap the button at the bottom to talk, pick up or leave a gift." : "Press E or Space to talk, pick up or leave a gift. B opens your bag, Q your quests.", "Every " + CONFIG.blockSeconds + " seconds a new snowfall arrives and the lights grow brighter.", "Write a wish at the red letterbox by the sleigh. Santa answers after midnight.", "Your night saves by itself in this browser."].map(t => el("li", { textContent: t })))),
     sec("About", para(CONFIG.note), para("There is no wallet and nothing to buy, and the game will never ask for a key or a password.")), el("div", {}, again));
 }
 async function memoPanel() {
@@ -646,9 +659,28 @@ async function proofGame() {
   }
   closePanel(); return true;
 }
+async function wishPanel() {
+  const w = CONFIG.wishes;
+  if (S.wishes.length >= w.max) return talk(null, w.full);
+  let sent = false;
+  const box = el("textarea", { id: "wish", rows: 4, maxLength: w.length, value: S.draft, placeholder: "Dear Santa, I wish for..." }), hint = para("");
+  box.setAttribute("aria-label", "Your wish");
+  const upd = () => { S.draft = box.value; hint.textContent = w.length - box.value.length + " letters left"; go.disabled = !box.value.trim(); go.style.opacity = go.disabled ? .5 : 1; };
+  const go = el("button", { className: "btn main", textContent: "Seal and send", onclick: () => { const t = box.value.trim(); if (!t) return; S.wishes.push(t); S.draft = ""; sent = true; closePanel(); } });
+  box.oninput = () => { upd(); save(); }; upd();
+  await panel("A letter to Santa", box, hint, sec("Need an idea?", el("div", { className: "ideas" }, w.ideas.map(t => el("button", { className: "btn", textContent: T(t), onclick: () => { box.value = T(t); upd(); box.focus(); } })))), para("Sealed when you send it. Your wish stays in this browser and goes nowhere else."), el("div", {}, go));
+  if (!sent) return;
+  if (S.stage === "done") S.answered = false;
+  save(); hud(); play("leave"); sparkle(MAIL[0], MAIL[1] - 24, 24); await talk(null, w.sealed);
+}
+async function answerPanel() {
+  const w = CONFIG.wishes; play("leave"); S.answered = true; save(); hud();
+  await panel("A letter from Santa", el("div", { className: "big" }, bigSprite(SPR.santa.down[0], 5), para("Sealed with a candy cane sticker. It is addressed to you, so only you can read it."), S.wishes.map((t, i) => el("div", { className: "memo" }, el("p", { textContent: "You wished: " + t, style: "color:var(--berry);overflow-wrap:anywhere" }), el("p", { textContent: T(w.replies[i % w.replies.length]) })))));
+}
+const mailWaiting = () => S.stage === "done" && S.wishes.length > 0 && !S.answered;
 function ledgerPanel() {
   return panel("The village ledger", para("Anyone can read this board. It says that gifts were left, and nothing else."),
-    S.ledger.length ? el("table", { className: "led" }, el("tr", {}, ["When", "From", "To", "Memo"].map(t => el("th", { textContent: t }))), S.ledger.map(b => el("tr", {}, ["Snowfall " + b, "hidden", "hidden", "sealed"].map(t => el("td", { textContent: t }))))) : para("No gifts yet tonight."));
+    S.ledger.length ? el("table", { className: "led" }, el("tr", {}, ["When", "From", "To", "Memo"].map(t => el("th", { textContent: t }))), S.ledger.map(b => el("tr", {}, ["Snowfall " + b, "hidden", "hidden", "sealed"].map(t => el("td", { textContent: t }))))) : para("No gifts yet tonight."), S.wishes.length ? para("Letters to Santa: " + S.wishes.length + ", all sealed.") : null);
 }
 
 /* ---------- things you can interact with ---------- */
@@ -662,6 +694,7 @@ function things() {
   a.push({ x: BOARD[0], y: BOARD[1] + 4, tall: 30, label: "Read the village ledger", act: ledgerPanel });
   a.push({ x: SNOWMAN_AT[0], y: SNOWMAN_AT[1] + 3, tall: 34, label: "Look at the snowman", act: () => talk(null, ["It is a small, hopeful lump of snow.", "The snowman has a tummy now.", "The snowman is nearly somebody.", "The snowman has a face, and it approves of you.", "A complete snowman, hat and all. It saw everything tonight. It is made of snow, so it will never tell."][man()]) });
   a.push({ x: CAT[0], y: CAT[1] + 3, tall: 12, label: "Pet the cat", act: () => talk(null, "The cat knows who sent every gift in {village}. The cat purrs and says nothing.") });
+  a.push({ x: MAIL[0], y: MAIL[1] + 3, tall: 30, r: 20, label: "Write to Santa", act: wishPanel });
   a.push({ x: SIGN[0], y: SIGN[1] + 3, tall: 24, label: "Read the sign", act: () => talk(null, "Welcome to {village}. Please wipe your boots and keep your secrets.") });
   for (const id of lost()) a.push({ x: LOSTAT[id][0], y: LOSTAT[id][1], tall: 14, label: "Pick up the lost gift", act: () => pickLost(id) });
   if (S.stage === "done" && !P.sled) a.push({ x: GIFT_AT[0], y: GIFT_AT[1] + 4, tall: 40, r: 32, label: S.shared === "sled" ? "Ride the sled" : "Shake the snow globe", act: shared });
@@ -675,15 +708,17 @@ function setStage(s) { S.stage = s; save(); hud(); }
 async function chat(id) {
   const f = folk[id]; f.dir = Math.abs(P.x - f.x) > Math.abs(P.y - f.y) ? (P.x < f.x ? "left" : "right") : P.y < f.y ? "up" : "down"; f.look = 4;
   const v = V[id];
+  if (id === "santa") {
+    const glint = lost()[0], left = S.wishes.length < CONFIG.wishes.max;
+    await talk(id, S.stage === "done" ? (mailWaiting() ? ["I read your letter. I left an answer in your stocking."] : v.end) : !at("memo") ? v.before : S.found.length === 3 ? v.hintsDone : glint ? v.hints[glint] : v.hintIntro);
+    if (left && await line(id, CONFIG.wishes.ask, ["Write a wish", "Not now"]) === 0) return wishPanel();
+    return;
+  }
   if (S.stage === "done") return talk(id, v.end);
   if (id === "juniper") {
     if (S.stage === "meet") { await talk(id, Q.shielded.intro); setStage("pickup"); return; }
     if (S.stage === "bell") return talk(id, ["Tansy gave you a nod! Ring the bell whenever you are ready. If you still have boxes to deliver, there is time."]);
     return talk(id, [...v.before, "Next for you: " + goal().text + "."]);
-  }
-  if (id === "santa" && at("memo")) {
-    const glint = lost()[0];
-    return talk(id, S.found.length === 3 ? v.hintsDone : glint ? v.hints[glint] : v.hintIntro);
   }
   if (id === "marlow" && S.stage === "candle") {
     await talk(id, Q.candle.intro);
@@ -713,6 +748,7 @@ async function pickLost(id) { S.found.push(id); S.gifts.push({ id }); play("pick
 async function stocking(id) {
   if (id === "keeper") {
     if (S.stage === "memo") { await memoPanel(); S.memos.push("keeper"); setStage("candle"); return; }
+    if (mailWaiting()) return answerPanel();
     return talk(null, at("memo") ? "Your stocking. The fox's box is folded neatly inside." : "Your own stocking. Empty, for now.");
   }
   const name = V[id].name;
@@ -761,8 +797,8 @@ async function shared() { if (S.shared === "sled") { P.sled = true; P.path = nul
 function goal() {
   const s = S.stage, spot = (id) => ({ x: HOUSES[id][0] + 53, y: HOUSES[id][1] + 5, up: 34 }), man_ = id => ({ x: folk[id].x, y: folk[id].y, up: 28 });
   const q = Object.values(Q).find(q => q.steps && q.steps[s]);
-  const where = { meet: () => man_("juniper"), pickup: () => ({ x: SLEIGH[0], y: SLEIGH[1], up: 38 }), deliver: () => spot("pip"), memo: () => spot("keeper"), candle: () => man_("marlow"), pair: () => spot(S.left.includes("odette") ? "finch" : "odette"), proof: () => man_("tansy"), bell: () => ({ x: BELL[0], y: BELL[1], up: 46 }) }[s];
-  return { title: q ? q.title : "Merry Zecmas", text: q ? T(q.steps[s]) : T(S.left.length < 6 ? "Wander {village}. A few stockings are still empty" : "Every stocking is full. Enjoy {village}"), at: where ? where() : null };
+  const where = { meet: () => man_("juniper"), pickup: () => ({ x: SLEIGH[0], y: SLEIGH[1], up: 38 }), deliver: () => spot("pip"), memo: () => spot("keeper"), candle: () => man_("marlow"), pair: () => spot(S.left.includes("odette") ? "finch" : "odette"), proof: () => man_("tansy"), done: () => mailWaiting() ? spot("keeper") : null, bell: () => ({ x: BELL[0], y: BELL[1], up: 46 }) }[s];
+  return { title: q ? q.title : "Merry Zecmas", text: q ? T(q.steps[s]) : mailWaiting() ? "Santa left an answer in your own stocking" : T(S.left.length < 6 ? "Wander {village}. A few stockings are still empty" : "Every stocking is full. Enjoy {village}"), at: where ? where() : null };
 }
 function hud() {
   const g = goal(); $("qt").textContent = g.title; $("qs").textContent = g.text;
@@ -787,7 +823,7 @@ addEventListener("keydown", e => {
     else if (MOVE[e.code] && dlg.open) { e.preventDefault(); const b = [...$("opts").children], i = b.indexOf(document.activeElement), d = MOVE[e.code][0] + MOVE[e.code][1]; b[(i + d + b.length) % b.length].focus(); }
     return;
   }
-  if (mode === "panel") { if (e.code === "Escape") closePanel(); if (e.code === "Tab") { const f = [...$("panel").querySelectorAll("button")], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } return; }
+  if (mode === "panel") { if (e.code === "Escape") closePanel(); if (e.code === "Tab") { const f = [...$("panel").querySelectorAll("button:not(:disabled),textarea")], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } return; }
   if (mode !== "play") return;
   if (MOVE[e.code]) { keys.add(e.code); P.path = P.goal = null; e.preventDefault(); }
   else if (go && !(e.code !== "KeyE" && document.activeElement?.closest?.("#hud"))) { e.preventDefault(); if (!e.repeat) interact(); }
@@ -877,7 +913,7 @@ function draw() {
   for (const id in HOUSES) {
     const [x, y] = HOUSES[id]; if (!onscreen(x + 40, y - 40, 100)) continue;
     put(y, () => {
-      box("#4b558f44", x - 4, y - 2, 90, 5); img(HSPR[id], x - 8, y - 100); img(SOCK[+(S.left.includes(id) || id === "keeper" && S.stage === "memo")], x + 50, y - 24);
+      box("#4b558f44", x - 4, y - 2, 90, 5); img(HSPR[id], x - 8, y - 100); img(SOCK[+(S.left.includes(id) || id === "keeper" && (S.stage === "memo" || mailWaiting()))], x + 50, y - 24);
       const n = 13, on = Math.round(n * clamp(glow * 1.1, 0, 1)); for (let i = 0; i < n; i++) { const bx = x - 2 + i * 7, by = y - 33 + (i % 2); if (i > 4 && i < 8) continue; const lit = (i * 5) % n < on && (calm || Math.sin(now * 2 + i * 2.3 + x) > -.7); box(K, bx, by - 1, 2, 1); box(lit ? C.bulbs[i % 5] : "#6e678c", bx, by, 2, 2); if (lit) spots.push([bx - 1, by - 1, 4, 4]); }
     });
     spots.push([x + 6, y - 27, 15, 15], [x + 60, y - 27, 15, 15], [x + 34, y - 50, 12, 12]);
@@ -891,12 +927,13 @@ function draw() {
     const bx = TREE.x - BIG.width / 2, by = TREE.y - BIG.height + 4; g.fillStyle = "#4b558f55"; g.beginPath(); g.ellipse(TREE.x, TREE.y, 44, 11, 0, 0, 7); g.fill(); img(BIG, bx, by);
     const B = BIG.bulbs, frac = S.stage === "done" ? reveal : clamp(S.blocks * .06 + .1, 0, .6);
     B.forEach(([x, y], i) => { const lit = S.stage === "done" ? 1 - (y / BIG.height) <= frac : hash("b" + i) % 100 < frac * 100, tw = calm || Math.sin(now * 3 + i * 1.9) > -.75; const c = lit && tw ? C.bulbs[i % 5] : "#77719c"; box(c, bx + x - 1, by + y, 3, 3); if (lit && tw) { box("#fffbe8", bx + x - 1, by + y, 1, 1); spots.push([Math.round(bx + x) - 2, Math.round(by + y) - 1, 5, 5]); } });
+    S.wishes.forEach((_, i) => { const [a, b] = [[-10, 88], [13, 70], [-6, 54], [9, 36], [22, 98]][i % 5]; g.drawImage(ITEM.star, TREE.x + a - 6, by + b, 12, 12); spots.push([TREE.x + a - 5, by + b + 3, 10, 5], [TREE.x + a - 2, by + b, 4, 11]); });
     const full = S.stage === "done" && reveal >= 1; g.globalAlpha = full ? 1 : .75; g.drawImage(ITEM.star, TREE.x - 9, by - 11, 18, 18); g.globalAlpha = 1; if (full) for (const [a, b, w, h] of [[-2, -11, 4, 17], [-9, -5, 18, 4], [-5, -7, 10, 11], [-7, 1, 14, 5]]) spots.push([TREE.x + a, by + b, w, h]);
   });
   const doneGlow = S.stage === "done" ? reveal : 0;
   lights.push([TREE.x, TREE.y - 40, L.big, .3 + glow * .3 + doneGlow * .6]); if (doneGlow >= 1) lights.push([TREE.x, TREE.y - 118, L.mid, 1], [TREE.x, TREE.y + 30, L.big, .5]);
   const prop = (name, [x, y], w) => put(y, () => { shadow(x, y, w); img(PROP[name], x - PROP[name].width / 2, y - PROP[name].height + 1); });
-  prop("bell", BELL, 26); prop("board", BOARD, 26); prop("sign", SIGN, 8); if (fly === null) prop("sleigh", SLEIGH, 42); if (fly === null) lights.push([folk.santa.x, folk.santa.y - 10, L.mid, .7]); prop("crates", [658, 162], 26); prop("bench", [563, 341], 28); prop("cat", CAT, 12);
+  prop("bell", BELL, 26); prop("board", BOARD, 26); prop("sign", SIGN, 8); prop("mail", MAIL, 14); if (fly === null) prop("sleigh", SLEIGH, 42); if (fly === null) lights.push([folk.santa.x, folk.santa.y - 10, L.mid, .7]); prop("crates", [658, 162], 26); prop("bench", [563, 341], 28); prop("cat", CAT, 12);
   if (fly === null && (S.stage === "meet" || S.stage === "pickup")) put(SLEIGH[1] + .1, () => img(ITEM.gift, SLEIGH[0] - 7, SLEIGH[1] - 28));
   put(SNOWMAN_AT[1], () => { shadow(SNOWMAN_AT[0], SNOWMAN_AT[1], 18); img(SNOWMAN[man()], SNOWMAN_AT[0] - 13, SNOWMAN_AT[1] - 36); });
   for (const id of lost()) { const [x, y] = LOSTAT[id]; put(y, () => { shadow(x, y, 14); img(ITEM.gift, x - 8, y - 14); box("#f7faff", x - 9, y - 1, 18, 3); box("#f7faff", x - 6, y - 10, 5, 2); const t = now * 2 % 3 | 0; const [a, b] = [[-9, -16], [8, -12], [2, -21]][t]; box("#fff", x + a, y + b - 2, 1, 5); box("#fff", x + a - 2, y + b, 5, 1); }); lights.push([x, y - 6, L.small, .9]); }
