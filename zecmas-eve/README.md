@@ -18,6 +18,8 @@ A cozy pixel-art game about secret gifts, in one HTML file. It needs no build, i
 | Letters to Santa: ideas and replies | `wishes` |
 | Quest titles, objectives, dialogue | `quests` |
 
+**ZMAS points** are a score for the night (edit `points`). They are not a token, have no cash value and cannot be converted.
+
 Progress is saved in `localStorage`. Use Menu > Start a new night to reset it.
 
 Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash. It has no wallet, no transactions, and never asks for a key.

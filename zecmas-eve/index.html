@@ -151,6 +151,9 @@ const CONFIG = {
     replies: ["I read this one twice, then put it in my warmest pocket. I will see what I can do.", "A very good wish. I have told no one, not even the reindeer. They did ask.", "Some wishes take a little longer than one night. I have started on yours.", "I smiled so hard at this that my beard moved. Keep hoping for it.", "Wishes like this are why I still do the job. Leave it with me."],
   },
 
+  // ZMAS points: a score for the night. They are not a token and have no cash value.
+  points: { gift: 10, lost: 5, wish: 5, proof: 20, midnight: 30, site: "https://zmaseve.xyz" },
+
   titleNote: "Inspired by privacy ideas",   // one line on the title screen
   note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash.",
 };
@@ -188,7 +191,7 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
 #hud{position:fixed;inset:10px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #hud>*,#hud button{pointer-events:auto}
 #quest{padding:9px 14px 11px;max-width:330px;text-align:left;line-height:1.25;background:var(--paper)}
-#quest b{display:block;color:var(--berry);font-weight:600;font-size:19px}
+#quest b{display:flex;justify-content:space-between;gap:18px;color:var(--berry);font-weight:600;font-size:19px}
 #tools{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end}
 #clock{padding:5px 12px 7px;min-width:124px;line-height:1.15}
 #clock b{font-size:25px;font-weight:600;display:block}
@@ -201,6 +204,12 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
 #act:active{transform:translate(-50%,2px)}
 #toast{position:fixed;left:50%;top:94px;transform:translateX(-50%);padding:9px 16px;display:flex;gap:10px;align-items:center;max-width:min(420px,calc(100vw - 32px));width:max-content;line-height:1.25;pointer-events:none}
 #toast canvas{width:40px;height:40px;padding:4px;background:#46539b;flex:none}
+
+#pts{color:var(--pine);white-space:nowrap}
+.plus{position:fixed;transform:translate(-50%,-50%);font-size:34px;color:#ffe27a;white-space:nowrap;pointer-events:none;text-shadow:0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),0 -3px var(--ink);animation:plus 1.8s ease-out forwards}
+@keyframes plus{0%{opacity:0;margin-top:14px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-54px}}
+@media(prefers-reduced-motion:reduce){.plus{animation:none}}
+.score{font-size:52px;line-height:1;color:var(--berry)}.row2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 
 /* dialogue */
 #dlg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 24px));margin:0;padding:16px 18px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;cursor:pointer}
@@ -255,7 +264,7 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
 </div>
 
 <div id="hud" hidden>
-  <button class="box" id="quest" aria-label="Open quests"><b id="qt"></b><span id="qs"></span></button>
+  <button class="box" id="quest" aria-label="Open quests"><b><span id="qt"></span><span id="pts"></span></b><span id="qs"></span></button>
   <div id="tools">
     <div class="box" id="clock"><b id="time"></b><small id="blk"></small><div id="bar"><i></i></div></div>
     <button class="btn" id="bag" aria-label="Open bag"></button>
@@ -652,7 +661,7 @@ function bagPanel() {
     const c = live.find(c => c.from === "marlow" && pair && c.pair);
     return card(ITEM.gift, name, info, c && el("button", { className: "btn main", textContent: "Hold up the candle", onclick: () => peekPair(g, c) }));
   });
-  panel("Your bag",
+  panel("Your bag", el("div", {}, pointsBtn()),
     sec("Gifts", gifts.length ? el("div", { className: "cards" }, gifts) : para("No gifts to deliver right now.")),
     sec("Viewing candles", S.candles.length ? el("div", { className: "cards" }, S.candles.map(c => card(c.used ? ITEM.stub : ITEM.candle, (c.used ? "Burned down" : "Lent by " + V[c.from].name), c.used ? "It showed you one gift and changed nothing." : c.pair ? "Shines inside one of Marlow's two boxes." : "Shines inside the gift in " + V[c.from].name + "'s stocking."))) : para("None yet. A villager can lend you one.")),
     sec("Snowflake stamps", S.left.length ? el("div", {}, el("div", { className: "stamps" }, S.left.map(id => flake(stampSeed(id)))), para("One for each gift you left. A stamp proves the gift, and says nothing about whose it was.")) : para("Leave a gift and the snow will give you a stamp.")),
@@ -664,7 +673,7 @@ function questPanel() {
   const main = ["shielded", "candle", "proof", "bell"].map(k => { const st = Object.keys(Q[k].steps), done = STAGES.indexOf(S.stage) > STAGES.indexOf(st.at(-1)); return row(Q[k], done, st.includes(S.stage), Q[k].steps[S.stage] || ""); });
   const lost = Object.keys(LOSTAT).filter(id => S.left.includes(id)).length;
   main.push(row(Q.lost, lost === 3, lost < 3, lost + " of 3 delivered. " + Q.lost.step));
-  panel("Quests", el("ul", {}, main));
+  panel("Quests", el("div", {}, pointsBtn()), el("ul", {}, main));
 }
 function menuPanel() {
   if (mode !== "play") return;
@@ -673,7 +682,7 @@ function menuPanel() {
   panel(CONFIG.villageName,
     sec("How to play", el("ul", {}, [touch ? "Drag anywhere to walk, or tap a place, person or stocking to go there." : "Walk with arrow keys or WASD, or click where you want to go.", touch ? "Tap the button at the bottom to talk, pick up or leave a gift." : "Press E or Space to talk, pick up or leave a gift. B opens your bag, Q your quests.", "Every " + CONFIG.blockSeconds + " seconds a new snowfall arrives and the lights grow brighter.", "Write a wish at the red letterbox by the sleigh. Santa answers after midnight.", "Your night saves by itself in this browser."].map(t => el("li", { textContent: t })))),
     sec("Sound", para("The speaker button turns everything on or off. This one is only for the carols."), mus),
-    sec("About", para(CONFIG.note), para("There is no wallet and nothing to buy, and the game will never ask for a key or a password.")), el("div", {}, again));
+    sec("About", para(CONFIG.note), para("There is no wallet and nothing to buy, and the game will never ask for a key or a password. ZMAS points are a score, not a token, and have no cash value.")), el("div", {}, again));
 }
 async function memoPanel() {
   const g = CONFIG.gifts.keeper; play("leave");
@@ -738,6 +747,31 @@ function ledgerPanel() {
   return panel("The village ledger", para("Anyone can read this board. It says that gifts were left, and nothing else."),
     S.ledger.length ? el("table", { className: "led" }, el("tr", {}, ["When", "From", "To", "Memo"].map(t => el("th", { textContent: t }))), S.ledger.map(b => el("tr", {}, ["Snowfall " + b, "hidden", "hidden", "sealed"].map(t => el("td", { textContent: t }))))) : para("No gifts yet tonight."), S.wishes.length ? para("Letters to Santa: " + S.wishes.length + ", all sealed.") : null);
 }
+
+/* ---------- ZMAS points, counted from what you did tonight ---------- */
+const PT = CONFIG.points, bonus = () => S.found.filter(id => S.left.includes(id)).length;
+const zmas = () => S.left.length * PT.gift + bonus() * PT.lost + (S.wishes.length ? PT.wish : 0) + (at("bell") ? PT.proof : 0) + (S.stage === "done" ? PT.midnight : 0);
+const ZMAX = 6 * PT.gift + 3 * PT.lost + PT.wish + PT.proof + PT.midnight;
+let shown = 0;
+function points() { // update the counter, and float a "+10 ZMAS" over the player when it grows
+  const n = zmas(), up = n - shown; shown = n; $("pts").textContent = n + " ZMAS";
+  if (up <= 0 || mode === "title") return;
+  const e = el("div", { className: "plus", textContent: "+" + up + " ZMAS" }); e.style.left = clamp((P.x - view.x) * Z, 80, innerWidth - 80) + "px"; e.style.top = clamp((P.y - view.y - 34) * Z, 60, innerHeight - 60) + "px";
+  $("shade").before(e); setTimeout(() => e.remove(), 1800);
+}
+function pointsPanel() {
+  const n = zmas(), hint = para(""), text = "I earned " + n + " of " + ZMAX + " ZMAS points in Zecmas Eve. Nobody knows who the gifts were for."; hint.setAttribute("role", "status");
+  const share = el("button", { className: "btn main", textContent: "Share my score", onclick: async () => {
+    if (touch && navigator.share) { try { await navigator.share({ text, url: PT.site }); } catch { } return; }
+    window.open("https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(PT.site), "_blank", "noopener");
+  } });
+  const cp = el("button", { className: "btn", textContent: "Copy it", onclick: async () => { try { await navigator.clipboard.writeText(text + " " + PT.site); hint.textContent = "Copied."; } catch { hint.textContent = text + " " + PT.site; } } });
+  const li = (ok, a, b) => el("li", { className: ok ? "done" : "" }, a + ": ", el("b", { textContent: b }));
+  return panel("ZMAS points", el("div", { className: "big" }, el("div", { className: "score", textContent: n + " / " + ZMAX }), n === ZMAX ? para("A perfect night. Every secret kept.") : null, el("div", { className: "row2" }, share, cp), hint),
+    sec("How to earn", el("ul", {}, li(S.left.length === 6, "Leave a gift (" + S.left.length + " of 6)", PT.gift + " each"), li(bonus() === 3, "Deliver a lost gift (" + bonus() + " of 3)", PT.lost + " extra each"), li(S.wishes.length > 0, "Write to Santa", String(PT.wish)), li(at("bell"), "Prove your kindness", String(PT.proof)), li(S.stage === "done", "Ring in midnight", String(PT.midnight)))),
+    para("ZMAS points are just for fun. They are not a token, have no cash value and cannot be traded or converted."));
+}
+const pointsBtn = () => el("button", { className: "btn", textContent: "ZMAS points: " + zmas() + " of " + ZMAX, onclick: pointsPanel });
 
 /* ---------- things you can interact with ---------- */
 function things() {
@@ -838,12 +872,12 @@ async function midnight(kind) {
   await wait(700); camT = { x: 352, y: 264 }; S.shared = kind; S.stage = "done"; P.x = 352; P.y = 362; P.dir = "up"; placeFolk(); for (const id in folk) folk[id].dir = "up"; glow = 0; reveal = 0;
   fly = 0; jingle(); sing(1, 6.4);
   for (let i = 1; i <= 6; i++) { play("bell"); reveal = i / 6 * .9; sparkle(352 + (Math.random() - .5) * 60, 260 - i * 18, 10); await wait(650); }
-  reveal = 1; play("win"); burst = 14; sparkle(352, 142, 50); await wait(1200); sparkle(GIFT_AT[0], GIFT_AT[1] - 16, 40); play("leave"); await wait(900);
+  reveal = 1; points(); play("win"); burst = 14; sparkle(352, 142, 50); await wait(1200); sparkle(GIFT_AT[0], GIFT_AT[1] - 16, 40); play("leave"); await wait(900);
   for (const id in folk) folk[id].dir = "down"; save();
   await talk("juniper", Q.bell.reveal); hud(); mode = "panel";
   await panel("Merry Zecmas, Keeper", el("div", { className: "big" }, bigSprite(PROP[kind], 4),
     el("div", { className: "facts" }, el("b", { textContent: "Everyone knows" }), kind === "sled" ? "there is a new sled" : "there is a giant snow globe", el("b", { textContent: "Gifts you left" }), S.left.length + " of 6", el("b", { textContent: "Snowfalls" }), String(S.blocks), el("b", { textContent: "Who sent them" }), "still a secret"),
-    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), el("p", { className: "note", textContent: CONFIG.note }), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
+    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), pointsBtn(), el("p", { className: "note", textContent: CONFIG.note }), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
   camT = null; $("hud").hidden = false; save();
 }
 const bigSprite = (c, k) => { const d = copy(c); d.style.width = c.width * k + "px"; d.style.height = c.height * k + "px"; return d; };
@@ -857,7 +891,7 @@ function goal() {
   return { title: q ? q.title : "Merry Zecmas", text: q ? T(q.steps[s]) : mailWaiting() ? "Santa left an answer in your own stocking" : T(S.left.length < 6 ? "Wander {village}. A few stockings are still empty" : "Every stocking is full. Enjoy {village}"), at: where ? where() : null };
 }
 function hud() {
-  const g = goal(); $("qt").textContent = g.title; $("qs").textContent = g.text;
+  points(); const g = goal(); $("qt").textContent = g.title; $("qs").textContent = g.text;
   const count = (ic, n) => [copy(ic), el("span", { textContent: n })];
   $("bag").replaceChildren(...count(ITEM.gift, S.gifts.length), ...count(ITEM.candle, S.candles.filter(c => !c.used).length), ...count(stampIcon, S.left.length));
   $("snd").replaceChildren(copy(muted ? ITEM.off : ITEM.on)); $("snd").ariaLabel = muted ? "Turn sound on" : "Turn sound off";
@@ -1037,7 +1071,7 @@ function draw() {
 }
 
 /* ---------- start ---------- */
-function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; fly = camT = null; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
+function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; fly = camT = null; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; shown = zmas(); hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
 const old = load(); $("tag").textContent = T("A snowy village, and a pocket full of secrets"); $("note").textContent = CONFIG.titleNote;
 if (old) { S = old; $("start").textContent = "Continue the night"; $("fresh").hidden = false; }
 $("start").onclick = begin; $("fresh").onclick = () => { S = newNight(); begin(); };
