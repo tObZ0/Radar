@@ -98,7 +98,7 @@ export default function LaunchPage() {
 
       {!deployed && (
         <div className="mt-6 rounded-xl border border-gold bg-gold-soft px-4 py-3 text-sm">
-          Contracts are not configured for this deployment, so launching is disabled.
+          <strong>Launching isn&apos;t open yet.</strong> The Stockpot contracts are not on Robinhood Chain mainnet yet. Follow @Spot_hood for the opening announcement. You can look through the form now; the launch button turns on once the contracts are live.
         </div>
       )}
 

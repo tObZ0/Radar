@@ -11,7 +11,7 @@ export function TokenGrid() {
 
   if (!deployed) {
     return (
-      <Empty title="Contracts not configured" body="Set NEXT_PUBLIC_LAUNCHPAD and NEXT_PUBLIC_VAULT to the deployed addresses to list live tokens." />
+      <Empty title="Launching opens soon" body="The Stockpot contracts are not on Robinhood Chain mainnet yet. Tokens will appear here once launching opens. Follow @Spot_hood for the announcement." />
     );
   }
   if (error) return <Empty title="Couldn't reach the chain" body={error.message.split("\n")[0] ?? "RPC error"} />;
