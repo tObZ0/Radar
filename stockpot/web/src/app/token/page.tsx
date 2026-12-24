@@ -1,7 +1,8 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { formatUnits, isAddress, parseEther, parseUnits, type Address } from "viem";
 import { useAccount, useBlock, usePublicClient, useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
@@ -12,10 +13,19 @@ import { countdown, fmtEth, fmtTokens, pct, short } from "@/lib/format";
 import { formatZec } from "@stockpot/abi/shielded";
 import { ConnectButton } from "@/components/connect";
 
-export default function TokenPage({ params }: { params: Promise<{ address: string }> }) {
-  const { address: raw } = use(params);
+// Token pages live at /token?address=0x…, so the whole site can be served as static files.
+export default function TokenPage() {
+  return (
+    <Suspense fallback={<Shell><div className="h-64 animate-pulse rounded-2xl bg-card" /></Shell>}>
+      <TokenFromQuery />
+    </Suspense>
+  );
+}
+
+function TokenFromQuery() {
+  const raw = useSearchParams().get("address") ?? "";
   if (!isAddress(raw)) return <Shell><p className="text-muted">That isn&apos;t a token address.</p></Shell>;
-  return <TokenView token={raw as Address} />;
+  return <TokenView key={raw} token={raw as Address} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 export const alt = "Stockpot — Launch a token. Fill its pot. Loyal holders get ZEC, paid privately.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamic = "force-static";
 
 /** Social preview: the site's type-only style, white background, green pot ink, gold ZEC accent. */
 export default function OpengraphImage() {

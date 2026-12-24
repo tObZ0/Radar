@@ -38,7 +38,7 @@ export function TokenGrid() {
       {tokens.map((t) => {
         const progress = t.launch ? pct(t.launch.tokensSold, t.launch.curveSupply) : 0;
         return (
-          <Link key={t.address} href={`/token/${t.address}`} className="group rounded-2xl border border-line bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-12px_rgba(22,32,27,.25)]">
+          <Link key={t.address} href={`/token?address=${t.address}`} className="group rounded-2xl border border-line bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-12px_rgba(22,32,27,.25)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="truncate font-bold">{t.name}</div>

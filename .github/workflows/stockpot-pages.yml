@@ -1,0 +1,38 @@
+# Builds the Stockpot website as static files and publishes them to the gh-pages branch,
+# which GitHub Pages serves at https://tobz0.github.io/Radar/
+name: Stockpot site (GitHub Pages)
+on:
+  push:
+    branches: [claude/affectionate-hawking-rwgwnd]
+    paths: ["stockpot/**", ".github/workflows/stockpot-pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stockpot-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stockpot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: stockpot/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: stockpot/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @stockpot/web build
+        env:
+          STATIC_EXPORT: "1"
+          BASE_PATH: /Radar
+          NEXT_PUBLIC_SITE_URL: https://tobz0.github.io/Radar
+      - run: touch web/out/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: stockpot/web/out
+          publish_branch: gh-pages
+          force_orphan: true

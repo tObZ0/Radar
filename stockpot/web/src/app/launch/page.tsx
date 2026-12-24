@@ -75,7 +75,7 @@ export default function LaunchPage() {
         try {
           const ev = decodeEventLog({ abi: launchpadAbi, data: log.data, topics: log.topics });
           if (ev.eventName === "TokenLaunched") {
-            router.push(`/token/${ev.args.token}`);
+            router.push(`/token?address=${ev.args.token}`);
             return;
           }
         } catch {
