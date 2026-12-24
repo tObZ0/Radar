@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zecmas Eve</title>
+<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is a secret gift keeper who leaves wrapped gifts in stockings, peeks with a viewing candle, proves kindness with snowflake stamps, and rings in a midnight tree lighting. A small Zelda-like or Stardew-like holiday adventure inspired by privacy ideas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<script>
+/* ====================================================================
+   CONFIG: everything you are likely to change lives here.
+   {village} inside any text is replaced with villageName.
+   ==================================================================== */
+const CONFIG = {
+  villageName: "Snowmere",
+  blockSeconds: 75,          // time between snowfalls (Zcash blocks are about 75 seconds apart)
+
+  colors: {
+    // interface
+    ink: "#33264a", paper: "#fff3de", paperShade: "#f1dcbc",
+    berry: "#c8374f", pine: "#2f6b55", gold: "#f4b728",
+    // world
+    snow: "#e9f0fc", snowShade: "#d3def3", path: "#c6b8cc", stone: "#a8a1c0", ice: "#a5d2ea",
+    night: "#606bb2",        // tint of the night: lighter = brighter evening
+    lamp: "#ffcb80",         // warmth added by windows and lamps
+    treeLight: "#2f7d5c", treeDark: "#1d5247",
+    giftWrap: "#c8374f", giftRibbon: "#fff3de",
+    bulbs: ["#ffd45e", "#ff6b6b", "#7fd8ff", "#9be38a", "#ffa94d"],
+  },
+
+  // Villagers, their homes and what they say.
+  // hat: hood | beanie | nightcap | chef | postcap | star | none
+  villagers: {
+    juniper: {
+      name: "Elder Juniper", hat: "nightcap", hatColor: "#c8374f", coat: "#8d2f4b", scarf: "#f4b728", hair: "#e9e4f2", skin: "#e8b48f",
+      before: ["Mind the ice, Keeper. And mind the secrets."],
+      end: ["Everyone shares the big gift. Nobody has to share the small ones. That is how {village} likes it."],
+    },
+    pip: {
+      name: "Pip", hat: "beanie", hatColor: "#f4b728", coat: "#3d7fb5", scarf: "#c8374f", hair: "#5b3a2a", skin: "#8d5a3c", small: true,
+      roof: "#b5475a", wall: "#d9a27c", icon: "star",
+      before: ["I am NOT waiting for a present. I am just standing next to my stocking. For hours."],
+      after: ["There is a box in my stocking! I shook it. I sniffed it. It will not tell me who sent it.", "It opened for me, though. And I am not telling YOU what it says."],
+      end: ["This is the best night ever, and I have been alive for seven of them!"],
+    },
+    marlow: {
+      name: "Marlow", hat: "beanie", hatColor: "#4b6a8f", coat: "#5c4a78", scarf: "#e58a3c", hair: "#d9d4e6", skin: "#f0c6a2", beard: true,
+      roof: "#6a5a9c", wall: "#c9a98f", icon: "candle",
+      before: ["Candles, candles. I pour them all winter. The special ones only shine on one gift each."],
+      after: ["Something was in my stocking. The ribbon only came loose for me. Lovely bit of work, whoever they are."],
+      end: ["Look at that tree. Ten thousand candles could not do it better."],
+    },
+    odette: {
+      name: "Odette", hat: "star", hatColor: "#3c4f91", coat: "#3c4f91", scarf: "#a5d2ea", hair: "#2c2238", skin: "#c98d62", glasses: true,
+      roof: "#3f6fa8", wall: "#b8b4cf", icon: "moon",
+      before: ["I am looking for a very small star. My old lens is cracked, so every star is two stars."],
+      after: ["Somebody knew exactly what I was missing. I have a theory about who. I have eleven theories."],
+      end: ["Count the lights on the tree with me. I got to fifty-two and then I needed a hug."],
+    },
+    finch: {
+      name: "Finch", hat: "none", hatColor: "#8a5a3c", coat: "#3f7f5f", scarf: "#fff3de", hair: "#b5542f", skin: "#f3cba8",
+      roof: "#3f7f5f", wall: "#cf9f74", icon: "hammer",
+      before: ["I fixed four roofs today. My fingers are blue. Pretty shade, but still."],
+      after: ["My hands are warm. That is all I will say about what was in the box."],
+      end: ["I built the tree stand, you know. Well, I built the third one. The other two were learning."],
+    },
+    bramble: {
+      name: "Bramble", hat: "chef", hatColor: "#fff3de", coat: "#e07a5f", scarf: "#2f6b55", hair: "#4a2c2a", skin: "#6f4430", apron: true,
+      roof: "#c9743c", wall: "#e0bd93", icon: "bread",
+      before: ["Two hundred buns since breakfast! Smell that? That is cinnamon and panic."],
+      after: ["Someone left me a box. Me! I sat down for a whole minute. Then a bun caught fire. Worth it."],
+      end: ["Buns for everybody! These ones are only slightly on fire."],
+    },
+    tansy: {
+      name: "Tansy", hat: "postcap", hatColor: "#2f6b55", coat: "#2f6b55", scarf: "#f4b728", hair: "#d98a3d", skin: "#f3cba8",
+      roof: "#2f6b75", wall: "#d8c6b4", icon: "letter",
+      before: ["I keep the bell key and the snowflake book. I do not gossip. It is very hard for me."],
+      after: ["A gift in my own stocking! I did not even look at the snow for footprints. I am so proud of myself."],
+      end: ["I still do not know which house it was. I still do not want to. Merry Zecmas, Keeper."],
+    },
+  },
+  keeperHouse: { name: "Your cottage", roof: "#d9a33a", wall: "#caa58d", icon: "key" },
+  keeper: { hat: "hood", hatColor: "#f4b728", coat: "#d9962a", scarf: "#c8374f", hair: "#d9962a", skin: "#eec09a" },
+
+  // What is inside each gift. toy: train | lens | mittens | cookie | musicbox | teapot | fox
+  gifts: {
+    pip:     { toy: "train",    toyName: "a little wooden train",  memo: "You are braver than the dark, Pip. All aboard." },
+    odette:  { toy: "lens",     toyName: "a polished star lens",   memo: "For finding the small star you keep telling us about." },
+    finch:   { toy: "mittens",  toyName: "a pair of wool mittens", memo: "For the hands that mend everyone else's roof." },
+    bramble: { toy: "cookie",   toyName: "a gingerbread friend",   memo: "Somebody should bake for the baker, for once." },
+    marlow:  { toy: "musicbox", toyName: "a tiny music box",       memo: "For the long evenings at the wax bench." },
+    tansy:   { toy: "teapot",   toyName: "a round blue teapot",    memo: "You carry everyone's letters. Here is one for you. Sit. Sip." },
+    keeper:  { toy: "fox",      toyName: "a carved wooden fox",    memo: "Nobody thanks the keeper, because nobody knows who it is. I noticed anyway. Merry Zecmas, from someone who would rather not say." },
+  },
+
+  // Quest names, tracker lines and dialogue.
+  quests: {
+    shielded: {
+      title: "A plain wrapped box", teaches: "Shielded gifts",
+      steps: { meet: "Say hello to Elder Juniper by the big tree", pickup: "Pick up the gift on the sleigh", deliver: "Leave the gift in Pip's stocking (star over the door)", memo: "Something is in your own stocking. Read the memo" },
+      intro: ["There you are! Welcome to {village}, Keeper. It is Zecmas Eve and you are our secret.", "Somebody here has to carry the gifts. Nobody is allowed to know who. That is you, and it is also the rule.", "There is a box on the sleigh for Pip. Slip it into the stocking at the house with the star."],
+      pickup: ["You lift the box. Red paper, cream ribbon, exactly like every other box in the village.", "Only you know it is for Pip. Your bag will remember."],
+      deliver: ["The box settles into the stocking. From out here it is just a wrapped box: no sender, no label, no hint.", "A snowflake lands in your palm and stays. It is a stamp that fits this gift and no other. Keep it safe."],
+      memoHint: ["Wait. Back at your cottage, the one with the gold roof, your own stocking looks a little heavier."],
+    },
+    candle: {
+      title: "The borrowed candle", teaches: "Viewing candles",
+      steps: { candle: "See Marlow the candle maker (candle over the door)", peek: "Open your bag and hold the candle up to one box", pair: "Leave each box in the right stocking: Odette (moon) and Finch (hammer)" },
+      intro: ["Keeper! Quietly. I have done something silly.", "I wrapped two gifts. A star lens for Odette, and mittens for Finch. Same paper, same ribbon. Now I cannot tell them apart.", "Do not unwrap them! Take this viewing candle. Hold it up to one box and you will see inside. The ribbon stays tied and the gift stays the same.", "It only burns long enough for one box. I think one is all you need."],
+      peeked: ["The candle gutters out. The ribbon is still tied, and nobody could tell you looked.", "One box you have seen. The other you can work out."],
+      wrong: ["The ribbon pulls tight and the box hops back into your bag. It was not meant for this house."],
+      notYet: ["You do not know which of Marlow's boxes this should be. Open your bag and use the candle first."],
+      done: ["Both boxes found their homes, and nobody saw a thing. Tansy at the post house is asking for the Keeper."],
+    },
+    proof: {
+      title: "Proof of kindness", teaches: "Proving without telling",
+      steps: { proof: "Talk to Tansy at the post house (letter over the door)" },
+      intro: ["Halt! Friendly halt. I cannot unlock the midnight bell until I know a real gift was left tonight.", "But do not spoil it. I do not want to know which house. I do not want to know what was inside."],
+      question: "So, did you leave a gift? How will you show me?",
+      choices: ["Show a snowflake stamp", "Tell Tansy which house it was", "Come back later"],
+      spoil: ["LA LA LA! I am covering my ears! If you tell me, it is not a secret any more. Show me a stamp instead."],
+      explain: ["The snow kept half of every stamp, right here in my book. You carry the other half.", "I will show you three halves. Match them and I will believe you. Somebody guessing would slip up sooner or later."],
+      done: ["Three out of three. You really did leave gifts tonight. I believe you.", "And I still have no idea where, or what, or for whom. Perfect. The midnight bell is unlocked!"],
+    },
+    bell: {
+      title: "Midnight", teaches: "One gift for everyone",
+      steps: { bell: "Ring the midnight bell beside the tree when you are ready" },
+      locked: ["The midnight bell. Tansy keeps it locked until she knows that kindness happened tonight."],
+      question: "The tree will give the whole village one shared gift. What do you wish for?",
+      choices: ["A sled for everyone", "A giant snow globe", "Not yet, I have more to do"],
+      reveal: ["Twelve bells! Look up, everyone!", "This one is from the tree, to all of us. We can all see it, and we can all share it.", "The rest of tonight's gifts stay with the people they were meant for. No questions asked."],
+    },
+    lost: { title: "Lost in the snow", teaches: "Optional: three gifts that fell off the sleigh", step: "Each snowfall can uncover a lost gift. Look for sparkles" },
+  },
+
+  note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash.",
+};
+</script>
+
+<style>
+*{box-sizing:border-box;margin:0;font-synthesis:none}
+html,body{height:100%;overflow:hidden;background:#232048;color:var(--ink);font:400 21px/1.3 "Jersey 15","Courier New",monospace;-webkit-text-size-adjust:100%}
+canvas{image-rendering:pixelated}
+#view{position:fixed;inset:0;touch-action:none;display:block;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+.box{background:var(--paper);box-shadow:0 -4px var(--ink),0 4px var(--ink),4px 0 var(--ink),-4px 0 var(--ink),inset 0 -4px var(--shade);margin:4px}
+.btn{min-height:44px;padding:8px 16px;background:var(--paper);box-shadow:0 -3px var(--ink),0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),inset 0 -4px var(--shade);margin:3px;text-align:left}
+.btn:hover{background:#fff}.btn:active{transform:translateY(2px)}
+.btn.main{background:var(--berry);color:#fff;box-shadow:0 -3px var(--ink),0 3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),inset 0 -4px #0003}
+.btn.main:hover{background:#d9465e}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7vh 20px 24px;text-align:center;pointer-events:none;color:#fff}
+#title>*{pointer-events:auto}
+h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8ea;text-shadow:0 4px var(--berry),0 8px var(--berry),0 12px var(--ink),4px 12px var(--ink),-4px 12px var(--ink)}
+#title p{text-wrap:balance}#title p.sub{margin-top:26px;font-size:25px;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
+#title .foot{display:grid;gap:14px;justify-items:center;color:var(--ink)}
+#title .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#title .btn{font-size:26px;padding:10px 24px}
+.note{font-size:19px;max-width:48ch;padding:8px 14px}
+
+/* hud */
+#hud{position:fixed;inset:10px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#hud>*,#hud button{pointer-events:auto}
+#quest{padding:9px 14px 11px;max-width:330px;text-align:left;line-height:1.25;background:var(--paper)}
+#quest b{display:block;color:var(--berry);font-weight:600;font-size:19px}
+#tools{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end}
+#clock{padding:5px 12px 7px;min-width:124px;line-height:1.15}
+#clock b{font-size:25px;font-weight:600;display:block}
+#clock small{font-size:17px}
+#bar{height:6px;background:var(--shade);margin-top:3px}#bar i{display:block;height:100%;background:var(--pine);width:0}
+#tools .btn{display:flex;align-items:center;gap:6px;padding:4px 11px}
+#tools canvas{width:24px;height:24px}
+#act{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;display:flex;gap:10px;align-items:center;font-size:23px;min-height:48px;max-width:calc(100vw - 24px)}
+#act kbd{font:inherit;font-weight:700;background:var(--ink);color:var(--paper);padding:0 8px}
+#act:active{transform:translate(-50%,2px)}
+#toast{position:fixed;left:50%;top:94px;transform:translateX(-50%);padding:9px 16px;display:flex;gap:10px;align-items:center;max-width:min(420px,calc(100vw - 32px));width:max-content;line-height:1.25;pointer-events:none}
+#toast canvas{width:40px;height:40px;padding:4px;background:#46539b;flex:none}
+
+/* dialogue */
+#dlg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 24px));margin:0;padding:16px 18px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;cursor:pointer}
+#dlg canvas{width:80px;height:80px;background:#8d9ad6;box-shadow:0 0 0 3px var(--ink);grid-row:1/4}
+#dlg.plain{grid-template-columns:1fr}#dlg.plain canvas,#dlg.plain #who{display:none}
+#who{font-weight:700;color:var(--berry);font-size:24px}
+#line{font-size:24px;min-height:3.9em;overflow-wrap:break-word}
+#opts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#opts.many{display:grid;justify-content:stretch}
+
+/* panels */
+#shade{position:fixed;inset:0;background:#1d1838b8;display:grid;place-items:center;padding:16px}
+#panel{width:min(620px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+#panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 8px 20px;background:var(--berry);color:#fff}
+#panel h2{font-size:31px;font-weight:600;line-height:1.1}
+#panel header .btn{color:var(--ink);padding:4px 14px}
+#body{padding:18px 20px 22px;overflow-y:auto;display:grid;gap:18px}
+#body h3{font-size:25px;color:var(--berry);font-weight:600;margin-bottom:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:10px}
+.card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px;background:var(--shade);line-height:1.25}
+.card canvas{width:48px;height:48px}.card .btn{grid-column:1/-1;text-align:center}
+.card b{font-weight:600;display:block}
+.stamps{display:flex;flex-wrap:wrap;gap:10px}.stamps canvas{width:68px;height:68px;background:#46539b;padding:8px}
+.big{display:grid;justify-items:center;gap:12px;text-align:center}
+.memo{background:#fffaf0;padding:20px;font-size:25px;max-width:34ch;box-shadow:0 0 0 3px var(--shade)}
+.half{display:flex;justify-content:center;gap:0;align-items:center}
+.half canvas,.pick canvas{width:72px;height:136px;background:#46539b}
+.picks{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.pick{padding:0;margin:4px;box-shadow:0 0 0 4px var(--ink)}.pick:hover{box-shadow:0 0 0 4px var(--berry)}.pick.no{opacity:.35}
+.gap{width:72px;height:136px;background:repeating-conic-gradient(var(--shade) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.facts{display:grid;gap:2px 14px;grid-template-columns:auto auto;justify-content:center;text-align:left}.facts b{font-weight:600}
+.led{border-collapse:collapse;width:100%}.led th{text-align:left;font-weight:600;color:var(--berry)}.led td,.led th{padding:6px 8px 6px 0;border-bottom:3px solid var(--shade)}
+#body ul{list-style:none;padding:0;display:grid;gap:8px}#body li.done{color:var(--pine)}#body li b{font-weight:600;color:var(--berry)}#body li.done b{color:var(--pine)}
+@media(max-width:640px){
+ #hud{flex-direction:column-reverse;align-items:stretch;justify-content:flex-end;gap:8px}
+ #quest{max-width:none}#tools{justify-content:space-between;flex-wrap:nowrap}#clock{min-width:0;flex:1;padding:5px 9px 7px}#clock b,#clock small{white-space:nowrap}
+ #tools .btn{padding:4px 8px;gap:4px;font-size:19px}#tools canvas{width:20px;height:20px}#toast{top:164px}#line{font-size:22px}
+ #dlg{padding:14px;gap:4px 12px}#dlg canvas{width:56px;height:56px;grid-row:1}#who{align-self:center}#dlg:not(.plain) #line,#dlg:not(.plain) #opts{grid-column:1/-1}
+}
+@media(max-width:370px){#tools .btn{padding:4px 4px;gap:3px}#clock{padding:5px 6px 7px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="A snowy pixel village at night"></canvas>
+
+<div id="title">
+  <div><h1>Zecmas Eve</h1><p class="sub" id="tag"></p></div>
+  <div class="foot">
+    <div class="row"><button class="btn main" id="start">Start the night</button><button class="btn" id="fresh" hidden>New night</button></div>
+    <p class="note box" id="note"></p>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <button class="box" id="quest" aria-label="Open quests"><b id="qt"></b><span id="qs"></span></button>
+  <div id="tools">
+    <div class="box" id="clock"><b id="time"></b><small id="blk"></small><div id="bar"><i></i></div></div>
+    <button class="btn" id="bag" aria-label="Open bag"></button>
+    <button class="btn" id="snd" aria-label="Sound"></button>
+    <button class="btn" id="menu">Menu</button>
+  </div>
+</div>
+<button class="btn" id="act" hidden><kbd>E</kbd><span></span></button>
+<div id="toast" class="box" hidden role="status"></div>
+<div id="dlg" class="box" hidden><canvas width="16" height="16"></canvas><div id="who"></div><div id="line" aria-hidden="true"></div><div id="opts"></div></div>
+<div id="shade" hidden><section id="panel" class="box" role="dialog" aria-modal="true" aria-labelledby="ph"><header><h2 id="ph"></h2><button class="btn" id="close">Close</button></header><div id="body"></div></section></div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const C = CONFIG.colors, V = CONFIG.villagers, Q = CONFIG.quests;
+const $ = id => document.getElementById(id);
+const T = s => s.replaceAll("{village}", CONFIG.villageName);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const touch = matchMedia("(pointer: coarse)").matches;
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(lerp(v, y[i], t)).toString(16).padStart(2, "0")).join(""); };
+const dark = (c, t = .22) => mix(c, C.ink, t), lite = (c, t = .25) => mix(c, "#ffffff", t);
+const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null)); return e; }
+// paint(w, h, r => r(color, x, y, w, h)) returns a small canvas
+function paint(w, h, fn) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); fn((col, x, y, a = 1, b = 1) => { g.fillStyle = col; g.fillRect(x, y, a, b); }, g); return c; }
+const copy = src => paint(src.width, src.height, (_, g) => g.drawImage(src, 0, 0));
+for (const [k, v] of Object.entries({ ink: C.ink, paper: C.paper, shade: C.paperShade, berry: C.berry, pine: C.pine, gold: C.gold })) document.documentElement.style.setProperty("--" + k, v);
+
+/* ---------- characters ---------- */
+const HATS = {
+  beanie:   ["......KKKK......", ".....KWWWWK.....", "....KHHHHHHK....", "...KHHHHHHhhK...", "...KHHHHHHhhK...", "..KWWWWWWWWWWK.."],
+  hood:     ["................", ".....KKKKKK.....", "....KHHHHHHK....", "...KHHHHHHhhK...", "..KHHHHHHHHhhK..", "..KHHKKKKKKhhK.."],
+  nightcap: ["..........KK....", "......KKKKWWK...", ".....KHHHHWWK...", "....KHHHHHhKK...", "...KHHHHHHhhK...", "..KWWWWWWWWWWK.."],
+  chef:     ["....KKKKKKKK....", "...KWWWWWWWWK...", "...KWWWWWWwwK...", "....KWWWWWwK....", "....KWWWWWwK....", "...KWWWWWWwwK..."],
+  postcap:  ["................", "....KKKKKKKK....", "...KHHHHHHhhK...", "...KHHHGGHhhK...", "..KKKKKKKKKKKK..", "..KRRRRRRRRRRK.."],
+  star:     [".......KK.......", "......KHHK......", ".....KHHHhK.....", "....KHHGHHhK....", "..KKHHHHHHhhKK..", ".KHHHHHHHHHHhhK."],
+  none:     ["................", ".....KKKKKK.....", "....KRRRRRRK....", "...KRRRRRRRRK...", "..KRRRRRRRRRRK..", "..KRRRRRRRRRRK.."],
+};
+const BODY = {
+  down: ["..KRSSSSSSSSRK..", "..KRSESSSSESRK..", "..KRSESSSSESRK..", "..KSBSSSSSSBSK..", "...KSSSSSSSSK...", "...KFFFFFFFFK...", "..KCCFFCCCCccK..", "..KCCCFFCCCccK..", "..KSCCCCCCCcSK..", "...KCCCCCCccK...", "...KCCCCCCccK..."],
+  up:   ["..KRRRRRRRRRRK..", "..KRRRRRRRRRRK..", "..KRRRRRRRRRRK..", "..KSRRRRRRRRSK..", "...KRRRRRRRRK...", "...KFFFFFFFFK...", "..KCCCCCFFCccK..", "..KCCCCCFFCccK..", "..KSCCCCFCCcSK..", "...KCCCCCCccK...", "...KCCCCCCccK..."],
+  right:["..KRRRSSSSSSK...", "..KRRRSSSSESK...", "..KRRRSSSSESSK..", "..KRRSSSSSBSK...", "...KRSSSSSSK....", "...KFFFFFFFK....", "..KFFCCCCCcK....", "..KFKCCKCCcK....", "...KCCCKSCcK....", "...KCCCCCCcK....", "...KCCCCCCcK...."],
+};
+const LEGS = {
+  front: [["...KPPPKKPPPK...", "...KPPK..KPPK...", "....KK....KK...."], ["...KPPPKKPPPK...", "...KPPK..KKK....", "....KK.........."], ["...KPPPKKPPPK...", "....KKK..KPPK...", "..........KK...."]],
+  right: [["....KPPPPPK.....", "....KPPKPPPK....", "....KKKKKKKK...."], ["...KPPPKPPPK....", "..KPPK..KPPPK...", "...KK....KKK...."], ["....KPPPPK......", "....KPPPPPK.....", ".....KKKKK......"]],
+};
+function person(o) {
+  const pal = { K: C.ink, H: o.hatColor, h: dark(o.hatColor), W: "#fff8ea", w: "#dcd5e4", R: o.hair, S: o.skin, E: C.ink, B: mix(o.skin, "#e4485f", .4), C: o.coat, c: dark(o.coat), F: o.scarf, P: "#4a3550", G: C.gold };
+  const make = (dir, f) => {
+    const rows = [...HATS[o.hat], ...BODY[dir]].map(r => [...r]);
+    if (o.beard && dir === "down") { for (let x = 4; x < 12; x++) rows[9][x] = rows[10][x] = "W"; for (let x = 5; x < 11; x++) rows[11][x] = "W"; rows[9][7] = rows[9][8] = "S"; }
+    if (o.beard && dir === "right") for (let x = 6; x < 11; x++) rows[9][x] = rows[10][x] = "W";
+    if (o.glasses && dir === "down") for (const x of [4, 6, 9, 11]) { rows[7][x] = rows[8][x] = "w"; }
+    if (o.glasses && dir === "right") rows[7][8] = rows[8][8] = "w";
+    if (o.apron && dir === "down") for (let y = 13; y < 17; y++) for (let x = 5; x < 11; x++) rows[y][x] = "W";
+    if (o.small) rows.splice(14, 2);
+    rows.push(...LEGS[dir === "right" ? "right" : "front"][f].map(r => [...r]));
+    return paint(16, 20, r => rows.forEach((row, y) => row.forEach((ch, x) => ch !== "." && r(pal[ch], x, y + 20 - rows.length))));
+  };
+  const s = {};
+  for (const d of ["down", "up", "right"]) s[d] = [0, 1, 2].map(f => make(d, f));
+  s.left = s.right.map(c => paint(16, 20, (_, g) => { g.scale(-1, 1); g.drawImage(c, -16, 0); }));
+  s.skin = o.skin; s.top = o.small ? 2 : 0;
+  return s;
+}
+const SPR = { keeper: person(CONFIG.keeper) };
+for (const id in V) SPR[id] = person(V[id]);
+
+/* ---------- items and icons, 16 x 16 ---------- */
+const K = C.ink, ITEM = {
+  gift: paint(16, 16, r => { const w = C.giftWrap, b = C.giftRibbon; r(K, 1, 5, 14, 11); r(w, 2, 6, 12, 9); r(lite(w, .18), 2, 6, 12, 3); r(dark(w), 2, 9, 12, 1); r(dark(w), 12, 10, 2, 5); r(b, 7, 6, 2, 9); r(K, 3, 1, 4, 5); r(K, 9, 1, 4, 5); r(K, 6, 3, 4, 3); r(b, 4, 2, 2, 2); r(b, 10, 2, 2, 2); r(b, 5, 4, 2, 1); r(b, 9, 4, 2, 1); r(dark(b, .15), 7, 4, 2, 2); }),
+  candle: paint(16, 16, r => { r(K, 5, 6, 6, 8); r("#fff3de", 6, 7, 4, 6); r("#e5cfae", 9, 7, 1, 6); r("#fff", 6, 7, 1, 3); r(K, 3, 12, 10, 4); r(C.gold, 4, 13, 8, 2); r(K, 7, 5, 1, 2); r("#ff9b3d", 6, 1, 3, 4); r("#ffe27a", 7, 2, 1, 3); r("#ff9b3d", 7, 0, 1, 1); }),
+  stub: paint(16, 16, r => { r(K, 5, 9, 6, 5); r("#e5cfae", 6, 10, 4, 3); r(K, 3, 12, 10, 4); r(dark(C.gold), 4, 13, 8, 2); r(K, 7, 8, 1, 2); r("#9c93b5", 8, 5, 1, 2); r("#9c93b5", 7, 3, 1, 2); r("#9c93b5", 8, 1, 1, 2); }),
+  train: paint(16, 16, r => { r(K, 1, 2, 7, 11); r("#3d7fb5", 2, 3, 5, 9); r("#ffe9a8", 3, 5, 3, 3); r(K, 7, 6, 8, 7); r(C.berry, 8, 7, 6, 5); r(lite(C.berry), 8, 7, 6, 1); r(K, 10, 2, 4, 5); r(C.gold, 11, 3, 2, 3); for (const x of [2, 7, 11]) { r(K, x, 11, 4, 4); r(C.gold, x + 1, 12, 2, 2); } }),
+  lens: paint(16, 16, r => { r(K, 3, 1, 8, 10); r(K, 2, 2, 10, 8); r(C.gold, 3, 2, 8, 8); r("#5a6fc0", 4, 3, 6, 6); r("#8fd0f2", 5, 3, 3, 3); r("#fff", 5, 4, 1, 1); r("#ffe27a", 8, 6, 1, 1); r(K, 10, 9, 3, 3); r(K, 12, 11, 3, 4); r("#8a5a3c", 11, 10, 1, 1); r("#8a5a3c", 12, 12, 2, 2); }),
+  mittens: paint(16, 16, r => { for (const [x, s] of [[1, 1], [8, -1]]) { r(K, x, 3, 7, 11); r(C.pine, x + 1, 4, 5, 6); r(lite(C.pine), x + 1, 4, 2, 4); r("#fff3de", x + 1, 10, 5, 3); r("#dcc8a6", x + 1, 12, 5, 1); r("#fff3de", x + 3, 6, 1, 3); r("#fff3de", x + 2, 7, 3, 1); } r(K, 0, 7, 2, 4); r(K, 14, 7, 2, 4); r(C.pine, 1, 8, 1, 2); r(C.pine, 14, 8, 1, 2); }),
+  cookie: paint(16, 16, r => { const c = "#c98245"; r(K, 5, 0, 6, 7); r(K, 1, 5, 14, 5); r(K, 4, 8, 8, 8); r(c, 6, 1, 4, 5); r(c, 2, 6, 12, 3); r(c, 5, 9, 6, 3); r(c, 5, 12, 2, 3); r(c, 9, 12, 2, 3); r(K, 6, 3); r(K, 9, 3); r("#fff", 7, 4, 2, 1); r("#fff", 2, 7); r("#fff", 13, 7); r(C.berry, 7, 7, 2, 1); r(C.berry, 7, 9, 2, 1); r("#fff", 5, 13, 2, 1); r("#fff", 9, 13, 2, 1); }),
+  musicbox: paint(16, 16, r => { r(K, 1, 7, 13, 8); r("#6a5a9c", 2, 8, 11, 6); r("#8d7cc4", 2, 8, 11, 2); r(C.gold, 6, 10, 3, 2); r(K, 1, 1, 13, 5); r("#8d7cc4", 2, 2, 11, 3); r("#fff3de", 6, 5, 3, 3); r(K, 13, 9, 3, 2); r(C.gold, 14, 7, 2, 3); }),
+  teapot: paint(16, 16, r => { const b = "#4f8fcf"; r(K, 4, 4, 9, 11); r(K, 3, 6, 11, 7); r(b, 4, 6, 9, 7); r(b, 5, 5, 7, 9); r(lite(b, .4), 5, 6, 2, 4); r(K, 6, 1, 4, 4); r(C.gold, 7, 2, 2, 2); r(K, 0, 5, 4, 3); r(b, 1, 6, 2, 1); r(b, 2, 7, 2, 2); r(K, 13, 5, 3, 1); r(K, 15, 6, 1, 5); r(K, 13, 11, 3, 1); r("#fff", 8, 9, 3, 1); r("#fff", 9, 8, 1, 3); }),
+  fox: paint(16, 16, r => { const o = "#dd7a35"; r(K, 1, 1, 4, 5); r(K, 8, 1, 4, 5); r(o, 2, 2, 2, 3); r(o, 9, 2, 2, 3); r(K, 1, 4, 11, 6); r(o, 2, 5, 9, 3); r("#fff3de", 2, 7, 3, 2); r("#fff3de", 8, 7, 3, 2); r(o, 5, 8, 3, 1); r(K, 4, 6); r(K, 8, 6); r(K, 6, 8, 1, 1); r(K, 3, 9, 8, 7); r(o, 4, 10, 6, 5); r("#fff3de", 6, 10, 2, 4); r(K, 10, 7, 6, 8); r(o, 11, 9, 3, 5); r("#fff3de", 12, 8, 3, 3); }),
+  star: paint(16, 16, r => { const g = C.gold; r(g, 7, 1, 2, 14); r(g, 6, 3, 4, 9); r(g, 1, 6, 14, 2); r(g, 3, 8, 10, 2); r(g, 4, 10, 8, 2); r(g, 3, 12, 3, 2); r(g, 10, 12, 3, 2); r("#fff0b3", 7, 3, 1, 5); }),
+  moon: paint(16, 16, r => { const g = "#ffe9a8"; r(g, 5, 2, 5, 12); r(g, 3, 4, 5, 8); r(g, 8, 12, 5, 2); r(g, 8, 2, 4, 1); r("#fff", 12, 6, 1, 3); r("#fff", 11, 7, 3, 1); }),
+  hammer: paint(16, 16, r => { r("#8a5a3c", 7, 5, 3, 10); r("#c9cfe0", 3, 2, 10, 5); r("#8f96ad", 3, 5, 10, 2); r("#c9cfe0", 12, 3, 2, 3); }),
+  bread: paint(16, 16, r => { r("#8a4f28", 2, 5, 12, 9); r("#d99a4e", 3, 4, 10, 8); r("#f0c27e", 4, 4, 8, 3); for (const x of [5, 8, 11]) r("#8a4f28", x, 5, 1, 4); }),
+  letter: paint(16, 16, r => { r("#fff8ea", 1, 4, 14, 9); r("#b9a7c4", 1, 12, 14, 1); for (let i = 0; i < 6; i++) { r("#b9a7c4", 2 + i, 5 + i); r("#b9a7c4", 13 - i, 5 + i); } r(C.berry, 7, 9, 2, 2); }),
+  key: paint(16, 16, r => { const g = C.gold; r(g, 2, 5, 6, 6); r(K, 4, 7, 2, 2); r(g, 8, 7, 6, 2); r(g, 11, 9, 1, 2); r(g, 13, 9, 1, 3); }),
+  on: paint(16, 16, r => { r(K, 2, 6, 3, 4); r(K, 5, 4, 2, 8); r(K, 7, 2, 1, 12); r(K, 10, 6, 1, 4); r(K, 12, 4, 1, 8); }),
+  off: paint(16, 16, r => { r(K, 2, 6, 3, 4); r(K, 5, 4, 2, 8); r(K, 7, 2, 1, 12); for (let i = 0; i < 5; i++) { r(C.berry, 10 + i, 6 + i); r(C.berry, 14 - i, 6 + i); } }),
+};
+// a snowflake stamp: every seed grows a different, eight-way symmetric crystal
+function flake(seed, half) {
+  const R = rng(hash(seed)), on = [];
+  for (let y = 0; y <= 8; y++) for (let x = 0; x <= y; x++) if (x === 0 ? R() < .82 || y < 3 : x === y ? y < 6 && R() < .7 : R() < .34 && x + y < 12) on.push([x, y]);
+  on.push([0, 8 - (R() * 3 | 0)]);
+  const s = new Set();
+  for (const [x, y] of on) for (const [a, b] of [[x, y], [y, x]]) for (const i of [1, -1]) for (const j of [1, -1]) s.add((8 + a * i) + "," + (8 + b * j));
+  const c = paint(17, 17, r => { for (const p of s) { const [x, y] = p.split(",").map(Number); r((x + y) % 3 ? "#f4f9ff" : "#b9dcff", x, y); } });
+  if (!half) return c;
+  return paint(9, 17, (_, g) => g.drawImage(c, half === "left" ? 0 : -8, 0));
+}
+const stampIcon = paint(16, 16, (r, g) => { r(K, 0, 0, 16, 16); r("#5667b5", 1, 1, 14, 14); for (let i = 2; i < 14; i++) { r("#fff", 7, i, 2, 1); r("#fff", i, 7, 1, 2); r("#fff", i, i); r("#fff", 15 - i, i); } });
+
+/* ---------- world layout (pixels) ---------- */
+const MW = 704, MH = 560, TREE = { x: 352, y: 262 };
+const HOUSES = { odette: [70, 132], bramble: [200, 118], tansy: [424, 118], marlow: [556, 140], pip: [60, 300], finch: [132, 452], keeper: [480, 452] };
+const STAND = { juniper: [318, 304], pip: [156, 322], odette: [168, 152], bramble: [294, 140], tansy: [410, 140], marlow: [544, 164], finch: [228, 474] };
+const GATHER = { juniper: [312, 306], pip: [330, 340], odette: [290, 326], bramble: [388, 322], tansy: [418, 302], marlow: [286, 294], finch: [376, 344] };
+const LAMPS = [[262, 226], [442, 226], [304, 352], [400, 352], [326, 446], [378, 446], [156, 232], [562, 242], [226, 422], [452, 446]];
+const WIRES = [[0, 1], [2, 3], [4, 5]];
+const LOSTAT = { bramble: [548, 354], marlow: [196, 262], tansy: [424, 498] };
+const PATHS = [[110, 148, 130, 200], [130, 200, 290, 250], [240, 134, 300, 230], [464, 134, 410, 230], [596, 156, 570, 205], [570, 205, 430, 255], [100, 316, 270, 285], [172, 468, 210, 400], [210, 400, 310, 310], [520, 468, 480, 400], [480, 400, 400, 310], [352, 300, 352, 570], [430, 276, 540, 300]];
+const inPond = (x, y) => ((x - 612) / 58) ** 2 + ((y - 306) / 34) ** 2;
+
+const ground = paint(MW, MH, (_, g) => {
+  const im = g.createImageData(MW, MH), d = im.data, R = rng(7);
+  const N = Array.from({ length: 64 * 64 }, R), nz = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), f = x - xi, h = y - yi, n = (a, b) => N[(b & 63) * 64 + (a & 63)]; return lerp(lerp(n(xi, yi), n(xi + 1, yi), f), lerp(n(xi, yi + 1), n(xi + 1, yi + 1), f), h); };
+  const col = { a: rgb(C.snow), b: rgb(C.snowShade), w: rgb(lite(C.snow, .6)), p: rgb(C.path), q: rgb(dark(C.path, .1)), s: rgb(C.stone), t: rgb(dark(C.stone, .1)), u: rgb(lite(C.stone, .16)), i: rgb(C.ice), j: rgb(lite(C.ice, .35)), k: rgb(dark(C.ice, .18)), r: rgb(mix(C.snowShade, "#8f9cc9", .5)) };
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const n = nz(x / 22, y / 15), m = nz(x / 5 + 9, y / 4), b = bay(x, y);
+    let c = n * .8 + m * .2 > .42 + b * .22 ? col.a : col.b;
+    if (N[(y * 37 + x * 11) % 4096] > .994) c = col.w;
+    let pd = 99; for (const [x1, y1, x2, y2] of PATHS) { const dx = x2 - x1, dy = y2 - y1, t = clamp(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy), 0, 1); pd = Math.min(pd, Math.hypot(x - x1 - dx * t, y - y1 - dy * t)); }
+    pd += (m - .5) * 7;
+    if (pd < 9) c = m + b * .4 > .72 ? col.q : col.p; else if (pd < 10.4) c = col.r;
+    const pl = Math.hypot((x - 352) / 112, (y - 272) / 74) + (m - .5) * .07;
+    if (pl < 1) { const row = Math.floor(y / 7), off = row % 2 * 6, cx = Math.floor((x + off) / 12), v = N[(row * 61 + cx * 17) % 4096]; c = y % 7 === 0 || (x + off) % 12 === 0 ? (n > .5 ? col.a : col.b) : v > .72 ? col.u : v > .4 ? col.s : col.t; if (v > .93 || pl > .93 && v > .5) c = col.a; }
+    const po = inPond(x, y) + (m - .5) * .06;
+    if (po < 1) { c = (x + y * 2) % 46 < 5 && m > .4 ? col.j : n > .6 ? col.j : col.i; if (po > .9) c = col.k; } else if (po < 1.1) c = col.w;
+    const i = (y * MW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+});
+
+function conifer(half, height, tiers, seed) {
+  const R = rng(seed), w = half * 2 + 6, bulbs = [], cx = w / 2;
+  const c = paint(w, height + 8, r => {
+    const bot = height, tw = Math.max(4, half / 5 | 0);
+    r(K, cx - tw / 2 - 1, bot - 4, tw + 2, 10); r("#7a4a35", cx - tw / 2, bot - 4, tw, 9); r("#5a3530", cx, bot - 4, tw / 2, 9);
+    for (let t = tiers - 1; t >= 0; t--) {
+      const y0 = Math.round(3 + (height - 12) * t / tiers * .92), y1 = Math.round(3 + (height - 6) * (t + 1) / tiers), hw = half * (.34 + .66 * (t + 1) / tiers);
+      for (let y = y0; y <= y1; y++) {
+        const f = (y - y0) / (y1 - y0), e = Math.max(1, Math.round(hw * (.12 + .88 * f))), jag = y > y1 - 3;
+        for (let x = -e; x <= e; x++) {
+          if (jag && (x + 100 + t) % 5 > (y1 - y) + 1) continue;
+          const edge = Math.abs(x) === e || y === y1 || (jag && (x + 100 + t) % 5 > (y1 - y));
+          let col = x / e + f * .5 + bay(x + 64, y) * .5 > .62 ? C.treeDark : C.treeLight;
+          if (x < -e * .35 && bay(x + 64, y + 1) > .72) col = lite(C.treeLight, .2);
+          if (f < .3 && t) col = dark(C.treeDark, .25);
+          if (edge) col = K;
+          else if (f > .12 && e - Math.abs(x) < (x < 0 ? 3.2 : 1.8) + Math.sin(y * .9 + t) * 1.3 || half > 20 && y1 - y < 3.5 + Math.sin(x * .8 + t * 2) * 3) col = x > e * .2 ? C.snowShade : "#f7faff";
+          r(col, cx + x, y);
+        }
+      }
+      const n = Math.max(3, hw / 4.4 | 0);
+      for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1; bulbs.push([Math.round(cx + u * hw * .66), Math.round(lerp(y0, y1, .62) + (1 - u * u) * 5)]); }
+    }
+    r("#f7faff", cx - 2, 3, 4, 2);
+  });
+  c.bulbs = bulbs; return c;
+}
+const PINES = [conifer(12, 34, 3, 1), conifer(14, 42, 4, 2), conifer(10, 27, 3, 3)], BIG = conifer(43, 122, 6, 9);
+
+function house(o) {
+  return paint(96, 104, r => {
+    const X = 8, B = 100, wall = o.wall, roof = o.roof;
+    r(K, 68, 8, 12, 24); r("#a65a55", 69, 9, 10, 22); for (let y = 12; y < 30; y += 4) { r("#7f4149", 69, y, 10, 1); r("#7f4149", y % 8 ? 72 : 75, y + 1, 1, 3); } r(K, 66, 6, 16, 5); r("#f7faff", 67, 5, 14, 4); // chimney
+    r(K, X - 1, 62, 82, 39); r(wall, X, 62, 80, 38);
+    for (let y = 72; y < 96; y += 6) r(dark(wall, .14), X, y, 80, 1);
+    r(dark(wall, .3), X, 62, 80, 7); r(dark(wall, .3), X, 62, 4, 34); r(dark(wall, .38), X + 76, 62, 4, 34);
+    r("#8a83a6", X, 95, 80, 5); for (let x = 0; x < 80; x += 9) r("#6e678c", X + x, 95, 1, 5); r("#a9a3c4", X, 95, 80, 1);
+    for (let y = 0; y < 46; y++) { // roof
+      const ins = Math.round(13 - 18 * y / 45), a = X + ins, b = X + 80 - ins;
+      r(K, a - 1, 21 + y, b - a + 2, 1);
+      for (let x = a; x < b; x++) {
+        const row = y / 6 | 0, sh = (x + (row % 2) * 5) % 10 === 0 || y % 6 === 5;
+        let c = sh ? dark(roof, .3) : y % 6 === 0 ? lite(roof, .16) : roof; if (x > b - 14 - bay(x, y) * 8 && !sh) c = dark(roof, .16);
+        const cap = 13 + Math.round(Math.sin(x * .33 + o.n) * 3 + Math.sin(x * .13 + o.n * 2) * 3);
+        if (y < cap) c = y > cap - 3 ? C.snowShade : "#f7faff"; else if (y === cap) c = dark(roof, .4);
+        if (y > 41 - (Math.sin(x * .5 + o.n) > .5 ? 1 : 0)) c = y > 44 ? C.snowShade : "#f7faff";
+        r(c, x, 21 + y);
+      }
+    }
+    r(K, X + 13, 20, 54, 1); r("#f7faff", X + 14, 19, 52, 3);
+    for (let x = 0; x < 88; x += 1) if (Math.sin(x * 1.7 + o.n) > .72) r("#dcefff", X - 4 + x, 67, 1, 2 + (x * 7 + o.n) % 4); // icicles
+    for (let i = 0; i < 18; i++) { r(K, 48 - i - 1, 45 + i, i * 2 + 2, 1); r(i > 16 ? dark(wall, .3) : lite(wall, .08), 48 - i, 45 + i, i * 2, 1); } // dormer
+    for (let i = 0; i < 19; i++) { r("#f7faff", 48 - i - 3, 44 + i, 4, 2); r(i % 3 ? "#f7faff" : C.snowShade, 47 + i, 44 + i, 4, 2); }
+    r(K, 38, 74, 20, 26); r("#8a4f3a", 39, 75, 18, 25); r("#a5654a", 40, 76, 7, 23); r("#a5654a", 49, 76, 7, 23); r("#6b3a30", 39, 99, 18, 1); r(C.gold, 53, 89, 2, 2); // door
+    r(K, 43, 78, 10, 9); r(C.pine, 44, 78, 8, 9); r(lite(C.pine), 44, 79, 2, 3); r("#a5654a", 46, 81, 4, 3); r(C.berry, 47, 85, 3, 2); r(C.berry, 45, 80, 1, 1); r(C.berry, 50, 82, 1, 1); // wreath
+    for (const x of [14, 68]) { r(K, x - 1, 73, 17, 17); r("#7a4a35", x, 74, 15, 15); r("#ffcf6b", x + 1, 75, 13, 12); r("#ffe9a8", x + 2, 76, 5, 5); r("#ffe9a8", x + 8, 76, 4, 3); r("#7a4a35", x + 7, 75, 1, 12); r("#7a4a35", x + 1, 80, 13, 1); r("#f7faff", x - 1, 87, 17, 3); r(C.snowShade, x - 1, 89, 17, 1); }
+  });
+}
+let hi = 0;
+const HSPR = Object.fromEntries(Object.keys(HOUSES).map(id => { const o = { ...(id === "keeper" ? CONFIG.keeperHouse : V[id]), n: ++hi }, c = house(o); c.getContext("2d").drawImage(ITEM[o.icon], 0, 0, 16, 16, 42, 50, 12, 12); return [id, c]; }));
+const SOCK = [false, true].map(full => paint(9, 16, r => { const c = full ? C.berry : dark(C.berry, .15); if (full) { r(K, 1, 0, 7, 5); r(C.giftWrap, 2, 1, 5, 4); r(C.giftRibbon, 4, 0, 1, 4); } r(K, 0, 4, 8, 5); r("#fff8ea", 1, 5, 6, 3); r(K, 1, 8, 7, 5); r(c, 2, 8, 5, 5); r(K, 1, 12, 8, 4); r(c, 2, 12, 6, 3); r(lite(c, .3), 3, 9, 1, 4); if (full) { r(K, 7, 8, 1, 4); } r("#fff8ea", 6, 12, 2, 3); }));
+const PROP = {
+  lamp: paint(11, 40, r => { r(K, 4, 12, 3, 27); r("#6a6190", 5, 12, 1, 26); r(K, 2, 36, 7, 4); r("#6a6190", 3, 37, 5, 2); r(K, 1, 3, 9, 11); r("#ffcf6b", 2, 5, 7, 7); r("#fff3c4", 4, 6, 3, 4); r(K, 0, 3, 11, 2); r("#f7faff", 1, 1, 9, 2); r("#f7faff", 3, 0, 5, 1); r(C.berry, 2, 14, 7, 2); r(C.pine, 1, 13, 2, 2); r(C.pine, 8, 13, 2, 2); }),
+  bell: paint(28, 40, r => { r(K, 1, 4, 5, 36); r(K, 22, 4, 5, 36); r("#8a5a3c", 2, 5, 3, 34); r("#8a5a3c", 23, 5, 3, 34); r(K, 0, 3, 28, 6); r("#a5704a", 1, 4, 26, 4); r("#f7faff", 0, 0, 28, 4); r(C.snowShade, 0, 3, 28, 1); r(K, 12, 8, 4, 3); r(K, 9, 10, 10, 9); r(K, 7, 17, 14, 6); r(C.gold, 10, 11, 8, 8); r(C.gold, 8, 18, 12, 4); r("#fff0b3", 11, 12, 2, 6); r(dark(C.gold), 16, 11, 2, 8); r(dark(C.gold), 8, 21, 12, 1); r(K, 12, 23, 4, 3); r(C.berry, 13, 26, 2, 7); }),
+  board: paint(30, 32, r => { r(K, 3, 8, 4, 24); r(K, 23, 8, 4, 24); r("#8a5a3c", 4, 8, 2, 23); r("#8a5a3c", 24, 8, 2, 23); r(K, 0, 4, 30, 19); r("#a5704a", 1, 5, 28, 17); r("#fff8ea", 4, 8, 9, 11); r("#fff8ea", 16, 7, 10, 9); for (let y = 10; y < 18; y += 2) r("#a79bb8", 5, y, 7, 1); for (let y = 9; y < 15; y += 2) r("#a79bb8", 17, y, 8, 1); r(C.berry, 8, 7, 2, 2); r(C.berry, 20, 6, 2, 2); r("#f7faff", 0, 1, 30, 4); r(C.snowShade, 0, 4, 30, 1); }),
+  sign: paint(26, 26, r => { r(K, 11, 10, 4, 16); r("#8a5a3c", 12, 10, 2, 15); r(K, 0, 3, 26, 13); r("#a5704a", 1, 4, 24, 11); r("#fff3de", 4, 7, 13, 1); r("#fff3de", 4, 10, 18, 1); r("#fff3de", 4, 12, 9, 1); r("#f7faff", 0, 1, 26, 3); }),
+  sleigh: paint(48, 32, r => { const b = C.berry; r(K, 2, 27, 42, 3); r(C.gold, 3, 28, 40, 1); r(K, 42, 21, 3, 8); r(C.gold, 43, 21, 1, 7); r(K, 10, 23, 3, 5); r(K, 32, 23, 3, 5); r(K, 1, 6, 9, 19); r(K, 8, 13, 34, 12); r(K, 38, 9, 7, 8); r(b, 2, 7, 7, 17); r(b, 8, 14, 33, 10); r(b, 39, 10, 5, 6); r(lite(b), 3, 8, 2, 14); r(lite(b, .15), 9, 14, 30, 2); r(dark(b), 5, 21, 36, 3); r(C.gold, 9, 18, 32, 1); r("#f7faff", 1, 4, 9, 4); r("#f7faff", 38, 8, 7, 2); }),
+  globe: paint(44, 50, r => { r(K, 5, 38, 34, 12); r("#8a4f3a", 6, 39, 32, 10); r("#a5654a", 6, 39, 32, 3); r(C.gold, 14, 43, 16, 3); for (let y = 0; y < 40; y++) for (let x = 0; x < 44; x++) { const d = Math.hypot(x - 21.5, y - 20.5); if (d < 21) r(d > 19.5 ? K : y > 30 + Math.sin(x * .4) ? "#f7faff" : "#7fa6dc", x, y); } r("#fff", 9, 9, 3, 6); r("#fff", 12, 6, 4, 3); r("#b5475a", 11, 22, 10, 4); r("#ffcf6b", 13, 26, 6, 5); r("#f7faff", 11, 21, 10, 2); for (let i = 0; i < 13; i++) r(i % 4 === 3 ? "#f7faff" : C.treeLight, 29 - (i / 2 | 0), 17 + i, i + 1, 1); }),
+  sled: paint(40, 22, r => { r(K, 0, 17, 38, 4); r("#c9cfe0", 1, 18, 36, 2); r(K, 34, 7, 5, 13); r("#c9cfe0", 35, 8, 3, 11); r(K, 6, 12, 3, 6); r(K, 28, 12, 3, 6); r(K, 1, 5, 35, 9); r(C.berry, 2, 6, 33, 7); r(lite(C.berry), 2, 6, 33, 2); r("#fff3de", 2, 9, 33, 1); r(C.gold, 14, 1, 10, 5); }),
+  cat: paint(16, 12, r => { const c = "#e59a4a"; r(K, 0, 4, 14, 8); r(c, 1, 5, 12, 6); r(K, 9, 0, 7, 8); r(c, 10, 2, 5, 5); r(c, 10, 1); r(c, 14, 1); r(K, 11, 4); r(K, 14, 4); r("#fff3de", 12, 5, 2, 1); r("#b5642f", 3, 5, 1, 4); r("#b5642f", 6, 5, 1, 4); r("#fff3de", 1, 10, 4, 1); }),
+  crates: paint(28, 26, r => { const b = (x, y) => { r(K, x, y, 14, 13); r("#a5704a", x + 1, y + 1, 12, 11); r("#7a4a35", x + 1, y + 6, 12, 1); r("#c9925f", x + 1, y + 1, 12, 1); }; b(0, 13); b(14, 13); b(7, 2); r("#f7faff", 7, 0, 14, 3); r("#f7faff", 0, 12, 7, 2); r("#f7faff", 21, 12, 7, 2); }),
+  bench: paint(30, 16, r => { r(K, 0, 0, 30, 6); r("#a5704a", 1, 1, 28, 4); r(K, 0, 7, 30, 5); r("#c9925f", 1, 8, 28, 3); r(K, 2, 11, 3, 5); r(K, 25, 11, 3, 5); r("#f7faff", 3, 6, 20, 2); }),
+};
+const SNOWMAN = [0, 1, 2, 3, 4].map(s => paint(26, 38, r => {
+  const ball = (cx, cy, rad) => { for (let y = -rad; y <= rad; y++) for (let x = -rad; x <= rad; x++) { const d = Math.hypot(x, y); if (d < rad + .3) r(d > rad - .8 ? K : x + y > rad * .5 ? C.snowShade : "#f7faff", cx + x, cy + y); } };
+  if (s === 0) { ball(13, 31, 6); r(C.snowShade, 9, 34, 9, 2); r("#7a4a35", 18, 24, 1, 6); r("#7a4a35", 19, 25, 2, 1); r("#ff9b3d", 3, 36, 5, 1); return; }
+  ball(13, 28, 9); if (s > 1) ball(13, 17, 7); if (s > 1) { r(K, 13, 26, 2, 2); r(K, 13, 18, 1, 2); }
+  if (s > 2) { ball(13, 9, 5); r(K, 11, 8); r(K, 15, 8); r("#ff9b3d", 13, 10, 4, 1); r("#7a4a35", 0, 15, 7, 1); r("#7a4a35", 20, 14, 6, 1); r("#7a4a35", 1, 13, 1, 2); }
+  if (s > 3) { r(K, 7, 4, 13, 2); r(K, 9, 0, 9, 5); r(C.berry, 9, 3, 9, 1); r(C.berry, 8, 13, 11, 2); r(C.berry, 16, 14, 2, 6); }
+}));
+
+/* ---------- decor and collision ---------- */
+const pines = [];
+{ const R = rng(42), add = (x, y) => pines.push([x | 0, y | 0, R() * 3 | 0]);
+  for (let x = 4; x < MW; x += 17) { add(x + R() * 6, 14 + R() * 12); add(x + 8, 32 + R() * 8); if (Math.abs(x - 352) > 34) { add(x + R() * 6, 545 + R() * 10); add(x + 8 + R() * 6, 560 + R() * 14); } }
+  for (let y = 46; y < 545; y += 19) { add(4 + R() * 9, y); add(MW - 12 + R() * 8, y); if (R() < .6) { add(22 + R() * 8, y + 8); add(MW - 30 + R() * 8, y + 8); } }
+  for (const [x, y] of [[178, 96], [312, 98], [350, 86], [388, 96], [530, 100], [656, 118], [44, 210], [70, 222], [58, 366], [82, 384], [46, 430], [94, 500], [280, 500], [300, 516], [262, 516], [452, 520], [588, 500], [616, 516], [640, 470], [612, 440], [648, 392], [668, 356], [196, 196], [500, 178], [280, 400], [430, 412], [636, 214], [664, 236]]) add(x, y); }
+const SNOWMAN_AT = [236, 352], BELL = [420, 262], BOARD = [284, 250], SLEIGH = [470, 322], CAT = [190, 128], SIGN = [386, 512], GIFT_AT = [352, 306];
+let solids = [], walk = null;
+function buildSolids() {
+  solids = [[0, 0, 16, MH], [MW - 16, 0, 16, MH], [0, 0, MW, 52], [0, 532, MW, 40], [332, 246, 40, 18], [BELL[0] - 14, BELL[1] - 8, 28, 9], [BOARD[0] - 15, BOARD[1] - 7, 30, 8], [SLEIGH[0] - 24, SLEIGH[1] - 14, 46, 14], [SNOWMAN_AT[0] - 9, SNOWMAN_AT[1] - 8, 18, 9], [SIGN[0] - 4, SIGN[1] - 5, 8, 6], [CAT[0] - 6, CAT[1] - 6, 12, 6], [574, 160 - 4, 0, 0], [644, 150, 28, 12], [548, 296 + 38, 30, 7]];
+  for (const [x, y] of Object.values(HOUSES)) solids.push([x - 1, y - 62, 82, 63]);
+  for (const [x, y] of LAMPS) solids.push([x - 3, y - 4, 6, 5]);
+  for (const [x, y] of pines) solids.push([x - 5, y - 6, 10, 8]);
+  for (const p of Object.values(folk)) solids.push([p.x - 5, p.y - 5, 10, 6]);
+  if (S.stage === "done") solids.push([GIFT_AT[0] - 18, GIFT_AT[1] - 10, 36, 11]);
+  const gw = MW / 8, gh = MH / 8; walk = { gw, gh, ok: new Uint8Array(gw * gh) };
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) walk.ok[j * gw + i] = [[0, 0], [2, 2], [-2, 2], [2, -2], [-2, -2]].some(([a, b]) => blocked(i * 8 + 4 + a, j * 8 + 4 + b)) ? 0 : 1; // a little margin, so walkers never snag on corners
+}
+function blocked(x, y) {
+  if (inPond(x, y) < 1.02) return true;
+  for (const [a, b, w, h] of solids) if (x + 5 > a && x - 5 < a + w && y + 1 > b && y - 4 < b + h) return true;
+  return false;
+}
+function route(tx, ty) { // breadth-first search on an 8px grid, to the reachable cell nearest the target
+  const { gw, gh, ok } = walk, from = new Int32Array(gw * gh).fill(-1);
+  let s = clamp(P.y / 8 | 0, 0, gh - 1) * gw + clamp(P.x / 8 | 0, 0, gw - 1);
+  if (!ok[s]) { let bd = 1e9, bs = s; for (let i = 0; i < ok.length; i++) if (ok[i]) { const d = Math.hypot(i % gw * 8 + 4 - P.x, (i / gw | 0) * 8 + 4 - P.y); if (d < bd) { bd = d; bs = i; } } s = bs; }
+  const q = [s]; from[s] = s; let best = s, bd = 1e9;
+  for (let h = 0; h < q.length; h++) {
+    const c = q[h], x = c % gw, y = c / gw | 0, d = Math.hypot(x * 8 + 4 - tx, y * 8 + 4 - ty);
+    if (d < bd) { bd = d; best = c; }
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= gw || b >= gh) continue;
+      const n = b * gw + a; if (!ok[n] || from[n] >= 0 || (i && j && (!ok[y * gw + a] || !ok[b * gw + x]))) continue;
+      from[n] = c; q.push(n);
+    }
+  }
+  const out = []; for (let c = best; c !== s; c = from[c]) out.unshift([c % gw * 8 + 4, (c / gw | 0) * 8 + 4]);
+  return out;
+}
+
+/* ---------- state and saving ---------- */
+const KEY = "zecmas-eve-save-1", STAGES = ["meet", "pickup", "deliver", "memo", "candle", "peek", "pair", "proof", "bell", "done"];
+const newNight = () => ({ v: 1, seed: Math.random() * 1e9 | 0, stage: "meet", x: 352, y: 404, blocks: 0, t: 0, gifts: [], left: [], candles: [], memos: [], found: [], ledger: [], shared: null });
+let S = newNight(), muted = false, canSave = true;
+function load() { try { muted = localStorage.getItem(KEY + "-mute") === "1"; const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1 && STAGES.includes(d.stage)) return { ...newNight(), ...d }; } catch { } return null; }
+function save() { if (mode === "title") return; S.x = P.x; S.y = P.y; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { if (canSave) { canSave = false; toast("This browser will not let the game save. Your night lasts until you close the page."); } } }
+const at = s => STAGES.indexOf(S.stage) >= STAGES.indexOf(s);
+const stampSeed = id => "stamp-" + S.seed + "-" + id;
+
+const P = { x: 352, y: 404, dir: "down", walk: 0, moving: false, path: null, goal: null, stuck: 0, sled: false };
+const folk = {};
+function placeFolk() { for (const id in V) { const [x, y] = (S.stage === "done" ? GATHER : STAND)[id]; folk[id] = { id, x, y, dir: "down", ph: hash(id) % 100 / 10 }; } buildSolids(); }
+let mode = "title", now = 0, burst = 0, glow = 0, reveal = 0, cam = { x: 352, y: 262 }, camT = null, prints = [], sparks = [], near = null;
+
+/* ---------- sound: a small music box made with WebAudio ---------- */
+let AC = null, master = null, beat = 0, nextBeat = 0;
+function audio() { if (AC) { AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : .5; master.connect(AC.destination); nextBeat = AC.currentTime + .3; setInterval(music, 120); } catch { } }
+function note(f, t, len = 1, vol = .1, type = "sine") { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g).connect(master); o.start(t); o.stop(t + len + .05); }
+const mid = n => 440 * 2 ** ((n - 69) / 12);
+const CHORDS = [[55, 62, 67, 71], [52, 59, 67, 71], [48, 60, 64, 67], [50, 57, 62, 66], [55, 62, 67, 71], [57, 60, 64, 72], [50, 57, 62, 66], [55, 59, 62, 67]], TUNE = [79, 0, 78, 74, 0, 76, 0, 0, 74, 0, 71, 0, 67, 0, 0, 0, 72, 0, 76, 0, 79, 0, 76, 0, 74, 0, 0, 69, 0, 0, 0, 0, 79, 0, 81, 83, 0, 79, 0, 0, 76, 0, 72, 0, 81, 0, 0, 0, 78, 0, 74, 0, 76, 0, 78, 0, 79, 0, 0, 0, 0, 0, 0, 0];
+function music() {
+  if (!AC || muted || document.hidden) { if (AC) nextBeat = Math.max(nextBeat, AC.currentTime + .1); return; }
+  while (nextBeat < AC.currentTime + .4) {
+    const ch = CHORDS[(beat / 8 | 0) % 8], i = beat % 8, m = TUNE[beat % 64], loop = beat / 64 | 0;
+    if (i % 2 === 0) note(mid(ch[[0, 2, 1, 3][i / 2]]), nextBeat, 1.6, .05, "triangle");
+    if (m && loop % 3 !== 1) { note(mid(m), nextBeat, 1.5, .06); note(mid(m + 12), nextBeat, .7, .018); }
+    nextBeat += .29; beat++;
+  }
+}
+const sfx = { pick: [[76, 0], [83, .07]], leave: [[67, 0], [74, .09], [79, .18], [86, .27]], page: [[62, 0], [66, .05]], no: [[58, 0], [55, .1]], snow: [[91, 0], [86, .12], [83, .24], [79, .36], [74, .48]], win: [[67, 0], [71, .1], [74, .2], [79, .3], [83, .45]], bell: [[55, 0], [67, 0], [74, .01], [79, .02]] };
+function play(n) { if (AC && !muted) for (const [m, d] of sfx[n]) note(mid(m), AC.currentTime + d, n === "bell" ? 3 : .8, n === "bell" ? .16 : .09, n === "no" ? "triangle" : "sine"); }
+
+/* ---------- dialogue and panels ---------- */
+let dlg = null, toastT = 0, panelDone = null;
+function face(cv, who) { const g = cv.getContext("2d"); g.clearRect(0, 0, 16, 16); if (who) g.drawImage(SPR[who].down[0], 0, -SPR[who].top); }
+function line(who, text, choices) {
+  return new Promise(res => {
+    P.path = P.goal = null; mode = "talk"; text = T(text);
+    $("dlg").hidden = false; $("dlg").classList.toggle("plain", !who); $("who").textContent = who ? (V[who]?.name || "You") : ""; face($("dlg").querySelector("canvas"), who);
+    $("live").textContent = (who ? V[who].name + ": " : "") + text;
+    dlg = { text, n: calm ? 1e4 : 0, choices, res }; $("line").textContent = ""; $("opts").replaceChildren(); $("opts").className = choices && choices.length > 2 ? "many" : ""; if (calm) reveal_();
+  });
+}
+function reveal_() { // whole line visible, now show buttons
+  if (!dlg || dlg.open) return; dlg.open = true; dlg.at = performance.now(); $("line").textContent = dlg.text;
+  const b = (dlg.choices || ["Next"]).map((c, i) => el("button", { className: "btn" + (i ? "" : " main"), textContent: c, onclick: e => { e.stopPropagation(); answer(i); } }));
+  $("opts").replaceChildren(...b); b[0].focus({ preventScroll: true });
+}
+function answer(i) { const d = dlg; if (!d || d.choices && performance.now() - d.at < 300) return; // ignore a tap that was already on its way
+  dlg = null; $("dlg").hidden = true; mode = "play"; play("page"); d.res(i); }
+$("dlg").onclick = () => { if (dlg && !dlg.open) reveal_(); else if (dlg && !dlg.choices) answer(0); };
+async function talk(who, lines) { for (const l of [].concat(lines)) await line(who, l); }
+function toast(text, icon) { const t = $("toast"); t.replaceChildren(...(icon ? [copy(icon)] : []), el("span", { textContent: T(text) })); t.hidden = false; toastT = 5; }
+function panel(title, ...kids) {
+  P.path = P.goal = null; mode = "panel"; $("ph").textContent = title; $("body").replaceChildren(...kids.flat().filter(Boolean)); $("shade").hidden = false; $("body").scrollTop = 0; $("close").focus({ preventScroll: true });
+  if (panelDone) { const d = panelDone; panelDone = null; d(); }
+  return new Promise(r => panelDone = r);
+}
+function closePanel() { if ($("shade").hidden) return; $("shade").hidden = true; mode = "play"; const d = panelDone; panelDone = null; play("page"); d && d(); }
+$("close").onclick = closePanel;
+$("shade").onclick = e => { if (e.target === $("shade")) closePanel(); };
+const card = (icon, title, text, ...more) => el("div", { className: "card" }, copy(icon), el("div", {}, el("b", { textContent: title }), T(text)), ...more);
+const sec = (title, ...k) => el("section", {}, el("h3", { textContent: title }), ...k);
+const para = t => el("p", { textContent: T(t) });
+
+function bagPanel() {
+  if (mode !== "play") return;
+  const live = S.candles.filter(c => !c.used);
+  const gifts = S.gifts.map(g => {
+    const pair = g.pair, name = pair ? "Marlow's box " + pair : "Wrapped box", info = g.seen ? "You saw " + CONFIG.gifts[g.id].toyName + " inside. Still wrapped." : pair ? (S.stage === "peek" ? "The lens or the mittens? The paper gives nothing away." : "Not peeked at. You can work out what is in it.") : "For " + V[g.id].name + ". Only you know that.";
+    const c = live.find(c => c.from === "marlow" && pair && c.pair);
+    return card(ITEM.gift, name, info, c && el("button", { className: "btn main", textContent: "Hold up the candle", onclick: () => peekPair(g, c) }));
+  });
+  panel("Your bag",
+    sec("Gifts", gifts.length ? el("div", { className: "cards" }, gifts) : para("No gifts to deliver right now.")),
+    sec("Viewing candles", S.candles.length ? el("div", { className: "cards" }, S.candles.map(c => card(c.used ? ITEM.stub : ITEM.candle, (c.used ? "Burned down" : "Lent by " + V[c.from].name), c.used ? "It showed you one gift and changed nothing." : c.pair ? "Shines inside one of Marlow's two boxes." : "Shines inside the gift in " + V[c.from].name + "'s stocking."))) : para("None yet. A villager can lend you one.")),
+    sec("Snowflake stamps", S.left.length ? el("div", {}, el("div", { className: "stamps" }, S.left.map(id => flake(stampSeed(id)))), para("One for each gift you left. A stamp proves the gift, and says nothing about whose it was.")) : para("Leave a gift and the snow will give you a stamp.")),
+    S.memos.length ? sec("Kept safe", el("div", { className: "cards" }, card(ITEM[CONFIG.gifts.keeper.toy], "Your carved gift", CONFIG.gifts.keeper.memo))) : null);
+}
+function questPanel() {
+  if (mode !== "play") return;
+  const row = (q, done, now, text) => el("li", { className: done ? "done" : "" }, el("b", { textContent: q.title + (done ? " (done)" : "") }), el("div", { textContent: q.teaches }), now ? el("div", { textContent: "Now: " + T(text) }) : null);
+  const main = ["shielded", "candle", "proof", "bell"].map(k => { const st = Object.keys(Q[k].steps), done = STAGES.indexOf(S.stage) > STAGES.indexOf(st.at(-1)); return row(Q[k], done, st.includes(S.stage), Q[k].steps[S.stage] || ""); });
+  const lost = Object.keys(LOSTAT).filter(id => S.left.includes(id)).length;
+  main.push(row(Q.lost, lost === 3, lost < 3, lost + " of 3 delivered. " + Q.lost.step));
+  panel("Quests", el("ul", {}, main));
+}
+function menuPanel() {
+  if (mode !== "play") return;
+  const again = el("button", { className: "btn", textContent: "Start a new night", onclick: () => { if (again.dataset.sure) { S = newNight(); closePanel(); begin(); } else { again.dataset.sure = 1; again.textContent = "Really erase this night?"; again.classList.add("main"); } } });
+  panel(CONFIG.villageName,
+    sec("How to play", el("ul", {}, [touch ? "Drag anywhere to walk, or tap a place, person or stocking to go there." : "Walk with arrow keys or WASD, or click where you want to go.", touch ? "Tap the button at the bottom to talk, pick up or leave a gift." : "Press E or Space to talk, pick up or leave a gift. B opens your bag, Q your quests.", "Every " + CONFIG.blockSeconds + " seconds a new snowfall arrives and the lights grow brighter.", "Your night saves by itself in this browser."].map(t => el("li", { textContent: t })))),
+    sec("About", para(CONFIG.note), para("There is no wallet and nothing to buy, and the game will never ask for a key or a password.")), el("div", {}, again));
+}
+async function memoPanel() {
+  const g = CONFIG.gifts.keeper; play("leave");
+  await panel("A memo, for your eyes only", el("div", { className: "big" }, bigItem(ITEM[g.toy], 112), para("Inside the box: " + g.toyName + "."), el("p", { className: "memo", textContent: T(g.memo) }), para("The ribbon came loose because this one is addressed to you. For anyone else it is just a box.")));
+}
+const bigItem = (src, px) => { const c = copy(src); c.style.width = c.style.height = px + "px"; return c; };
+function peekView(id) { // the box, seen through by candlelight
+  const c = paint(40, 40, (r, g) => {
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const d = Math.hypot(x - 20, y - 21) / 20; r(1 - d > bay(x, y) * .7 ? "#8a4a3a" : "#33264a", x, y); }
+    r(K, 7, 12, 26, 25); r(C.giftWrap, 8, 13, 24, 23); for (let y = 14; y < 35; y++) for (let x = 9; x < 31; x++) { const d = Math.hypot(x - 20, y - 24.5) / 12; if (1.15 - d > bay(x, y) * .5) r(d < .75 ? "#ffe9a8" : "#ffbe5c", x, y); }
+    g.drawImage(ITEM[CONFIG.gifts[id].toy], 12, 17); r(C.giftRibbon, 12, 5, 6, 6); r(C.giftRibbon, 22, 5, 6, 6); r(K, 14, 7, 2, 2); r(K, 24, 7, 2, 2); r(C.giftRibbon, 17, 9, 6, 4); r(C.giftRibbon, 8, 13, 24, 1);
+  }); return bigItem(c, 200);
+}
+async function peekPair(g, candle) {
+  candle.used = true; g.seen = true; S.stage = "pair"; save(); hud(); play("leave");
+  await panel("By candlelight", el("div", { className: "big" }, peekView(g.id), el("p", { className: "memo", textContent: "Inside Marlow's box " + g.pair + ": " + CONFIG.gifts[g.id].toyName + "." }), para("The ribbon is still tied. The candle let you look, not touch.")));
+  await talk(null, Q.candle.peeked);
+}
+async function peekStocking(id) {
+  const c = S.candles.find(c => c.from === id && !c.used && !c.pair); c.used = true; save(); play("leave");
+  const g = CONFIG.gifts[id];
+  await panel("By candlelight", el("div", { className: "big" }, peekView(id), para(V[id].name + " lent you this look: " + g.toyName + "."), el("p", { className: "memo", textContent: T(g.memo) }), para("Nothing was unwrapped and nothing was changed.")));
+}
+async function proofGame() {
+  const mine = shuffle(S.left).slice(0, 3);
+  for (let round = 0; round < 3; round++) {
+    const ok = await new Promise(res => {
+      const want = mine[round], hint = para("Which of your halves completes the snowflake?"), gap = el("div", { className: "gap" });
+      hint.setAttribute("role", "status");
+      const picks = shuffle(mine).map((id, i) => { const b = el("button", { className: "pick", ariaLabel: "Your stamp half " + (i + 1) }, flake(stampSeed(id), "right")); b.onclick = () => {
+        if (gap.dataset.ok) return;
+        if (id !== want) { b.classList.add("no"); play("no"); hint.textContent = "The arms do not meet. Try another half."; return; }
+        gap.dataset.ok = 1; gap.replaceWith(flake(stampSeed(id), "right")); play("win"); hint.textContent = "A perfect match."; setTimeout(() => res(true), 900);
+      }; return b; });
+      panel("Proof " + (round + 1) + " of 3", el("div", { className: "big" }, para("Tansy's half, and yours"), el("div", { className: "half" }, flake(stampSeed(want), "left"), gap), hint, el("div", { className: "picks" }, picks),
+        el("div", { className: "facts" }, el("b", { textContent: "A gift was left" }), "Tansy checks this", el("b", { textContent: "Which house" }), "stays secret", el("b", { textContent: "What was inside" }), "stays secret"))).then(() => res(false));
+    });
+    if (!ok) return false;
+  }
+  closePanel(); return true;
+}
+function ledgerPanel() {
+  return panel("The village ledger", para("Anyone can read this board. It says that gifts were left, and nothing else."),
+    S.ledger.length ? el("table", { className: "led" }, el("tr", {}, ["When", "From", "To", "Memo"].map(t => el("th", { textContent: t }))), S.ledger.map(b => el("tr", {}, ["Snowfall " + b, "hidden", "hidden", "sealed"].map(t => el("td", { textContent: t }))))) : para("No gifts yet tonight."));
+}
+
+/* ---------- things you can interact with ---------- */
+function things() {
+  const a = [];
+  for (const id in folk) a.push({ x: folk[id].x, y: folk[id].y, tall: 22, label: "Talk to " + V[id].name, act: () => chat(id) });
+  for (const id in HOUSES) { const [x, y] = HOUSES[id]; a.push({ x: x + 53, y: y + 5, tall: 26, sock: id, label: id === "keeper" ? "Your stocking" : V[id].name + "'s stocking", act: () => stocking(id) }); }
+  if (S.stage === "pickup") a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 32, label: "Pick up the gift", act: firstGift });
+  else a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 28, label: "Look at the sleigh", act: () => talk(null, S.stage === "meet" ? "A red sleigh with one plain box on it. Better ask Elder Juniper first." : "The sleigh is empty. A few boxes must have slid off on the way here.") });
+  a.push({ x: BELL[0], y: BELL[1] + 4, tall: 40, r: 26, label: S.stage === "bell" ? "Ring the midnight bell" : "Look at the bell", act: bell });
+  a.push({ x: BOARD[0], y: BOARD[1] + 4, tall: 30, label: "Read the village ledger", act: ledgerPanel });
+  a.push({ x: SNOWMAN_AT[0], y: SNOWMAN_AT[1] + 3, tall: 34, label: "Look at the snowman", act: () => talk(null, ["It is a small, hopeful lump of snow.", "The snowman has a tummy now.", "The snowman is nearly somebody.", "The snowman has a face, and it approves of you.", "A complete snowman, hat and all. It saw everything tonight. It is made of snow, so it will never tell."][man()]) });
+  a.push({ x: CAT[0], y: CAT[1] + 3, tall: 12, label: "Pet the cat", act: () => talk(null, "The cat knows who sent every gift in {village}. The cat purrs and says nothing.") });
+  a.push({ x: SIGN[0], y: SIGN[1] + 3, tall: 24, label: "Read the sign", act: () => talk(null, "Welcome to {village}. Please wipe your boots and keep your secrets.") });
+  for (const id of lost()) a.push({ x: LOSTAT[id][0], y: LOSTAT[id][1], tall: 14, label: "Pick up the lost gift", act: () => pickLost(id) });
+  if (S.stage === "done" && !P.sled) a.push({ x: GIFT_AT[0], y: GIFT_AT[1] + 4, tall: 40, r: 32, label: S.shared === "sled" ? "Ride the sled" : "Shake the snow globe", act: shared });
+  if (P.sled) a.push({ x: P.x, y: P.y, tall: 0, r: 1, label: "Hop off the sled", act: () => { P.sled = false; } });
+  return a;
+}
+const lost = () => at("memo") ? Object.keys(LOSTAT).slice(0, S.blocks).filter(id => !S.found.includes(id)) : [];
+const man = () => clamp(S.blocks, 0, 4);
+
+function setStage(s) { S.stage = s; save(); hud(); }
+async function chat(id) {
+  const f = folk[id]; f.dir = Math.abs(P.x - f.x) > Math.abs(P.y - f.y) ? (P.x < f.x ? "left" : "right") : P.y < f.y ? "up" : "down"; f.look = 4;
+  const v = V[id];
+  if (S.stage === "done") return talk(id, v.end);
+  if (id === "juniper") {
+    if (S.stage === "meet") { await talk(id, Q.shielded.intro); setStage("pickup"); return; }
+    if (S.stage === "bell") return talk(id, ["Tansy gave you a nod! Ring the bell whenever you are ready. If you still have boxes to deliver, there is time."]);
+    return talk(id, [...v.before, "Next for you: " + goal().text + "."]);
+  }
+  if (id === "marlow" && S.stage === "candle") {
+    await talk(id, Q.candle.intro);
+    const [a, b] = shuffle(["odette", "finch"]);
+    S.gifts.push({ id: a, pair: "one" }, { id: b, pair: "two" }); S.candles.push({ from: "marlow", pair: true }); play("pick"); setStage("peek"); bagPanel(); return;
+  }
+  if (id === "tansy" && S.stage === "proof") {
+    if (!S.proofMet) { await talk(id, Q.proof.intro); S.proofMet = true; save(); }
+    for (;;) {
+      const c = await line(id, Q.proof.question, Q.proof.choices);
+      if (c === 1) { play("no"); await talk(id, Q.proof.spoil); continue; }
+      if (c === 2) return;
+      await talk(id, Q.proof.explain);
+      if (!await proofGame()) return;
+      play("win"); await talk(id, Q.proof.done); setStage("bell"); return;
+    }
+  }
+  if (S.left.includes(id)) {
+    await talk(id, v.after);
+    if (at("proof") && !S.candles.some(c => c.from === id && !c.pair)) { await talk(id, "Here, borrow my viewing candle. You may peek at my gift, just the once. My choice, my candle."); S.candles.push({ from: id }); play("pick"); save(); hud(); toast(v.name + " lent you a viewing candle", ITEM.candle); }
+    return;
+  }
+  return talk(id, v.before);
+}
+async function firstGift() { S.gifts.push({ id: "pip" }); play("pick"); setStage("deliver"); await talk(null, Q.shielded.pickup); }
+async function pickLost(id) { S.found.push(id); S.gifts.push({ id }); play("pick"); save(); hud(); await talk(null, "You brush the snow off a plain wrapped box. The keeper's mark, which only you can read, says it is for " + V[id].name + "."); }
+async function stocking(id) {
+  if (id === "keeper") {
+    if (S.stage === "memo") { await memoPanel(); S.memos.push("keeper"); setStage("candle"); return; }
+    return talk(null, at("memo") ? "Your stocking. The fox's box is folded neatly inside." : "Your own stocking. Empty, for now.");
+  }
+  const name = V[id].name;
+  if (S.left.includes(id)) {
+    const c = S.candles.some(c => c.from === id && !c.used && !c.pair), opts = ["Try the ribbon", ...(c ? ["Hold up " + name + "'s candle"] : []), "Leave it be"];
+    const n = await line(null, "A plain wrapped box in " + name + "'s stocking. You cannot tell who sent it or what is inside.", opts);
+    if (n === 0) { play("no"); return talk(null, "The ribbon will not budge. It only opens for " + name + "."); }
+    if (c && n === 1) return peekStocking(id);
+    return;
+  }
+  if (!S.gifts.length) return talk(null, name + "'s stocking hangs empty by the door.");
+  const n = S.gifts.length === 1 && S.gifts[0].id === id && !S.gifts[0].pair ? 0 : await line(null, "Which gift goes in " + name + "'s stocking?", [...S.gifts.map(g => g.pair ? "Marlow's box " + g.pair + (g.seen ? " (" + CONFIG.gifts[g.id].toyName + ")" : "") : "The box for " + V[g.id].name), "Not yet"]);
+  const g = S.gifts[n]; if (!g) return;
+  if (g.pair && S.stage === "peek") return talk(null, Q.candle.notYet);
+  if (g.id !== id) { play("no"); return talk(null, Q.candle.wrong); }
+  S.gifts.splice(n, 1); S.left.push(id); S.ledger.push(S.blocks); play("leave"); sparkle(HOUSES[id][0] + 53, HOUSES[id][1] - 12, 16); save(); hud();
+  toast("New snowflake stamp", flake(stampSeed(id)));
+  if (S.stage === "deliver" && id === "pip") { await talk(null, Q.shielded.deliver); setStage("memo"); await talk(null, Q.shielded.memoHint); }
+  else if (S.stage === "pair" && !S.gifts.some(g => g.pair)) { setStage("proof"); await talk(null, Q.candle.done); }
+  else await talk(null, "The box settles in. Just another plain wrapped box, as far as anyone can tell.");
+}
+async function bell() {
+  if (S.stage === "done") { play("bell"); return; }
+  if (S.stage !== "bell") return talk(null, Q.bell.locked);
+  const c = await line(null, Q.bell.question, Q.bell.choices); if (c === 2) return;
+  midnight(c === 0 ? "sled" : "globe");
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function midnight(kind) {
+  mode = "cut"; $("hud").hidden = $("toast").hidden = true; play("bell");
+  await wait(700); camT = { x: 352, y: 264 }; S.shared = kind; S.stage = "done"; P.x = 352; P.y = 362; P.dir = "up"; placeFolk(); for (const id in folk) folk[id].dir = "up"; glow = 0; reveal = 0;
+  for (let i = 1; i <= 6; i++) { play("bell"); reveal = i / 6 * .9; sparkle(352 + (Math.random() - .5) * 60, 260 - i * 18, 10); await wait(650); }
+  reveal = 1; play("win"); burst = 14; sparkle(352, 142, 50); await wait(1200); sparkle(GIFT_AT[0], GIFT_AT[1] - 16, 40); play("leave"); await wait(900);
+  for (const id in folk) folk[id].dir = "down"; save();
+  await talk("juniper", Q.bell.reveal); hud(); mode = "panel";
+  await panel("Merry Zecmas, Keeper", el("div", { className: "big" }, bigSprite(PROP[kind], 4),
+    el("div", { className: "facts" }, el("b", { textContent: "Everyone knows" }), kind === "sled" ? "there is a new sled" : "there is a giant snow globe", el("b", { textContent: "Gifts you left" }), S.left.length + " of 6", el("b", { textContent: "Snowfalls" }), String(S.blocks), el("b", { textContent: "Who sent them" }), "still a secret"),
+    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), el("p", { className: "note", textContent: CONFIG.note }), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
+  camT = null; $("hud").hidden = false; save();
+}
+const bigSprite = (c, k) => { const d = copy(c); d.style.width = c.width * k + "px"; d.style.height = c.height * k + "px"; return d; };
+async function shared() { if (S.shared === "sled") { P.sled = true; P.path = null; play("win"); toast("Wheee! The sled is faster than boots"); } else { burst = 10; sparkle(GIFT_AT[0], GIFT_AT[1] - 26, 40); play("snow"); await talk(null, "You give the globe a shake. Inside, tiny snow falls on a tiny {village}. Then you look up."); } }
+
+/* ---------- HUD ---------- */
+function goal() {
+  const s = S.stage, spot = (id) => ({ x: HOUSES[id][0] + 53, y: HOUSES[id][1] + 5, up: 34 }), man_ = id => ({ x: folk[id].x, y: folk[id].y, up: 28 });
+  const q = Object.values(Q).find(q => q.steps && q.steps[s]);
+  const where = { meet: () => man_("juniper"), pickup: () => ({ x: SLEIGH[0], y: SLEIGH[1], up: 38 }), deliver: () => spot("pip"), memo: () => spot("keeper"), candle: () => man_("marlow"), pair: () => spot(S.left.includes("odette") ? "finch" : "odette"), proof: () => man_("tansy"), bell: () => ({ x: BELL[0], y: BELL[1], up: 46 }) }[s];
+  return { title: q ? q.title : "Merry Zecmas", text: q ? T(q.steps[s]) : T(S.left.length < 6 ? "Wander {village}. A few stockings are still empty" : "Every stocking is full. Enjoy {village}"), at: where ? where() : null };
+}
+function hud() {
+  const g = goal(); $("qt").textContent = g.title; $("qs").textContent = g.text;
+  const count = (ic, n) => [copy(ic), el("span", { textContent: n })];
+  $("bag").replaceChildren(...count(ITEM.gift, S.gifts.length), ...count(ITEM.candle, S.candles.filter(c => !c.used).length), ...count(stampIcon, S.left.length));
+  $("snd").replaceChildren(copy(muted ? ITEM.off : ITEM.on)); $("snd").ariaLabel = muted ? "Turn sound on" : "Turn sound off";
+  const m = 20 * 60 + Math.min(S.blocks, 23) * 10; $("time").textContent = S.stage === "done" ? "Midnight" : (m / 60 | 0) - 12 + ":" + String(m % 60).padStart(2, "0") + " PM"; $("blk").textContent = "Snowfall " + S.blocks;
+}
+function snowfall() {
+  S.t = 0; const had = lost().length; S.blocks++; burst = 9; prints = []; play("snow"); hud(); save();
+  toast("Snowfall " + S.blocks + (lost().length > had ? ". Something glitters in the fresh snow." : S.blocks < 5 ? ". The snowman grows and the lights burn brighter." : ". The village lights burn a little brighter."), flake("block-" + S.blocks));
+}
+
+/* ---------- input ---------- */
+const keys = new Set(), MOVE = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+function interact() { if (mode === "play" && near) { P.path = null; play("page"); near.act(); } }
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const go = ["KeyE", "Space", "Enter"].includes(e.code);
+  if (mode === "talk" && dlg) {
+    if (go) { e.preventDefault(); if (e.repeat) return; if (!dlg.open) reveal_(); else { const f = document.activeElement; f && $("opts").contains(f) ? f.click() : dlg.choices || answer(0); } }
+    else if (MOVE[e.code] && dlg.open) { e.preventDefault(); const b = [...$("opts").children], i = b.indexOf(document.activeElement), d = MOVE[e.code][0] + MOVE[e.code][1]; b[(i + d + b.length) % b.length].focus(); }
+    return;
+  }
+  if (mode === "panel") { if (e.code === "Escape") closePanel(); if (e.code === "Tab") { const f = [...$("panel").querySelectorAll("button")], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } return; }
+  if (mode !== "play") return;
+  if (MOVE[e.code]) { keys.add(e.code); P.path = P.goal = null; e.preventDefault(); }
+  else if (go && !(e.code !== "KeyE" && document.activeElement?.closest?.("#hud"))) { e.preventDefault(); if (!e.repeat) interact(); }
+  else if (e.code === "KeyB") bagPanel(); else if (e.code === "KeyQ") questPanel(); else if (e.code === "Escape") menuPanel();
+});
+addEventListener("keyup", e => { keys.delete(e.code); if (e.code === "Space" && mode === "talk") e.preventDefault(); });
+addEventListener("blur", () => { keys.clear(); stick = null; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+addEventListener("pagehide", save);
+
+const cv = $("view"), ctx = cv.getContext("2d"), lm = document.createElement("canvas"), lx = lm.getContext("2d");
+let W = 320, H = 200, Z = 3, stick = null;
+function size() { Z = Math.max(2, Math.round(Math.min(innerWidth / 370, innerHeight / 235))); if (innerWidth < 640) Z = 2; W = Math.ceil(innerWidth / Z); H = Math.ceil(innerHeight / Z); cv.width = lm.width = W; cv.height = lm.height = H; cv.style.width = W * Z + "px"; cv.style.height = H * Z + "px"; }
+addEventListener("resize", size); size();
+cv.addEventListener("pointerdown", e => { if (mode === "talk") { $("dlg").onclick(); return; } if (mode !== "play") return; document.activeElement?.blur?.(); stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, drag: false }; try { cv.setPointerCapture(e.pointerId); } catch { } });
+cv.addEventListener("pointermove", e => { if (!stick || e.pointerId !== stick.id) return; stick.dx = e.clientX - stick.x; stick.dy = e.clientY - stick.y; if (Math.hypot(stick.dx, stick.dy) > 12) { stick.drag = true; P.path = P.goal = null; } });
+cv.addEventListener("pointerup", e => {
+  if (!stick || e.pointerId !== stick.id) return; const s = stick; stick = null; if (s.drag || mode !== "play") return;
+  const x = e.clientX / Z + view.x, y = e.clientY / Z + view.y;
+  let hit = null, bd = 1e9; for (const t of things()) if (t.tall && Math.abs(x - t.x) < 15 && y > t.y - t.tall - 4 && y < t.y + 8) { const d = Math.abs(x - t.x) + Math.abs(y - t.y + t.tall / 2) * .5; if (d < bd) { bd = d; hit = t; } }
+  if (hit && Math.hypot(P.x - hit.x, P.y - hit.y) < (hit.r || 22)) { hit.act(); return; }
+  P.goal = hit; P.path = route(hit ? hit.x : x, hit ? hit.y + 9 : y); P.stuck = 0; sparkle(x, y, 4);
+});
+cv.addEventListener("pointercancel", () => stick = null);
+$("act").onclick = interact; $("bag").onclick = bagPanel; $("quest").onclick = questPanel; $("menu").onclick = menuPanel;
+$("snd").onclick = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; try { localStorage.setItem(KEY + "-mute", muted ? "1" : "0"); } catch { } hud(); };
+
+/* ---------- simulation ---------- */
+function sparkle(x, y, n) { for (let i = 0; i < n; i++) sparks.push({ x, y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 50 - 5, t: .6 + Math.random() * .8, c: C.bulbs[Math.random() * C.bulbs.length | 0] }); }
+function step(dt) {
+  now += dt;
+  if (dlg && !dlg.open) { dlg.n += dt * 60; if (dlg.n >= dlg.text.length) reveal_(); else $("line").textContent = dlg.text.slice(0, dlg.n | 0); }
+  if (toastT > 0 && (toastT -= dt) <= 0) $("toast").hidden = true;
+  burst = Math.max(0, burst - dt);
+  if (mode !== "title" && mode !== "cut" && !camT) { S.t += dt; if (S.t >= CONFIG.blockSeconds) snowfall(); $("bar").firstChild.style.width = S.t / CONFIG.blockSeconds * 100 + "%"; }
+  const want = S.stage === "done" ? 1 : Math.min(.9, .4 + S.blocks * .07); glow += (want - glow) * Math.min(1, dt * 1.5); if (S.stage === "done" && mode !== "cut") reveal = 1;
+  let vx = 0, vy = 0;
+  if (mode === "play") {
+    for (const k of keys) { vx += MOVE[k][0]; vy += MOVE[k][1]; }
+    if (stick?.drag) { const m = Math.hypot(stick.dx, stick.dy); vx = stick.dx / m; vy = stick.dy / m; }
+    if (!vx && !vy && P.path) {
+      if (P.goal && Math.hypot(P.x - P.goal.x, P.y - P.goal.y) < (P.goal.r || 22) - 6) P.path = [];
+      while (P.path.length && Math.hypot(P.path[0][0] - P.x, P.path[0][1] - P.y) < 1) P.path.shift();
+      if (P.path.length) { vx = P.path[0][0] - P.x; vy = P.path[0][1] - P.y; }
+      else { const g = P.goal; P.path = P.goal = null; if (g && Math.hypot(P.x - g.x, P.y - g.y) < (g.r || 22) + 6) { play("page"); g.act(); } }
+    }
+  }
+  const m = Math.hypot(vx, vy); P.moving = m > 0;
+  if (m) {
+    const sp = (P.sled ? 135 : 72) * dt, ox = P.x, oy = P.y; vx = vx / m * sp; vy = vy / m * sp;
+    if (P.path?.length && Math.hypot(P.path[0][0] - P.x, P.path[0][1] - P.y) < sp) [vx, vy] = [P.path[0][0] - P.x, P.path[0][1] - P.y];
+    const free = blocked(P.x, P.y); // if something appeared on top of us, let us walk out
+    if (free || !blocked(P.x + vx, P.y)) P.x += vx; if (free || !blocked(P.x, P.y + vy)) P.y += vy;
+    P.x = clamp(P.x, 20, MW - 20); P.y = clamp(P.y, 56, 530);
+    P.dir = Math.abs(vx) > Math.abs(vy) * 1.05 ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
+    const go = Math.hypot(P.x - ox, P.y - oy); P.walk += go; P.stuck = go < sp * .2 ? P.stuck + dt : 0; if (P.stuck > .5) P.path = P.goal = null;
+    if ((P.walk / 7 | 0) !== P.lastPrint) { P.lastPrint = P.walk / 7 | 0; prints.push([Math.round(P.x + (P.lastPrint % 2 ? 2 : -3)), Math.round(P.y), 1]); if (prints.length > 260) prints.shift(); }
+  }
+  for (const f of Object.values(folk)) if (f.look > 0 && mode === "play" && (f.look -= dt) <= 0) f.dir = "down";
+  near = null; if (mode === "play") { let bd = 1e9; for (const t of things()) { const d = Math.hypot(P.x - t.x, P.y - t.y); if (d < (t.r || 22) && d - (t.r > 22 ? 6 : 0) < bd) { bd = d; near = t; } } }
+  const ab = $("act"); ab.hidden = !near; if (near && ab.lastChild.textContent !== near.label) ab.lastChild.textContent = near.label;
+  for (const s of sparks) { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 70 * dt; } sparks = sparks.filter(s => s.t > 0);
+  const c = camT || (mode === "title" ? { x: 352 + (calm ? 0 : Math.sin(now * .12) * 50), y: 218 } : { x: P.x, y: P.y - 8 }), k = calm ? 1 : 1 - Math.exp(-dt * (camT ? 2 : 7));
+  cam.x += (c.x - cam.x) * k; cam.y += (c.y - cam.y) * k;
+}
+
+/* ---------- drawing ---------- */
+const view = { x: 0, y: 0 };
+function light(rad, color, pow = 1.5) { const [r0, g0, b0] = rgb(color), n = rad * 2; return paint(n, n, (_, g) => { const im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - rad + .5, y - rad + .5) / rad, v = Math.max(0, 1 - d) ** pow, q = Math.floor(v * 9 + bay(x, y)) / 9, i = (y * n + x) * 4; im.data[i] = r0; im.data[i + 1] = g0; im.data[i + 2] = b0; im.data[i + 3] = q * 255; } g.putImageData(im, 0, 0); }); }
+const L = { big: light(130, C.lamp, 1.2), mid: light(62, C.lamp), small: light(34, C.lamp) };
+const flakes = Array.from({ length: calm ? 90 : 420 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random(), p: Math.random() * 9 }));
+function draw() {
+  const vx = view.x = Math.round(W >= MW ? (MW - W) / 2 : clamp(cam.x - W / 2, 0, MW - W)), vy = view.y = Math.round(H >= MH ? (MH - H) / 2 : clamp(cam.y - H / 2, 0, MH - H));
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.snowShade; ctx.fillRect(0, 0, W, H); ctx.translate(-vx, -vy);
+  const g = ctx, img = (c, x, y) => g.drawImage(c, Math.round(x), Math.round(y)), box = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const shadow = (x, y, w) => { g.fillStyle = "#4b558f55"; g.fillRect(Math.round(x - w / 2), y - 1, w, 3); g.fillRect(Math.round(x - w / 2) + 2, y - 2, w - 4, 5); };
+  img(ground, 0, 0);
+  for (const [x, y] of prints) box("#8f9cc966", x, y, 2, 2);
+  // fresh drifts pile up as the night goes on
+  const depth = Math.min(S.blocks, 14); for (let i = 0; i < depth * 5; i++) { const x = hash("d" + i) % 660 + 20, y = hash("e" + i * 3) % 440 + 90; if (Math.hypot((x - 352) / 124, (y - 272) / 84) < 1 || inPond(x, y) < 1.3) continue; box("#f7faff", x, y, 12, 3); box("#f7faff", x + 2, y - 1, 7, 1); box(C.snowShade, x + 1, y + 3, 11, 1); }
+  const q = [], put = (y, fn) => q.push([y, fn]);
+  const lights = []; // [x, y, sprite, strength]
+  const spots = [];  // small areas shown at full colour
+  const onscreen = (x, y, r) => x > vx - r && x < vx + W + r && y > vy - r && y < vy + H + r;
+  for (const id in HOUSES) {
+    const [x, y] = HOUSES[id]; if (!onscreen(x + 40, y - 40, 100)) continue;
+    put(y, () => {
+      box("#4b558f44", x - 4, y - 2, 90, 5); img(HSPR[id], x - 8, y - 100); img(SOCK[+(S.left.includes(id) || id === "keeper" && S.stage === "memo")], x + 50, y - 24);
+      const n = 13, on = Math.round(n * clamp(glow * 1.1, 0, 1)); for (let i = 0; i < n; i++) { const bx = x - 2 + i * 7, by = y - 33 + (i % 2); if (i > 4 && i < 8) continue; const lit = (i * 5) % n < on && (calm || Math.sin(now * 2 + i * 2.3 + x) > -.7); box(K, bx, by - 1, 2, 1); box(lit ? C.bulbs[i % 5] : "#6e678c", bx, by, 2, 2); if (lit) spots.push([bx - 1, by - 1, 4, 4]); }
+    });
+    spots.push([x + 6, y - 27, 15, 15], [x + 60, y - 27, 15, 15], [x + 34, y - 50, 12, 12]);
+    lights.push([x + 14, y - 6, L.mid, .75 * glow + .2], [x + 67, y - 6, L.mid, .75 * glow + .2]);
+    if (!calm) for (let i = 0; i < 5; i++) { const t = (now * .25 + i / 5 + x * .01) % 1; put(y + 1, () => { g.globalAlpha = (1 - t) * .5; const s = 3 + t * 5 | 0; box("#dfe3f5", x + 64 + Math.sin(t * 5 + i) * 4 + t * 10, y - 97 - t * 34, s, s); g.globalAlpha = 1; }); }
+  }
+  for (const [x, y, k] of pines) if (onscreen(x, y - 15, 40)) put(y, () => { shadow(x, y, 16); img(PINES[k], x - PINES[k].width / 2, y - PINES[k].height + 3); });
+  for (const [x, y] of LAMPS) if (onscreen(x, y, 80)) { put(y, () => { shadow(x, y, 10); img(PROP.lamp, x - 5, y - 39); }); lights.push([x, y - 22, L.mid, .55 + glow * .55]); spots.push([x - 4, y - 36, 9, 9]); }
+  for (const [a, b] of WIRES) { const [x1, y1] = LAMPS[a], [x2, y2] = LAMPS[b], n = Math.round((x2 - x1) / 8); put(y1 + (a ? 0 : -8), () => { for (let i = 0; i <= n * 8; i++) { const t = i / (n * 8); box("#4a4470", x1 + (x2 - x1) * t, y1 - 34 + Math.sin(t * Math.PI) * 9); } for (let i = 1; i < n; i++) { const t = i / n, x = x1 + (x2 - x1) * t, y = y1 - 33 + Math.sin(t * Math.PI) * 9, lit = (i * 7) % n < n * clamp(glow * 1.15, 0, 1); box(lit ? C.bulbs[i % 5] : "#6e678c", x - 1, y, 2, 3); if (lit) spots.push([Math.round(x) - 2, Math.round(y) - 1, 4, 5]); } }); }
+  put(TREE.y, () => { // the village tree
+    const bx = TREE.x - BIG.width / 2, by = TREE.y - BIG.height + 4; g.fillStyle = "#4b558f55"; g.beginPath(); g.ellipse(TREE.x, TREE.y, 44, 11, 0, 0, 7); g.fill(); img(BIG, bx, by);
+    const B = BIG.bulbs, frac = S.stage === "done" ? reveal : clamp(S.blocks * .06 + .1, 0, .6);
+    B.forEach(([x, y], i) => { const lit = S.stage === "done" ? 1 - (y / BIG.height) <= frac : hash("b" + i) % 100 < frac * 100, tw = calm || Math.sin(now * 3 + i * 1.9) > -.75; const c = lit && tw ? C.bulbs[i % 5] : "#77719c"; box(c, bx + x - 1, by + y, 3, 3); if (lit && tw) { box("#fffbe8", bx + x - 1, by + y, 1, 1); spots.push([Math.round(bx + x) - 2, Math.round(by + y) - 1, 5, 5]); } });
+    const full = S.stage === "done" && reveal >= 1; g.globalAlpha = full ? 1 : .75; g.drawImage(ITEM.star, TREE.x - 9, by - 11, 18, 18); g.globalAlpha = 1; if (full) for (const [a, b, w, h] of [[-2, -11, 4, 17], [-9, -5, 18, 4], [-5, -7, 10, 11], [-7, 1, 14, 5]]) spots.push([TREE.x + a, by + b, w, h]);
+  });
+  const doneGlow = S.stage === "done" ? reveal : 0;
+  lights.push([TREE.x, TREE.y - 40, L.big, .3 + glow * .3 + doneGlow * .6]); if (doneGlow >= 1) lights.push([TREE.x, TREE.y - 118, L.mid, 1], [TREE.x, TREE.y + 30, L.big, .5]);
+  const prop = (name, [x, y], w) => put(y, () => { shadow(x, y, w); img(PROP[name], x - PROP[name].width / 2, y - PROP[name].height + 1); });
+  prop("bell", BELL, 26); prop("board", BOARD, 26); prop("sign", SIGN, 8); prop("sleigh", SLEIGH, 42); prop("crates", [658, 162], 26); prop("bench", [563, 341], 28); prop("cat", CAT, 12);
+  if (S.stage === "meet" || S.stage === "pickup") put(SLEIGH[1] + .1, () => img(ITEM.gift, SLEIGH[0] - 7, SLEIGH[1] - 28));
+  put(SNOWMAN_AT[1], () => { shadow(SNOWMAN_AT[0], SNOWMAN_AT[1], 18); img(SNOWMAN[man()], SNOWMAN_AT[0] - 13, SNOWMAN_AT[1] - 36); });
+  for (const id of lost()) { const [x, y] = LOSTAT[id]; put(y, () => { shadow(x, y, 14); img(ITEM.gift, x - 8, y - 14); box("#f7faff", x - 9, y - 1, 18, 3); box("#f7faff", x - 6, y - 10, 5, 2); const t = now * 2 % 3 | 0; const [a, b] = [[-9, -16], [8, -12], [2, -21]][t]; box("#fff", x + a, y + b - 2, 1, 5); box("#fff", x + a - 2, y + b, 5, 1); }); lights.push([x, y - 6, L.small, .9]); }
+  if (S.stage === "done" && reveal >= 1 && !(P.sled)) { const s = PROP[S.shared], [x, y] = GIFT_AT; put(y, () => { shadow(x, y, 34); img(s, x - s.width / 2, y - s.height + 1); }); lights.push([x, y - 14, L.mid, .8]); }
+  for (const f of Object.values(folk)) { put(f.y, () => { shadow(f.x, f.y, 12); const bob = Math.sin(now * 2 + f.ph) > .4 ? 1 : 0; const s = SPR[f.id]; g.drawImage(s[f.dir][0], 0, 0, 16, 17, f.x - 8, f.y - 19 + bob, 16, 17); g.drawImage(s[f.dir][0], 0, 17, 16, 3, f.x - 8, f.y - 2, 16, 3); if (f.dir === "down" && (now + f.ph) % 4 < .13) { box(s.skin, f.x - 3, f.y - 12 + bob + s.top, 1, 2); box(s.skin, f.x + 2, f.y - 12 + bob + s.top, 1, 2); } }); }
+  if (mode !== "title") {
+    put(P.y, () => {
+      const f = P.moving && !P.sled ? [0, 1, 0, 2][(P.walk / 6 | 0) % 4] : 0, x = Math.round(P.x) - 8, y = Math.round(P.y) - 19 - (f ? 1 : 0); shadow(P.x, Math.round(P.y), P.sled ? 26 : 12);
+      if (P.sled) { g.save(); g.translate(Math.round(P.x), Math.round(P.y)); if (P.dir === "left") g.scale(-1, 1); g.drawImage(PROP.sled, -18, -16); g.restore(); }
+      const up = P.sled ? 8 : 0; if (S.gifts.length && P.dir === "up") g.drawImage(ITEM.gift, x + 3, y + 4 - up, 10, 10);
+      img(SPR.keeper[P.dir][f], x, y - up);
+      if (S.gifts.length && P.dir !== "up") g.drawImage(ITEM.gift, x + (P.dir === "down" ? 3 : P.dir === "left" ? 0 : 6), y + 9 - up, 10, 10);
+    }); lights.push([P.x, P.y - 8, L.small, .55]);
+  }
+  q.sort((a, b) => a[0] - b[0]).forEach(e => e[1]());
+
+  // night: multiply the scene by a dithered light map
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = "source-over"; lx.globalAlpha = 1; lx.fillStyle = mix(C.night, "#4a4f96", S.stage === "done" ? .15 : clamp(S.blocks / 24, 0, .7)); lx.fillRect(0, 0, W, H); lx.translate(-vx, -vy);
+  for (const [x, y, s, a] of lights) { let k = a * (calm ? 1 : 1 + Math.sin(now * 5 + x) * .025); for (; k > 0; k -= 1) { lx.globalAlpha = Math.min(1, k); lx.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); } }
+  lx.globalAlpha = .85; lx.fillStyle = "#fff"; for (const [x, y, w, h] of spots) lx.fillRect(x, y, w, h);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "multiply"; g.drawImage(lm, 0, 0); g.globalCompositeOperation = "lighter"; g.translate(-vx, -vy);
+  for (const [x, y, s, a] of lights) if (s === L.mid) { g.globalAlpha = .1 * a; g.drawImage(L.small, Math.round(x - 34), Math.round(y - 34)); }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  for (const s of sparks) box(s.c, s.x, s.y, s.t > .4 ? 2 : 1, s.t > .4 ? 2 : 1);
+
+  // quest marker, or an arrow at the edge of the screen
+  const gl = mode === "play" && goal().at;
+  if (gl) {
+    const b = calm ? 0 : Math.round(Math.sin(now * 4) * 2), x = gl.x, y = gl.y - gl.up + b, top = vy + (innerWidth < 640 ? 170 : 100) / Z;
+    const inside = x > vx + 8 && x < vx + W - 8 && y > top - 14 && y < vy + H - 20;
+    if (inside) { box(K, x - 5, y - 9, 11, 5); box(K, x - 3, y - 4, 7, 2); box(K, x - 1, y - 2, 3, 2); box(C.gold, x - 4, y - 8, 9, 3); box(C.gold, x - 2, y - 5, 5, 2); box(C.gold, x, y - 3, 1, 2); }
+    else { const px = clamp(x, vx + 14, vx + W - 14), py = clamp(y, top, vy + H - 40), a = Math.atan2(gl.y - 10 - P.y, x - P.x); box(K, px - 8, py - 8, 16, 16); box(C.gold, px - 7, py - 7, 14, 14); for (let i = -4; i < 6; i++) for (let w = -Math.min(4, 5 - i); w <= Math.min(4, 5 - i); w++) if (i > 0 || Math.abs(w) < 2) box(K, px + Math.cos(a) * i - Math.sin(a) * w, py + Math.sin(a) * i + Math.cos(a) * w); }
+  }
+  // falling snow, thicker right after each snowfall
+  g.setTransform(1, 0, 0, 1, 0, 0); const n = flakes.length * (burst > 0 ? clamp(.3 + burst / 6, .3, 1) : .3), sp = calm ? 6 : 1;
+  for (let i = 0; i < n; i++) { const f = flakes[i], y = ((f.y * H * 1.2 + now * 22 * f.s / sp - vy * .5) % (H + 8) + H + 8) % (H + 8) - 4, x = ((f.x * W * 1.2 + Math.sin(now * .7 / sp + f.p) * 9 + now * 5 / sp - vx * .6) % (W + 8) + W + 8) % (W + 8) - 4; g.fillStyle = f.s > 1 ? "#ffffff" : "#ffffffa0"; const k = f.s > 1.25 ? 2 : 1; g.fillRect(x | 0, y | 0, k, k); }
+  if (stick?.drag) { const x = stick.x / Z, y = stick.y / Z, m = Math.hypot(stick.dx, stick.dy), k = Math.min(m, 44) / Z / m; g.fillStyle = "#ffffff44"; g.beginPath(); g.arc(x, y, 24, 0, 7); g.fill(); g.fillStyle = "#ffffffaa"; g.beginPath(); g.arc(x + stick.dx * k, y + stick.dy * k, 10, 0, 7); g.fill(); }
+}
+
+/* ---------- start ---------- */
+function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
+const old = load(); $("tag").textContent = T("A snowy village, and a pocket full of secrets"); $("note").textContent = CONFIG.note;
+if (old) { S = old; $("start").textContent = "Continue the night"; $("fresh").hidden = false; }
+$("start").onclick = begin; $("fresh").onclick = () => { S = newNight(); begin(); };
+placeFolk(); hud();
+let last = performance.now();
+function frame(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; step(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+<!-- Jersey 15 by The Soft Type Project Authors, SIL Open Font License 1.1, embedded so the game works offline -->
+<style>@font-face{font-family:"Jersey 15";font-weight:400;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2")}</style>
+</body>
+</html>
