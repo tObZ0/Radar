@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zecmas Eve</title>
-<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is a secret gift keeper who leaves wrapped gifts in stockings, peeks with a viewing candle, proves kindness with snowflake stamps, and rings in a midnight tree lighting. A small Zelda-like or Stardew-like holiday adventure inspired by privacy ideas.">
+<meta name="claude:search" content="Zecmas Eve is a cozy top-down pixel-art browser game set in a snowy village on Christmas Eve. The player is a secret gift keeper who leaves wrapped gifts in stockings, meets Santa, peeks with a viewing candle, proves kindness with snowflake stamps, and rings in a midnight tree lighting. A small Zelda-like or Stardew-like holiday adventure inspired by privacy ideas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
 <script>
@@ -32,9 +32,17 @@ const CONFIG = {
   // hat: hood | beanie | nightcap | chef | postcap | star | none
   villagers: {
     juniper: {
-      name: "Elder Juniper", hat: "nightcap", hatColor: "#c8374f", coat: "#8d2f4b", scarf: "#f4b728", hair: "#e9e4f2", skin: "#e8b48f",
+      name: "Elder Juniper", hat: "nightcap", hatColor: "#2f8a8a", coat: "#256a74", scarf: "#f4b728", hair: "#e9e4f2", skin: "#e8b48f",
       before: ["Mind the ice, Keeper. And mind the secrets."],
       end: ["Everyone shares the big gift. Nobody has to share the small ones. That is how {village} likes it."],
+    },
+    santa: {
+      name: "Santa", hat: "nightcap", hatColor: "#d8283f", coat: "#d8283f", scarf: "#fff8ea", hair: "#fff8ea", skin: "#f3c0a0", beard: true, belt: true,
+      before: ["Ho ho ho! You must be the Keeper. I do the flying. You do the sneaking.", "I used to keep a list of who was naughty and who was nice. Then I thought, that is really none of my business."],
+      hintIntro: "Three boxes slid off my sleigh on the way in. The snow will uncover them, one snowfall at a time.",
+      hints: { bramble: "I spot one glittering by the bench, just below the frozen pond.", marlow: "I spot one glittering in the snow between Pip's house and the big tree.", tansy: "I spot one glittering down by the welcome sign." },
+      hintsDone: "You found every box I dropped! I will not ask who they were for.",
+      end: ["Did you see me go over the tree? The reindeer insisted on a second lap.", "Best kept secrets of any village on my route. Merry Zecmas, Keeper!"],
     },
     pip: {
       name: "Pip", hat: "beanie", hatColor: "#f4b728", coat: "#3d7fb5", scarf: "#c8374f", hair: "#5b3a2a", skin: "#8d5a3c", small: true,
@@ -97,8 +105,8 @@ const CONFIG = {
   quests: {
     shielded: {
       title: "A plain wrapped box", teaches: "Shielded gifts",
-      steps: { meet: "Say hello to Elder Juniper by the big tree", pickup: "Pick up the gift on the sleigh", deliver: "Leave the gift in Pip's stocking (star over the door)", memo: "Something is in your own stocking. Read the memo" },
-      intro: ["There you are! Welcome to {village}, Keeper. It is Zecmas Eve and you are our secret.", "Somebody here has to carry the gifts. Nobody is allowed to know who. That is you, and it is also the rule.", "There is a box on the sleigh for Pip. Slip it into the stocking at the house with the star."],
+      steps: { meet: "Say hello to Elder Juniper by the big tree", pickup: "Pick up the gift on Santa's sleigh", deliver: "Leave the gift in Pip's stocking (star over the door)", memo: "Something is in your own stocking. Read the memo" },
+      intro: ["There you are! Welcome to {village}, Keeper. It is Zecmas Eve and you are our secret.", "Somebody here has to carry the gifts. Nobody is allowed to know who. That is you, and it is also the rule.", "There is a box on Santa's sleigh for Pip. Slip it into the stocking at the house with the star."],
       pickup: ["You lift the box. Red paper, cream ribbon, exactly like every other box in the village.", "Only you know it is for Pip. Your bag will remember."],
       deliver: ["The box settles into the stocking. From out here it is just a wrapped box: no sender, no label, no hint.", "A snowflake lands in your palm and stays. It is a stamp that fits this gift and no other. Keep it safe."],
       memoHint: ["Wait. Back at your cottage, the one with the gold roof, your own stocking looks a little heavier."],
@@ -301,6 +309,7 @@ function person(o) {
     if (o.glasses && dir === "down") for (const x of [4, 6, 9, 11]) { rows[7][x] = rows[8][x] = "w"; }
     if (o.glasses && dir === "right") rows[7][8] = rows[8][8] = "w";
     if (o.apron && dir === "down") for (let y = 13; y < 17; y++) for (let x = 5; x < 11; x++) rows[y][x] = "W";
+    if (o.belt) for (let x = 0; x < 16; x++) { if ("Cc".includes(rows[15][x])) rows[15][x] = "K"; if (dir === "down" && (x === 7 || x === 8)) rows[15][x] = "G"; }
     if (o.small) rows.splice(14, 2);
     rows.push(...LEGS[dir === "right" ? "right" : "front"][f].map(r => [...r]));
     return paint(16, 20, r => rows.forEach((row, y) => row.forEach((ch, x) => ch !== "." && r(pal[ch], x, y + 20 - rows.length))));
@@ -351,8 +360,8 @@ const stampIcon = paint(16, 16, (r, g) => { r(K, 0, 0, 16, 16); r("#5667b5", 1, 
 /* ---------- world layout (pixels) ---------- */
 const MW = 704, MH = 560, TREE = { x: 352, y: 262 };
 const HOUSES = { odette: [70, 132], bramble: [200, 118], tansy: [424, 118], marlow: [556, 140], pip: [60, 300], finch: [132, 452], keeper: [480, 452] };
-const STAND = { juniper: [318, 304], pip: [156, 322], odette: [168, 152], bramble: [294, 140], tansy: [410, 140], marlow: [544, 164], finch: [228, 474] };
-const GATHER = { juniper: [312, 306], pip: [330, 340], odette: [290, 326], bramble: [388, 322], tansy: [418, 302], marlow: [286, 294], finch: [376, 344] };
+const STAND = { santa: [507, 328], juniper: [318, 304], pip: [156, 322], odette: [168, 152], bramble: [294, 140], tansy: [410, 140], marlow: [544, 164], finch: [228, 474] };
+const GATHER = { santa: [444, 338], juniper: [312, 306], pip: [330, 340], odette: [290, 326], bramble: [388, 322], tansy: [418, 302], marlow: [286, 294], finch: [376, 344] };
 const LAMPS = [[262, 226], [442, 226], [304, 352], [400, 352], [326, 446], [378, 446], [156, 232], [562, 242], [226, 422], [452, 446]];
 const WIRES = [[0, 1], [2, 3], [4, 5]];
 const LOSTAT = { bramble: [548, 354], marlow: [196, 262], tansy: [424, 498] };
@@ -448,6 +457,7 @@ const PROP = {
   sleigh: paint(48, 32, r => { const b = C.berry; r(K, 2, 27, 42, 3); r(C.gold, 3, 28, 40, 1); r(K, 42, 21, 3, 8); r(C.gold, 43, 21, 1, 7); r(K, 10, 23, 3, 5); r(K, 32, 23, 3, 5); r(K, 1, 6, 9, 19); r(K, 8, 13, 34, 12); r(K, 38, 9, 7, 8); r(b, 2, 7, 7, 17); r(b, 8, 14, 33, 10); r(b, 39, 10, 5, 6); r(lite(b), 3, 8, 2, 14); r(lite(b, .15), 9, 14, 30, 2); r(dark(b), 5, 21, 36, 3); r(C.gold, 9, 18, 32, 1); r("#f7faff", 1, 4, 9, 4); r("#f7faff", 38, 8, 7, 2); }),
   globe: paint(44, 50, r => { r(K, 5, 38, 34, 12); r("#8a4f3a", 6, 39, 32, 10); r("#a5654a", 6, 39, 32, 3); r(C.gold, 14, 43, 16, 3); for (let y = 0; y < 40; y++) for (let x = 0; x < 44; x++) { const d = Math.hypot(x - 21.5, y - 20.5); if (d < 21) r(d > 19.5 ? K : y > 30 + Math.sin(x * .4) ? "#f7faff" : "#7fa6dc", x, y); } r("#fff", 9, 9, 3, 6); r("#fff", 12, 6, 4, 3); r("#b5475a", 11, 22, 10, 4); r("#ffcf6b", 13, 26, 6, 5); r("#f7faff", 11, 21, 10, 2); for (let i = 0; i < 13; i++) r(i % 4 === 3 ? "#f7faff" : C.treeLight, 29 - (i / 2 | 0), 17 + i, i + 1, 1); }),
   sled: paint(40, 22, r => { r(K, 0, 17, 38, 4); r("#c9cfe0", 1, 18, 36, 2); r(K, 34, 7, 5, 13); r("#c9cfe0", 35, 8, 3, 11); r(K, 6, 12, 3, 6); r(K, 28, 12, 3, 6); r(K, 1, 5, 35, 9); r(C.berry, 2, 6, 33, 7); r(lite(C.berry), 2, 6, 33, 2); r("#fff3de", 2, 9, 33, 1); r(C.gold, 14, 1, 10, 5); }),
+  deer: paint(26, 26, r => { const c = "#a5704a"; r(K, 2, 11, 17, 9); r(c, 3, 12, 15, 7); r("#c9925f", 3, 12, 14, 2); r(K, 15, 6, 6, 10); r(c, 16, 7, 4, 8); r(K, 16, 4, 10, 7); r(c, 17, 5, 7, 5); r(K, 21, 6); r("#d8283f", 24, 7, 2, 2); r(K, 17, 0, 1, 4); r(K, 15, 1, 3, 1); r(K, 21, 0, 1, 4); r(K, 21, 1, 3, 1); r("#f7faff", 0, 11, 3, 3); r(C.berry, 9, 11, 2, 9); r(C.gold, 9, 18, 2, 2); r(K, 17, 18, 6, 2); r(K, 16, 20, 5, 2); r(K, 1, 19, 3, 3); r(K, 0, 22, 3, 2); r(K, 4, 19, 3, 5); }),
   cat: paint(16, 12, r => { const c = "#e59a4a"; r(K, 0, 4, 14, 8); r(c, 1, 5, 12, 6); r(K, 9, 0, 7, 8); r(c, 10, 2, 5, 5); r(c, 10, 1); r(c, 14, 1); r(K, 11, 4); r(K, 14, 4); r("#fff3de", 12, 5, 2, 1); r("#b5642f", 3, 5, 1, 4); r("#b5642f", 6, 5, 1, 4); r("#fff3de", 1, 10, 4, 1); }),
   crates: paint(28, 26, r => { const b = (x, y) => { r(K, x, y, 14, 13); r("#a5704a", x + 1, y + 1, 12, 11); r("#7a4a35", x + 1, y + 6, 12, 1); r("#c9925f", x + 1, y + 1, 12, 1); }; b(0, 13); b(14, 13); b(7, 2); r("#f7faff", 7, 0, 14, 3); r("#f7faff", 0, 12, 7, 2); r("#f7faff", 21, 12, 7, 2); }),
   bench: paint(30, 16, r => { r(K, 0, 0, 30, 6); r("#a5704a", 1, 1, 28, 4); r(K, 0, 7, 30, 5); r("#c9925f", 1, 8, 28, 3); r(K, 2, 11, 3, 5); r(K, 25, 11, 3, 5); r("#f7faff", 3, 6, 20, 2); }),
@@ -513,7 +523,7 @@ const stampSeed = id => "stamp-" + S.seed + "-" + id;
 const P = { x: 352, y: 404, dir: "down", walk: 0, moving: false, path: null, goal: null, stuck: 0, sled: false };
 const folk = {};
 function placeFolk() { for (const id in V) { const [x, y] = (S.stage === "done" ? GATHER : STAND)[id]; folk[id] = { id, x, y, dir: "down", ph: hash(id) % 100 / 10 }; } buildSolids(); }
-let mode = "title", now = 0, burst = 0, glow = 0, reveal = 0, cam = { x: 352, y: 262 }, camT = null, prints = [], sparks = [], near = null;
+let mode = "title", now = 0, burst = 0, glow = 0, reveal = 0, fly = null, nextFly = 2, cam = { x: 352, y: 262 }, camT = null, prints = [], sparks = [], near = null;
 
 /* ---------- sound: a small music box made with WebAudio ---------- */
 let AC = null, master = null, beat = 0, nextBeat = 0;
@@ -531,6 +541,7 @@ function music() {
   }
 }
 const sfx = { pick: [[76, 0], [83, .07]], leave: [[67, 0], [74, .09], [79, .18], [86, .27]], page: [[62, 0], [66, .05]], no: [[58, 0], [55, .1]], snow: [[91, 0], [86, .12], [83, .24], [79, .36], [74, .48]], win: [[67, 0], [71, .1], [74, .2], [79, .3], [83, .45]], bell: [[55, 0], [67, 0], [74, .01], [79, .02]] };
+function jingle() { if (AC && !muted) for (let i = 0; i < 16; i++) note(mid(i % 2 ? 100 : 103), AC.currentTime + i * .22, .14, .03, "triangle"); }
 function play(n) { if (AC && !muted) for (const [m, d] of sfx[n]) note(mid(m), AC.currentTime + d, n === "bell" ? 3 : .8, n === "bell" ? .16 : .09, n === "no" ? "triangle" : "sine"); }
 
 /* ---------- dialogue and panels ---------- */
@@ -646,7 +657,7 @@ function things() {
   for (const id in folk) a.push({ x: folk[id].x, y: folk[id].y, tall: 22, label: "Talk to " + V[id].name, act: () => chat(id) });
   for (const id in HOUSES) { const [x, y] = HOUSES[id]; a.push({ x: x + 53, y: y + 5, tall: 26, sock: id, label: id === "keeper" ? "Your stocking" : V[id].name + "'s stocking", act: () => stocking(id) }); }
   if (S.stage === "pickup") a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 32, label: "Pick up the gift", act: firstGift });
-  else a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 28, label: "Look at the sleigh", act: () => talk(null, S.stage === "meet" ? "A red sleigh with one plain box on it. Better ask Elder Juniper first." : "The sleigh is empty. A few boxes must have slid off on the way here.") });
+  else a.push({ x: SLEIGH[0], y: SLEIGH[1] + 4, tall: 30, r: 28, label: "Look at the sleigh", act: () => talk(null, S.stage === "meet" ? "Santa's sleigh, with one plain box on it. Better ask Elder Juniper first." : "Santa's sleigh is empty. A few boxes must have slid off on the way here.") });
   a.push({ x: BELL[0], y: BELL[1] + 4, tall: 40, r: 26, label: S.stage === "bell" ? "Ring the midnight bell" : "Look at the bell", act: bell });
   a.push({ x: BOARD[0], y: BOARD[1] + 4, tall: 30, label: "Read the village ledger", act: ledgerPanel });
   a.push({ x: SNOWMAN_AT[0], y: SNOWMAN_AT[1] + 3, tall: 34, label: "Look at the snowman", act: () => talk(null, ["It is a small, hopeful lump of snow.", "The snowman has a tummy now.", "The snowman is nearly somebody.", "The snowman has a face, and it approves of you.", "A complete snowman, hat and all. It saw everything tonight. It is made of snow, so it will never tell."][man()]) });
@@ -669,6 +680,10 @@ async function chat(id) {
     if (S.stage === "meet") { await talk(id, Q.shielded.intro); setStage("pickup"); return; }
     if (S.stage === "bell") return talk(id, ["Tansy gave you a nod! Ring the bell whenever you are ready. If you still have boxes to deliver, there is time."]);
     return talk(id, [...v.before, "Next for you: " + goal().text + "."]);
+  }
+  if (id === "santa" && at("memo")) {
+    const glint = lost()[0];
+    return talk(id, S.found.length === 3 ? v.hintsDone : glint ? v.hints[glint] : v.hintIntro);
   }
   if (id === "marlow" && S.stage === "candle") {
     await talk(id, Q.candle.intro);
@@ -729,6 +744,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function midnight(kind) {
   mode = "cut"; $("hud").hidden = $("toast").hidden = true; play("bell");
   await wait(700); camT = { x: 352, y: 264 }; S.shared = kind; S.stage = "done"; P.x = 352; P.y = 362; P.dir = "up"; placeFolk(); for (const id in folk) folk[id].dir = "up"; glow = 0; reveal = 0;
+  fly = 0; jingle();
   for (let i = 1; i <= 6; i++) { play("bell"); reveal = i / 6 * .9; sparkle(352 + (Math.random() - .5) * 60, 260 - i * 18, 10); await wait(650); }
   reveal = 1; play("win"); burst = 14; sparkle(352, 142, 50); await wait(1200); sparkle(GIFT_AT[0], GIFT_AT[1] - 16, 40); play("leave"); await wait(900);
   for (const id in folk) folk[id].dir = "down"; save();
@@ -806,6 +822,8 @@ function step(dt) {
   if (dlg && !dlg.open) { dlg.n += dt * 60; if (dlg.n >= dlg.text.length) reveal_(); else $("line").textContent = dlg.text.slice(0, dlg.n | 0); }
   if (toastT > 0 && (toastT -= dt) <= 0) $("toast").hidden = true;
   burst = Math.max(0, burst - dt);
+  if (mode === "title" && !calm && (nextFly -= dt) <= 0) { nextFly = 18; fly = 0; }
+  if (fly !== null && (fly += dt / 5.5) >= 1) fly = null;
   if (mode !== "title" && mode !== "cut" && !camT) { S.t += dt; if (S.t >= CONFIG.blockSeconds) snowfall(); $("bar").firstChild.style.width = S.t / CONFIG.blockSeconds * 100 + "%"; }
   const want = S.stage === "done" ? 1 : Math.min(.9, .4 + S.blocks * .07); glow += (want - glow) * Math.min(1, dt * 1.5); if (S.stage === "done" && mode !== "cut") reveal = 1;
   let vx = 0, vy = 0;
@@ -878,12 +896,12 @@ function draw() {
   const doneGlow = S.stage === "done" ? reveal : 0;
   lights.push([TREE.x, TREE.y - 40, L.big, .3 + glow * .3 + doneGlow * .6]); if (doneGlow >= 1) lights.push([TREE.x, TREE.y - 118, L.mid, 1], [TREE.x, TREE.y + 30, L.big, .5]);
   const prop = (name, [x, y], w) => put(y, () => { shadow(x, y, w); img(PROP[name], x - PROP[name].width / 2, y - PROP[name].height + 1); });
-  prop("bell", BELL, 26); prop("board", BOARD, 26); prop("sign", SIGN, 8); prop("sleigh", SLEIGH, 42); prop("crates", [658, 162], 26); prop("bench", [563, 341], 28); prop("cat", CAT, 12);
-  if (S.stage === "meet" || S.stage === "pickup") put(SLEIGH[1] + .1, () => img(ITEM.gift, SLEIGH[0] - 7, SLEIGH[1] - 28));
+  prop("bell", BELL, 26); prop("board", BOARD, 26); prop("sign", SIGN, 8); if (fly === null) prop("sleigh", SLEIGH, 42); if (fly === null) lights.push([folk.santa.x, folk.santa.y - 10, L.mid, .7]); prop("crates", [658, 162], 26); prop("bench", [563, 341], 28); prop("cat", CAT, 12);
+  if (fly === null && (S.stage === "meet" || S.stage === "pickup")) put(SLEIGH[1] + .1, () => img(ITEM.gift, SLEIGH[0] - 7, SLEIGH[1] - 28));
   put(SNOWMAN_AT[1], () => { shadow(SNOWMAN_AT[0], SNOWMAN_AT[1], 18); img(SNOWMAN[man()], SNOWMAN_AT[0] - 13, SNOWMAN_AT[1] - 36); });
   for (const id of lost()) { const [x, y] = LOSTAT[id]; put(y, () => { shadow(x, y, 14); img(ITEM.gift, x - 8, y - 14); box("#f7faff", x - 9, y - 1, 18, 3); box("#f7faff", x - 6, y - 10, 5, 2); const t = now * 2 % 3 | 0; const [a, b] = [[-9, -16], [8, -12], [2, -21]][t]; box("#fff", x + a, y + b - 2, 1, 5); box("#fff", x + a - 2, y + b, 5, 1); }); lights.push([x, y - 6, L.small, .9]); }
   if (S.stage === "done" && reveal >= 1 && !(P.sled)) { const s = PROP[S.shared], [x, y] = GIFT_AT; put(y, () => { shadow(x, y, 34); img(s, x - s.width / 2, y - s.height + 1); }); lights.push([x, y - 14, L.mid, .8]); }
-  for (const f of Object.values(folk)) { put(f.y, () => { shadow(f.x, f.y, 12); const bob = Math.sin(now * 2 + f.ph) > .4 ? 1 : 0; const s = SPR[f.id]; g.drawImage(s[f.dir][0], 0, 0, 16, 17, f.x - 8, f.y - 19 + bob, 16, 17); g.drawImage(s[f.dir][0], 0, 17, 16, 3, f.x - 8, f.y - 2, 16, 3); if (f.dir === "down" && (now + f.ph) % 4 < .13) { box(s.skin, f.x - 3, f.y - 12 + bob + s.top, 1, 2); box(s.skin, f.x + 2, f.y - 12 + bob + s.top, 1, 2); } }); }
+  for (const f of Object.values(folk)) { if (f.id === "santa" && fly !== null) continue; put(f.y, () => { shadow(f.x, f.y, 12); const bob = Math.sin(now * 2 + f.ph) > .4 ? 1 : 0; const s = SPR[f.id]; g.drawImage(s[f.dir][0], 0, 0, 16, 17, f.x - 8, f.y - 19 + bob, 16, 17); g.drawImage(s[f.dir][0], 0, 17, 16, 3, f.x - 8, f.y - 2, 16, 3); if (f.dir === "down" && (now + f.ph) % 4 < .13) { box(s.skin, f.x - 3, f.y - 12 + bob + s.top, 1, 2); box(s.skin, f.x + 2, f.y - 12 + bob + s.top, 1, 2); } }); }
   if (mode !== "title") {
     put(P.y, () => {
       const f = P.moving && !P.sled ? [0, 1, 0, 2][(P.walk / 6 | 0) % 4] : 0, x = Math.round(P.x) - 8, y = Math.round(P.y) - 19 - (f ? 1 : 0); shadow(P.x, Math.round(P.y), P.sled ? 26 : 12);
@@ -904,6 +922,13 @@ function draw() {
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   for (const s of sparks) box(s.c, s.x, s.y, s.t > .4 ? 2 : 1, s.t > .4 ? 2 : 1);
 
+  if (fly !== null) { // Santa and two reindeer cross the sky
+    const x = vx - 130 + fly * (W + 150), y = vy + H * (mode === "title" ? .45 : .17) - Math.sin(fly * Math.PI) * 14, bob = i => calm ? 0 : Math.sin(now * 7 + i) * 2;
+    for (let i = 0; i < 22; i++) { const t = (now * 14 + i * 5) % 110; box(C.bulbs[i % 5], x - t, y + 26 + Math.sin(i * 3 + t * .08) * 7, t < 50 ? 2 : 1, t < 50 ? 2 : 1); }
+    box(C.gold, x + 42, y + 17, 62, 1); g.drawImage(SPR.santa.right[0], 0, 0, 16, 16, Math.round(x + 13), Math.round(y - 3 + bob(0)), 16, 16);
+    img(PROP.sleigh, x, y + bob(0)); img(PROP.deer, x + 54, y + 2 + bob(1.5)); img(PROP.deer, x + 84, y + bob(3));
+  }
+
   // quest marker, or an arrow at the edge of the screen
   const gl = mode === "play" && goal().at;
   if (gl) {
@@ -919,7 +944,7 @@ function draw() {
 }
 
 /* ---------- start ---------- */
-function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
+function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; fly = camT = null; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
 const old = load(); $("tag").textContent = T("A snowy village, and a pocket full of secrets"); $("note").textContent = CONFIG.titleNote;
 if (old) { S = old; $("start").textContent = "Continue the night"; $("fresh").hidden = false; }
 $("start").onclick = begin; $("fresh").onclick = () => { S = newNight(); begin(); };
