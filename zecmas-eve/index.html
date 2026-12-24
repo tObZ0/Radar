@@ -153,6 +153,9 @@ const CONFIG = {
   },
 
   tagline: "Don't just send it. Etch it.",
+  // Rewards. Keep open: false until prizes are funded and a claim server exists.
+  rewards: { show: true, open: false, gift: 10, lost: 5, proof: 20, midnight: 30, terms: "Prize pool, number of winners and end date: to be announced. Fan-made, not run by Etchy." },
+
   titleNote: "Inspired by privacy ideas",   // one line on the title screen
   note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash or Etchy.",
 };
@@ -688,7 +691,7 @@ function bagPanel() {
     const c = live.find(c => c.from === "marlow" && pair && c.pair);
     return card(ITEM.gift, name, info, c && el("button", { className: "btn main", textContent: "Hold up the candle", onclick: () => peekPair(g, c) }));
   });
-  panel("Your bag",
+  panel("Your bag", claimBtn(),
     sec("Gifts", gifts.length ? el("div", { className: "cards" }, gifts) : para("No gifts to deliver right now.")),
     sec("Viewing candles", S.candles.length ? el("div", { className: "cards" }, S.candles.map(c => card(c.used ? ITEM.stub : ITEM.candle, (c.used ? "Burned down" : "Lent by " + V[c.from].name), c.used ? "It showed you one gift and changed nothing." : c.pair ? "Shines inside one of Marlow's two boxes." : "Shines inside the gift in " + V[c.from].name + "'s stocking."))) : para("None yet. A villager can lend you one.")),
     sec("Rune seals", S.left.length ? el("div", {}, el("div", { className: "stamps" }, S.left.map(id => flake(stampSeed(id)))), para("One for each gift you etched. A seal proves the gift, and says nothing about whose it was.")) : para("Etch a gift and the great ring will give you a seal.")),
@@ -816,6 +819,29 @@ async function etchPanel(id) { // resolves true once the gift is etched and seal
   show(); if (!touch) cv2.focus({ preventScroll: true }); await wait_; clearInterval(timer); save(); return sealedIt;
 }
 
+/* ---------- rewards: Embers are counted from what you did tonight ---------- */
+const RW = CONFIG.rewards;
+const embers = () => S.left.length * RW.gift + S.found.filter(id => S.left.includes(id)).length * RW.lost + (at("bell") ? RW.proof : 0) + (S.stage === "done" ? RW.midnight : 0);
+function solAddress(t) { // a public address is exactly 32 bytes in base58
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t)) return false;
+  let n = 0n; for (const c of t) n = n * 58n + BigInt("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".indexOf(c));
+  let len = 0; while (n > 0n) { n >>= 8n; len++; } return len + /^1*/.exec(t)[0].length === 32;
+}
+function claimPanel() {
+  const ready = S.stage === "done", box = el("textarea", { id: "addr", rows: 2, maxLength: 200, placeholder: "Your public Solana address", autocomplete: "off", spellcheck: false }), hint = para("Public address only. Never type a seed phrase or private key here, or anywhere else.");
+  box.setAttribute("aria-label", "Your public Solana address"); hint.setAttribute("role", "status");
+  const go = el("button", { className: "btn main", textContent: "Check address", onclick: () => {
+    const t = box.value.trim();
+    if (/\s/.test(t) || t.length > 44) { box.value = ""; hint.textContent = "Stop. That looks like a seed phrase or private key, so it was erased. Never share those with anyone."; play("no"); return; }
+    if (!solAddress(t)) { hint.textContent = "That is not a valid Solana address. Copy it again from your wallet."; play("no"); return; }
+    hint.textContent = "Address looks right. Claims are not open yet, so nothing was saved or sent."; play("win");
+  } });
+  return panel("Claim ETCHY", el("div", { className: "big" }, el("b", { textContent: embers() + " Embers", style: "font-size:44px;color:var(--gold)" }), para("Claims are not open yet. This is a preview, and no tokens are promised.")),
+    sec("How you earn Embers", el("ul", {}, [RW.gift + " for each gift you etch", RW.lost + " more for each lost gift you deliver", RW.proof + " for proving your kindness", RW.midnight + " for ringing in midnight"].map(t => el("li", { textContent: t })))),
+    ready ? sec("Where should it go?", box, hint, go) : para("Ring the midnight bell to unlock your claim."), para(RW.terms));
+}
+const claimBtn = () => RW.show ? el("button", { className: "btn", textContent: "Embers: " + embers() + ". Claim ETCHY", onclick: claimPanel }) : null;
+
 /* ---------- things you can interact with ---------- */
 function things() {
   const a = [];
@@ -921,7 +947,7 @@ async function midnight(kind) {
   await talk("juniper", Q.bell.reveal); hud(); mode = "panel";
   await panel("Merry Zecmas, Etcher", el("div", { className: "big" }, bigSprite(PROP[kind], 4),
     el("div", { className: "facts" }, el("b", { textContent: "Everyone knows" }), kind === "sled" ? "there is a new sled" : "there is a great runestone", el("b", { textContent: "Gifts you etched" }), S.left.length + " of 6", el("b", { textContent: "Snowfalls" }), String(S.blocks), el("b", { textContent: "Who sent them" }), "still a secret"),
-    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), Object.keys(S.marks).length ? el("div", {}, para("Your marks tonight. Only you are seeing this."), el("div", { className: "marks" }, Object.keys(S.marks).map(id => slab(markOf(id), 5)))) : null, el("p", { className: "note", textContent: CONFIG.note }), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
+    para(S.left.length === 6 ? "Every stocking in {village} is full. Nobody can prove it was you, unless you want them to." : "Some stockings are still empty. There may be a lost box or two left in the snow."), Object.keys(S.marks).length ? el("div", {}, para("Your marks tonight. Only you are seeing this."), el("div", { className: "marks" }, Object.keys(S.marks).map(id => slab(markOf(id), 5)))) : null, el("p", { className: "note", textContent: CONFIG.note }), claimBtn(), el("button", { className: "btn main", textContent: "Stay a while in " + CONFIG.villageName, onclick: closePanel })));
   camT = null; $("hud").hidden = false; save();
 }
 const bigSprite = (c, k) => { const d = copy(c); d.style.width = c.width * k + "px"; d.style.height = c.height * k + "px"; return d; };
