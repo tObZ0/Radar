@@ -544,28 +544,32 @@ const SONGS = [
   { bpm: 112, bar: 4, bells: true, // Jingle Bells
     tune: "71 71 71:2 71 71 71:2 71 74 67:1.5 69:.5 71:4 72 72 72:1.5 72:.5 72 71 71 71:.5 71:.5 71 69 69 71 69:2 74:2 71 71 71:2 71 71 71:2 71 74 67:1.5 69:.5 71:4 72 72 72:1.5 72:.5 72 71 71 71:.5 71:.5 74 74 72 69 67:4",
     chords: "G G G G C G A D G G G G C G D G" },
+  { bpm: 138, bar: 3, bells: true, // We Wish You a Merry Christmas (also rings in midnight)
+    tune: "0:2 74 79 79:.5 81:.5 79:.5 78:.5 76 76 76 81 81:.5 83:.5 81:.5 79:.5 78 74 74 83 83:.5 84:.5 83:.5 81:.5 79 76 74:.5 74:.5 76 81 78 79:2 74 79 79 79 78:2 78 79 78 76 74:2 81 83 81 79 86 74 74:.5 74:.5 76 81 78 79:3",
+    chords: "G G C A D G E D G G D A D G D D G" },
   { bpm: 84, bar: 3, // Silent Night
     tune: "74:1.5 76:.5 74 71:3 74:1.5 76:.5 74 71:3 81:2 81 78:3 79:2 79 74:3 76:2 76 79:1.5 78:.5 76 74:1.5 76:.5 74 71:3 76:2 76 79:1.5 78:.5 76 74:1.5 76:.5 74 71:3 81:2 81 84:1.5 81:.5 78 79:3 83:3 79 74 71 74:1.5 72:.5 69 67:3 0:3",
     chords: "G G G G D D G G C C G G C C G G D D G G G D G G" },
   { bpm: 108, bar: 4, bells: true, // Deck the Halls
     tune: "74:1.5 72:.5 71 69 67 69 71 67 69:.5 71:.5 72:.5 69:.5 71:1.5 69:.5 67 66 67:2 74:1.5 72:.5 71 69 67 69 71 67 69:.5 71:.5 72:.5 69:.5 71:1.5 69:.5 67 66 67:2 69:1.5 71:.5 72 69 71:1.5 72:.5 74 69 71:.5 73:.5 74 76:.5 78:.5 79 78 76 74:2 74:1.5 72:.5 71 69 67 69 71 67 76:.5 76:.5 76:.5 76:.5 74:1.5 72:.5 71 69 67:2",
     chords: "G G D G G G D G D G A D G G C G" },
+  { bpm: 116, bar: 4, bells: true, // Joy to the World
+    tune: "79:2 78:1.5 76:.5 74:3 72 71:2 69:2 67:3 74 76:3 76 78:3 78 79:3 79 79 78 76 74 74:1.5 72:.5 71 79 79 78 76 74 74:1.5 72:.5 71 71 71 71 71 71:.5 72:.5 74:3 72:.5 71:.5 69 69 69 69:.5 71:.5 72:3 71:.5 69:.5 67 79:2 76 74:1.5 72:.5 71 72 71:2 69:2 67:4",
+    chords: "G G D G C D G G G G G G G D D G G D G" },
 ];
-const CHORD = { G: [43, 59, 62, 67], C: [48, 60, 64, 67], D: [50, 57, 62, 66], A: [45, 57, 61, 64] };
+const CHORD = { G: [43, 59, 62, 67], C: [48, 60, 64, 67], D: [50, 57, 62, 66], A: [45, 57, 61, 64], E: [40, 59, 64, 67] };
 const mid = n => 440 * 2 ** ((n - 69) / 12);
 let AC = null, master = null, musicBus = null, fxBus = null, noise = null, songNo = 0, nextSong = 0, musicOn = true;
 try { musicOn = localStorage.getItem("zecmas-eve-music") !== "0"; } catch { }
-function wire(ac) { // speakers <- limiter <- master <- music, effects, wind
+function wire(ac) { // speakers <- limiter <- master <- music, effects
   AC = ac; const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; lim.connect(ac.destination);
   master = gain(muted ? 0 : .9, lim); fxBus = gain(1, master); musicBus = gain(musicOn ? .8 : 0, master);
   const echo = ac.createDelay(1), fb = gain(.3, echo), wet = gain(.24, master); echo.delayTime.value = .31; musicBus.connect(echo); fxBus.connect(echo); echo.connect(fb); echo.connect(wet);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const wind = ac.createBufferSource(), lp = ac.createBiquadFilter(), wg = gain(.035, master), lfo = ac.createOscillator(), lg = ac.createGain();
-  wind.buffer = noise; wind.loop = true; lp.type = "lowpass"; lp.frequency.value = 420; lfo.frequency.value = .09; lg.gain.value = .02; lfo.connect(lg).connect(wg.gain); wind.connect(lp).connect(wg); wind.start(); lfo.start();
 }
 function audio() {
-  if (!AC) try { wire(new (window.AudioContext || window.webkitAudioContext)()); nextSong = AC.currentTime + .6; setInterval(music, 500); } catch { return; }
+  if (!AC) try { wire(new (window.AudioContext || window.webkitAudioContext)()); nextSong = AC.currentTime + 1.3; setInterval(music, 500); } catch { return; }
   if (AC.state !== "running" && !document.hidden) AC.resume().catch(() => { });
 }
 // phones often pause sound after a call or a tab switch, so any tap wakes it again
@@ -573,12 +577,14 @@ for (const e of ["pointerup", "touchend", "keydown"]) addEventListener(e, () => 
 document.addEventListener("visibilitychange", () => { if (AC) document.hidden ? AC.suspend().catch(() => { }) : audio(); });
 function note(f, t, len = 1, vol = .1, type = "sine", bus = fxBus) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .05); }
 function hiss(t, freq, len, vol, bus) { const b = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); b.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = .8; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + len); b.connect(f).connect(g).connect(bus); b.start(t, Math.random()); b.stop(t + len + .02); }
-function pluck(m, t, len, vol) { note(mid(m), t, len, vol, "sine", musicBus); note(mid(m + 12), t, len * .5, vol * .3, "sine", musicBus); note(mid(m) * 4.07, t, .12, vol * .22, "sine", musicBus); } // one tooth of a music box
+function pluck(m, t, len, vol) { note(mid(m), t, len, vol, "triangle", musicBus); note(mid(m + 12), t, len * .8, vol * .5, "sine", musicBus); note(mid(m + 24), t, len * .4, vol * .16, "sine", musicBus); } // a bright little bell
+function sleigh(t, vol, bus) { hiss(t, 7600, .13, vol, bus); for (const f of [4186, 5274, 6272]) note(f * (.99 + Math.random() * .02), t, .11, vol * .16, "sine", bus); } // one shake of sleigh bells
+function church(t, vol) { for (const [k, v, l] of [[.5, .5, 4.5], [1, 1, 3.6], [1.2, .45, 2.6], [1.5, .35, 2.2], [2, .5, 1.8], [2.67, .2, 1.1], [3, .16, .9]]) note(392 * k, t, l, vol * v); } // a church bell
 let queue = [];
 function score(song, t0) { // turn a carol into timed notes
   const b = 60 / song.bpm, out = []; let at = 0;
-  for (const n of song.tune.split(" ")) { const [m, l = 1] = n.split(":").map(Number); if (m) out.push([t0 + at * b, t => pluck(m + 12, t, Math.max(1.1, l * b * 1.5), .3)]); at += l; }
-  song.chords.split(" ").forEach((c, k) => { const ch = CHORD[c]; for (let i = 0; i < song.bar; i++) { const t = t0 + (k * song.bar + i) * b, m = i ? ch[song.bar === 3 ? i + 1 : [0, 2, 1, 3][i]] : ch[0]; out.push([t, t => note(mid(m), t, i ? 1 : 1.8, i ? .11 : .2, "triangle", musicBus)]); if (song.bells) for (const h of [0, .5]) out.push([t + h * b, t => hiss(t, 8200, .09, h ? .035 : .07, musicBus)]); } });
+  for (const n of song.tune.split(" ")) { const [m, l = 1] = n.split(":").map(Number); if (m) out.push([t0 + at * b, t => pluck(m, t, Math.max(.9, l * b * 1.4), .34)]); at += l; }
+  song.chords.split(" ").forEach((c, k) => { const ch = CHORD[c]; for (let i = 0; i < song.bar; i++) { const t = t0 + (k * song.bar + i) * b, m = i ? ch[song.bar === 3 ? i + 1 : [0, 2, 1, 3][i]] : ch[0]; out.push([t, t => note(mid(m), t, i ? 1 : 1.8, i ? .13 : .24, "triangle", musicBus)]); if (song.bells) for (const h of [0, .5]) out.push([t + h * b, t => sleigh(t, h ? .09 : .18, musicBus)]); } });
   return { notes: out.sort((a, b) => a[0] - b[0]), end: t0 + at * b };
 }
 function music() {
@@ -586,10 +592,24 @@ function music() {
   if (!queue.length && AC.currentTime > nextSong - 1) { const s = score(SONGS[songNo++ % SONGS.length], Math.max(nextSong, AC.currentTime + .1)); queue = s.notes; nextSong = s.end + 5; }
   while (queue.length && queue[0][0] < AC.currentTime + 1.4) { const [t, fn] = queue.shift(); if (t > AC.currentTime - .05) fn(Math.max(t, AC.currentTime)); }
 }
-const sfx = { pick: [[76, 0], [83, .07]], leave: [[67, 0], [74, .09], [79, .18], [86, .27]], page: [[74, 0], [79, .05]], no: [[58, 0], [55, .1]], snow: [[91, 0], [86, .12], [83, .24], [79, .36], [74, .48]], win: [[67, 0], [71, .1], [74, .2], [79, .3], [83, .45]], bell: [[55, 0], [67, 0], [74, .01], [79, .02]] };
-function crunch() { if (AC && !muted) { hiss(AC.currentTime, 1500 + Math.random() * 500, .07, .13, fxBus); hiss(AC.currentTime + .035, 2600, .05, .07, fxBus); } }
-function jingle() { if (AC && !muted) for (let i = 0; i < 20; i++) { const t = AC.currentTime + i * .24; hiss(t, 8200, .12, i % 2 ? .14 : .24, fxBus); note(mid(i % 2 ? 100 : 103), t, .16, .05); } }
-function play(n) { if (AC && !muted) for (const [m, d] of sfx[n]) note(mid(m), AC.currentTime + d, n === "bell" ? 3.2 : .8, n === "bell" ? .3 : n === "page" ? .09 : .22, n === "no" ? "triangle" : "sine"); }
+// little moments quote the carols: [note, seconds]
+const sfx = {
+  pick: [[83, 0], [83, .13], [83, .26]],                                  // "Jingle bells"
+  leave: [[83, 0], [86, .15], [79, .3], [81, .47], [83, .55]],            // "jingle all the way"
+  snow: [[86, 0], [84, .2], [83, .27], [81, .42], [79, .57], [81, .72], [83, .87], [79, 1.02]], // "Deck the halls"
+  win: [[74, 0], [79, .18], [79, .36], [81, .45], [79, .54], [78, .63], [76, .74]], // "We wish you a merry"
+  no: [[67, 0], [62, .13]],
+};
+function shake(n, vol = .2, gap = .12) { if (AC && !muted) for (let i = 0; i < n; i++) sleigh(AC.currentTime + i * gap, vol * (i % 2 ? .6 : 1), fxBus); }
+function jingle() { shake(24, .34, .2); }
+function play(n) {
+  if (!AC || muted) return; const t = AC.currentTime;
+  if (n === "bell") return church(t, .3);
+  if (n === "page") return shake(1, .35);
+  for (const [m, d] of sfx[n]) { note(mid(m), t + d, .7, .2, "triangle"); note(mid(m + 12), t + d, .5, .1); }
+  if (n !== "no") shake(4, .2);
+}
+function sing(i, delay) { if (AC) { queue = []; songNo = i; nextSong = AC.currentTime + delay; } }
 
 /* ---------- dialogue and panels ---------- */
 let dlg = null, toastT = 0, panelDone = null;
@@ -816,7 +836,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function midnight(kind) {
   mode = "cut"; $("hud").hidden = $("toast").hidden = true; play("bell");
   await wait(700); camT = { x: 352, y: 264 }; S.shared = kind; S.stage = "done"; P.x = 352; P.y = 362; P.dir = "up"; placeFolk(); for (const id in folk) folk[id].dir = "up"; glow = 0; reveal = 0;
-  fly = 0; jingle();
+  fly = 0; jingle(); sing(1, 6.4);
   for (let i = 1; i <= 6; i++) { play("bell"); reveal = i / 6 * .9; sparkle(352 + (Math.random() - .5) * 60, 260 - i * 18, 10); await wait(650); }
   reveal = 1; play("win"); burst = 14; sparkle(352, 142, 50); await wait(1200); sparkle(GIFT_AT[0], GIFT_AT[1] - 16, 40); play("leave"); await wait(900);
   for (const id in folk) folk[id].dir = "down"; save();
@@ -918,7 +938,7 @@ function step(dt) {
     P.x = clamp(P.x, 20, MW - 20); P.y = clamp(P.y, 56, 530);
     P.dir = Math.abs(vx) > Math.abs(vy) * 1.05 ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
     const go = Math.hypot(P.x - ox, P.y - oy); P.walk += go; P.stuck = go < sp * .2 ? P.stuck + dt : 0; if (P.stuck > .5) P.path = P.goal = null;
-    if ((P.walk / 7 | 0) !== P.lastPrint) { P.lastPrint = P.walk / 7 | 0; if (P.lastPrint % 2 && !P.sled) crunch(); prints.push([Math.round(P.x + (P.lastPrint % 2 ? 2 : -3)), Math.round(P.y), 1]); if (prints.length > 260) prints.shift(); }
+    if ((P.walk / 7 | 0) !== P.lastPrint) { P.lastPrint = P.walk / 7 | 0; if (P.lastPrint % (P.sled ? 2 : 4) === 0) shake(1, P.sled ? .5 : .3); prints.push([Math.round(P.x + (P.lastPrint % 2 ? 2 : -3)), Math.round(P.y), 1]); if (prints.length > 260) prints.shift(); }
   }
   for (const f of Object.values(folk)) if (f.look > 0 && mode === "play" && (f.look -= dt) <= 0) f.dir = "down";
   near = null; if (mode === "play") { let bd = 1e9; for (const t of things()) { const d = Math.hypot(P.x - t.x, P.y - t.y); if (d < (t.r || 22) && d - (t.r > 22 ? 6 : 0) < bd) { bd = d; near = t; } } }
