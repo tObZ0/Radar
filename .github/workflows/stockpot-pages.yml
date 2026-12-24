@@ -1,5 +1,5 @@
 # Builds the Stockpot website as static files and publishes them to the gh-pages branch,
-# which GitHub Pages serves at https://tobz0.github.io/Radar/
+# which GitHub Pages serves at https://stockpott.xyz (custom domain, set by the CNAME file)
 name: Stockpot site (GitHub Pages)
 on:
   push:
@@ -28,8 +28,7 @@ jobs:
       - run: pnpm --filter @stockpot/web build
         env:
           STATIC_EXPORT: "1"
-          BASE_PATH: /Radar
-          NEXT_PUBLIC_SITE_URL: https://tobz0.github.io/Radar
+          NEXT_PUBLIC_SITE_URL: https://stockpott.xyz
       - run: touch web/out/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:
@@ -37,6 +36,7 @@ jobs:
           publish_dir: stockpot/web/out
           publish_branch: gh-pages
           force_orphan: true
+          cname: stockpott.xyz
       - name: Turn on GitHub Pages (gh-pages branch) if it is off
         continue-on-error: true
         working-directory: .
