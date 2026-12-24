@@ -157,7 +157,7 @@ OWNER=0x... KEEPER=0x... PROTOCOL_RECIPIENT=0x... PAYOUT_DESK=0x... DESK_ENCRYPT
 
 Then:
 
-- **Web:** set the following, then deploy `web/` to any Next.js host:
+- **Web (live setup):** https://stockpott.xyz is served by GitHub Pages. `.github/workflows/stockpot-pages.yml` builds a static export (`STATIC_EXPORT=1`) on every push to the Stockpot branch and publishes it to the `gh-pages` branch, with a `CNAME` for stockpott.xyz. DNS (at Vercel) has four A records for GitHub Pages and `www` → `tobz0.github.io`. To use another host, set the following, then deploy `web/` to any Next.js host:
   - `NEXT_PUBLIC_CHAIN_ID` (4663 mainnet / 46630 testnet);
   - `NEXT_PUBLIC_RPC_URL`;
   - `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_VAULT` and `NEXT_PUBLIC_REGISTRY`.
