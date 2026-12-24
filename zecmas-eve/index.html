@@ -133,6 +133,7 @@ const CONFIG = {
     lost: { title: "Lost in the snow", teaches: "Optional: three gifts that fell off the sleigh", step: "Each snowfall can uncover a lost gift. Look for sparkles" },
   },
 
+  titleNote: "Inspired by privacy ideas. Not connected to Zcash.",   // one line on the title screen
   note: "Zecmas Eve is a game inspired by privacy ideas. It is not connected to Zcash.",
 };
 </script>
@@ -157,6 +158,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #title>*{pointer-events:auto}
 h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8ea;text-shadow:0 4px var(--berry),0 8px var(--berry),0 12px var(--ink),4px 12px var(--ink),-4px 12px var(--ink)}
 #title p{text-wrap:balance}#title p.sub{margin-top:26px;font-size:25px;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
+#title #note{color:#fff8ea;font-size:clamp(15px,4.6vw,20px);white-space:nowrap;text-shadow:0 2px var(--ink),2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink)}
 #title .foot{display:grid;gap:14px;justify-items:center;color:var(--ink)}
 #title .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #title .btn{font-size:26px;padding:10px 24px}
@@ -228,7 +230,7 @@ h1{font-size:clamp(68px,16vw,150px);line-height:.95;font-weight:700;color:#fff8e
   <div><h1>Zecmas Eve</h1><p class="sub" id="tag"></p></div>
   <div class="foot">
     <div class="row"><button class="btn main" id="start">Start the night</button><button class="btn" id="fresh" hidden>New night</button></div>
-    <p class="note box" id="note"></p>
+    <p id="note"></p>
   </div>
 </div>
 
@@ -918,7 +920,7 @@ function draw() {
 
 /* ---------- start ---------- */
 function begin() { P.x = S.x; P.y = S.y; P.path = P.goal = null; P.sled = false; P.dir = S.stage === "meet" ? "up" : "down"; prints = []; reveal = S.stage === "done" ? 1 : 0; $("title").hidden = true; $("hud").hidden = false; placeFolk(); mode = "play"; hud(); audio(); play("win"); document.activeElement?.blur?.(); save(); }
-const old = load(); $("tag").textContent = T("A snowy village, and a pocket full of secrets"); $("note").textContent = CONFIG.note;
+const old = load(); $("tag").textContent = T("A snowy village, and a pocket full of secrets"); $("note").textContent = CONFIG.titleNote;
 if (old) { S = old; $("start").textContent = "Continue the night"; $("fresh").hidden = false; }
 $("start").onclick = begin; $("fresh").onclick = () => { S = newNight(); begin(); };
 placeFolk(); hud();
