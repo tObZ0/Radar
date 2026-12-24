@@ -29,6 +29,12 @@ jobs:
         env:
           STATIC_EXPORT: "1"
           NEXT_PUBLIC_SITE_URL: https://stockpott.xyz
+          # Robinhood Chain mainnet deployment (block 145714301)
+          NEXT_PUBLIC_CHAIN_ID: "4663"
+          NEXT_PUBLIC_LAUNCHPAD: "0xf979E6333Be9BB539fa5Ea4E57c63fB8F5F468D5"
+          NEXT_PUBLIC_VAULT: "0xced94213187D8c600573EF2C301c033BE66fA1De"
+          NEXT_PUBLIC_REGISTRY: "0x189a4e371f4aD3d2e6E511E2E7a42C6853E832A7"
+          NEXT_PUBLIC_ZCASH_NETWORK: main
       - run: touch web/out/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:

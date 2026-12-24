@@ -1,0 +1,16 @@
+{
+  "chainId": 4663,
+  "network": "Robinhood Chain mainnet",
+  "deployedAtBlock": 145714301,
+  "contracts": {
+    "StockpotVault": "0xced94213187D8c600573EF2C301c033BE66fA1De",
+    "StockpotLaunchpad": "0xf979E6333Be9BB539fa5Ea4E57c63fB8F5F468D5",
+    "ShieldedAddressRegistry": "0x189a4e371f4aD3d2e6E511E2E7a42C6853E832A7"
+  },
+  "owner": "0xc1596D4a3937b569F093374eC64916Ec464994dB",
+  "ownerNote": "Ownable2Step: the owner must call acceptOwnership() on each contract to complete the handover.",
+  "payoutDesk": "0xc1596D4a3937b569F093374eC64916Ec464994dB",
+  "protocolRecipient": "0xc1596D4a3937b569F093374eC64916Ec464994dB",
+  "deployer": "0x2585Dfb554A54fFf688C4F8B17EB72bd19245354",
+  "deployerNote": "Temporary deploy wallet; also allowed as keeper. The owner should revoke it with vault.setKeeper(deployer, false) once a permanent keeper runs."
+}
