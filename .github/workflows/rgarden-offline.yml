@@ -1,0 +1,44 @@
+name: Take Rgarden offline (one-off)
+# Deletes the single machine of the Fly app rgarden. The app, secrets and volume stay.
+on:
+  push:
+    branches: [claude/stein-solana-wallet-tool-o5zu7f]
+    paths: [.github/workflows/rgarden-offline.yml]
+permissions: { contents: read }
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: rgarden
+      ID: 896630a6ed5128
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Snapshot the volume, then delete the machine
+        run: |
+          set -euo pipefail
+          all=$(flyctl machine list -a "$APP" --json)
+          [ "$(jq -r 'map(.id) | join(",")' <<<"$all")" = "$ID" ] || { echo "::error::Unexpected machines, stopping"; exit 1; }
+          jq -c '.[0] | {id, state, region, image: .config.image, guest: .config.guest, mounts: [.config.mounts[]? | {volume, path, name}]}' <<<"$all"
+          vol=$(jq -r '.[0].config.mounts[0].volume' <<<"$all")
+          [[ "$vol" == vol_* ]] || { echo "::error::No volume found, stopping"; exit 1; }
+          before=$(flyctl volumes snapshots list "$vol" --json | jq 'length')
+          flyctl machine cordon "$ID" -a "$APP"   # no visitor traffic, so nothing wakes it again
+          # Until the machine is deleted, any failure puts the site back online
+          trap 'flyctl machine uncordon "$ID" -a "$APP"; flyctl machine start "$ID" -a "$APP"' ERR
+          sleep 5
+          flyctl machine stop "$ID" -a "$APP" --wait-timeout 60s
+          flyctl volumes snapshots create "$vol"
+          ok=""
+          for i in $(seq 1 20); do
+            s=$(flyctl volumes snapshots list "$vol" --json)
+            [ "$(jq 'length' <<<"$s")" -gt "$before" ] && [ "$(jq -r 'sort_by(.created_at) | last | .status' <<<"$s")" = created ] && { ok=1; break; }
+            sleep 4
+          done
+          [ -n "$ok" ] || { echo "::error::Snapshot did not finish, so the machine was kept"; false; }
+          flyctl machine destroy "$ID" -a "$APP"
+          trap - ERR
+          flyctl volumes snapshots list "$vol"
+          echo "machines left: $(flyctl machine list -a "$APP" --json | jq length)"
+          flyctl volumes list -a "$APP" --json | jq -c '.[] | {id, name, state, size_gb, region}'
