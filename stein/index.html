@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stein</title>
-<meta name="description" content="Reads recent onchain activity for a Solana wallet and explains it in plain sentences.">
+<meta name="description" content="Reads a public Solana wallet in plain sentences, then shows how little a shielded Zcash transaction would have revealed.">
 <meta name="referrer" content="no-referrer">
 <script>
 /* ============================================================
@@ -21,17 +21,17 @@ const CONFIG = {
   ]
 };
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231160a8'/%3E%3Cpath d='M8 10h13l1 15H7zM21 13h3q3 0 3 4t-3 4h-2' fill='%23f8b62d' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M7 7h15' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23221e19'/%3E%3Cpath d='M8 10h13l1 15H7zM21 13h3q3 0 3 4t-3 4h-2' fill='%23f8b62d' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M7 7h15' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grenze+Gotisch:wght@700&display=swap" media="print" onload="this.media='all'">
 <style>
-/* A Bavarian blue hall above a page of beer: lager by day, stout by night */
+/* Zcash gold and black: a dark hall above a page of beer, lager by day, stout by night */
 :root{color-scheme:light dark;
-  --hall:light-dark(#1160a8,#0c3760);--hall2:light-dark(#0b4a86,#082745);--sky:#d3e8fb;
+  --hall:#221e19;--hall2:#14110e;--tile:#3b342b;--sky:#eadfca;
   --foam:light-dark(#fffefa,#e6cba3);--foam2:light-dark(#ffe9b8,#b98f5d);
-  --beer:light-dark(#f8b62d,#25130a);--beer2:light-dark(#ee9a14,#170a04);--on:light-dark(#2c1604,#fbe8cd);
+  --beer:light-dark(#f4b728,#2c170c);--beer2:light-dark(#eda31a,#1c0d06);--on:light-dark(#2c1604,#fbe8cd);
   --card:light-dark(#fffefb,#3a2115);--ink:light-dark(#26160a,#fdf0de);--mute:light-dark(#69523c,#d3b797);--line:light-dark(#dccdb6,#6a4731);
-  --link:light-dark(#0b559a,#93cbff);
+  --link:light-dark(#7a4600,#ffd47a);
   --buy:#3c8f45;--sell:#d2402a;--send:#8a4a22;--receive:#f8b62d;--launch:#ffe9a3;--other:#3b1d10;
   --display:"Grenze Gotisch","Old English Text MT",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
@@ -51,7 +51,7 @@ header{position:relative;color:#fff;background:var(--hall) url("data:image/svg+x
 .brand{font:700 38px/1 var(--display)}
 .ca{display:flex;align-items:center;gap:10px;font-size:15px}
 .ca b{font-weight:700}
-.slot{min-width:150px;height:38px;padding:0 14px;display:flex;align-items:center;gap:12px;border:2px dashed #8fc0ea;border-radius:19px}
+.slot{min-width:150px;height:38px;padding:0 14px;display:flex;align-items:center;gap:12px;border:2px dashed #a8946f;border-radius:19px}
 .slot.on{border-style:solid}
 .slot a,.slot button{color:#fff;background:none;border:0;padding:6px 0;font-size:14px}
 .slot button{text-decoration:underline;text-underline-offset:3px}
@@ -75,6 +75,9 @@ h1{font:700 clamp(46px,6.6vw,82px)/.92 var(--display);letter-spacing:-.005em;tex
 .mug text{font:700 38px var(--display);text-anchor:middle}
 #head{transition:transform .9s cubic-bezier(.3,.9,.3,1)}
 #crown{transition:opacity .5s}
+#coin{stroke:#fff;opacity:.8;transition:stroke .5s}
+#frost{opacity:0;transition:opacity .7s}
+.shield #frost{opacity:.97}.shield #coin{stroke:#b57a00;opacity:1}.shield #nums,.shield .fizz{display:none}
 .fizz circle{animation:rise 5s linear infinite}
 @keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:.8}85%{opacity:.6}to{transform:translateY(-230px);opacity:0}}
 
@@ -96,11 +99,11 @@ h1{font:700 clamp(46px,6.6vw,82px)/.92 var(--display);letter-spacing:-.005em;tex
 .links{display:flex;gap:20px}
 .links a,.links button{color:#fff;background:none;border:0;padding:10px 0;text-decoration:underline;text-underline-offset:3px}
 .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
-.stats button{border:0;border-radius:16px;background:var(--hall2);color:var(--sky);text-align:left;padding:12px 14px;font-size:14px;line-height:1.2}
+.stats button{border:0;border-radius:16px;background:var(--tile);color:var(--sky);text-align:left;padding:12px 14px;font-size:14px;line-height:1.2}
 .stats button:first-child{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;font-size:16px;padding-block:8px}
 .stats b{display:flex;align-items:center;justify-content:space-between;font:700 38px/1 var(--display);color:#fff}
 .stats i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
-.stats button:hover{box-shadow:inset 0 0 0 2px #8fc0ea}
+.stats button:hover{box-shadow:inset 0 0 0 2px #a8946f}
 .stats [aria-pressed=true]{background:#fff!important;color:#26160a}
 .stats [aria-pressed=true] b{color:#26160a}
 .stats [aria-pressed=true] i{border-color:#26160a}
@@ -122,6 +125,17 @@ main.wrap{max-width:none;padding-inline:max(20px,calc((100vw - 1120px)/2))}
 .receive{--k:var(--receive);--f:#2c1604}.launch{--k:var(--launch);--f:#2c1604}.other{--k:var(--other);--f:#fbe8cd}
 .ico.launch{box-shadow:inset 0 0 0 2px #d99a1c}
 
+.lens{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:center;background:var(--hall);color:#fff;border-radius:28px;padding:26px 32px;margin-top:8px}
+.lens h2{font:700 36px/1 var(--display)}
+.lens p{color:var(--sky);margin-top:8px;max-width:68ch}
+.switch{display:flex;background:var(--tile);border-radius:28px;padding:5px}
+.switch button{height:46px;padding:0 20px;border:0;border-radius:23px;background:none;color:#fff;font-weight:600;white-space:nowrap}
+.switch [aria-pressed=true]{background:#f4b728;color:#221606}
+.lens+#feed .day:first-child{margin-top:26px}
+.hid{display:inline-block;height:.8em;border-radius:.4em;background:repeating-linear-gradient(115deg,var(--line) 0 7px,color-mix(in srgb,var(--line) 55%,var(--card)) 7px 14px);vertical-align:-.06em}
+.frosty{--k:light-dark(#e9e2d3,#5a4030);--f:light-dark(#8a5a00,#ffd47a)}
+.stats button:disabled{cursor:default;box-shadow:none}
+
 .day{display:grid;grid-template-columns:210px minmax(0,1fr);gap:0 28px;margin-top:34px}
 .day:first-child{margin-top:8px}
 .day h3{font:700 46px/.95 var(--display);position:sticky;top:20px;align-self:start;padding-top:18px}
@@ -139,7 +153,7 @@ main.wrap{max-width:none;padding-inline:max(20px,calc((100vw - 1120px)/2))}
 .amt span{display:block}.amt span+span{color:var(--mute);font-weight:500;font-size:15px}
 .more{margin-top:38px;text-align:center}
 .more button,.box button{min-height:54px;padding:0 30px;border:0;border-radius:27px;background:var(--hall);color:#fff;font-weight:700}
-.more button:hover,.box button:hover{background:var(--hall2)}
+.more button:hover,.box button:hover{background:#443b30}
 .more button:disabled{opacity:.7;cursor:default}
 .box,.wait{background:var(--card);color:var(--ink);border-radius:24px;padding:26px 30px;margin-top:22px}
 .box h2{font:700 34px/1.05 var(--display);margin-bottom:8px}
@@ -157,9 +171,9 @@ footer h2{font:700 30px/1.1 var(--display);color:#fff;margin-bottom:8px}
 footer p+p{margin-top:8px}
 footer label{display:block;margin:12px 0 6px;color:#fff}
 .rpc{display:flex;gap:8px;margin-bottom:8px}
-.rpc input{flex:1;height:46px;border:2px solid #8fc0ea;border-radius:23px;background:transparent;color:#fff;padding:0 18px}
-.rpc input::placeholder{color:#b5d3ee}
-.rpc button{height:46px;border:0;border-radius:23px;background:#fff;color:#0b4a86;font-weight:700;padding:0 20px}
+.rpc input{flex:1;height:46px;border:2px solid #a8946f;border-radius:23px;background:transparent;color:#fff;padding:0 18px}
+.rpc input::placeholder{color:#c9b99a}
+.rpc button{height:46px;border:0;border-radius:23px;background:#fff;color:#221e19;font-weight:700;padding:0 20px}
 @media(max-width:980px){
   .mats{grid-template-columns:1fr 1fr;gap:16px}
   .mats li:nth-child(n){rotate:none;aspect-ratio:auto;max-width:none;border-radius:48px;display:grid;grid-template-columns:48px 1fr;gap:0 16px;text-align:left;padding:22px 30px 22px 24px}
@@ -167,9 +181,11 @@ footer label{display:block;margin:12px 0 6px;color:#fff}
   .hero{grid-template-columns:minmax(0,1fr) 250px;gap:0 28px}
   .read .hero{grid-template-columns:minmax(0,1fr) 210px}
   .stats{grid-template-columns:repeat(3,1fr)}
+  .lens{grid-template-columns:1fr;padding:24px;border-radius:24px}.switch{justify-self:start}
   .day{grid-template-columns:1fr}.day h3{position:static;padding:0 0 12px;font-size:40px}.day h3 span{display:inline;margin-left:12px}
 }
 @media(max-width:640px){
+  .switch{justify-self:stretch}.switch button{flex:1;padding:0 6px;font-size:15px}
   .hero,.read .hero{grid-template-columns:minmax(0,1fr)}
   .left{padding-block:26px 20px}.read .left{padding-block:16px 14px}
   .mug{width:250px;margin-inline:auto;translate:14px 0}.read .mug{width:190px}
@@ -192,8 +208,8 @@ footer label{display:block;margin:12px 0 6px;color:#fff}
   </div>
   <div class="wrap hero">
     <div class="left">
-      <h1>Any Solana wallet, in plain words</h1>
-      <p class="lede">Paste an address to read its recent buys, sells, transfers and Pump launches straight from the chain.</p>
+      <h1>See what a public wallet gives away</h1>
+      <p class="lede">Paste a Solana address to read its buys, sells, transfers and Pump launches in plain sentences. Then frost the glass to see what a shielded Zcash transaction would have shown.</p>
       <form id="form" novalidate>
         <label for="addr">Wallet address</label>
         <div class="row"><input id="addr" name="wallet" placeholder="Paste a Solana address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="ferr"><button type="submit">Read wallet</button></div>
@@ -209,7 +225,7 @@ footer label{display:block;margin:12px 0 6px;color:#fff}
     <svg class="mug" id="mug" viewBox="0 0 380 420" role="img" aria-label="A glass stein of lager">
       <defs><clipPath id="in"><path d="M52 78H258L250 366Q249 376 238 376H72Q61 376 60 366z"/></clipPath>
         <linearGradient id="sh"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".16" stop-color="#fff" stop-opacity=".08"/><stop offset=".7" stop-color="#5a2500" stop-opacity="0"/><stop offset="1" stop-color="#5a2500" stop-opacity=".38"/></linearGradient>
-        <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#eaf6ff"/><stop offset="1" stop-color="#8fbfe4"/></linearGradient></defs>
+        <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#f7f4ec"/><stop offset="1" stop-color="#a59f92"/></linearGradient></defs>
       <path d="M254 134H290Q344 134 344 188V262Q344 320 288 320H250" fill="none" stroke="url(#gl)" stroke-width="32" stroke-linecap="round"/>
       <path d="M262 126H290Q352 126 352 188V240" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
       <path d="M36 62H274L264 384Q262 408 240 408H70Q48 408 46 384z" fill="url(#gl)" fill-opacity=".62"/>
@@ -219,7 +235,8 @@ footer label{display:block;margin:12px 0 6px;color:#fff}
         <g class="fizz" fill="#fff"><circle cx="92" cy="356" r="4"/><circle cx="128" cy="362" r="3" style="animation-delay:-1.300s"/><circle cx="160" cy="352" r="5" style="animation-delay:-2.600s"/><circle cx="196" cy="364" r="3" style="animation-delay:-3.500s"/><circle cx="222" cy="350" r="4" style="animation-delay:-4.300s"/></g>
         <rect x="40" y="60" width="230" height="330" fill="url(#sh)"/>
       </g>
-      <g id="dimples" fill="none" stroke="#fff" stroke-width="3" opacity=".42"></g>
+      <g clip-path="url(#in)"><rect id="frost" x="40" y="60" width="230" height="330" fill="#ece8df"/></g>
+      <g id="coin" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="150" cy="240" r="56" stroke-width="7"/><path d="M129 217H171L129 263H171M150 203V217M150 263V277" stroke-width="10"/></g>
       <g id="nums"></g>
       <path d="M64 100L70 350" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".75"/>
       <path d="M52 392H258" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
@@ -235,6 +252,10 @@ footer label{display:block;margin:12px 0 6px;color:#fff}
     <h2>How each transaction is read</h2>
     <ul class="mats" id="kinds"></ul>
   </section>
+  <section class="lens" id="lens" hidden>
+    <div><h2 id="lensTitle"></h2><p id="lensText"></p></div>
+    <div class="switch" role="group" aria-label="Compare what is visible"><button type="button" id="clear">Clear: Solana</button><button type="button" id="frosted">Frosted: Zcash</button></div>
+  </section>
   <div id="feed"></div>
   <div id="status" aria-live="polite"></div>
   <div class="more" id="more" hidden></div>
@@ -243,7 +264,7 @@ footer label{display:block;margin:12px 0 6px;color:#fff}
 <footer><div class="wrap">
   <div>
     <h2><span data-name>Stein</span> <span class="tick" data-ticker>$STEIN</span></h2>
-    <p>The <span data-ticker>$STEIN</span> token is meant to launch on Pump. Until an address appears in the CA spot at the top of this page, there is no official contract.</p>
+    <p>The <span data-ticker>$STEIN</span> token is meant to launch on Pump. Until an address appears in the CA spot at the top of this page, there is no official contract. It is a Solana token, not ZEC, and this page is not affiliated with Zcash.</p>
     <p>Amounts are the wallet's net change. The network fee is left out; tips and platform fees are included. Descriptions are automatic readings and not financial advice.</p>
   </div>
   <form id="rpcForm" style="margin:0" novalidate>
@@ -572,7 +593,6 @@ const rects = Object.fromEntries(['lager', ...LAYERS].map(k => {
   const n = svg('rect', {x: 40, width: 230, class: 'lay'}); n.style.fill = k === 'lager' ? '#f8b62d' : `var(--${k})`;
   $('brew').append(n); return [k, n];
 }));
-for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) $('dimples').append(svg('rect', {x: 66 + x * 62, y: 178 + y * 64, width: 54, height: 56, rx: 24}));
 function pour(shares, fill) {   // shares: {kind: count}; fill: 0 to 1
   const BASE = 376, FULL = 270, keys = Object.keys(shares).filter(k => shares[k]);
   const raw = keys.map(k => Math.max(shares[k], keys.reduce((a, j) => a + shares[j], 0) * .09)), sum = raw.reduce((a, b) => a + b, 0) || 1;
@@ -581,12 +601,11 @@ function pour(shares, fill) {   // shares: {kind: count}; fill: 0 to 1
     const i = keys.indexOf(k), h = i < 0 ? 0 : raw[i] / sum * FULL * fill;
     y -= h; rects[k].style.y = y + 'px'; rects[k].style.height = h + 'px';
     rects[k].setAttribute('y', y); rects[k].setAttribute('height', h);
-    if (h && k !== 'lager') { const t = svg('text', {x: 155, y: y + h / 2 + 11, fill: ['receive', 'launch'].includes(k) ? '#2c1604' : '#fff'}); t.textContent = shares[k]; $('nums').append(t); }
+    if (h && k !== 'lager') { const t = svg('text', {x: 230, y: y + h / 2 + 11, fill: ['receive', 'launch'].includes(k) ? '#2c1604' : '#fff'}); t.textContent = shares[k]; $('nums').append(t); }
   }
   $('head').style.transform = `translateY(${(1 - fill) * FULL}px)`;
   $('head').style.opacity = fill ? 1 : 0;
   $('crown').style.opacity = fill === 1 ? 1 : 0;
-  $('dimples').style.opacity = keys[0] === 'lager' || !keys.length ? .42 : .16;
 }
 
 /* ---------- state and rendering ---------- */
@@ -621,20 +640,22 @@ function txRow(it) {
   return el('li', {className: 'tx'}, icon(r.kind), say, amt, meta);
 }
 function render() {
-  const {items, filter, wallet} = S, count = k => items.filter(i => i.read.kind === k).length;
+  renderLens();
+  const {items, filter, wallet, shield} = S, count = k => items.filter(i => i.read.kind === k).length;
   $('guide').hidden = true; $('result').hidden = false;
   pour(Object.fromEntries(LAYERS.map(k => [k, count(k)])), 1);
-  $('mug').setAttribute('aria-label', 'A glass stein with one layer per kind of transaction: ' + LAYERS.filter(count).map(k => count(k) + ' ' + KINDS[k][0].toLowerCase()).join(', '));
+  $('mug').setAttribute('aria-label', shield ? 'A frosted glass stein. Its contents are hidden.' : 'A glass stein with one layer per kind of transaction: ' + LAYERS.filter(count).map(k => count(k) + ' ' + KINDS[k][0].toLowerCase()).join(', '));
   $('who').textContent = short(wallet); $('who').title = wallet;
   $('whoLink').href = 'https://solscan.io/account/' + wallet;
   const focused = document.activeElement?.dataset?.k;
   $('stats').replaceChildren(...[['all', items.length, items.length === 1 ? 'transaction loaded' : 'transactions loaded'], ...Object.keys(KINDS).map(k => [k, count(k), KINDS[k][0]])].map(([k, n, t]) => {
     const b = el('button', {type: 'button', onclick: () => { S.filter = k; render(); }}, el('b', {}, String(n), k === 'all' ? null : el('i', {style: `background:var(--${k})`})), t);
+    if (shield && k !== 'all') { b.disabled = true; b.querySelector('b').firstChild.data = '?'; }
     b.dataset.k = k; b.setAttribute('aria-pressed', String(filter === k)); return b;
   }));
   if (focused) $('stats').querySelector(`[data-k="${focused}"]`)?.focus();
   const times = items.map(i => i.time).filter(Boolean).map(t => dateFmt.format(t)), bad = items.filter(i => i.missing).length;
-  $('basis').textContent = !items.length ? '' :
+  $('basis').textContent = !items.length ? '' : shield ? 'Counts are hidden in this view, because shielded transactions do not reveal them.' :
     `Counts cover only what is loaded here${times.length ? times.at(-1) === times[0] ? `, all from ${times[0]}` : `, from ${times.at(-1)} to ${times[0]}` : ''}.` +
     (bad ? ` ${plural(bad, 'transaction')} could not be read and ${bad === 1 ? 'is' : 'are'} counted under Other.` : '') +
     ' A launch that includes a first buy counts once, as a launch. Tokens sent straight to an existing token account may be missing, because the RPC does not list those under the wallet.';
@@ -644,7 +665,7 @@ function render() {
   for (const it of shown) {
     const k = it.time ? midnight(it.time) : 'none';
     if (k !== key) { key = k; ul = el('ul'); feed.append(el('section', {className: 'day'}, dayHead(it.time), ul)); }
-    ul.append(txRow(it));
+    ul.append(shield ? frostRow(it, shown.indexOf(it)) : txRow(it));
   }
   if (items.length && !shown.length) feed.append(el('p', {className: 'none'}, `No ${KINDS[filter][0].toLowerCase()} in the transactions loaded so far.`));
 }
@@ -672,6 +693,28 @@ function rpcError(e, retry) {
   if (!e.fails) { console.error(e); return showError('Something went wrong while reading this wallet', 'No results were made up to fill the gap. ' + e.message, null, retry); }
   showError('The Solana RPC did not answer', `${customRpc ? 'Your saved RPC' : 'None of the public RPCs'} could be read from this browser, so ${S?.items.length ? 'no more transactions were loaded' : 'there is nothing to show'}. You can try again, or enter another RPC under Data source at the bottom of the page.`, e.fails, retry);
 }
+
+/* ---------- the frosted view: what a fully shielded Zcash transaction would show ---------- */
+function frostRow(it, n) {
+  const bar = w => el('span', {className: 'hid', style: `width:${w}px`});
+  const ico = icon('other'); ico.className = 'ico frosty';
+  return el('li', {className: 'tx'}, ico,
+    el('p', {className: 'say'}, 'A shielded transaction happened. ', bar(70 + n * 37 % 60)),
+    null,
+    el('div', {className: 'meta'}, el('span', {}, it.time ? timeFmt.format(it.time) : 'Time unknown'), el('span', {}, 'Sender, receiver, amount and memo hidden')));
+}
+function renderLens() {
+  const {items, shield} = S; $('lens').hidden = !items.length;
+  document.body.classList.toggle('shield', !!shield);
+  $('clear').setAttribute('aria-pressed', String(!shield)); $('frosted').setAttribute('aria-pressed', String(!!shield));
+  const mints = new Set(items.map(i => i.read.mint).filter(m => m && m !== WSOL)), others = new Set(items.flatMap(i => i.read.say.map(p => p.addr)).filter(Boolean));
+  const list = [plural(mints.size, 'token') + ' it touched', others.size && plural(others.size, 'wallet') + ' it paid or was paid by', 'the time of ' + (items.length === 1 ? 'its transaction' : `all ${items.length} transactions`)].filter(Boolean);
+  $('lensTitle').textContent = shield ? 'Behind frosted glass' : 'Anyone can see this';
+  $('lensText').textContent = shield
+    ? 'If these had been fully shielded Zcash transactions, the public would see that they happened and when, but not who, how much or what for, and could not tie them to one wallet. This is only a comparison: this wallet\'s real history is still public on Solana.'
+    : `From what is loaded here, the public chain gives away ${list.slice(0, -1).join(', ')} and ${list.at(-1)}, along with the amounts.`;
+}
+for (const [id, on] of [['clear', false], ['frosted', true]]) $(id).addEventListener('click', () => { if (S) { S.shield = on; S.filter = 'all'; render(); } });
 
 /* ---------- loading ---------- */
 async function load(first) {
@@ -717,7 +760,7 @@ function fieldError(msg) {
   $('ferr').hidden = !msg; $('ferr').textContent = msg || '';
   $('addr').setAttribute('aria-invalid', String(!!msg));
 }
-function reset() { run++; S = null; $('result').hidden = true; $('more').hidden = true; $('status').replaceChildren(); $('feed').replaceChildren(); $('guide').hidden = false; document.body.classList.remove('read'); pour({lager: 1}, 1); }
+function reset() { run++; S = null; $('result').hidden = true; $('more').hidden = true; $('status').replaceChildren(); $('feed').replaceChildren(); $('guide').hidden = false; $('lens').hidden = true; document.body.classList.remove('read', 'shield'); pour({lager: 1}, 1); }
 function lookup(input) {
   let a = input.trim();
   a = a.match(/solscan\.io\/account\/(\w+)/)?.[1] || a;
