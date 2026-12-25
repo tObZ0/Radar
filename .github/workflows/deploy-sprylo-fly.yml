@@ -1,0 +1,70 @@
+name: Deploy Sprylo to Fly.io
+
+# Uses the repository secret FLY_API_TOKEN. The app name is in sprylo/fly.toml.
+# Optional repository secrets, copied to the Fly app when present:
+#   SPRYLO_ANTHROPIC_API_KEY (live AI chats) and SPRYLO_IMAGE_API_KEY (generated avatars).
+on:
+  push:
+    branches: [main, claude/sprylo-token-launchpad-7cdsj3]
+    paths:
+      - sprylo/**
+      - .github/workflows/deploy-sprylo-fly.yml
+  workflow_dispatch:
+
+permissions: { contents: read }
+concurrency: { group: deploy-sprylo-fly, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: sprylo } }
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Fly token
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Add a FLY_API_TOKEN repository secret (Settings, Secrets and variables, Actions), then run this again."
+            exit 1
+          fi
+          echo "APP=$(sed -n 's/^app = "\(.*\)"/\1/p' fly.toml)" >> "$GITHUB_ENV"
+          echo "REGION=$(sed -n 's/^primary_region = "\(.*\)"/\1/p' fly.toml)" >> "$GITHUB_ENV"
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Create the app if it does not exist
+        run: flyctl status --app "$APP" >/dev/null 2>&1 || flyctl apps create "$APP" --org personal
+      - name: Create the database volume if it does not exist
+        run: |
+          volumes=$(flyctl volumes list --app "$APP" --json)
+          if [ "$(jq '[.[]? | select(.name == "sprylo_data")] | length' <<<"$volumes")" = 0 ]; then
+            flyctl volumes create sprylo_data --app "$APP" --region "$REGION" --size 1 --yes
+          fi
+      - name: Set app secrets
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.SPRYLO_ANTHROPIC_API_KEY }}
+          IMAGE_API_KEY: ${{ secrets.SPRYLO_IMAGE_API_KEY }}
+        run: |
+          existing=$(flyctl secrets list --app "$APP")
+          {
+            grep -q RATE_LIMIT_SALT <<<"$existing" || echo "RATE_LIMIT_SALT=$(openssl rand -hex 32)"
+            [ -z "$ANTHROPIC_API_KEY" ] || echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY"
+            [ -z "$IMAGE_API_KEY" ] || echo "IMAGE_API_KEY=$IMAGE_API_KEY"
+          } > "$RUNNER_TEMP/app.env"
+          if [ -s "$RUNNER_TEMP/app.env" ]; then flyctl secrets import --app "$APP" --stage < "$RUNNER_TEMP/app.env"; fi
+          rm -f "$RUNNER_TEMP/app.env"
+          [ -n "$ANTHROPIC_API_KEY" ] || echo "::notice::No SPRYLO_ANTHROPIC_API_KEY repository secret, so this run set no AI key."
+      - name: Deploy
+        run: flyctl deploy --app "$APP" --remote-only --ha=false --build-arg NEXT_PUBLIC_SITE_URL="https://$APP.fly.dev"
+      - name: Check the live site
+        run: |
+          url="https://$APP.fly.dev"
+          for i in $(seq 1 20); do
+            if curl -fsS "$url/" | grep -q "Sprylo"; then ok=1; break; fi
+            sleep 6
+          done
+          [ "$ok" ] || { echo "::error::$url did not respond"; exit 1; }
+          for p in /explore /create /how-it-works /token/moonbrew; do curl -fsS -o /dev/null -w "$p %{http_code}\n" "$url$p"; done
+          curl -fsS "$url/api/tokens" | grep -q Moonbrew && echo "database ok"
+          curl -fsS "$url/api/status"
+          echo "### Sprylo is live at $url" >> "$GITHUB_STEP_SUMMARY"

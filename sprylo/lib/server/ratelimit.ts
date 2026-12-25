@@ -20,7 +20,9 @@ const RULES = {
 
 /** Hashed, so raw IP addresses are never stored. */
 function clientKey(req: NextRequest) {
-  const ip = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  // Fly sets Fly-Client-IP itself. Elsewhere a visitor could fake it, so it is only read on Fly.
+  const fly = process.env.FLY_APP_NAME ? req.headers.get("fly-client-ip") : null;
+  const ip = fly || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
   return createHash("sha256").update(`${process.env.RATE_LIMIT_SALT ?? "sprylo"}:${ip}`).digest("hex").slice(0, 32);
 }
 

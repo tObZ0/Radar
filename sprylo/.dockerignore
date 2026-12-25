@@ -1,0 +1,10 @@
+node_modules
+.next
+.env*
+data
+e2e
+tests
+*.tsbuildinfo
+Dockerfile
+fly.toml
+README.md

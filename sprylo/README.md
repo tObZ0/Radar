@@ -48,6 +48,14 @@ The browser tests use local stand-ins for the AI, image and chain services, so t
 3. Add `ANTHROPIC_API_KEY`, `RATE_LIMIT_SALT`, `NEXT_PUBLIC_SITE_URL` and, if you want generated avatars, `IMAGE_API_KEY`.
 4. Deploy. Tables are created on the first request, or run `DATABASE_URL=... npm run db:setup` yourself.
 
+### Fly.io through GitHub
+
+`.github/workflows/deploy-sprylo-fly.yml` deploys on every push that changes `sprylo/`, or from the Actions tab. It needs the repository secret `FLY_API_TOKEN`. It creates the app named in `fly.toml` and a 1 GB volume for the SQLite database.
+
+For live AI, add the repository secrets `SPRYLO_ANTHROPIC_API_KEY` and `SPRYLO_IMAGE_API_KEY`, then run the workflow again. Set other variables with `fly secrets set`.
+
+Keep it to one machine, because the volume can't be shared. To run more, set `DATABASE_URL` to Postgres and remove the mount.
+
 ### Any server with Node.js
 
 ```bash

@@ -1,0 +1,26 @@
+# The app name becomes the address: https://sprylo.fly.dev
+# Deployed by .github/workflows/deploy-sprylo-fly.yml
+app = "sprylo"
+primary_region = "iad"
+
+# SQLite lives here. Keep one machine: a volume cannot be shared.
+[[mounts]]
+  source = "sprylo_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    path = "/"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
