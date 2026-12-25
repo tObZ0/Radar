@@ -23,8 +23,10 @@ jobs:
           jq -c '.[0] | {id, state, region, image: .config.image, guest: .config.guest, mounts: [.config.mounts[]? | {volume, path, name}]}' <<<"$all"
           vol=$(jq -r '.[0].config.mounts[0].volume' <<<"$all")
           [[ "$vol" == vol_* ]] || { echo "::error::No volume found, stopping"; exit 1; }
+          flyctl machine cordon "$ID" -a "$APP"   # no visitor traffic, so nothing wakes it again
+          sleep 5
           flyctl machine stop "$ID" -a "$APP" --wait-timeout 60s
-          flyctl volumes snapshots create "$vol"
+          flyctl volumes snapshots list "$vol"
           flyctl machine destroy "$ID" -a "$APP"
           echo "machines left: $(flyctl machine list -a "$APP" --json | jq length)"
           flyctl volumes list -a "$APP" --json | jq -c '.[] | {id, name, state, size_gb, region}'
