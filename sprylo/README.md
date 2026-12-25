@@ -72,7 +72,9 @@ Put the server behind a proxy that sets `X-Real-IP` to the visitor's address and
 
 **Avatars.** A generated image is reduced to a real 32x32 grid. The built-in generator makes the same kind of grid, so all avatars are stored as small JSON sprites and drawn as SVG, or as a PNG to upload to Pons.
 
-**Launching.** Sprylo doesn't call a Pons API. It opens Pons and shows each field with a copy button.
+**Launching.** Sprylo opens the [Pons launch form](https://ponsfamily.com/launchpad/create) and shows each field with a copy button. Names, tickers and stories follow the form's limits: 32 plain letters, digits and spaces, 10 letters or digits, and 256 characters.
+
+Pons also has an official [Launch API](https://docs.ponsfamily.com/launch-api/overview). Sprylo doesn't use it, because every token launched with an API key pays its creator fees to the wallet that owns the key. One key for the whole site would send every creator's fees to the site's owner.
 
 **Publishing.** The creator pastes the contract address. The server reads the contract on Robinhood Chain (chain ID 4663) and requires its name and ticker to match the draft. This does not prove that the person publishing is the one who launched it, or that the launch went through Pons.
 

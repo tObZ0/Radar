@@ -1,14 +1,16 @@
 /** Public constants. Nothing secret belongs in this file. */
-export const PONS_LAUNCH_URL = process.env.NEXT_PUBLIC_PONS_LAUNCH_URL || "https://ponsfamily.com/launchpad";
+export const PONS_URL = "https://ponsfamily.com/launchpad";
+export const PONS_LAUNCH_URL = process.env.NEXT_PUBLIC_PONS_LAUNCH_URL || `${PONS_URL}/create`;
 
-export const ponsTokenUrl = (address: string) => `https://ponsfamily.com/launchpad/${address}`;
+export const ponsTokenUrl = (address: string) => `${PONS_URL}/${address}`;
 
+// name, ticker and story match the Pons launch form, so nothing is cut off there.
 export const LIMITS = {
   message: 500,
   name: 32,
   ticker: 10,
   tagline: 100,
-  story: 500,
+  story: 256,
   personality: 200,
   trait: 20,
   traits: 4,

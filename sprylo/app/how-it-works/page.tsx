@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { HostAvatar, PixelSprite } from "@/components/sprite";
-import { PONS_LAUNCH_URL } from "@/lib/config";
+import { PONS_URL } from "@/lib/config";
 import { TEMPLATES } from "@/lib/sprites";
 
 export const metadata: Metadata = { title: "How it works", description: "How Sprylo turns an idea into a token with its own pixel agent." };
@@ -52,7 +52,7 @@ export default function HowItWorks() {
           ))}
         </div>
       </section>
-      <div className="mt-10 flex flex-wrap gap-3"><Link href="/create" className="btn btn-lime px-6 py-3.5">Start with Sprylo <Icon name="arrow" size={18} /></Link><a href={PONS_LAUNCH_URL} target="_blank" rel="noopener noreferrer" className="btn btn-light px-6 py-3.5">Visit Pons <Icon name="out" size={17} /></a></div>
+      <div className="mt-10 flex flex-wrap gap-3"><Link href="/create" className="btn btn-lime px-6 py-3.5">Start with Sprylo <Icon name="arrow" size={18} /></Link><a href={PONS_URL} target="_blank" rel="noopener noreferrer" className="btn btn-light px-6 py-3.5">Visit Pons <Icon name="out" size={17} /></a></div>
     </div>
   );
 }

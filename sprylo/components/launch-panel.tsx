@@ -169,6 +169,7 @@ function LaunchSteps({ draft, launch, onBack, onDraft }: { draft: Draft; launch:
           {row("Name", launch.name)}
           {row("Ticker", launch.ticker, true)}
           {row("Story", launch.story)}
+          <p className="text-[13px] text-muted">On Pons, the story goes in the Description field.</p>
           <div className="flex items-center gap-3 rounded-[14px] border border-line bg-[#fbfbfd] p-2.5">
             <Avatar sprite={launch.sprite} label={`Pixel avatar of ${launch.name}`} className="size-14 rounded-xl" />
             <p className="flex-1 text-sm text-body">Download the avatar, then upload it on Pons.</p>

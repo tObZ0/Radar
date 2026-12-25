@@ -62,18 +62,20 @@ describe("validation", () => {
     const ok = { name: "A", ticker: "$pond", story: "s", personality: "p", traits: ["x"], category: "food" };
     expect(editSchema.parse(ok).ticker).toBe("POND");
     expect(editSchema.safeParse({ ...ok, ticker: "no way" }).success).toBe(false);
+    for (const name of ["Mochi.exe", "Two  Spaces", "Café"]) expect(editSchema.safeParse({ ...ok, name }).success).toBe(false);
     expect(editSchema.safeParse({ ...ok, category: "nope" }).success).toBe(false);
   });
   it("clamps model output", () => {
     const l = tidyLaunch({ ...EXAMPLES[0], name: "N".repeat(80), ticker: "$too long ticker", story: "word ".repeat(400), traits: ["a", "a", "b", "c", "d", "e"] })!;
     expect(l.name).toHaveLength(32);
     expect(l.ticker).toBe("TOOLONGTIC");
-    expect(l.story.length).toBeLessThanOrEqual(500);
+    expect(l.story.length).toBeLessThanOrEqual(256);
+    expect(tidyLaunch({ ...EXAMPLES[0], name: "Café  Bot’s #1!" })!.name).toBe("Cafe Bots 1");
     expect(l.traits).toEqual(["a", "b", "c", "d"]);
     expect(tidyLaunch({ ...EXAMPLES[0], name: " " })).toBeNull();
   });
   it("keeps every example inside the limits", () => {
-    for (const { slug: _s, template: _t, featured: _f, ...copy } of EXAMPLES) expect(tidyLaunch(copy)).toEqual(copy);
+    for (const { slug: _s, template: _t, featured: _f, ...copy } of EXAMPLES) expect(tidyLaunch(copy)).toEqual({ ...copy, name: copy.name.replace(".", "") });
   });
 });
 

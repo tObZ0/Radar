@@ -127,7 +127,7 @@ await step("create: start over, then reopen the saved draft", async () => {
 const launchPanel = page.getByRole("region", { name: "Launch on Pons" });
 await step("launch: opens Pons in a new tab and lists everything to copy", async () => {
   const [pons] = await Promise.all([context.waitForEvent("page"), panel.getByRole("link", { name: "Launch on Pons" }).click()]);
-  assert.equal(pons.url(), "https://ponsfamily.com/launchpad");
+  assert.equal(pons.url(), "https://ponsfamily.com/launchpad/create");
   await pons.close();
   await page.bringToFront();
   await launchPanel.getByRole("button", { name: "Copy the name" }).click();

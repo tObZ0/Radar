@@ -1,6 +1,7 @@
 import { hash, rng } from "../sprite-gen";
+import { LIMITS } from "../config";
 import type { Category, ChatMessage, Launch, LaunchCopy, Token } from "../types";
-import { tidyLaunch, toTicker } from "../validate";
+import { tidyLaunch, toPonsName, toTicker } from "../validate";
 import type { HostTurn } from "./ai";
 
 /**
@@ -93,7 +94,8 @@ export function scriptedHost(history: ChatMessage[], current: Launch | null, mes
     name, story: copy.story.replaceAll(copy.name, name), greeting: copy.greeting.replaceAll(copy.name, name),
   });
 
-  const named = message.match(/\b(?:rename (?:it |this )?to|call it|name it|change the name to)\s+["“]?([^"”.!?\n]{2,32})/i)?.[1].trim();
+  const asked = message.match(/\b(?:rename (?:it |this )?to|call it|name it|change the name to)\s+["“]?([^"”.!?\n]{2,32})/i)?.[1];
+  const named = toPonsName(asked ?? "");
   if (named) return say(`Renamed. Say hello to ${named} ($${tickerFrom(named)}).`, { ...rename(named), ticker: tickerFrom(named) });
   const ticker = message.match(/\bticker\s+(?:to|should be|is)\s+\$?([A-Za-z0-9]{2,10})\b/i)?.[1];
   if (ticker) return say(`The ticker is now $${ticker.toUpperCase()}.`, { ticker });
@@ -107,7 +109,7 @@ export function scriptedHost(history: ChatMessage[], current: Launch | null, mes
   }
   if (/\b(funn|silli|joke|humor)/i.test(message)) {
     const line = FUNNY.find((f) => !copy.story.includes(f));
-    if (!line || copy.story.length + line.length > 480) return { ...none, reply: "That story is as funny as I can make it without a permit." };
+    if (!line || copy.story.length + line.length + 1 > LIMITS.story) return { ...none, reply: "That story is as funny as I can make it without a permit." };
     return say("Added a sillier line to the story.", { story: `${copy.story} ${line}` });
   }
   if (/\b(personality|tone|mystical|chaotic|cozy|bold|wise|silly|brave|kind)\b/i.test(message)) {

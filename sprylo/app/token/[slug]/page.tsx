@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icons";
 import { PixelSprite } from "@/components/sprite";
 import { TokenChat } from "@/components/token-chat";
-import { PONS_LAUNCH_URL, ponsTokenUrl } from "@/lib/config";
+import { PONS_URL, ponsTokenUrl } from "@/lib/config";
 import { aiEnabled } from "@/lib/server/ai";
 import { getMessages, getToken } from "@/lib/server/repo";
 import { readSession } from "@/lib/server/session";
@@ -29,7 +29,7 @@ export default async function TokenPage({ params }: Props) {
   const session = await readSession();
   const history = session ? await getMessages({ tokenId: token.id, sessionId: session }) : [];
   const { sprite } = token;
-  const pons = token.isExample ? PONS_LAUNCH_URL : ponsTokenUrl(token.address);
+  const pons = token.isExample ? PONS_URL : ponsTokenUrl(token.address);
   const about = [
     ["Created by", "Sprylo host, from the creator's idea"],
     ["Personality", token.personality],

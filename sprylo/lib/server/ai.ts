@@ -31,10 +31,10 @@ const HostSchema = z.object({
   quick_replies: z.array(z.string()).describe("Zero to three short tappable answers. Only when the reply asks a question."),
   redraw_avatar: z.boolean().describe("True only when the creator asked for a different avatar or the character itself changed."),
   launch: z.object({
-    name: z.string().describe(`Token name, at most ${LIMITS.name} characters.`),
+    name: z.string().describe(`Token name, at most ${LIMITS.name} characters. Only A-Z, a-z, 0-9 and single spaces.`),
     ticker: z.string().describe("3 to 6 uppercase letters or digits, no dollar sign."),
     tagline: z.string().describe(`One-sentence card description, at most ${LIMITS.tagline} characters.`),
-    story: z.string().describe("The token's story in two or three sentences, at most 350 characters."),
+    story: z.string().describe("The token's story in two or three short sentences, at most 240 characters. No links."),
     category: z.enum(CATEGORIES),
     personality_traits: z.array(z.string()).describe("Exactly three one-word traits, capitalized."),
     personality: z.string().describe(`How the token's agent talks, one sentence, at most ${LIMITS.personality} characters.`),

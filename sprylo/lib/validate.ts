@@ -11,7 +11,7 @@ export const messageSchema = text("A message", LIMITS.message);
 
 /** What a creator may change by hand. */
 export const editSchema = z.object({
-  name: text("A name", LIMITS.name),
+  name: text("A name", LIMITS.name).pipe(z.string().regex(/^[A-Za-z0-9]+( [A-Za-z0-9]+)*$/, "Pons only allows plain letters, numbers and single spaces in a name.")),
   ticker: z.string().transform((t) => clean(t).replace(/^\$/, "").toUpperCase())
     .pipe(z.string().regex(/^[A-Z0-9]{2,10}$/, "A ticker is 2 to 10 letters or numbers.")),
   story: text("A story", LIMITS.story),
@@ -31,11 +31,15 @@ function clip(s: string, max: number) {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6)).trimEnd()}…`;
 }
 
+/** Pons accepts only plain letters, digits and single spaces in names. */
+export const toPonsName = (s: string) =>
+  s.normalize("NFKD").replace(/[^A-Za-z0-9 ]/g, "").replace(/ +/g, " ").trim().slice(0, LIMITS.name).trim();
+
 export const toTicker = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LIMITS.ticker);
 
 /** Model output is untrusted too. Clamp it to the same limits people have. */
 export function tidyLaunch(l: LaunchCopy): LaunchCopy | null {
-  const name = clean(l.name).slice(0, LIMITS.name).trim();
+  const name = toPonsName(l.name);
   let ticker = toTicker(l.ticker);
   if (ticker.length < 2) ticker = toTicker(name);
   const story = clip(l.story, LIMITS.story);
