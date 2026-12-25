@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stein</title>
+<meta name="description" content="Reads recent onchain activity for a Solana wallet and explains it in plain sentences.">
+<meta name="referrer" content="no-referrer">
+<script>
+/* ============================================================
+   EDIT HERE: name, ticker, contract address, RPC endpoints
+   ============================================================ */
+const CONFIG = {
+  name: 'Stein',
+  ticker: '$STEIN',
+  contractAddress: '',          // paste the token's contract address between the quotes after launch
+  pageSize: 20,                 // transactions per load
+  rpcs: [                       // tried in order; each must allow browser (CORS) requests
+    'https://solana-rpc.publicnode.com',
+    'https://api.mainnet-beta.solana.com'
+  ]
+};
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231160a8'/%3E%3Cpath d='M8 10h13l1 15H7zM21 13h3q3 0 3 4t-3 4h-2' fill='%23f8b62d' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M7 7h15' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grenze+Gotisch:wght@700&display=swap" media="print" onload="this.media='all'">
+<style>
+/* A Bavarian blue hall above a page of beer: lager by day, stout by night */
+:root{color-scheme:light dark;
+  --hall:light-dark(#1160a8,#0c3760);--hall2:light-dark(#0b4a86,#082745);--sky:#d3e8fb;
+  --foam:light-dark(#fffefa,#e6cba3);--foam2:light-dark(#ffe9b8,#b98f5d);
+  --beer:light-dark(#f8b62d,#25130a);--beer2:light-dark(#ee9a14,#170a04);--on:light-dark(#2c1604,#fbe8cd);
+  --card:light-dark(#fffefb,#3a2115);--ink:light-dark(#26160a,#fdf0de);--mute:light-dark(#69523c,#d3b797);--line:light-dark(#dccdb6,#6a4731);
+  --link:light-dark(#0b559a,#93cbff);
+  --buy:#3c8f45;--sell:#d2402a;--send:#8a4a22;--receive:#f8b62d;--launch:#ffe9a3;--other:#3b1d10;
+  --display:"Grenze Gotisch","Old English Text MT",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;background:var(--hall2)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--beer);color:var(--on);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{width:100%;max-width:1160px;margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left))}
+a{color:var(--link);text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffd35c;outline-offset:3px}
+main :focus-visible{outline-color:var(--link)}
+h1,h2,h3,p,ul{margin:0;padding:0}
+
+header{position:relative;color:#fff;background:var(--hall) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='124'%3E%3Cpath d='M36 0L72 62 36 124 0 62z' fill='%23fff' fill-opacity='.055'/%3E%3C/svg%3E") 50% 0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;padding-block:18px 0}
+.brand{font:700 38px/1 var(--display)}
+.ca{display:flex;align-items:center;gap:10px;font-size:15px}
+.ca b{font-weight:700}
+.slot{min-width:150px;height:38px;padding:0 14px;display:flex;align-items:center;gap:12px;border:2px dashed #8fc0ea;border-radius:19px}
+.slot.on{border-style:solid}
+.slot a,.slot button{color:#fff;background:none;border:0;padding:6px 0;font-size:14px}
+.slot button{text-decoration:underline;text-underline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 56px;align-items:end}
+.left{align-self:center;padding-block:28px 64px}
+h1{font:700 clamp(46px,6.6vw,82px)/.92 var(--display);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin-top:18px;color:var(--sky);font-size:18px;max-width:46ch}
+#form{margin-top:28px}
+#form label{display:block;font-weight:600;margin-bottom:8px}
+.row{display:flex;background:#fff;border-radius:32px;padding:6px}
+.row:focus-within{box-shadow:0 0 0 4px #ffd35c}
+.row input{flex:1;height:52px;padding:0 12px 0 22px;border:0;outline:0;background:none;color:#26160a;font-size:17px}
+.row input::placeholder{color:#75624f}
+.row button{height:52px;padding:0 28px;border:0;border-radius:26px;background:#f8b62d;color:#2c1604;font-weight:700;white-space:nowrap}
+.row button:hover{background:#ffc84f}
+.fielderr{margin-top:12px;padding:10px 16px;border-radius:12px;background:#fff;color:#a32412;font-weight:600}
+.safe{font-size:14px;color:var(--sky);margin-top:12px;max-width:62ch}
+
+.mug{display:block;width:100%;height:auto;margin-bottom:8px;position:relative;z-index:2;overflow:visible}
+.mug .lay{transition:y .9s cubic-bezier(.3,.9,.3,1),height .9s cubic-bezier(.3,.9,.3,1)}
+.mug text{font:700 38px var(--display);text-anchor:middle}
+#head{transition:transform .9s cubic-bezier(.3,.9,.3,1)}
+#crown{transition:opacity .5s}
+.fizz circle{animation:rise 5s linear infinite}
+@keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:.8}85%{opacity:.6}to{transform:translateY(-230px);opacity:0}}
+
+/* foam: one repeating cloud, used as a mask so it can take the theme's colour */
+.foam{position:relative;z-index:3;height:92px;margin:-46px 0 -1px;pointer-events:none}
+.foam:before,.foam:after{content:"";position:absolute;inset:0;background:var(--foam2);
+  --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='92'%3E%3Cpath d='M0 34h520v20H0z'/%3E%3Ccircle cx='0' cy='36' r='30'/%3E%3Ccircle cx='48' cy='32' r='24'/%3E%3Ccircle cx='98' cy='34' r='33'/%3E%3Ccircle cx='150' cy='38' r='25'/%3E%3Ccircle cx='200' cy='31' r='29'/%3E%3Ccircle cx='256' cy='37' r='34'/%3E%3Ccircle cx='312' cy='34' r='26'/%3E%3Ccircle cx='362' cy='32' r='31'/%3E%3Ccircle cx='418' cy='37' r='27'/%3E%3Ccircle cx='468' cy='32' r='30'/%3E%3Ccircle cx='520' cy='36' r='30'/%3E%3Cpath d='M76 40h26v30a13 13 0 0 1-26 0zM238 40h32v36a16 16 0 0 1-32 0zM404 40h22v24a11 11 0 0 1-22 0z'/%3E%3C/svg%3E");
+  -webkit-mask:var(--m) 0 0/520px 92px repeat-x;mask:var(--m) 0 0/520px 92px repeat-x}
+.foam:before{transform:translateY(9px);-webkit-mask-position-x:36px;mask-position:36px 0}
+.foam:after{background:var(--foam)}
+
+/* summary, once a wallet is read */
+.read h1,.read .lede,.read .safe{display:none}
+.read .hero{grid-template-columns:minmax(0,1fr) 300px}
+.read .left{padding-block:16px 58px}
+.read #form{margin-top:0}
+.who{display:flex;flex-wrap:wrap;gap:0 18px;align-items:baseline;justify-content:space-between;margin-top:26px}
+.who h2{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.links{display:flex;gap:20px}
+.links a,.links button{color:#fff;background:none;border:0;padding:10px 0;text-decoration:underline;text-underline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+.stats button{border:0;border-radius:16px;background:var(--hall2);color:var(--sky);text-align:left;padding:12px 14px;font-size:14px;line-height:1.2}
+.stats button:first-child{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;font-size:16px;padding-block:8px}
+.stats b{display:flex;align-items:center;justify-content:space-between;font:700 38px/1 var(--display);color:#fff}
+.stats i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.stats button:hover{box-shadow:inset 0 0 0 2px #8fc0ea}
+.stats [aria-pressed=true]{background:#fff!important;color:#26160a}
+.stats [aria-pressed=true] b{color:#26160a}
+.stats [aria-pressed=true] i{border-color:#26160a}
+.basis{font-size:14px;color:var(--sky);margin-top:12px}
+
+main{flex:1;padding-block:22px 72px;background:linear-gradient(var(--beer),var(--beer2)) no-repeat}
+main.wrap{max-width:none;padding-inline:max(20px,calc((100vw - 1120px)/2))}
+.guide h2{font:700 42px/1 var(--display);margin-bottom:22px}
+.mats{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.mats li{aspect-ratio:1;max-width:340px;width:100%;margin-inline:auto;border-radius:50%;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:13%;box-shadow:inset 0 0 0 9px var(--card),inset 0 0 0 12px var(--k),0 7px 0 light-dark(#c97a08,#0c0502)}
+.mats .launch{--k:#d99a1c}.mats .other{--k:light-dark(#3b1d10,#c79a73)}.mats .send{--k:light-dark(#8a4a22,#c98350)}
+.mats li:nth-child(odd){rotate:-3deg}.mats li:nth-child(even){rotate:2.5deg}
+.mats .ico{width:60px;height:60px}.mats .ico svg{width:30px;height:30px}
+.mats h3{font:700 38px/1 var(--display);margin:10px 0 8px}
+.mats p{font-size:16px;line-height:1.35;color:var(--mute)}
+.ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--k);color:var(--f)}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.buy{--k:var(--buy);--f:#fff}.sell{--k:var(--sell);--f:#fff}.send{--k:var(--send);--f:#fff}
+.receive{--k:var(--receive);--f:#2c1604}.launch{--k:var(--launch);--f:#2c1604}.other{--k:var(--other);--f:#fbe8cd}
+.ico.launch{box-shadow:inset 0 0 0 2px #d99a1c}
+
+.day{display:grid;grid-template-columns:210px minmax(0,1fr);gap:0 28px;margin-top:34px}
+.day:first-child{margin-top:8px}
+.day h3{font:700 46px/.95 var(--display);position:sticky;top:20px;align-self:start;padding-top:18px}
+.day h3 span{display:block;font:500 16px/1.4 Figtree,system-ui,sans-serif;margin-top:6px}
+.day ul{list-style:none;background:var(--card);color:var(--ink);border-radius:14px 14px 0 0;padding:8px 28px 26px;
+  -webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 11px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/24px 12px repeat-x;
+  mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 11px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/24px 12px repeat-x}
+.tx{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 16px;padding:18px 0;border-top:2px dashed var(--line)}
+.tx:first-child{border:0}
+.say{font-size:18px;line-height:1.4;overflow-wrap:anywhere;padding-top:6px}
+.say b{font-weight:700}
+.meta{grid-column:2;display:flex;flex-wrap:wrap;gap:0 16px;font-size:14px;color:var(--mute);align-items:center}
+.meta a{padding:6px 0}
+.amt{text-align:right;font-weight:700;white-space:nowrap;padding-top:7px;grid-column:3;grid-row:1/3}
+.amt span{display:block}.amt span+span{color:var(--mute);font-weight:500;font-size:15px}
+.more{margin-top:38px;text-align:center}
+.more button,.box button{min-height:54px;padding:0 30px;border:0;border-radius:27px;background:var(--hall);color:#fff;font-weight:700}
+.more button:hover,.box button:hover{background:var(--hall2)}
+.more button:disabled{opacity:.7;cursor:default}
+.box,.wait{background:var(--card);color:var(--ink);border-radius:24px;padding:26px 30px;margin-top:22px}
+.box h2{font:700 34px/1.05 var(--display);margin-bottom:8px}
+.box ul{margin:12px 0 0 20px}.box li{overflow-wrap:anywhere}
+.box .acts{margin-top:18px}
+.wait{font-weight:600}
+.wait i{display:block;height:12px;border-radius:6px;background:var(--line);margin-top:12px;overflow:hidden}
+.wait i:before{content:"";display:block;height:100%;border-radius:6px;width:var(--p,4%);background:#ee9a14;transition:width .3s}
+.none{margin-top:26px;font-size:18px}
+
+footer{background:var(--hall2);color:var(--sky);font-size:15px;padding-block:36px}
+footer .wrap{display:grid;grid-template-columns:1fr 1fr;gap:28px 56px}
+footer h2{font:700 30px/1.1 var(--display);color:#fff;margin-bottom:8px}
+.tick{font:700 20px Figtree,system-ui,sans-serif;margin-left:4px}
+footer p+p{margin-top:8px}
+footer label{display:block;margin:12px 0 6px;color:#fff}
+.rpc{display:flex;gap:8px;margin-bottom:8px}
+.rpc input{flex:1;height:46px;border:2px solid #8fc0ea;border-radius:23px;background:transparent;color:#fff;padding:0 18px}
+.rpc input::placeholder{color:#b5d3ee}
+.rpc button{height:46px;border:0;border-radius:23px;background:#fff;color:#0b4a86;font-weight:700;padding:0 20px}
+@media(max-width:980px){
+  .mats{grid-template-columns:1fr 1fr;gap:16px}
+  .mats li:nth-child(n){rotate:none;aspect-ratio:auto;max-width:none;border-radius:48px;display:grid;grid-template-columns:48px 1fr;gap:0 16px;text-align:left;padding:22px 30px 22px 24px}
+  .mats .ico{width:48px;height:48px;grid-row:1/3}.mats h3{font-size:28px;margin:0 0 2px}.mats p{font-size:15px}
+  .hero{grid-template-columns:minmax(0,1fr) 250px;gap:0 28px}
+  .read .hero{grid-template-columns:minmax(0,1fr) 210px}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .day{grid-template-columns:1fr}.day h3{position:static;padding:0 0 12px;font-size:40px}.day h3 span{display:inline;margin-left:12px}
+}
+@media(max-width:640px){
+  .hero,.read .hero{grid-template-columns:minmax(0,1fr)}
+  .left{padding-block:26px 20px}.read .left{padding-block:16px 14px}
+  .mug{width:250px;margin-inline:auto;translate:14px 0}.read .mug{width:190px}
+  .row{display:block;background:none;padding:0;border-radius:0}.row:focus-within{box-shadow:none}
+  .row input{width:100%;background:#fff;border-radius:28px;height:56px}.row input:focus{box-shadow:0 0 0 4px #ffd35c}
+  .row button{width:100%;margin-top:10px;height:54px;border-radius:27px}
+  .mats{grid-template-columns:1fr}
+  .day ul{padding:4px 18px 24px}
+  .tx{gap:2px 12px}.amt{grid-column:2;grid-row:auto;text-align:left;white-space:normal;padding-top:2px}.amt span{display:inline-block;margin-right:14px}
+  footer .wrap{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*:before{transition:none!important;animation:none!important}.fizz{opacity:.6}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand" data-name>Stein</div>
+    <div class="ca"><b>CA</b><div class="slot" id="ca" role="group" aria-label="Contract address, not set yet"></div></div>
+  </div>
+  <div class="wrap hero">
+    <div class="left">
+      <h1>Any Solana wallet, in plain words</h1>
+      <p class="lede">Paste an address to read its recent buys, sells, transfers and Pump launches straight from the chain.</p>
+      <form id="form" novalidate>
+        <label for="addr">Wallet address</label>
+        <div class="row"><input id="addr" name="wallet" placeholder="Paste a Solana address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="ferr"><button type="submit">Read wallet</button></div>
+        <p class="fielderr" id="ferr" role="alert" hidden></p>
+        <p class="safe">Read only. There is no wallet connection, and you should never enter a seed phrase or private key here.</p>
+      </form>
+      <section id="result" hidden>
+        <div class="who"><h2 id="who"></h2><div class="links"><button id="refresh" type="button">Refresh</button><a id="whoLink" target="_blank" rel="noopener noreferrer">Wallet on Solscan</a></div></div>
+        <div class="stats" id="stats" role="group" aria-label="Summary. Choose one to filter the list"></div>
+        <p class="basis" id="basis"></p>
+      </section>
+    </div>
+    <svg class="mug" id="mug" viewBox="0 0 380 420" role="img" aria-label="A glass stein of lager">
+      <defs><clipPath id="in"><path d="M52 78H258L250 366Q249 376 238 376H72Q61 376 60 366z"/></clipPath>
+        <linearGradient id="sh"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".16" stop-color="#fff" stop-opacity=".08"/><stop offset=".7" stop-color="#5a2500" stop-opacity="0"/><stop offset="1" stop-color="#5a2500" stop-opacity=".38"/></linearGradient>
+        <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#eaf6ff"/><stop offset="1" stop-color="#8fbfe4"/></linearGradient></defs>
+      <path d="M254 134H290Q344 134 344 188V262Q344 320 288 320H250" fill="none" stroke="url(#gl)" stroke-width="32" stroke-linecap="round"/>
+      <path d="M262 126H290Q352 126 352 188V240" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+      <path d="M36 62H274L264 384Q262 408 240 408H70Q48 408 46 384z" fill="url(#gl)" fill-opacity=".62"/>
+      <g clip-path="url(#in)">
+        <g id="brew"></g>
+        <g id="head"><path d="M40 60H270V96q-14 12-28 0t-28 2-30-2-28 3-30-3-28 2-30-1-28 0z" fill="#fffefa"/></g>
+        <g class="fizz" fill="#fff"><circle cx="92" cy="356" r="4"/><circle cx="128" cy="362" r="3" style="animation-delay:-1.300s"/><circle cx="160" cy="352" r="5" style="animation-delay:-2.600s"/><circle cx="196" cy="364" r="3" style="animation-delay:-3.500s"/><circle cx="222" cy="350" r="4" style="animation-delay:-4.300s"/></g>
+        <rect x="40" y="60" width="230" height="330" fill="url(#sh)"/>
+      </g>
+      <g id="dimples" fill="none" stroke="#fff" stroke-width="3" opacity=".42"></g>
+      <g id="nums"></g>
+      <path d="M64 100L70 350" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".75"/>
+      <path d="M52 392H258" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+      <g id="crown"><path d="M34 82Q14 78 18 56 22 36 44 38 48 12 80 16 98-8 128 6 152-14 180 6 212-6 228 18 262 12 268 40 296 46 288 70 282 86 264 84V122Q264 136 252 136 240 136 240 122V92Q214 98 196 90 184 96 168 92V108Q168 118 158 118 148 118 148 108V92Q112 100 96 90V146Q96 162 82 162 68 162 68 146V90Q50 94 34 82z" fill="#fffefa"/>
+        <path d="M34 82Q14 78 18 56 28 74 52 68 70 84 98 74 126 88 154 74 184 88 210 72 240 82 262 66 280 68 288 62 290 84 264 84V122Q264 136 252 136 240 136 240 122V92Q214 98 196 90 184 96 168 92V108Q168 118 158 118 148 118 148 108V92Q112 100 96 90V146Q96 162 82 162 68 162 68 146V90Q50 94 34 82z" fill="#ffe3a6"/></g>
+    </svg>
+  </div>
+</header>
+<div class="foam" aria-hidden="true"></div>
+
+<main class="wrap">
+  <section class="guide" id="guide">
+    <h2>How each transaction is read</h2>
+    <ul class="mats" id="kinds"></ul>
+  </section>
+  <div id="feed"></div>
+  <div id="status" aria-live="polite"></div>
+  <div class="more" id="more" hidden></div>
+</main>
+
+<footer><div class="wrap">
+  <div>
+    <h2><span data-name>Stein</span> <span class="tick" data-ticker>$STEIN</span></h2>
+    <p>The <span data-ticker>$STEIN</span> token is meant to launch on Pump. Until an address appears in the CA spot at the top of this page, there is no official contract.</p>
+    <p>Amounts are the wallet's net change. The network fee is left out; tips and platform fees are included. Descriptions are automatic readings and not financial advice.</p>
+  </div>
+  <form id="rpcForm" style="margin:0" novalidate>
+    <h2>Data source</h2>
+    <p id="rpcNow"></p>
+    <label for="rpc">Use your own Solana RPC (optional)</label>
+    <div class="rpc"><input id="rpc" type="url" placeholder="https://" autocomplete="off" spellcheck="false"><button type="submit">Save</button></div>
+    <p id="rpcMsg" role="status">Saved only in this browser. Leave it blank to use the public one.</p>
+  </form>
+</div></footer>
+
+<script>
+'use strict';
+{
+/* ---------- constants ---------- */
+const WSOL = 'So11111111111111111111111111111111111111112';
+const STABLES = {
+  EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: 'USDC',
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: 'USDT',
+  USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB: 'USD1'
+};
+const PUMP = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
+const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', TOKEN22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const METAPLEX = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
+// Order matters: the venue that did the trade is named ahead of any aggregator that routed it.
+const VENUES = [
+  [PUMP, 'Pump'], ['pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA', 'PumpSwap'],
+  ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj', 'Raydium LaunchLab'],
+  ['dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN', 'Meteora'],
+  ['675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8', 'Raydium'], ['CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C', 'Raydium'],
+  ['CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK', 'Raydium'],
+  ['whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc', 'Orca'],
+  ['LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo', 'Meteora'], ['cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG', 'Meteora'],
+  ['Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB', 'Meteora'],
+  ['JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4', 'Jupiter']
+];
+const LAUNCHPADS = new Set([VENUES[2][0], VENUES[3][0]]);
+const BASIC = new Set(['11111111111111111111111111111111', TOKEN, TOKEN22, 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+  'ComputeBudget111111111111111111111111111111', 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+  'Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo', 'L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95']);
+const KINDS = {
+  buy: ['Buys', 'Bought', 'A token came in and SOL or a stablecoin went out through a trading program.', 'M8 3v10M4 9l4 4 4-4'],
+  sell: ['Sells', 'Sold', 'A token went out and SOL or a stablecoin came back.', 'M8 13V3M4 7l4-4 4 4'],
+  send: ['Sends', 'Sent', 'SOL or a token moved to another wallet, with no trade.', 'M4 12l8-8M6 4h6v6'],
+  receive: ['Receives', 'Received', 'SOL or a token arrived, with no trade.', 'M12 4l-8 8M4 6v6h6'],
+  launch: ['Launches', 'Launched a token', 'The wallet created a new token on Pump or another launchpad.', 'M8 2v5M8 9v5M2 8h5M9 8h5'],
+  other: ['Other', 'Other', 'Everything else, such as token swaps, burns, failed transactions and app activity.', 'M3 8h.01M8 8h.01M13 8h.01']
+};
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in props || {}) k in n ? n[k] = props[k] : n.setAttribute(k, props[k]);
+  n.append(...kids.filter(k => k != null));
+  return n;
+}
+function icon(kind) {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 16 16'); p.setAttribute('d', KINDS[kind][3]); s.append(p);
+  return el('span', {className: 'ico ' + kind, 'aria-hidden': 'true'}, s);
+}
+const ext = (href, text) => el('a', {href, target: '_blank', rel: 'noopener noreferrer'}, text);
+const short = a => a.slice(0, 4) + '…' + a.slice(-4);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const abs = n => n < 0n ? -n : n;
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58decode(s) {
+  let n = 0n;
+  for (const c of s) { const i = B58.indexOf(c); if (i < 0) return null; n = n * 58n + BigInt(i); }
+  const out = [];
+  while (n) { out.unshift(Number(n & 255n)); n >>= 8n; }
+  for (const c of s) { if (c !== '1') break; out.unshift(0); }
+  return Uint8Array.from(out);
+}
+function b58encode(bytes) {
+  let n = 0n, s = '';
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  while (n) { s = B58[Number(n % 58n)] + s; n /= 58n; }
+  for (const b of bytes) { if (b) break; s = '1' + s; }
+  return s;
+}
+// raw integer amount to a readable number, without floating point surprises on big supplies
+function fmt(raw, dec) {
+  const n = Number(abs(raw)) / 10 ** dec;
+  if (n >= 1e6) return n.toLocaleString('en-US', {notation: 'compact', maximumFractionDigits: 2});
+  if (n >= 1000) return n.toLocaleString('en-US', {maximumFractionDigits: 0});
+  if (n >= 1) return n.toLocaleString('en-US', {maximumFractionDigits: 3});
+  return n.toLocaleString('en-US', {maximumSignificantDigits: 3, maximumFractionDigits: 20});
+}
+
+/* ---------- RPC ---------- */
+let customRpc = '';
+try { customRpc = localStorage.getItem('stein.rpc') || ''; } catch {}
+const host = u => { try { return new URL(u).host; } catch { return u; } };
+const endpoints = () => customRpc ? [customRpc] : CONFIG.rpcs;
+let working = null;
+
+async function post(url, body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+  let res, data;
+  try {
+    res = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: ctl.signal, credentials: 'omit'});
+    data = await res.json().catch(() => null);
+  } catch (e) {
+    throw Error(ctl.signal.aborted ? 'timed out after 25 seconds' : 'could not be reached. The connection failed, or the server blocks requests from browsers');
+  } finally { clearTimeout(timer); }
+  if (res.status === 429) throw Object.assign(Error('is limiting requests right now. Wait a minute and try again'), {retry: true});
+  if (res.status === 401 || res.status === 403) throw Error(`refused the request from this browser (HTTP ${res.status})`);
+  if (!res.ok) throw Object.assign(Error(`returned HTTP ${res.status}`), {retry: res.status >= 500});
+  if (!data) throw Error('sent a reply that was not valid JSON');
+  return data;
+}
+async function withFailover(run) {
+  const fails = [], list = endpoints().slice().sort((a, b) => (b === working) - (a === working));
+  for (const url of list) {
+    for (let i = 0; ; i++) {
+      try { const r = await run(url); working = url; return r; }
+      catch (e) { if (e.retry && i < 2) { await sleep(900 * 2 ** i); continue; } fails.push([host(url), e.message]); break; }
+    }
+  }
+  throw Object.assign(Error('rpc'), {fails});
+}
+const call = (method, params) => withFailover(async url => {
+  const d = await post(url, {jsonrpc: '2.0', id: 1, method, params});
+  if (d.error) throw Object.assign(Error('answered with an error: ' + (d.error.message || d.error.code)), {retry: [429, -32005].includes(d.error.code)});
+  if (!('result' in d)) throw Error('sent a reply without a result');
+  return d.result;
+});
+const txParams = sig => [sig, {encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed'}];
+
+// Returns a Map of signature to transaction. Missing ones are left out and shown as unreadable.
+async function getTransactions(sigs, onProgress) {
+  // One request each: public RPCs commonly refuse batches of getTransaction.
+  const got = new Map();
+  let done = 0, next = 0, failed = 0, lastErr = null;
+  const worker = async () => {
+    while (next < sigs.length && !(failed >= 3 && !got.size)) {
+      const s = sigs[next++];
+      try { const r = await call('getTransaction', txParams(s)); if (r) got.set(s, r); }
+      catch (e) { lastErr = e; failed++; }
+      onProgress(++done);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  if (!got.size && lastErr) throw lastErr;
+  return got;
+}
+
+/* ---------- token names (read from chain) ---------- */
+const names = new Map([[WSOL, {symbol: 'SOL', name: 'Solana'}], ...Object.entries(STABLES).map(([m, s]) => [m, {symbol: s, name: s}])]);
+// Names are written by whoever made the token, so control and direction characters are removed.
+const clean = (s, max) => { const t = [...String(s || '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim()]; return t.length > max ? t.slice(0, max).join('') + '…' : t.join(''); };
+const setName = (mint, name, symbol) => { name = clean(name, 40); symbol = clean(symbol, 16); if (name || symbol) names.set(mint, {symbol: symbol || name, name: name || symbol}); };
+const label = mint => names.get(mint)?.symbol || short(mint);
+
+const P = 2n ** 255n - 19n;
+const pow = (b, e) => { let r = 1n; b %= P; while (e) { if (e & 1n) r = r * b % P; b = b * b % P; e >>= 1n; } return r; };
+const D = (P - 121665n) * pow(121666n, P - 2n) % P;
+function onCurve(bytes) {
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = y << 8n | BigInt(i === 31 ? bytes[i] & 127 : bytes[i]);
+  const y2 = y * y % P, uv = (y2 + P - 1n) * (D * y2 % P + 1n) % P;
+  return uv === 0n || pow(uv, (P - 1n) / 2n) === 1n;
+}
+async function metadataAddress(mint) {
+  const enc = new TextEncoder(), prog = b58decode(METAPLEX);
+  for (let bump = 255; bump >= 0; bump--) {
+    const seed = Uint8Array.from([...enc.encode('metadata'), ...prog, ...b58decode(mint), bump, ...prog, ...enc.encode('ProgramDerivedAddress')]);
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', seed));
+    if (!onCurve(h)) return b58encode(h);
+  }
+}
+// Public RPCs cap this call at 10 accounts, so ask in groups of 10.
+async function accounts(keys, encoding) {
+  const out = [];
+  for (let i = 0; i < keys.length; i += 10) out.push(...(await call('getMultipleAccounts', [keys.slice(i, i + 10), {encoding}])).value);
+  return out;
+}
+async function loadNames(mints) {
+  const want = [...new Set(mints)].filter(m => !names.has(m));
+  if (!want.length) return;
+  try {
+    const r = await accounts(want, 'jsonParsed'), rest = [];
+    want.forEach((m, i) => {
+      const meta = r[i]?.data?.parsed?.info?.extensions?.find(e => e.extension === 'tokenMetadata')?.state;
+      if (meta) setName(m, meta.name, meta.symbol);
+      if (!names.has(m)) rest.push(m);
+    });
+    if (!rest.length || !globalThis.crypto?.subtle) return;
+    const pdas = await Promise.all(rest.map(metadataAddress));
+    const q = await accounts(pdas, 'base64');
+    rest.forEach((m, i) => {
+      const a = q[i];
+      if (!a || a.owner !== METAPLEX) return;
+      const b = Uint8Array.from(atob(a.data[0]), c => c.charCodeAt(0)), v = new DataView(b.buffer);
+      const str = o => { const n = v.getUint32(o, true); return [new TextDecoder().decode(b.subarray(o + 4, o + 4 + n)), o + 4 + n]; };
+      const [name, o] = str(65), [symbol] = str(o);
+      setName(m, name, symbol);
+    });
+  } catch { /* names are optional: the short contract address is shown instead */ }
+}
+
+/* ---------- reading one transaction ---------- */
+const CREATE = ['24,30,200,40,5,28,7,119', '214,144,76,236,95,139,49,180'];   // Pump create, create_v2
+const T = (mint, raw, dec) => ({mint, raw, dec});
+// Sentences are lists of parts: a string, {amt} for an amount of a token, {tok} for a token name, {addr} for a wallet.
+function explain(tx, wallet) {
+  const out = (kind, say, moves = [], mint) => ({kind, say, moves, mint: mint || moves.find(m => m.mint !== WSOL)?.mint || (moves.length ? WSOL : null)});
+  const meta = tx.meta;
+  if (!meta) return out('other', ['The RPC returned no balance details for this transaction, so it could not be read.']);
+  const keys = tx.transaction.message.accountKeys, me = keys.findIndex(k => k.pubkey === wallet);
+  const signer = me >= 0 && keys[me].signer, payer = me === 0;
+  if (meta.err) return out('other', [payer ? 'A transaction failed. Nothing moved except the network fee.' : 'A transaction involving this wallet failed, so nothing moved.']);
+
+  const ins = [...tx.transaction.message.instructions, ...(meta.innerInstructions || []).flatMap(i => i.instructions)];
+  const progs = new Set(ins.map(i => i.programId)), basic = [...progs].every(p => BASIC.has(p));
+  const venue = VENUES.find(v => progs.has(v[0]))?.[1];
+  const trade = venue || (meta.logMessages || []).some(l => /Instruction: \w*(swap|buy|sell)/i.test(l));
+  const on = venue ? ' on ' + venue : '';
+  const parsed = t => ins.filter(i => i.parsed && t.includes(i.parsed.type)).map(i => i.parsed.info);
+
+  // Token changes per mint, summed over the accounts this wallet owns
+  const deltas = new Map(), owned = new Set();
+  const add = (list, sign) => (list || []).forEach(b => {
+    if (b.owner !== wallet) return;
+    owned.add(b.accountIndex);
+    const d = deltas.get(b.mint) || T(b.mint, 0n, b.uiTokenAmount.decimals);
+    d.raw += sign * BigInt(b.uiTokenAmount.amount); deltas.set(b.mint, d);
+  });
+  add(meta.preTokenBalances, -1n); add(meta.postTokenBalances, 1n);
+  // SOL change covers the wallet and its token accounts, so wrapping SOL and account deposits cancel out
+  let lamports = me < 0 ? 0n : BigInt(meta.postBalances[me]) - BigInt(meta.preBalances[me]) + (payer ? BigInt(meta.fee) : 0n);
+  for (const i of owned) if (i !== me) lamports += BigInt(meta.postBalances[i]) - BigInt(meta.preBalances[i]);
+  deltas.delete(WSOL);
+  const sol = T(WSOL, lamports, 9), moved = [...deltas.values()].filter(d => d.raw);
+  const big = (a, b) => Number(abs(b.raw)) / 10 ** b.dec - Number(abs(a.raw)) / 10 ** a.dec;
+  const stable = moved.filter(d => STABLES[d.mint]).sort(big)[0], toks = moved.filter(d => !STABLES[d.mint]).sort(big);
+  const up = toks.filter(d => d.raw > 0n), down = toks.filter(d => d.raw < 0n);
+  const amt = d => ({amt: d}), extra = l => l.length > 1 ? ` and ${plural(l.length - 1, 'other token')}` : '';
+  const pay = sign => [stable, sol].find(q => q && (sign > 0 ? q.raw > 0n : q.raw < 0n));
+
+  // Launches
+  if (signer) {
+    let mint = ins.find(i => i.programId === PUMP && i.accounts?.includes(wallet) && CREATE.includes((b58decode(i.data) || []).slice(0, 8).join()))?.accounts[0];
+    let where = 'Pump';
+    const made = parsed(['initializeMint', 'initializeMint2']).find(i => i.decimals > 0);
+    if (!mint && made && [...LAUNCHPADS].some(p => progs.has(p))) { mint = made.mint; where = venue; }
+    if (mint) {
+      const m = parsed(['initializeTokenMetadata']).find(i => i.mint === mint);
+      if (m) setName(mint, m.name, m.symbol);
+      const got = deltas.get(mint), cost = pay(-1);
+      if (got?.raw > 0n && cost) return out('launch', ['Launched ', {tok: mint}, ` on ${where} and bought `, amt(got), ' for ', amt(cost), '.'], [got, cost], mint);
+      return out('launch', ['Launched ', {tok: mint}, ` on ${where}.`], got?.raw ? [got] : [], mint);
+    }
+    if (made && basic) return out('other', ['Created a new token, ', {tok: made.mint}, '.'], [], made.mint);
+  }
+
+  if (basic && down.length && parsed(['burn', 'burnChecked']).some(i => i.mint === down[0].mint)) return out('other', ['Burned ', amt(down[0]), extra(down), '.'], [down[0]]);
+
+  // Trades
+  if (trade) {
+    if (up.length && !down.length && pay(-1)) return out('buy', ['Bought ', amt(up[0]), extra(up), ' for ', amt(pay(-1)), on + '.'], [up[0], pay(-1)]);
+    if (down.length && !up.length && pay(1)) return out('sell', ['Sold ', amt(down[0]), extra(down), ' for ', amt(pay(1)), on + '.'], [down[0], pay(1)]);
+  }
+  if (up.length && down.length) return out('other', ['Swapped ', amt(down[0]), extra(down), ' for ', amt(up[0]), extra(up), on + '.'], [up[0], down[0]]);
+  if (!toks.length && stable && trade && sol.raw && (stable.raw > 0n) !== (sol.raw > 0n)) {
+    const [a, b] = stable.raw < 0n ? [stable, sol] : [sol, stable];
+    return out('other', ['Swapped ', amt(a), ' for ', amt(b), on + '.'], [b, a]);
+  }
+
+  // Transfers
+  const party = mint => {   // the owner whose balance moved the other way the most
+    const t = new Map();
+    const sum = (l, s) => (l || []).forEach(b => { if (b.mint === mint && b.owner && b.owner !== wallet) t.set(b.owner, (t.get(b.owner) || 0n) + s * BigInt(b.uiTokenAmount.amount)); });
+    sum(meta.preTokenBalances, -1n); sum(meta.postTokenBalances, 1n);
+    return dir => [...t].filter(([, v]) => dir > 0 ? v > 0n : v < 0n).sort((a, b) => abs(b[1]) > abs(a[1]) ? 1 : -1).map(e => e[0]);
+  };
+  const move = toks[0] || stable, list = toks.length ? toks : [move];
+  const using = venue ? ' using ' + venue : ' using an app';
+  if (move) {
+    const others = party(move.mint);
+    if (move.raw > 0n) {
+      const cost = signer && !basic && pay(-1);
+      if (cost && cost !== move) return out('other', ['Got ', amt(move), extra(list), ' and spent ', amt(cost), using + '.'], [move, cost]);
+      const from = basic && others(-1);
+      return out('receive', ['Received ', amt(move), extra(list), ...(from?.length === 1 ? [' from ', {addr: from[0]}] : []), '.'], [move]);
+    }
+    if (!basic && signer) return out('other', ['Moved ', amt(move), extra(list), ' out of the wallet' + using + '.'], [move]);
+    const to = others(1);
+    if (!to.length) return out('other', [amt(move), extra(list), ' left the wallet, but no receiving wallet could be identified.'], [move]);
+    return out('send', ['Sent ', amt(move), extra(list), ...(to.length === 1 ? [' to ', {addr: to[0]}] : [` to ${to.length} wallets`]), '.'], [move]);
+  }
+
+  // SOL only
+  // The other side is whoever's SOL moved the opposite way. Token accounts, new program accounts and tiny tips do not count.
+  const created = new Set(parsed(['createAccount', 'createAccountWithSeed']).map(i => i.newAccount));
+  const tokenIdx = new Set([...(meta.preTokenBalances || []), ...(meta.postTokenBalances || [])].map(b => b.accountIndex));
+  const peers = dir => [...new Set([...keys.filter((k, i) => {
+    const d = (BigInt(meta.postBalances[i]) - BigInt(meta.preBalances[i])) * dir;
+    return i !== me && !tokenIdx.has(i) && !created.has(k.pubkey) && d > 0n && d * 100n >= abs(lamports);
+  }).map(k => k.pubkey), ...party(WSOL)(Number(dir))])];
+  const closed = parsed(['closeAccount']).filter(i => i.destination === wallet).length;
+  if (sol.raw > 0n) {
+    const tokenMints = (meta.postTokenBalances || []).some(b => b.mint !== WSOL && !STABLES[b.mint]);
+    if (signer && trade && tokenMints) return out('other', ['Traded' + on + ' without keeping any tokens and ended up ', amt(sol), ' ahead.'], [sol]);
+    const from = basic ? peers(-1n) : [];
+    return out('receive', ['Received ', amt(sol), ...(from.length === 1 ? [' from ', {addr: from[0]}] : !basic ? [using] : []), '.'], [sol]);
+  }
+  if (sol.raw < 0n) {
+    if (signer && !basic) return out('other', ['Spent ', amt(sol), using + '.'], [sol]);
+    const to = peers(1n);
+    if (!to.length) return out('other', ['Spent ', amt(sol), ' setting up or funding new accounts.'], [sol]);
+    return out('send', ['Sent ', amt(sol), ...(to.length === 1 ? [' to ', {addr: to[0]}] : [` to ${to.length} addresses`]), '.'], [sol]);
+  }
+  if (closed && signer) return out('other', [`Closed ${plural(closed, 'token account')} and took back the SOL deposit.`]);
+  return out('other', [signer ? (basic ? 'Signed a transaction that did not change its balances.' : `Used ${venue || 'an app'} without changing its balances.`) : 'Was mentioned in a transaction, but nothing it owns moved.']);
+}
+
+/* ---------- the stein: fills while loading, then shows one layer per kind ---------- */
+const LAYERS = ['other', 'send', 'sell', 'buy', 'receive', 'launch'];   // bottom to top
+const svg = (t, a) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+const rects = Object.fromEntries(['lager', ...LAYERS].map(k => {
+  const n = svg('rect', {x: 40, width: 230, class: 'lay'}); n.style.fill = k === 'lager' ? '#f8b62d' : `var(--${k})`;
+  $('brew').append(n); return [k, n];
+}));
+for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) $('dimples').append(svg('rect', {x: 66 + x * 62, y: 178 + y * 64, width: 54, height: 56, rx: 24}));
+function pour(shares, fill) {   // shares: {kind: count}; fill: 0 to 1
+  const BASE = 376, FULL = 270, keys = Object.keys(shares).filter(k => shares[k]);
+  const raw = keys.map(k => Math.max(shares[k], keys.reduce((a, j) => a + shares[j], 0) * .09)), sum = raw.reduce((a, b) => a + b, 0) || 1;
+  let y = BASE; $('nums').replaceChildren();
+  for (const k of ['lager', ...LAYERS]) {
+    const i = keys.indexOf(k), h = i < 0 ? 0 : raw[i] / sum * FULL * fill;
+    y -= h; rects[k].style.y = y + 'px'; rects[k].style.height = h + 'px';
+    rects[k].setAttribute('y', y); rects[k].setAttribute('height', h);
+    if (h && k !== 'lager') { const t = svg('text', {x: 155, y: y + h / 2 + 11, fill: ['receive', 'launch'].includes(k) ? '#2c1604' : '#fff'}); t.textContent = shares[k]; $('nums').append(t); }
+  }
+  $('head').style.transform = `translateY(${(1 - fill) * FULL}px)`;
+  $('head').style.opacity = fill ? 1 : 0;
+  $('crown').style.opacity = fill === 1 ? 1 : 0;
+  $('dimples').style.opacity = keys[0] === 'lager' || !keys.length ? .42 : .16;
+}
+
+/* ---------- state and rendering ---------- */
+let run = 0, S = null;   // S: {wallet, items, filter, more}
+const dayFmt = new Intl.DateTimeFormat(undefined, {weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'});
+const dateFmt = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
+const timeFmt = new Intl.DateTimeFormat(undefined, {hour: 'numeric', minute: '2-digit', second: '2-digit'});
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+function dayHead(d) {
+  if (!d) return el('h3', {}, 'Time unknown');
+  const ago = Math.round((midnight(new Date()) - midnight(d)) / 864e5);
+  if (ago === 0 || ago === 1) return el('h3', {}, ago ? 'Yesterday' : 'Today', el('span', {}, dateFmt.format(d)));
+  return el('h3', {}, dayFmt.format(d));
+}
+function txRow(it) {
+  const r = it.read, say = el('p', {className: 'say'});
+  for (const p of r.say) {
+    if (typeof p === 'string') say.append(p);
+    else if (p.amt) say.append(el('b', {}, fmt(p.amt.raw, p.amt.dec) + ' ' + label(p.amt.mint)));
+    else if (p.tok) say.append(el('b', {}, label(p.tok)));
+    else say.append(el('span', {title: p.addr}, short(p.addr)));
+  }
+  const meta = el('div', {className: 'meta'}, el('span', {}, it.time ? timeFmt.format(it.time) : 'Time unknown'));
+  if (r.mint && r.mint !== WSOL) {
+    const n = names.get(r.mint);
+    if (n && n.name !== n.symbol) meta.append(el('span', {}, n.name));
+    const a = ext('https://solscan.io/token/' + r.mint, 'Token ' + short(r.mint)); a.title = r.mint; meta.append(a);
+  }
+  meta.append(ext('https://solscan.io/tx/' + it.sig, 'View on Solscan'));
+  const amt = r.moves.length ? el('div', {className: 'amt'}, ...r.moves.map(m => el('span', {}, (m.raw > 0n ? '+' : '−') + fmt(m.raw, m.dec) + ' ' + label(m.mint)))) : null;
+  return el('li', {className: 'tx'}, icon(r.kind), say, amt, meta);
+}
+function render() {
+  const {items, filter, wallet} = S, count = k => items.filter(i => i.read.kind === k).length;
+  $('guide').hidden = true; $('result').hidden = false;
+  pour(Object.fromEntries(LAYERS.map(k => [k, count(k)])), 1);
+  $('mug').setAttribute('aria-label', 'A glass stein with one layer per kind of transaction: ' + LAYERS.filter(count).map(k => count(k) + ' ' + KINDS[k][0].toLowerCase()).join(', '));
+  $('who').textContent = short(wallet); $('who').title = wallet;
+  $('whoLink').href = 'https://solscan.io/account/' + wallet;
+  const focused = document.activeElement?.dataset?.k;
+  $('stats').replaceChildren(...[['all', items.length, items.length === 1 ? 'transaction loaded' : 'transactions loaded'], ...Object.keys(KINDS).map(k => [k, count(k), KINDS[k][0]])].map(([k, n, t]) => {
+    const b = el('button', {type: 'button', onclick: () => { S.filter = k; render(); }}, el('b', {}, String(n), k === 'all' ? null : el('i', {style: `background:var(--${k})`})), t);
+    b.dataset.k = k; b.setAttribute('aria-pressed', String(filter === k)); return b;
+  }));
+  if (focused) $('stats').querySelector(`[data-k="${focused}"]`)?.focus();
+  const times = items.map(i => i.time).filter(Boolean).map(t => dateFmt.format(t)), bad = items.filter(i => i.missing).length;
+  $('basis').textContent = !items.length ? '' :
+    `Counts cover only what is loaded here${times.length ? times.at(-1) === times[0] ? `, all from ${times[0]}` : `, from ${times.at(-1)} to ${times[0]}` : ''}.` +
+    (bad ? ` ${plural(bad, 'transaction')} could not be read and ${bad === 1 ? 'is' : 'are'} counted under Other.` : '') +
+    ' A launch that includes a first buy counts once, as a launch. Tokens sent straight to an existing token account may be missing, because the RPC does not list those under the wallet.';
+  const shown = items.filter(i => filter === 'all' || i.read.kind === filter), feed = $('feed');
+  feed.replaceChildren();
+  let key, ul;
+  for (const it of shown) {
+    const k = it.time ? midnight(it.time) : 'none';
+    if (k !== key) { key = k; ul = el('ul'); feed.append(el('section', {className: 'day'}, dayHead(it.time), ul)); }
+    ul.append(txRow(it));
+  }
+  if (items.length && !shown.length) feed.append(el('p', {className: 'none'}, `No ${KINDS[filter][0].toLowerCase()} in the transactions loaded so far.`));
+}
+function renderMore(busy) {
+  const m = $('more'); m.hidden = !S || !S.items.length;
+  if (m.hidden) return;
+  m.replaceChildren(S.more ? el('button', {type: 'button', disabled: !!busy, onclick: () => load(false)}, busy ? 'Loading…' : 'Load older transactions')
+    : el('p', {}, 'The RPC has no older transactions for this wallet.'));
+}
+function progress(text, pct) {
+  if (!S.items.length) pour({lager: 1}, pct / 105);
+  const st = $('status');
+  if (!st.querySelector('.wait')) st.replaceChildren(el('div', {className: 'wait'}, el('span'), el('i')));
+  st.querySelector('span').textContent = text;
+  st.querySelector('i').style.setProperty('--p', pct + '%');
+}
+function showError(title, body, fails, retry) {
+  if (!S?.items.length) pour({}, 0);
+  const box = el('div', {className: 'box'}, el('h2', {}, title), el('p', {}, body));
+  if (fails) box.append(el('ul', {}, ...fails.map(([h, m]) => el('li', {}, `${h} ${m}.`))));
+  if (retry) box.append(el('div', {className: 'acts'}, el('button', {type: 'button', onclick: retry}, 'Try again')));
+  $('status').replaceChildren(box);
+}
+function rpcError(e, retry) {
+  if (!e.fails) { console.error(e); return showError('Something went wrong while reading this wallet', 'No results were made up to fill the gap. ' + e.message, null, retry); }
+  showError('The Solana RPC did not answer', `${customRpc ? 'Your saved RPC' : 'None of the public RPCs'} could be read from this browser, so ${S?.items.length ? 'no more transactions were loaded' : 'there is nothing to show'}. You can try again, or enter another RPC under Data source at the bottom of the page.`, e.fails, retry);
+}
+
+/* ---------- loading ---------- */
+async function load(first) {
+  const id = first ? ++run : run, s = S, live = () => id === run;
+  if (s.busy) return;
+  s.busy = true; renderMore(true); progress('Finding transactions…', 5);
+  try {
+    if (first) {
+      const info = (await call('getAccountInfo', [s.wallet, {encoding: 'jsonParsed'}])).value;
+      if (!live()) return;
+      const type = info?.data?.parsed?.type, tokenOwned = [TOKEN, TOKEN22].includes(info?.owner);
+      const what = info?.executable ? 'a program' : tokenOwned && type === 'mint' ? 'a token contract' : tokenOwned && type === 'account' ? 'a token account' : '';
+      if (what) return showError(`This address is ${what}, not a wallet`, type === 'account' ? `It belongs to the wallet ${info.data.parsed.info.owner}. Look that up instead.` : 'Paste the address of the wallet you want to read.');
+    }
+    const sigs = await call('getSignaturesForAddress', [s.wallet, {limit: CONFIG.pageSize, commitment: 'confirmed', ...(s.cursor ? {before: s.cursor} : {})}]);
+    if (!live()) return;
+    if (!sigs.length) {
+      s.more = false;
+      $('status').replaceChildren();
+      if (!s.items.length) showError('No transactions found', 'The address is valid, but the RPC has no recent activity for it. Check that you pasted the right one.');
+      return;
+    }
+    progress(`Reading ${plural(sigs.length, 'transaction')}…`, 15);
+    const txs = await getTransactions(sigs.map(x => x.signature), n => live() && progress(`Read ${n} of ${sigs.length} transactions…`, 15 + 75 * n / sigs.length));
+    if (!live()) return;
+    const fresh = sigs.map(x => {
+      const tx = txs.get(x.signature), t = x.blockTime ?? tx?.blockTime;
+      let read, missing = !tx;
+      if (tx) try { read = explain(tx, s.wallet); } catch (e) { console.error(x.signature, e); missing = true; }
+      return {sig: x.signature, time: t ? new Date(t * 1000) : null, missing, read: read || {kind: 'other', say: ['The details of this transaction could not be read. Open it on Solscan to see what happened.'], moves: [], mint: null}};
+    });
+    progress('Looking up token names…', 94);
+    await loadNames(fresh.flatMap(i => [i.read.mint, ...i.read.moves.map(m => m.mint)]).filter(Boolean));
+    if (!live()) return;
+    s.items.push(...fresh);
+    s.cursor = sigs.at(-1).signature; s.more = sigs.length === CONFIG.pageSize;
+    $('status').replaceChildren(); showSource(); render();
+    if (first && innerWidth <= 820) $('result').scrollIntoView();
+  } catch (e) { if (live()) rpcError(e, () => load(first)); }
+  finally { s.busy = false; if (live()) renderMore(false); }
+}
+function fieldError(msg) {
+  $('ferr').hidden = !msg; $('ferr').textContent = msg || '';
+  $('addr').setAttribute('aria-invalid', String(!!msg));
+}
+function reset() { run++; S = null; $('result').hidden = true; $('more').hidden = true; $('status').replaceChildren(); $('feed').replaceChildren(); $('guide').hidden = false; document.body.classList.remove('read'); pour({lager: 1}, 1); }
+function lookup(input) {
+  let a = input.trim();
+  a = a.match(/solscan\.io\/account\/(\w+)/)?.[1] || a;
+  const bytes = a.length <= 100 && b58decode(a);
+  reset();
+  if (!a) return fieldError('Enter a Solana wallet address first.');
+  if (a.split(/\s+/).length >= 12 || bytes?.length === 64 || /^\[[\d,\s]+\]$/.test(a)) {
+    $('addr').value = '';
+    return fieldError('That looks like a seed phrase, private key or signature, not a wallet address. It was cleared and not sent anywhere. Never paste a secret into a website.');
+  }
+  if (/^0x/i.test(a)) return fieldError('That is not a Solana address. Addresses that start with 0x belong to other chains.');
+  if (!bytes || bytes.length !== 32) return fieldError('That is not a valid Solana address. Check for missing or extra characters.');
+  fieldError(''); $('addr').value = a;
+  $('guide').hidden = true; document.body.classList.add('read');
+  if (innerWidth <= 820) { $('addr').blur(); $('status').scrollIntoView({block: 'center'}); }
+  S = {wallet: a, items: [], filter: 'all', more: false};
+  if (location.hash.slice(1) !== a) history.replaceState(null, '', '#' + a);
+  load(true);
+}
+
+/* ---------- setup ---------- */
+function showSource() { $('rpcNow').textContent = `Reading from ${host(working || endpoints()[0])}${customRpc ? ', saved by you' : ', a public RPC'}. It can see the addresses you look up.`; }
+document.title = CONFIG.name;
+document.querySelectorAll('[data-name]').forEach(n => n.textContent = CONFIG.name);
+document.querySelectorAll('[data-ticker]').forEach(n => n.textContent = CONFIG.ticker);
+if (CONFIG.contractAddress) {
+  const ca = CONFIG.contractAddress, a = ext('https://solscan.io/token/' + ca, short(ca)); a.title = ca;
+  const copy = el('button', {type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(ca); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; }
+    setTimeout(() => copy.textContent = 'Copy', 1500);
+  }}, 'Copy');
+  $('ca').classList.add('on'); $('ca').setAttribute('aria-label', 'Contract address'); $('ca').append(a, copy);
+}
+$('kinds').append(...Object.keys(KINDS).map(k => el('li', {className: k}, icon(k), el('h3', {}, KINDS[k][1]), el('p', {}, KINDS[k][2]))));
+$('form').addEventListener('submit', e => { e.preventDefault(); lookup($('addr').value); });
+$('refresh').addEventListener('click', () => S && lookup(S.wallet));
+$('rpc').value = customRpc;
+$('rpcForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('rpc').value.trim();
+  if (v && !/^https:\/\/[^\s/]+/.test(v)) { $('rpcMsg').textContent = 'Enter a full address that starts with https://'; return; }
+  customRpc = v; working = null;
+  let kept = true;
+  try { v ? localStorage.setItem('stein.rpc', v) : localStorage.removeItem('stein.rpc'); } catch { kept = false; }
+  $('rpcMsg').textContent = (v ? 'Saved.' : 'Using the public RPC again.') + (kept ? '' : ' This browser blocks storage, so it lasts until you close the page.') + ' It applies to your next lookup.';
+  showSource();
+});
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== S?.wallet) { $('addr').value = h; lookup(h); } });
+showSource(); pour({lager: 1}, 1);
+if (location.hash.length > 1) { $('addr').value = location.hash.slice(1); lookup($('addr').value); }
+window.steinExplain = explain;   // handy for checking a reading in the console
+}
+</script>
+</body>
+</html>
