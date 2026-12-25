@@ -15,9 +15,17 @@ const ROUTES = {
 };
 const cache = new Map();
 
-async function load(path) {
+/* Visitors share one request to hookit.fun per 20 seconds, however many there are. */
+function load(path) {
   const hit = cache.get(path);
-  if (hit && Date.now() - hit.at < 20000) return hit;
+  if (hit && Date.now() - hit.at < 20000) return hit.job;
+  if (cache.size > 300) cache.clear();
+  const job = read(path);
+  cache.set(path, { at: Date.now(), job });
+  job.catch(() => cache.delete(path));
+  return job;
+}
+async function read(path) {
   const r = await fetch(SITE + path, { signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw Error(`hookit.fun answered with error ${r.status}`);
   let body = await r.text(), type = "application/json; charset=utf-8";
@@ -25,10 +33,7 @@ async function load(path) {
     body = (body.match(/<button[^>]*class="hk-hook-card[\s\S]*?<\/button>/g) || []).join("\n");
     type = "text/html; charset=utf-8";
   }
-  const out = { at: Date.now(), body, type };
-  if (cache.size > 300) cache.clear();
-  cache.set(path, out);
-  return out;
+  return { body, type };
 }
 
 export default async function handler(req, res) {
@@ -48,12 +53,12 @@ export default async function handler(req, res) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT) || 8787;
+  const port = Number(process.env.PORT) || 8787, host = process.env.HOST || "127.0.0.1";   // HOST=0.0.0.0 when hosted
   http.createServer(async (req, res) => {
     const p = new URL(req.url, "http://x").pathname;
     if (p === "/api/hookit") return handler(req, res);
     if (p !== "/" && p !== "/index.html") { res.writeHead(404); return res.end("Not found"); }
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    res.end(await readFile(new URL("../index.html", import.meta.url)));
-  }).listen(port, "127.0.0.1", () => console.log(`Inker is open at http://localhost:${port}`));
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin" });
+    res.end(req.method === "HEAD" ? undefined : await readFile(new URL("../index.html", import.meta.url)));
+  }).listen(port, host, () => console.log(`Inker is open at http://localhost:${port}`));
 }

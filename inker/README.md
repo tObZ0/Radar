@@ -13,9 +13,18 @@ Then open http://localhost:8787.
 You can also double-click `index.html`, but dollar values and module counts will be missing. hookit.fun lets
 other pages read its token list, but not its quote prices, ETH price or explore page. `api/hookit.mjs` relays those.
 
-To put it online, deploy this folder to Vercel as its own project (root directory `inker`, no framework, no build
-command). `api/hookit.mjs` is written to run there as a function. A host that only serves static files will
-behave like the double-clicked page.
+## Put it online
+
+**Fly.io:** install [flyctl](https://fly.io/docs/flyctl/install/), then from this folder:
+
+    fly auth login
+    fly launch --copy-config --ha=false --yes
+
+If the name `inker-hookit` is taken, change `app` in `fly.toml` first. After later edits, run `fly deploy`.
+
+**Vercel:** deploy this folder as its own project (root directory `inker`, no framework, no build command).
+
+A host that only serves static files will behave like the double-clicked page.
 
 ## Change it
 
