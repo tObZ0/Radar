@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@fontsource/pixelify-sans/latin-400.css";
+@import "@fontsource/pixelify-sans/latin-500.css";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+@theme {
+  --font-pixel: "Pixelify Sans", var(--font-geist-mono), monospace;
+  --color-page: #f5f6fa;
+  --color-ink: #11131c;
+  --color-body: #4a4f60;
+  --color-muted: #6b7080;
+  --color-line: #e3e5ef;
+  --color-mist: #f0f1f7;
+  --color-lime: #c8f560;
+  --color-limesoft: #ebf8cf;
+  --color-violet: #8b7cff;
+  --color-grape: #6d5df6;
+  --color-violetsoft: #eeecff;
+  --color-violetink: #4a3cc9;
+  --color-online: #3ccb7f;
+  --shadow-card: 0 18px 40px -18px rgb(17 19 28 / 0.16);
+  --shadow-float: 0 10px 24px -8px rgb(17 19 28 / 0.18);
+  --animate-bob: bob 3.2s ease-in-out infinite;
+  --animate-blink: blink 1.2s steps(2, jump-none) infinite;
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @keyframes blink { from { opacity: 0.25; } to { opacity: 1; } }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-page text-ink antialiased; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-grape); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  dialog { margin: auto; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-lime { @apply bg-lime text-ink hover:brightness-95; }
+  .btn-dark { @apply bg-ink text-white hover:bg-[#272a38]; }
+  .btn-light { @apply border border-line bg-white text-ink hover:border-[#c9ccda]; }
+  .card { @apply rounded-[26px] border border-line bg-white; }
+  .field { @apply w-full rounded-xl border border-line bg-[#fbfbfd] px-3 py-2.5 text-[15px] outline-none focus:border-violet; }
+  .label { @apply text-xs font-semibold uppercase tracking-wide text-muted; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

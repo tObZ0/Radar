@@ -1,0 +1,89 @@
+# Sprylo
+
+A launchpad where every token gets a pixel-art avatar and its own AI agent. A creator describes an idea to Sprylo, the AI host. Sprylo writes the name, ticker and story, draws the avatar and designs the agent. The creator launches the token on [Pons](https://ponsfamily.com/launchpad) and publishes it here, where anyone can chat with the agent.
+
+Next.js, TypeScript, Tailwind CSS, SQLite or Postgres, Claude, wagmi.
+
+## Run it locally
+
+You need Node.js 20.12 or newer (22 recommended).
+
+```bash
+cd sprylo
+npm install
+cp .env.example .env.local    # optional: add your keys
+npm run dev                   # http://localhost:3000
+```
+
+Nothing else is required. The SQLite database, its tables and seven example tokens are created on the first request.
+
+Without keys the site still works:
+
+| Missing | What happens |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Sprylo and the agents use simple built-in replies. The chat says so. |
+| `IMAGE_API_KEY` | Avatars are drawn from the token's name. The same name always gives the same sprite, and Redraw gives another. |
+
+Every setting is described in [.env.example](.env.example).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build`, `npm start` | Production build and server |
+| `npm run typecheck` | Type check |
+| `npm test` | Unit and database tests. Set `TEST_POSTGRES_URL` to an empty database to run them on Postgres. |
+| `npm run test:e2e` | Every page and flow in a real browser. Run `npm run build` first, and `npx playwright install chromium` once. |
+| `npm run db:setup` | Create or update the database without starting the site |
+
+The browser tests use local stand-ins for the AI, image and chain services, so they cost nothing. `E2E_KEYS=1` turns on the AI and image paths, and `E2E_DATABASE_URL` picks a database.
+
+## Deploy
+
+### Vercel
+
+1. Import the repository and set **Root Directory** to `sprylo`.
+2. Add a Postgres database, such as Neon from the Vercel Marketplace. Set `DATABASE_URL` to its pooled connection string. SQLite can't be used here, because serverless functions have no lasting disk.
+3. Add `ANTHROPIC_API_KEY`, `RATE_LIMIT_SALT`, `NEXT_PUBLIC_SITE_URL` and, if you want generated avatars, `IMAGE_API_KEY`.
+4. Deploy. Tables are created on the first request, or run `DATABASE_URL=... npm run db:setup` yourself.
+
+### Any server with Node.js
+
+```bash
+npm ci && npm run build
+DATABASE_URL=postgres://... ANTHROPIC_API_KEY=... npm start
+```
+
+On one server with a lasting disk, SQLite is enough: `DATABASE_URL=file:/var/lib/sprylo/sprylo.db`.
+
+Put the server behind a proxy that sets `X-Real-IP` to the visitor's address and overwrites any value the visitor sent. Rate limits rely on it.
+
+### Before you open it to the public
+
+- Set a spending limit in your Anthropic and image API accounts. `AI_DAILY_LIMIT` and `IMAGE_DAILY_LIMIT` also cap calls from this site.
+- The default Claude model needs 30-day data retention on your Anthropic account. If your organization uses zero data retention, set `ANTHROPIC_MODEL=claude-opus-5-5`.
+- Use your own `ROBINHOOD_RPC_URL`. The public one is rate-limited.
+- Decide who removes bad listings. To hide a token: `UPDATE tokens SET hidden = 1 WHERE slug = '...'`. To change the featured token, set `featured = 1` on one row and `0` on the rest.
+
+## How it works
+
+**Creating.** `POST /api/host/chat` sends the conversation and current draft to Claude, which must answer in a fixed JSON shape: a reply, plus name, ticker, story, category, traits and avatar description. The result is trimmed to the site's limits and saved as a draft. Drafts belong to an anonymous browser cookie, so only that browser can open them.
+
+**Avatars.** A generated image is reduced to a real 32x32 grid. The built-in generator makes the same kind of grid, so all avatars are stored as small JSON sprites and drawn as SVG, or as a PNG to upload to Pons.
+
+**Launching.** Sprylo doesn't call a Pons API. It opens Pons and shows each field with a copy button.
+
+**Publishing.** The creator pastes the contract address. The server reads the contract on Robinhood Chain (chain ID 4663) and requires its name and ticker to match the draft. This does not prove that the person publishing is the one who launched it, or that the launch went through Pons.
+
+**Token agents.** The agent's instructions are built on the server from the token's story and personality. It is told not to give financial advice, quote prices or ask for secrets.
+
+```
+app/            pages and API routes
+components/     interface
+lib/            shared types, limits, sprites and validation
+lib/server/     database, AI, avatars, chain checks, rate limits (never sent to the browser)
+tests/, e2e/    tests
+```
+
+To change the database, add a new entry to `lib/server/migrations.ts`. Its SQL has to work in both SQLite and Postgres.
