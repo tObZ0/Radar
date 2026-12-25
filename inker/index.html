@@ -19,222 +19,259 @@ const CONFIG = {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
 <style>
 /* ───────────── EDIT ME: colors ─────────────
-   light-dark(light theme, dark theme). The PNG exports use these too. */
+   The liquid, the page and the PNG exports all follow these. */
 :root{
-  color-scheme:light dark;
-  --ink:    light-dark(#1c1440,#1b1438);   /* top band */
-  --on-ink: #ffffff;
-  --on-ink-2:#c3bbe6;                      /* quieter text on the band */
-  --bg:     light-dark(#ffffff,#110d20);
-  --panel:  light-dark(#f3f1fa,#1d1832);   /* filled areas */
-  --line:   light-dark(#dfdaee,#332c50);
-  --text:   light-dark(#1c1440,#f2effc);
-  --muted:  light-dark(#635b85,#aaa2cb);
-  --accent: light-dark(#d93a1e,#ff7657);   /* actions, highlights */
-  --on-accent:light-dark(#ffffff,#240a04);
-  --win:    light-dark(#ffe3da,#4a2219);   /* the higher side in Compare */
-  --up:     light-dark(#0b7a55,#4fd1a0);
-  --down:   light-dark(#bf2347,#ff7f9b);
+  --coral:#ff5f45;          /* top and bottom fields, main buttons */
+  --rose:#ffa6b8;           /* the field fades into this */
+  --ink:#190a20;            /* the liquid, and the page below it */
+  --ink-2:#2a1433;          /* raised areas on ink */
+  --line:#432650;
+  --text:#fff3ee;           /* text on ink */
+  --muted:#c9a9c6;          /* quieter text on ink */
+  --up:#6ff0b4;
+  --down:#ff8fae;
+  --title:"Dela Gothic One","Hanken Grotesk",Inter,system-ui,sans-serif;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
-body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--text);font:16px/1.5 "Hanken Grotesk",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+body{margin:0;overflow-wrap:anywhere;background:var(--ink);color:var(--text);font:16px/1.5 "Hanken Grotesk",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
 a{color:inherit}
 h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
 ul{list-style:none}
-h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
-h2{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+h1,h2{font-family:var(--title);font-weight:400;text-wrap:balance}
+h1{font-size:clamp(38px,5.6vw,76px);line-height:1.02;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
 [hidden]{display:none!important}
-.wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+.wrap{width:100%;max-width:1320px;margin:0 auto;padding-inline:max(24px,env(safe-area-inset-left,0px))}
 .muted{color:var(--muted)}.small{font-size:14px}
 .up{color:var(--up)}.down{color:var(--down)}
-.addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+.addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* top band */
-.top{background:var(--ink);color:var(--on-ink)}
-.bar{display:flex;align-items:center;gap:8px 24px;padding-block:14px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.02em;text-decoration:none}
-.logo svg{width:24px;height:28px}
-nav{display:flex;gap:4px;margin-inline-start:auto;overflow-x:auto;scrollbar-width:none}
-nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;color:var(--on-ink-2)}
-nav a:hover{color:var(--on-ink)}
-nav a[aria-current]{background:var(--on-ink);color:#1c1440}
-.hero{padding-block:22px 26px;display:grid;gap:18px}
-.find{position:relative;display:flex;gap:8px;max-width:760px}
-.find input{flex:1;height:54px;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#1c1440;font-size:17px}
-.find input::placeholder{color:#6d6591}
-.find .btn{height:54px;padding-inline:24px}
-.totals{display:flex;flex-wrap:wrap;gap:6px 36px;color:var(--on-ink-2);font-size:15px}
-.totals b{color:var(--on-ink);font-weight:700}
-.status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px;color:var(--muted);padding-block:10px 0}
+/* the stage: colored field, liquid canvas, drops */
+.stage{position:relative;isolation:isolate;color:var(--ink);background:linear-gradient(115deg,var(--coral) 12%,color-mix(in oklab,var(--coral),var(--rose)) 58%,var(--rose))}
+#liquid{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.flat::after{content:"";position:absolute;inset:auto 0 -1px;height:70px;background:var(--ink);border-radius:50% 50% 0 0/100% 100% 0 0}
+.bar{display:flex;align-items:center;gap:12px 20px;padding-block:20px 0;flex-wrap:wrap;position:relative;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--title);font-size:25px;text-decoration:none}
+.logo svg{width:24px;height:29px}
+nav{display:flex;margin-inline-start:auto;background:var(--ink);border-radius:99px;padding:5px}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap}
+nav a:hover{color:#fff}
+nav a[aria-current]{background:var(--coral);color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px 40px;padding-bottom:104px;align-items:center}
+.lead{display:grid;gap:22px;justify-items:start;padding-block:36px 20px}
+.lead>*{max-width:100%}
+.lead p{font-size:18px;font-weight:500;line-height:1.45;max-width:46ch}
+.home .lead p{font-size:21px}
+.pool{position:relative;height:clamp(380px,60vh,590px)}
+.none .hero{grid-template-columns:minmax(0,1fr)}
+.none .pool{display:none}
+.calm .pool{height:clamp(300px,42vh,420px)}
+.cap{grid-column:2;font-size:14px;font-weight:600;text-align:center}
+.drop{position:absolute;left:0;top:0;display:grid;place-content:center;justify-items:center;text-align:center;border:0;border-radius:50%;background:none;color:#fff;text-decoration:none;line-height:1.15;cursor:pointer;padding:6px;overflow:hidden;will-change:transform}
+.flat .drop{background:var(--ink)}
+.drop:focus-visible{border-radius:50%;outline-offset:-5px}
+.drop b{font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;line-height:1.05}
+.drop span{margin-top:2px}
+.drop span{font-weight:600;font-size:max(12px,min(.62em,20px));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drop.s span{display:none}
+
+.find{position:relative;display:flex;width:100%;max-width:560px;background:#fff;border-radius:99px;padding:6px}
+.find input{flex:1;height:52px;padding:0 20px;border:0;border-radius:99px;background:none;color:var(--ink);font-size:17px;outline-offset:-2px}
+.find input::placeholder{color:#7b5a72}
+.find .btn:hover{background:var(--ink-2)}
+.find .btn{min-height:52px;padding-inline:26px;background:var(--ink);border-color:var(--ink);color:#fff}
+.bar .find{width:auto;flex:1 1 260px;max-width:420px;padding:5px}
+.bar .find input{height:44px;font-size:16px}
+.bar .find .btn{min-height:44px;padding-inline:18px}
+.totals{display:flex;flex-wrap:wrap;gap:8px 30px;font-weight:500}
+.totals b{display:block;font:400 25px/1.2 var(--title)}
+.price b{display:block;font:400 clamp(30px,3.4vw,44px)/1.1 var(--title)}
+.price span{font-weight:600}
+.lead .acts .btn{background:none;border-color:var(--ink)}
+.lead .acts .btn:hover{background:#ffffff40}
+.lead .acts .btn.main{background:var(--ink);color:#fff}
+.lead .acts .btn.main:hover{background:var(--ink-2)}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px;color:var(--muted);padding-top:4px}
 .status button{margin-inline-start:auto}
+.status i{font-style:normal}
 
 /* controls */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:1.5px solid var(--line);border-radius:99px;background:none;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s}
 .btn:hover{border-color:var(--muted)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.btn.main:hover{filter:brightness(1.07)}
-.btn.on{background:var(--text);border-color:var(--text);color:var(--bg)}
-.link{border:0;background:none;padding:0 4px;min-height:44px;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.btn.main,.btn.on{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.btn.main:hover{background:var(--rose);border-color:var(--rose)}
+.link{border:0;background:none;padding:0 4px;min-height:44px;font-weight:700;color:var(--rose);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:-3px;scrollbar-width:thin}
-.chips .btn{flex:none;border-radius:99px}
-.chips .btn span{font-weight:500;opacity:.7}
-.field{display:grid;gap:6px;font-weight:600;font-size:15px}
-.field input,.field select,.field textarea{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 10px;margin:-4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.chips .btn{flex:none}
+.chips .btn span{font-weight:500;opacity:.75}
+.field{display:grid;gap:6px;font-weight:700;font-size:15px}
+.field input,.field select,.field textarea{width:100%;min-height:50px;padding:10px 18px;border:1.5px solid var(--line);border-radius:18px;background:var(--ink);font-weight:500;font-size:16px}
 .field textarea{min-height:110px;resize:vertical}
 
 /* suggestions */
 .pick{position:relative}
-.drop{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 6px);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0a052559;overflow:auto;max-height:min(420px,60vh)}
-.drop button{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 14px;border:0;background:none;text-align:start;cursor:pointer}
-.drop button:hover,.drop button.at{background:var(--panel)}
-.drop p{padding:14px}
+.menu{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 8px);background:var(--ink);color:var(--text);border:1.5px solid var(--line);border-radius:26px;box-shadow:0 18px 50px #190a2099;overflow:auto;max-height:min(420px,60vh);padding:6px}
+.menu button{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 14px;border:0;border-radius:20px;background:none;text-align:start;cursor:pointer}
+.menu button:hover,.menu button.at{background:var(--ink-2)}
+.menu p{padding:14px;font-size:16px}
 
 /* messages */
-.err{background:var(--win);border-radius:12px;padding:16px 18px;margin-top:18px;display:grid;gap:6px}
+.err{background:var(--ink-2);border:1.5px solid var(--coral);border-radius:24px;padding:18px 22px;margin-top:14px;display:grid;gap:6px}
+.err>b{color:var(--rose);font-size:18px}
 .err .btn{justify-self:start;margin-top:4px}
-.empty{background:var(--panel);border-radius:14px;padding:32px 24px;display:grid;gap:10px;justify-items:start}
-main{flex:1;padding-block:14px 64px;display:grid;gap:28px;align-content:start}
+.empty{background:var(--ink-2);border-radius:28px;padding:32px 28px;display:grid;gap:12px;justify-items:start}
+main{flex:1;padding-block:20px 90px;display:grid;gap:34px;align-content:start}
 
 /* lists */
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:36px 44px;align-items:start}
-.list h2{margin-bottom:10px}
-.head,.row{display:grid;gap:12px;align-items:center;grid-template-columns:minmax(0,1fr) 72px 92px 72px;text-align:end}
-.head{color:var(--muted);font-size:14px;padding:0 8px 8px;border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:48px 56px;align-items:start}
+.list h2{margin-bottom:16px;font-size:clamp(24px,2.6vw,32px)}
+.head,.row{display:grid;gap:12px;align-items:center;grid-template-columns:minmax(0,1fr) 76px 92px 66px;text-align:end;padding-inline:14px}
+.head{color:var(--muted);font-size:14px;padding-bottom:8px}
 .head>:first-child,.row>:first-child{text-align:start}
-.row{min-height:64px;padding:8px;border-bottom:1px solid var(--line);text-decoration:none;font-size:15px}
-a.row:hover{background:var(--panel)}
-.tok{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center}
-.blot{width:36px;height:36px;display:block}
+.row{position:relative;min-height:68px;padding-block:9px;margin-bottom:4px;border-radius:34px;text-decoration:none;font-size:15px;isolation:isolate}
+.row::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);min-width:68px;border-radius:34px;background:linear-gradient(90deg,var(--ink-2),#4a1f46);z-index:-1;transition:width .6s}
+.row:not([style])::before{display:none}
+a.row:hover{background:var(--ink-2)}
+.tok{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center}
+.blot{width:42px;height:42px;display:block}
 .tok b,.tok span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tok b{font-weight:600}
+.tok b{font-weight:700;font-size:16px}
 .tok span{color:var(--muted);font-size:14px}
-.row .strong{font-weight:700}
-.more{margin-top:10px}
-.watch .head,.watch .row{grid-template-columns:minmax(0,1fr) 110px 90px 90px 96px}
+.row .strong{font-weight:800}
+.more{margin-top:12px}
+.watch .head,.watch .row{grid-template-columns:minmax(0,1fr) 110px 90px 90px 108px}
+.watch .row{background:var(--ink-2);margin-bottom:8px}
 .watch .row>a{text-decoration:none}
 
 /* token page */
-.tophead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center}
-.tophead .blot{width:88px;height:88px}
-.tophead h1{overflow-wrap:anywhere}
-.price{text-align:end}.price b{display:block;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
-.changes{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-radius:14px}
-.changes div{padding:16px 20px}
-.changes div+div{border-inline-start:1px solid var(--line)}
-.changes b{display:block;font-size:22px;line-height:1.25}
-.facts{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px 48px}
-dl.kv>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 64px}
+.facts h2{margin-bottom:18px}
+.rise{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.rise .col{height:150px;position:relative;margin-bottom:8px}
+.rise .col::before{content:"";position:absolute;inset:50% -5px auto;height:2px;background:var(--line)}
+.rise i{position:absolute;left:50%;width:min(46px,60%);transform:translateX(-50%);border-radius:99px;background:var(--up);bottom:50%}
+.rise i.d{background:var(--down);bottom:auto;top:50%}
+.rise b{display:block;font-size:18px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:24px 20px}
+.big b{display:block;font:400 clamp(26px,3.2vw,42px)/1.15 var(--title)}
+dl.kv>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1.5px solid var(--line)}
 dl.kv dt{color:var(--muted)}
 dl.kv dd{font-weight:600}
-.big{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px}
-.big b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
-.flow{margin-top:26px}
-.meter{height:20px;border-radius:99px;overflow:hidden;display:flex;gap:3px;margin:10px 0 8px;background:var(--panel)}
-.meter i{display:block;background:var(--up)}.meter i+i{background:var(--down);flex:1}
-.ends{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tags{display:flex;flex-wrap:wrap;gap:8px}
-.tags li{background:var(--panel);border-radius:8px;padding:6px 12px;font-weight:600;font-size:15px}
-.mods{margin-top:28px;display:grid;gap:12px}
+.tags li{border-radius:99px;padding:10px 20px;font-weight:700;background:var(--ink-2)}
+.mods{display:grid;gap:14px;align-content:start}
 
 /* compare */
 .pickers{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-table{width:100%;border-collapse:collapse;table-layout:fixed}
-th,td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:anywhere}
+table{width:100%;border-collapse:separate;border-spacing:0 4px;table-layout:fixed}
+th,td{padding:14px 20px;text-align:start;vertical-align:top}
 .cmp col:first-child{width:22%}
-.cmp tbody th{font-weight:500;color:var(--muted)}
+.cmp tbody th{font-weight:500;color:var(--muted);padding-left:0}
 .cmp td{font-weight:600}
-.cmp td.win{background:var(--win);font-weight:800}
-.cmp td.win small{display:block;font-weight:600;font-size:13px}
+.cmp td.win{background:var(--coral);color:var(--ink);border-radius:26px;font-weight:800;font-size:19px}
+.cmp td.win small{display:block;font-weight:700;font-size:13px}
 .cmp thead th{font-size:18px}
 
 /* modules */
 .board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 48px;align-items:start}
-.mod{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 8px;border-bottom:1px solid var(--line);cursor:pointer}
-.mod:hover{background:var(--panel)}
-.mod input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--accent)}
+.mod{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:16px;align-items:start;padding:16px 20px;border-radius:26px;cursor:pointer;margin-bottom:4px}
+.mod:hover{background:var(--ink-2)}
+.mod:has(:checked){background:var(--ink-2)}
+.mod input{appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--muted);border-radius:50% 50% 50% 50%/62% 62% 40% 40%;cursor:pointer}
+.mod input:checked{background:var(--coral);border-color:var(--coral);box-shadow:inset 5px 6px 0 -2px #ffffffb0}
 .mod b,.mod small{display:block}
+.mod b{font-size:17px}
 .mod small{color:var(--muted);font-size:14px}
-.mod .n{text-align:end;font-weight:700}
-.mod .n small{font-weight:500}
-.plan{background:var(--panel);border-radius:16px;padding:22px;display:grid;gap:16px;position:sticky;top:16px}
-.plan .field input,.plan .field select,.plan .field textarea{border-color:transparent}
-details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--accent)}
+.mod .n{text-align:end;font:400 20px/1.2 var(--title)}
+.mod .n small{font:500 13px/1.4 "Hanken Grotesk",Inter,sans-serif}
+.plan{background:var(--ink-2);border-radius:34px;padding:28px;display:grid;gap:16px;position:sticky;top:16px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--rose)}
 details>div{display:grid;gap:12px;padding-bottom:12px}
 
-/* footer */
-footer{background:var(--ink);color:var(--on-ink)}
-.coin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:20px 36px;align-items:center;padding-block:28px}
-.coin h2{font-size:24px}
-.coin p{color:var(--on-ink-2)}
-.ca{display:flex;align-items:center;gap:12px;min-height:54px;border:1.5px dashed var(--on-ink-2);border-radius:12px;padding:6px 16px}
-.ca b{flex:none}
-.ca .link{margin-inline-start:auto;color:var(--on-ink)}
-.fine{padding-block:0 26px;color:var(--on-ink-2);font-size:14px}
-.toast{position:fixed;z-index:50;inset-inline:0;bottom:24px;margin:auto;width:fit-content;max-width:90vw;background:var(--text);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px #0006}
+/* footer: the ink drips back into the colored field */
+footer{position:relative;color:var(--ink);background:linear-gradient(115deg,var(--coral) 12%,var(--rose))}
+.drip{display:block;width:100%;height:110px;margin-top:-1px}
+.coin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:20px 40px;align-items:center;padding-block:10px 30px}
+.coin h2{font-size:clamp(36px,4.5vw,58px);line-height:1.05}
+.coin p{font-weight:500;font-size:17px}
+.ca{display:flex;align-items:center;gap:14px;min-height:64px;border:2px dashed var(--ink);border-radius:99px;padding:8px 26px}
+.ca b{flex:none;font:400 20px var(--title)}
+.ca .link{margin-inline-start:auto;color:var(--ink)}
+footer .btn.main{background:var(--ink);border-color:var(--ink);color:#fff;min-height:64px;padding-inline:30px;font-size:17px}
+.fine{padding-block:0 30px;font-size:14px;font-weight:500}
+.toast{position:fixed;z-index:50;inset-inline:0;bottom:24px;margin:auto;width:fit-content;max-width:90vw;background:#fff;color:var(--ink);padding:14px 24px;border-radius:99px;font-weight:700;box-shadow:0 10px 30px #0006}
 
-@media(max-width:860px){
+@media(max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);padding-bottom:84px}
+  .cap{grid-column:1}
+  .lead{padding-block:26px 6px;gap:18px}
+  .pool{height:380px}.calm .pool{height:270px}
   .facts,.board{grid-template-columns:minmax(0,1fr)}
   .coin{grid-template-columns:minmax(0,1fr)}.coin .btn{justify-self:start}
   .plan{position:static}
 }
 @media(max-width:620px){
-  .bar{padding-block:12px 8px}
-  nav{gap:2px;margin:0 -20px;padding-inline:12px;width:calc(100% + 40px)}
-  nav a{padding:0 8px;font-size:14px}
+  .wrap{padding-inline:18px}
+  .bar{padding-top:14px}
+  nav{order:3;width:100%;justify-content:space-between}
+  nav a{padding:0 11px;font-size:14px}
+  .bar .find{order:2;flex:1 1 0}
+  .bar .find .btn{display:none}
+  .home .lead p{font-size:18px}
   .status i{display:none}
   .found .tok span span{white-space:normal}
-  .hero{padding-block:14px 22px}
-  .find .btn{padding-inline:16px}
-  .tophead{grid-template-columns:auto minmax(0,1fr)}.tophead .blot{width:60px;height:60px}
-  .price{grid-column:1/-1;text-align:start}
-  .changes{grid-template-columns:1fr 1fr}
-  .changes div:nth-child(3){border-inline-start:0}
-  .changes div:nth-child(n+3){border-top:1px solid var(--line)}
-  dl.kv>div{grid-template-columns:104px minmax(0,1fr)}
-  .head,.row{grid-template-columns:minmax(0,1fr) 62px 78px;gap:10px}
+  .head,.row{grid-template-columns:minmax(0,1fr) 66px 80px;gap:8px;padding-inline:10px}
   .head>:nth-child(4),.row>:nth-child(4){display:none}
   .watch .head{display:none}
-  .watch .row{grid-template-columns:1fr 1fr 1fr;padding-block:14px;text-align:start}
+  .watch .row{grid-template-columns:1fr 1fr 1fr;padding:16px 18px;text-align:start}
   .watch .row>.tok{grid-column:1/3}
   .watch .row>:nth-child(4){display:block}
-  .watch .row>.rm{grid-column:3;grid-row:1;justify-self:end}
+  .watch .row>.rm{grid-column:3;grid-row:1;justify-self:end;padding-inline:14px}
   .watch .row [data-l]::before{content:attr(data-l);display:block;color:var(--muted);font-size:13px;font-weight:500}
   .pickers{gap:10px}
-  .cmp th,.cmp td{padding:11px 8px;font-size:15px}
-  .cmp col:first-child{width:27%}
+  .cmp th,.cmp td{padding:11px 10px;font-size:15px}
+  .cmp td.win{font-size:16px}
+  .cmp col:first-child{width:26%}
+  .mod{padding-inline:8px;gap:12px}
+  .plan{padding:22px 18px;border-radius:28px}
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top">
+<header class="stage" id="stage">
+  <canvas id="liquid" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div class="bar">
-      <a class="logo" href="#/"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 0C15 6 23 11 23 18a11 10 0 0 1-22 0C1 11 9 6 12 0Z" fill="#ff7657"/><path d="M6 17.5a6 6 0 0 0 5 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span data-name>Inker</span></a>
-      <nav aria-label="Main" id="nav"><a href="#/">Launches</a><a href="#/compare">Compare</a><a href="#/watchlist">Watchlist</a><a href="#/modules">Module board</a></nav>
+    <div class="bar" id="bar">
+      <a class="logo" href="#/"><svg viewBox="0 0 24 29" aria-hidden="true"><path d="M12 0C15 6 23 11 23 18.5a11 10.5 0 0 1-22 0C1 11 9 6 12 0Z" fill="#190a20"/><path d="M6 18a6 6 0 0 0 5 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span data-name>Inker</span></a>
+      <nav aria-label="Main" id="nav"><a href="#/">Launches</a><a href="#/compare">Compare</a><a href="#/watchlist">Watchlist</a><a href="#/modules">Modules</a></nav>
     </div>
     <div class="hero">
-      <h1 id="headline">Live launches on Hookit</h1>
-      <form class="find pick" id="find" role="search">
-        <label class="sr" for="q">Search by contract address, name or ticker</label>
-        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Address, name or ticker">
-        <button class="btn main">Find</button>
-      </form>
-      <div class="totals" id="totals"></div>
+      <div class="lead" id="lead"></div>
+      <div class="pool" id="pool" role="group" aria-label="Drops sized by live data"></div>
+      <p class="cap" id="cap"></p>
     </div>
   </div>
 </header>
+<form class="find pick" id="find" role="search">
+  <label class="sr" for="q">Search by contract address, name or ticker</label>
+  <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Address, name or ticker">
+  <button class="btn">Find</button>
+</form>
 <div class="wrap status" id="status" role="status"></div>
 <div class="wrap" id="errors"></div>
 <main class="wrap" id="view"></main>
 <footer>
+  <svg class="drip" viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V34C1160 34 1150 20 1118 20 1086 20 1090 78 1066 78 1042 78 1048 30 1010 30 950 30 930 46 880 46 840 46 846 24 806 24 772 24 778 100 752 100 726 100 732 34 694 34 640 34 620 22 560 22 500 22 500 52 452 52 420 52 420 26 384 26 352 26 358 66 334 66 310 66 316 28 276 28 210 28 190 48 140 48 100 48 104 90 82 90 60 90 64 36 30 36 14 36 10 30 0 30Z" fill="var(--ink)"/></svg>
   <div class="wrap coin">
     <div><h2 data-ticker>$INKER</h2><p><span data-name>Inker</span> is meant to launch on Hookit, paired with ETH.</p></div>
     <div class="ca" id="ca"><b>CA</b></div>
@@ -406,7 +443,7 @@ function blotPath(addr) {
   let d = "M" + mid(n - 1, 0);
   for (let i = 0; i < n; i++) d += `Q${p[i].map(x => x.toFixed(1)).join(" ")} ${mid(i, (i + 1) % n)}`;
   const dots = [0, 1].map(i => ({ x: 50 + Math.cos(b[i + 15] / 40) * 42, y: 50 + Math.sin(b[i + 15] / 40) * 42, r: 3 + b[i + 17] / 60 }));
-  return { d: d + "Z", dots, color: `hsl(${Math.round((b[18] * 256 + b[19]) / 65535 * 360)} 62% 52%)` };
+  return { d: d + "Z", dots, color: ["#ff6f52", "#ffa6b8", "#ffc46b", "#b79bff", "#7cc4ff", "#ff5c8f", "#6fe3c0"][b[18] % 7] };
 }
 const blot = a => { const s = blotPath(a); return `<svg class="blot" viewBox="0 0 100 100" aria-hidden="true" fill="${s.color}"><path d="${s.d}"/>${s.dots.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c.r.toFixed(1)}"/>`).join("")}</svg>`; };
 const tok = (t, sub) => `<span class="tok">${blot(t.address)}<span style="color:inherit;font-size:inherit"><b><bdi>${esc(t.name)}</bdi></b><span><bdi>${esc(t.symbol)}</bdi> · ${esc(sub ?? pairOf(t))}</span></span></span>`;
@@ -425,7 +462,7 @@ function find(raw) {
 const missing = q => S.tokens ? `<p><b>${esc(q)}</b> was not found on Hookit.</p>` : S.loading ? "<p>The token list is still loading.</p>" : "<p>Can't search yet: the token list didn't load.</p>";
 let dropId = 0;
 function suggest(box, input, onPick) {   // type-ahead list with keyboard support
-  const drop = document.createElement("div"); drop.className = "drop"; drop.hidden = true; drop.id = "drop" + ++dropId;
+  const drop = document.createElement("div"); drop.className = "menu"; drop.hidden = true; drop.id = "menu" + ++dropId;
   box.append(drop); let hits = [], at = -1;
   const show = () => {
     const q = input.value.trim(); at = -1;
@@ -457,7 +494,7 @@ function suggest(box, input, onPick) {   // type-ahead list with keyboard suppor
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
 function drawStatus() {
   const n = $("#status");
-  n.innerHTML = `<span>${S.loading ? "Loading live data from Hookit…" : S.at ? `Updated ${new Date(S.at).toLocaleTimeString("en-GB")}<i style="font-style:normal">. Refreshes every ${CONFIG.refreshSeconds} seconds.</i>` : "No live data"}</span><button class="link" id="reload" ${S.loading ? "disabled" : ""}>Refresh now</button>`;
+  n.innerHTML = `<span>${S.loading ? "Loading live data from Hookit…" : S.at ? `Updated ${new Date(S.at).toLocaleTimeString("en-GB")}<i>. Refreshes every ${CONFIG.refreshSeconds} seconds.</i>` : "No live data"}</span><button class="link" id="reload" ${S.loading ? "disabled" : ""}>Refresh now</button>`;
   $("#reload").onclick = load;
   if (S.loading) return;
   const E = S.errors, out = [];
@@ -469,9 +506,9 @@ function drawStatus() {
   $("#errors").innerHTML = out.join("");
 }
 function drawTotals() {
-  const T = S.tokens; if (!T) return;
+  const T = S.tokens, n = $("#totals"); if (!T || !n) return;
   const day = T.filter(t => t.launched > Date.now() - 864e5).length;
-  $("#totals").innerHTML = `<span><b>${nf(T.length)}</b> tokens</span><span><b>${nf(day)}</b> launched in 24h</span>` + (S.ethUsd ? `<span>ETH <b>$${nf(S.ethUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></span>` : "");
+  n.innerHTML = `<span><b>${nf(T.length)}</b>tokens</span><span><b>${nf(day)}</b>launched in 24h</span>` + (S.ethUsd ? `<span><b>$${nf(S.ethUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>ETH price</span>` : "");
 }
 
 /* ───────────── views ───────────── */
@@ -483,7 +520,7 @@ function setWatch(a, on) {
   if (store.set("watch", w)) toast(on ? "Added to your watchlist" : "Removed from your watchlist");
 }
 const waiting = () => S.tokens ? "" : `<div class="empty"><p>${S.loading ? "Loading tokens from Hookit…" : "No tokens to show. The error above says why."}</p></div>`;
-const rowsOf = (T, cols) => T.map(t => `<a class="row" href="#/token/${t.address}">${tok(t)}${cols(t).map(c => `<span>${c}</span>`).join("")}</a>`).join("");
+const rowsOf = (T, cols, w) => T.map(t => `<a class="row"${w ? ` style="--w:${w(t).toFixed(1)}%"` : ""} href="#/token/${t.address}">${tok(t)}${cols(t).map(c => `<span>${c}</span>`).join("")}</a>`).join("");
 const heads = h => `<div class="head">${h.map(x => `<span>${x}</span>`).join("")}</div>`;
 
 function home() {
@@ -503,7 +540,7 @@ function home() {
     <section class="list"><h2>Newest launches</h2>${heads(["Token", "Age", "24h volume", "Holders"])}
       ${rowsOf(fresh.slice(0, S.showNew), t => [age(t.launched), esc(volText(t)), int(t.holders)])}${more("showNew", fresh)}</section>
     <section class="list"><h2>Highest 24h volume</h2>${heads(["Token", "24h change", "24h volume", "Trades"])}
-      ${rowsOf(top.slice(0, S.showVol), t => [pctHtml(t.ch["24h"]), `<span class="strong">${esc(volText(t))}</span>`, int(t.trades)])}
+      ${rowsOf(top.slice(0, S.showVol), t => [pctHtml(t.ch["24h"]), `<span class="strong">${esc(volText(t))}</span>`, int(t.trades)], t => t[key] / top[0][key] * 100)}
       ${top.length ? "" : `<p class="empty">${left ? "These tokens can't be ranked without dollar prices. Pick a single pair to rank by its own token." : "No trades in the last 24 hours for this pair."}</p>`}
       ${left && top.length ? `<p class="small muted more">${nf(left)} traded token${left === 1 ? " is" : "s are"} left out because Hookit gave no dollar price for ${left === 1 ? "its" : "their"} pair.</p>` : ""}${more("showVol", top)}</section>
   </div>`;
@@ -531,23 +568,19 @@ function details(a) {
   if (!S.tokens) return waiting();
   const t = S.byAddr.get(low(a)); if (!t) return results(a);
   fullModules(t);
-  const twins = S.tokens.filter(x => x !== t && low(x.symbol) === low(t.symbol)).length, w = watching(t.address);
-  return `<div class="tophead">${blot(t.address)}<div><h1><bdi>${esc(t.name)}</bdi></h1><p class="muted"><bdi>${esc(t.symbol)}</bdi> · ${esc(pairOf(t))} pair</p></div>
-      <div class="price">${t.price === null ? `<span class="muted">No price yet</span>` : `<b>${esc(usd(t.priceUsd) ?? priceText(t))}</b>${t.priceUsd !== null ? `<span class="muted">${esc(priceText(t))}</span>` : `<span class="muted">No dollar price</span>`}`}</div></div>
-    <div class="acts"><a class="btn main" href="${CONFIG.site}/token/${t.address}" target="_blank" rel="noopener">Open on Hookit</a><button class="btn" data-act="watch" data-a="${t.address}" aria-pressed="${w}">${w ? "Remove from watchlist" : "Add to watchlist"}</button><button class="btn" data-act="copy" data-a="${t.address}">Copy details</button><button class="btn" data-act="png" data-a="${t.address}">Download PNG</button><a class="btn" href="#/compare/${t.address}">Compare</a></div>
-    ${twins ? `<p>${nf(twins)} other token${twins === 1 ? "" : "s"} on Hookit use${twins === 1 ? "s" : ""} the ticker <bdi>${esc(t.symbol)}</bdi>, so check the address. <a href="#/search/${encodeURIComponent(t.symbol)}">See them all</a></p>` : ""}
-    <section class="changes" aria-label="Price change">${Object.entries(t.ch).map(([k, v]) => `<div><span class="muted">${k} change</span><b>${pctHtml(v)}</b></div>`).join("")}</section>
-    <div class="facts"><section><h2>Launch</h2><dl class="kv">
-      <div><dt>Contract</dt><dd class="addr">${t.address}<br><button class="link" style="padding:0" data-act="ca" data-a="${t.address}">Copy address</button></dd></div>
+  const twins = S.tokens.filter(x => x !== t && low(x.symbol) === low(t.symbol)).length;
+  const peak = Math.max(...Object.values(t.ch).map(v => Math.abs(v ?? 0)));
+  return `${twins ? `<p>${nf(twins)} other token${twins === 1 ? "" : "s"} on Hookit use${twins === 1 ? "s" : ""} the ticker <bdi>${esc(t.symbol)}</bdi>, so check the address. <a href="#/search/${encodeURIComponent(t.symbol)}">See them all</a></p>` : ""}
+    <div class="facts">
+    <section><h2>Last 24 hours</h2><div class="big"><div><b>${esc(volText(t))}</b><span class="muted">volume</span></div><div><b>${int(t.trades)}</b><span class="muted">trades</span></div><div><b>${int(t.holders)}</b><span class="muted">holders</span></div><div><b>${t.buyPct === null ? "None" : buyText(t)}</b><span class="muted">${t.buyPct === null ? "buys or sells" : `buys (${int(t.buys)} buys, ${int(t.sells)} sells)`}</span></div></div>
+      ${t.vol === null && t.volQ !== null ? `<p class="small muted" style="margin-top:12px">No dollar price is available for this pair, so volume is in ${esc(unit(t))}.</p>` : ""}</section>
+    <section><h2>Price change</h2><div class="rise">${Object.entries(t.ch).map(([k, v]) => `<div><div class="col" aria-hidden="true">${v !== null && Math.abs(v) >= .005 ? `<i class="${v < 0 ? "d" : ""}" style="height:${Math.max(8, Math.abs(v) / peak * 75).toFixed(0)}px"></i>` : ""}</div><b>${pctHtml(v)}</b><span class="muted">${k}</span></div>`).join("")}</div></section>
+    <section><h2>Launch</h2><dl class="kv">
+      <div><dt>Contract</dt><dd><span class="addr">${t.address}</span><br><button class="link" style="padding:0" data-act="ca" data-a="${t.address}">Copy address</button></dd></div>
       <div><dt>Pair</dt><dd${t.pairs.some(q => !label(q)) ? ' class="addr"' : ""}>${esc(pairFull(t))}</dd></div>
       <div><dt>Launched</dt><dd>${stamp(t.launched)}</dd></div>
       <div><dt>Age</dt><dd>${age(t.launched, 1)}</dd></div></dl></section>
-    <section><h2 style="margin-bottom:16px">Last 24 hours</h2>
-      <div class="big"><div><span class="muted">Volume</span><b>${esc(volText(t))}</b></div><div><span class="muted">Trades</span><b>${int(t.trades)}</b></div><div><span class="muted">Holders</span><b>${int(t.holders)}</b></div></div>
-      ${t.vol === null && t.volQ !== null ? `<p class="small muted" style="margin-top:8px">No dollar price is available for this pair, so volume is in ${esc(unit(t))}.</p>` : ""}
-      <div class="flow"><div class="ends"><b>${t.buyPct === null ? "No buys or sells in 24h" : buyText(t) + " buys"}</b></div>${t.buyPct === null ? "" : `<div class="meter" role="img" aria-label="${buyText(t)} buys"><i style="width:${t.buyPct}%"></i>${t.sells ? "<i></i>" : ""}</div>`}
-        <div class="ends"><span class="up">${int(t.buys)} buys</span><span class="down">${int(t.sells)} sells</span></div></div></section></div>
-    <section class="mods" style="margin:0"><h2>Hook modules</h2>${modulesOf(t) === null ? `<p class="muted">Not reported for this token.</p>` : tags(modulesOf(t))}${!t.full && t.modules ? `<p class="small muted">Read from the token's launch settings. Plug-in modules such as Evolve or Gated Buy, and Anti-MEV on newer launches, may be missing here.</p>` : ""}</section>`;
+    <section class="mods"><h2 style="margin:0">Hook modules</h2>${modulesOf(t) === null ? `<p class="muted">Not reported for this token.</p>` : tags(modulesOf(t))}${!t.full && t.modules ? `<p class="small muted">Read from the token's launch settings. Plug-in modules such as Evolve or Gated Buy, and Anti-MEV on newer launches, may be missing here.</p>` : ""}</section></div>`;
 }
 
 function compare(a, b) {
@@ -555,7 +588,7 @@ function compare(a, b) {
   const A = a && S.byAddr.get(low(a)), B = b && S.byAddr.get(low(b));
   for (const t of [A, B]) if (t) fullModules(t);
   const box = (id, t, l) => `<div class="field pick" id="box${id}"><label for="in${id}">${l}</label><input id="in${id}" autocomplete="off" spellcheck="false" placeholder="Address, name or ticker" value="${t ? esc(`${t.name} (${t.symbol})`) : ""}"></div>`;
-  let body = `<div class="empty"><p>Pick two tokens to see them side by side. The higher 24h volume, holder count and trade count get highlighted.</p></div>`;
+  let body = `<div class="empty"><p>No tokens picked yet. Type a name, ticker or address above.</p></div>`;
   if (A || B) {
     const cell = (t, f) => t ? f(t) : `<span class="muted">Pick a token</span>`;
     const line = (l, f, k) => {
@@ -572,7 +605,7 @@ function compare(a, b) {
       ${line("Buys and sells, 24h", t => `${int(t.buys)} / ${int(t.sells)}`)}${line("Buy percentage", buyText)}${line("Pair", t => esc(pairOf(t)))}${line("Age", t => age(t.launched, 1))}${line("Hook modules", t => esc(modText(t)))}</tbody></table>
       ${A && B && (vk(A) === null || vk(B) === null) ? `<p class="muted">The volumes can't be compared: at least one has no dollar price.</p>` : ""}`;
   }
-  return `<h2 style="font-size:28px">Compare two tokens</h2><div class="pickers">${box("A", A, "First token")}${box("B", B, "Second token")}</div>${body}`;
+  return `<div class="pickers">${box("A", A, "First token")}${box("B", B, "Second token")}</div>${body}`;
 }
 function wireCompare(a, b) {
   for (const [id, i] of [["A", 0], ["B", 1]]) {
@@ -584,7 +617,7 @@ function wireCompare(a, b) {
 }
 
 function watchlist() {
-  const W = watch(), h = `<h2 style="font-size:28px">Watchlist</h2>`;
+  const W = watch(), h = "";
   if (!W.length) return h + `<div class="empty"><p>No tokens yet. Open any token and choose “Add to watchlist”. The list is saved in this browser only.</p><a class="btn" href="#/">Browse launches</a></div>`;
   return h + (S.tokens ? "" : waiting()) + `<div class="list watch">${heads(["Token", "24h volume", "Holders", "24h change", ""])}${W.map(a => {
     const t = S.byAddr.get(low(a)), rm = `<button class="btn rm" data-act="unwatch" data-a="${a}" aria-label="Remove ${esc(t?.name || a)}">Remove</button>`;
@@ -663,7 +696,7 @@ function board() {
   const quotes = [...new Set([...Object.keys(PAIRS), ...(S.quotes?.keys() || [])])];
   const note = src === "live" ? `Live launches per module, read from <a href="${CONFIG.site}/explore" target="_blank" rel="noopener">hookit.fun/explore</a> at ${new Date(S.explore.at).toLocaleTimeString("en-GB")}.`
     : busy ? "Reading live counts from Hookit…" : "";
-  return `<div><h2 style="font-size:28px">Module board</h2><p class="muted">About to launch? Tick the modules you want and save the plan. ${note}</p></div>
+  return `${note ? `<p class="muted">${note}</p>` : ""}
   ${src !== "live" && !busy ? `<div class="err" role="alert"><b>${src === "hand" ? `Counts entered by hand on ${stamp(at)}` : "Hookit's module counts couldn't be read"}</b><p>Reason: ${esc(S.explore?.error || "not loaded")}.</p>
     <details id="paste"${src ? "" : " open"}><summary>${src ? "Change the counts" : "Enter the counts by hand"}</summary><div><label class="field" for="counts">Open <a href="${CONFIG.site}/explore" target="_blank" rel="noopener">hookit.fun/explore</a>, copy the module list and paste it here. Lines like “Anti-MEV 523” work too.<textarea id="counts"></textarea></label><div class="acts"><button class="btn main" data-act="counts">Use these counts</button>${src ? `<button class="btn" data-act="uncount">Clear counts</button>` : ""}<button class="btn" data-act="reexplore">Try reading them again</button></div></div></details></div>` : ""}
   <div class="board"><section aria-label="Modules">${[...mods].sort((a, b) => (b.n ?? -1) - (a.n ?? -1)).map((m, i) => `<label class="mod" for="m${i}"><input type="checkbox" id="m${i}" value="${esc(m.name)}" ${PLAN.mods.includes(m.name) ? "checked" : ""}><span><b>${esc(m.name)}</b><small>${esc(m.what)}</small><small>${esc(m.cat)}</small></span><span class="n">${m.n === null ? `<small>No count</small>` : `${nf(m.n)}<small>${src === "hand" ? "entered by hand" : "live launches"}</small>`}</span></label>`).join("")}</section>
@@ -697,8 +730,8 @@ async function copy(text, ok) {
 const cssColor = v => { const n = document.createElement("i"); n.style.color = `var(${v})`; document.body.append(n); const c = getComputedStyle(n).color; n.remove(); return c; };
 /* Shared card painter: a colored head, then label/value rows that wrap. */
 async function png(file, { title, sub, blotOf, rows, foot }) {
-  try { await document.fonts.load("700 40px 'Hanken Grotesk'"); } catch {}
-  const W = 1200, P = 64, F = "'Hanken Grotesk',Inter,system-ui,sans-serif", C = {}; for (const k of ["ink", "on-ink", "on-ink-2", "bg", "line", "text", "muted", "accent"]) C[k] = cssColor("--" + k);
+  try { await Promise.all(["600 28px 'Hanken Grotesk'", "400 50px 'Dela Gothic One'"].map(f => document.fonts.load(f))); } catch {}
+  const W = 1200, P = 64, F = "'Hanken Grotesk',Inter,system-ui,sans-serif", X = "'Dela Gothic One'," + F, C = {}; for (const k of ["coral", "rose", "ink", "line", "text", "muted"]) C[k] = cssColor("--" + k);
   const cv = document.createElement("canvas"), g = cv.getContext("2d");
   const wrap = (s, w) => { const out = []; for (const par of String(s).split("\n")) { let l = ""; for (let word of par.split(" ")) {
       const next = l ? l + " " + word : word;
@@ -707,24 +740,192 @@ async function png(file, { title, sub, blotOf, rows, foot }) {
       while (g.measureText(word).width > w) { let i = word.length; while (i > 1 && g.measureText(word.slice(0, i)).width > w) i--; out.push(word.slice(0, i)); word = word.slice(i); }
       l = word; } out.push(l); } return out; };
   const tx = P + (blotOf ? 150 : 0);
-  g.font = `800 56px ${F}`; const T = wrap(title, W - P - tx).slice(0, 3);
+  g.font = `400 50px ${X}`; const T = wrap(title, W - P - tx).slice(0, 3);
   g.font = `600 28px ${F}`; const R = rows.map(([k, v]) => [k, wrap(v, W - P * 2 - 270)]);
   g.font = `400 23px ${F}`; const O = wrap(foot, W - P * 2 - 180);
-  const top = 100 + T.length * 60 + 60, H = top + 24 + R.reduce((s, r) => s + 28 + r[1].length * 36, 0) + 44 + O.length * 32 + 32;
+  const top = 100 + T.length * 60 + 74, H = top + 24 + R.reduce((s, r) => s + 28 + r[1].length * 36, 0) + 44 + O.length * 32 + 32;
   cv.width = W * 2; cv.height = H * 2; g.scale(2, 2); g.textBaseline = "alphabetic";
-  g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.fillStyle = C.ink; g.fillRect(0, 0, W, top);
-  if (blotOf) { const b = blotPath(blotOf); g.save(); g.translate(P - 6, top / 2 - 62); g.scale(1.24, 1.24); g.fillStyle = b.color; g.fill(new Path2D(b.d)); for (const c of b.dots) { g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill(); } g.restore(); }
-  g.fillStyle = C["on-ink"]; g.font = `800 56px ${F}`; T.forEach((l, i) => g.fillText(l, tx, 100 + i * 60));
-  g.fillStyle = C["on-ink-2"]; g.font = `500 28px ${F}`; g.fillText(sub, tx, 100 + T.length * 60 - 8, W - P - tx);
+  g.fillStyle = C.ink; g.fillRect(0, 0, W, H);
+  const field = g.createLinearGradient(0, 0, W, top); field.addColorStop(0, C.coral); field.addColorStop(1, C.rose); g.fillStyle = field; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 26); g.bezierCurveTo(W * .8, top + 14, W * .68, top - 52, W * .46, top - 20); g.bezierCurveTo(W * .3, top + 6, W * .14, top - 34, 0, top - 8); g.fill();
+  if (blotOf) { const b = blotPath(blotOf); g.save(); g.translate(P - 6, top / 2 - 62); g.scale(1.24, 1.24); g.fillStyle = C.ink; g.fill(new Path2D(b.d)); for (const c of b.dots) { g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill(); } g.restore(); }
+  g.fillStyle = C.ink; g.font = `400 50px ${X}`; T.forEach((l, i) => g.fillText(l, tx, 100 + i * 60));
+  g.fillStyle = C.ink; g.font = `600 28px ${F}`; g.fillText(sub, tx, 100 + T.length * 60 - 8, W - P - tx);
   let y = top + 24;
   for (const [k, v] of R) { g.fillStyle = C.muted; g.font = `400 26px ${F}`; g.fillText(k, P, y + 38, 250); g.fillStyle = C.text; g.font = `600 28px ${F}`; v.forEach((l, i) => g.fillText(l, P + 270, y + 38 + i * 36)); y += 28 + v.length * 36; g.fillStyle = C.line; g.fillRect(P, y, W - P * 2, 1); }
   g.fillStyle = C.muted; g.font = `400 23px ${F}`; O.forEach((l, i) => g.fillText(l, P, y + 54 + i * 32));
-  g.fillStyle = C.accent; g.font = `800 30px ${F}`; g.textAlign = "right"; g.fillText(CONFIG.name, W - P, y + 54);
+  g.fillStyle = C.coral; g.font = `400 28px ${X}`; g.textAlign = "right"; g.fillText(CONFIG.name, W - P, y + 54);
   const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return toast("The image couldn't be made");
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.replace(/[^\w.-]+/g, "-"); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast("Image saved");
 }
 let toastT; function toast(s) { const n = $("#toast"); n.textContent = s; n.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => n.hidden = true, 2600); }
+
+/* ───────────── liquid ─────────────
+   Every drop is a real item. Its area follows its number; the sheen shows direction.
+   The canvas paints the ink, and ordinary links and buttons sit on top as the labels. */
+const Liquid = (() => {
+  const cv = $("#liquid"), stage = $("#stage"), pool = $("#pool"), MAX = 14;
+  const still = matchMedia("(prefers-reduced-motion:reduce)");
+  let items = [], drops = new Map(), size = "", gl = null, U = {}, raf = 0, last = 0, seen = true, W = 0, H = 0, D = 1, hot = null, off = [0, 0];
+  const frag = `precision highp float;
+  uniform float H,D,T,L; uniform vec3 ink,field; uniform vec4 B[${MAX}];
+  vec3 map(vec2 p){                          // x: distance, y: tone, z: how wide the rounded edge is
+    float d=L+sin(p.x*.011+T*.7)*9.+sin(p.x*.023-T*.5)*5.-p.y, tone=.5, w=54.;
+    for(int i=0;i<${MAX};i++){ vec4 b=B[i]; if(b.z<1.) continue; vec2 q=p-b.xy; float a=atan(q.y,q.x);
+      float e=length(q)-b.z*(1.+.016*sin(a*3.+T*1.1+float(i)*2.)+.012*sin(a*2.-T*.8+float(i)));
+      float h=clamp(.5+.5*(d-e)/16.,0.,1.); d=mix(d,e,h)-16.*h*(1.-h); tone=mix(tone,b.w,h); w=mix(w,b.z*.96,h); }
+    return vec3(d,tone,w); }
+  void main(){
+    vec2 p=vec2(gl_FragCoord.x,H*D-gl_FragCoord.y)/D; vec3 m=map(p); float d=m.x;
+    float sh=smoothstep(26.,-16.,map(p-vec2(8.,20.)).x)*.3;
+    vec3 under=vec3(.42,.03,.12)*sh; float ua=sh;
+    if(d>1.5){ gl_FragColor=vec4(under,ua); return; }
+    vec2 g=vec2(map(p+vec2(1.,0.)).x-d,map(p+vec2(0.,1.)).x-d); float gl=length(g), crease=smoothstep(.75,.95,gl); g/=max(gl,1.);
+    float t=clamp(-d/m.z,0.,1.), u=1.-t, z=sqrt(max(1.-u*u,.0005));
+    vec3 n=normalize(vec3(g*u,z)); float rim=pow(1.-n.z,1.5);
+    float ph=n.x*1.7-n.y*1.3+t*2.4+sin(p.x*.013+p.y*.017+T*.35)*.7;
+    vec3 film=.5+.5*cos(6.283*(ph*.42+vec3(0.,.33,.62)));
+    vec3 up=mix(vec3(.2,.95,.62),vec3(1.,.9,.45),film.x), dn=mix(vec3(1.,.28,.55),vec3(.55,.42,1.),film.y);
+    vec3 sheen=mix(film*vec3(1.,.75,1.), m.y>.5?up:dn, abs(m.y-.5)*1.7);
+    vec3 c=ink+sheen*rim*(.35+.75*smoothstep(-.2,.9,-n.y-n.x*.5));
+    c+=field*rim*max(n.y,0.)*.75;                                  // the colored field bouncing off the underside
+    float s=dot(n,normalize(vec3(-.52,-.66,.54)));
+    c+=vec3(1.,.97,.95)*smoothstep(.955,.985,s)*.95*crease+vec3(1.,.85,.85)*smoothstep(.72,1.,s)*.22;
+    c+=vec3(1.)*smoothstep(.985,.995,dot(n,normalize(vec3(.62,.5,.6))))*.4*crease;
+    float a=smoothstep(.8,-.8,d); gl_FragColor=vec4(mix(under,c,a),mix(ua,1.,a));
+  }`;
+  function start() {
+    gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return false;
+    const pr = gl.createProgram();
+    for (const [k, src] of [[gl.VERTEX_SHADER, "attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}"], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; return false; }
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const v = gl.getAttribLocation(pr, "v"); gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
+    for (const k of ["H", "D", "T", "L", "ink", "field", "B"]) U[k] = gl.getUniformLocation(pr, k);
+    const rgb = k => cssColor(k).match(/[\d.]+/g).slice(0, 3).map(x => x / 255);
+    gl.uniform3fv(U.ink, rgb("--ink")); gl.uniform3fv(U.field, rgb("--coral"));
+    return true;
+  }
+  /* Sizes by area, then pushes drops apart until none overlap. */
+  function arrange() {
+    const w = pool.clientWidth, h = pool.clientHeight, n = items.length; if (!w || !n) return;
+    const top = Math.max(...items.map(i => i.value)), floor = Math.min(w < 480 ? 27 : 34, Math.sqrt(w * h / n) * .4);
+    let k = Math.min(Math.min(w, h) * .46, Math.sqrt(w * h * .56 / (Math.PI * items.reduce((s, i) => s + i.value / top, 0))));
+    for (let pass = 0; pass < 14; pass++, k *= .94) {
+      const P = items.map((it, i) => { const a = i * 2.4, q = Math.sqrt(i / n) * .42; return { r: Math.max(floor, k * Math.sqrt(it.value / top)), x: w / 2 + Math.cos(a) * w * q, y: h / 2 + Math.sin(a) * h * q }; });
+      let worst = 0;
+      for (let s = 0; s < 260; s++) {
+        worst = 0;
+        for (const p of P) { p.x += (w / 2 - p.x) * .004; p.y += (h / 2 - p.y) * .004; }
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          const a = P[i], b = P[j], dx = b.x - a.x || .1, dy = b.y - a.y || .1, l = Math.hypot(dx, dy), o = a.r + b.r + 7 - l;
+          if (o > 0) { const m = a.r + b.r; a.x -= dx / l * o * b.r / m; a.y -= dy / l * o * b.r / m; b.x += dx / l * o * a.r / m; b.y += dy / l * o * a.r / m; worst = Math.max(worst, o); }
+        }
+        for (const p of P) { p.x = Math.min(w - p.r - 4, Math.max(p.r + 4, p.x)); p.y = Math.min(h - p.r - 4, Math.max(p.r + 4, p.y)); }
+      }
+      if (worst < 5 || pass === 13) { items.forEach((it, i) => Object.assign(drops.get(it.id), { tx: P[i].x, ty: P[i].y, tr: P[i].r })); break; }
+    }
+    for (const it of items) {
+      const d = drops.get(it.id), e = d.el, r = d.tr;
+      if (d.r === undefined) { d.x = d.tx; d.y = still.matches ? d.ty : h + 90; d.r = still.matches ? r : r * .3; }
+      e.style.width = e.style.height = r * 2 + "px"; const word = Math.max(3, ...it.label.split(/\s+/).map(x => x.length));   // the longest word has to fit across
+      e.style.fontSize = Math.max(10.5, Math.min(34, r * .33, r * 1.62 / (word * .6))).toFixed(1) + "px"; e.classList.toggle("s", r < (it.label.includes(" ") ? 52 : 38));
+    }
+  }
+  function set(list, cap) {
+    list = list.filter(i => i.value > 0).sort((a, b) => b.value - a.value).slice(0, innerWidth < 620 ? 9 : MAX);
+    $("#cap").textContent = list.length ? cap : "";
+    stage.classList.toggle("none", !list.length);
+    const keep = new Set(list.map(i => i.id));
+    for (const [id, d] of drops) if (!keep.has(id)) { d.el.remove(); drops.delete(id); }
+    for (const it of list) {
+      let d = drops.get(it.id);
+      if (!d) {
+        const el = document.createElement(it.href ? "a" : it.press !== undefined ? "button" : "div"); el.className = "drop"; if (el.tagName === "DIV") el.style.cursor = "default";
+        el.append(document.createElement("b"), document.createElement("span"));
+        el.onpointerenter = el.onfocus = () => hot = it.id; el.onpointerleave = el.onblur = () => hot = null;
+        pool.append(el); drops.set(it.id, d = { el, ph: drops.size * 1.7, heat: 0 });
+      }
+      if (it.href) d.el.href = it.href;
+      if (it.press !== undefined) { d.el.dataset.mod = it.id; d.el.setAttribute("aria-pressed", it.press); }
+      d.el.firstChild.textContent = it.label; d.el.lastChild.textContent = it.sub; d.el.title = `${it.label}: ${it.sub}`; d.tone = it.tone;
+    }
+    items = list; measure(true); wake();
+  }
+  function measure(force) {
+    const s = stage.getBoundingClientRect(), p = pool.getBoundingClientRect(), now = [s.width, s.height, p.width, p.height].map(Math.round).join();
+    off = [p.left - s.left, p.top - s.top];
+    if (now === size && !force) return; size = now;
+    W = s.width; H = s.height; D = Math.min(devicePixelRatio || 1, W > 900 ? 1.5 : 2);
+    if (gl) { const cw = Math.round(W * D), ch = Math.round(H * D); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } gl.viewport(0, 0, cw, ch); }
+    arrange();
+  }
+  function draw(ms) {
+    raf = 0; const calm = still.matches;
+    if (!calm && ms - last < 30) return wake();
+    const T = calm ? 2 : ms / 1000, f = calm ? 1 : Math.min(1, (ms - last) / 260); last = ms;
+    const B = new Float32Array(MAX * 4);
+    items.forEach((it, i) => {
+      const d = drops.get(it.id); if (d.tr === undefined) return;
+      d.heat += ((hot === it.id ? 1 : 0) - d.heat) * f; d.x += (d.tx - d.x) * f * .7; d.y += (d.ty - d.y) * f * .7; d.r += (d.tr - d.r) * f * .7;
+      const x = d.x + (calm ? 0 : Math.sin(T * .6 + d.ph) * 4), y = d.y + (calm ? 0 : Math.cos(T * .5 + d.ph * 1.3) * 5), r = d.r * (1 + d.heat * .06);
+      d.el.style.transform = `translate(${(x - d.tr).toFixed(1)}px,${(y - d.tr).toFixed(1)}px) scale(${(r / d.tr).toFixed(3)})`;
+      B.set([x + off[0], y + off[1], r, d.tone > 0 ? 1 : d.tone < 0 ? 0 : .5], i * 4);
+    });
+    if (gl) { gl.uniform1f(U.H, H); gl.uniform1f(U.D, D); gl.uniform1f(U.T, T % 6283); gl.uniform1f(U.L, H - 58); gl.uniform4fv(U.B, B); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    if (!calm) wake();
+  }
+  const wake = () => { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(draw); };
+  if (!start()) stage.classList.add("flat");
+  cv.addEventListener("webglcontextlost", () => { gl = null; stage.classList.add("flat"); });
+  new ResizeObserver(() => { measure(); wake(); }).observe(stage);
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; wake(); }).observe(stage);
+  document.addEventListener("visibilitychange", wake);
+  still.addEventListener("change", wake);
+  return { set };
+})();
+const toneOf = v => v === null || Math.abs(v) < .005 ? 0 : v;
+const volDrops = T => T.filter(t => t.vol > 0).map(t => ({ id: t.key, label: t.symbol, sub: volText(t), value: t.vol, tone: toneOf(t.ch["24h"]), href: "#/token/" + t.address }));
+const SHEEN = " Green sheen is up over 24h, pink is down.";
+
+/* The top of each page: words on the colored field, and that page's own numbers as drops. */
+function drawLead(p, a, b) {
+  const st = $("#stage"), T = S.tokens; let h = "", list = [], cap = "", home = !p;
+  const t = p === "token" && T && S.byAddr.get(low(a));
+  if (t) {
+    const w = watching(t.address);
+    h = `<div><h1${t.name.length > 14 ? ' style="font-size:clamp(30px,4vw,52px)"' : ""}><bdi>${esc(t.name)}</bdi></h1><p style="margin-top:8px"><bdi>${esc(t.symbol)}</bdi>, paired with ${esc(pairOf(t))}</p></div>
+      <div class="price">${t.price === null ? "<span>No price yet</span>" : `<b>${esc(usd(t.priceUsd) ?? priceText(t))}</b><span>${t.priceUsd !== null ? esc(priceText(t)) : "No dollar price"}</span>`}</div>
+      <div class="acts"><a class="btn main" href="${CONFIG.site}/token/${t.address}" target="_blank" rel="noopener">Open on Hookit</a><button class="btn" data-act="watch" data-a="${t.address}" aria-pressed="${w}">${w ? "Remove from watchlist" : "Add to watchlist"}</button><button class="btn" data-act="copy" data-a="${t.address}">Copy details</button><button class="btn" data-act="png" data-a="${t.address}">Download PNG</button><a class="btn" href="#/compare/${t.address}">Compare</a></div>`;
+    list = [{ id: "buys", label: int(t.buys), sub: "buys", value: t.buys || 0, tone: 1 }, { id: "sells", label: int(t.sells), sub: "sells", value: t.sells || 0, tone: -1 }];
+    cap = "Drop size shows buys against sells over 24h.";
+  } else if (p === "compare") {
+    h = `<h1>Side by side</h1><p>Pick two tokens. The higher 24h volume, holder count and trade count get highlighted.</p>`;
+    list = volDrops([a, b].filter(Boolean).map(x => S.byAddr.get(low(x))).filter((x, i, l) => x && l.indexOf(x) === i)); cap = "Drop size shows 24h volume." + SHEEN;
+  } else if (p === "watchlist") {
+    h = `<h1>Your watchlist</h1><p>Saved in this browser only.</p>`;
+    list = volDrops(watch().map(x => S.byAddr.get(low(x))).filter(Boolean)); cap = "Drop size shows 24h volume." + SHEEN;
+  } else if (p === "modules") {
+    const B = boardMods();
+    h = `<h1>Plan your launch</h1><p>These are the hook modules people launch with. Tap a drop or tick the list to add one to your plan.</p>`;
+    list = B.mods.filter(m => m.n > 0).map(m => ({ id: m.name, label: m.name, sub: nf(m.n) + (B.src === "hand" ? " by hand" : " live"), value: m.n, tone: PLAN.mods.includes(m.name) ? 1 : 0, press: PLAN.mods.includes(m.name) }));
+    cap = `Drop size shows how many ${B.src === "hand" ? "launches use a module, entered by hand" : "live launches use a module"}. The smallest are drawn larger to stay readable. Green sheen is in your plan.`;
+  } else if (home) {
+    h = `<h1>Fresh ink on Hookit</h1><p>Every token launched on Hookit, with live volume, holders and hook modules.</p><div id="slot"></div><div class="totals" id="totals"></div>`;
+    list = volDrops(T || []); cap = "The most traded tokens. Drop size shows 24h volume." + SHEEN;
+  } else h = `<h1>${p === "search" ? "Search" : "Token"}</h1>`;
+  const form = $("#find"), typing = form.contains(document.activeElement);
+  if (!(home && typing && $("#slot")?.contains(form))) {   // never pull the search box away from someone typing
+    if (home) $("#bar").after(form); $("#lead").innerHTML = h;
+    if (home) $("#slot").replaceWith(form); else $(".logo").after(form);
+    if (typing) $("#q").focus();
+  }
+  st.className = "stage" + (home ? " home" : " calm") + (st.classList.contains("flat") ? " flat" : "");
+  $("#q").placeholder = home ? "Address, name or ticker" : "Search tokens";
+  drawTotals(); Liquid.set(list, cap);
+}
 
 /* ───────────── routing and events ───────────── */
 const hash = () => location.hash.replace(/^#\/?/, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return s; } });
@@ -733,7 +934,7 @@ function paint() {
   V.innerHTML = p === "token" ? details(a || "") : p === "search" ? results(a || "") : p === "compare" ? compare(clean(a), clean(b)) : p === "watchlist" ? watchlist() : p === "modules" ? board() : home();
   if (p === "compare") wireCompare(clean(a), clean(b));
   if (p === "modules") drawPicked();
-  $("#headline").hidden = !!p; $("#totals").hidden = !!p;
+  drawLead(p, clean(a), clean(b));
   const t = p === "token" && S.byAddr.get(low(a));
   document.title = (t ? t.name + " · " : p === "compare" ? "Compare · " : p === "watchlist" ? "Watchlist · " : p === "modules" ? "Module board · " : "") + CONFIG.name;
   const cur = ["compare", "watchlist", "modules"].includes(p) ? "#/" + p : "#/";
@@ -754,9 +955,14 @@ addEventListener("hashchange", route);
 V.addEventListener("input", e => { const k = e.target.dataset.plan; if (k) { PLAN[k] = e.target.value; store.set("plan", PLAN); } });
 V.addEventListener("change", e => {
   if (e.target.type !== "checkbox") return;
-  PLAN.mods = PLAN.mods.filter(x => x !== e.target.value); if (e.target.checked) PLAN.mods.push(e.target.value);
-  store.set("plan", PLAN); drawPicked();
+  tick(e.target.value, e.target.checked);
 });
+function tick(name, on) {
+  PLAN.mods = PLAN.mods.filter(x => x !== name); if (on) PLAN.mods.push(name);
+  store.set("plan", PLAN); drawPicked(); drawLead("modules");
+  V.querySelectorAll(".mod input").forEach(x => { if (x.value === name) x.checked = on; });
+}
+$("#pool").addEventListener("click", e => { const m = e.target.closest("[data-mod]")?.dataset.mod; if (m) tick(m, !PLAN.mods.includes(m)); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act],[data-pair],[data-more]"); if (!b) return;
   const { act, a, pair, more } = b.dataset, t = a && S.byAddr.get(low(a));
