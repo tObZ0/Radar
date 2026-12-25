@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inker</title>
+<meta name="description" content="Live launch details for tokens launched on Hookit, the Uniswap v4 launchpad on Ink.">
+<script>
+/* ───────────── EDIT ME: name, ticker, contract address ───────────── */
+const CONFIG = {
+  name: "Inker",
+  ticker: "$INKER",
+  ca: "",                              // paste the contract address here after launch
+  launchUrl: "https://www.hookit.fun/launch",
+  site: "https://www.hookit.fun",      // used for links to token pages
+  api: "https://www.hookit.fun",       // where data is read from
+  refreshSeconds: 60
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+/* ───────────── EDIT ME: colors ─────────────
+   light-dark(light theme, dark theme). The PNG exports use these too. */
+:root{
+  color-scheme:light dark;
+  --ink:    light-dark(#1c1440,#1b1438);   /* top band */
+  --on-ink: #ffffff;
+  --on-ink-2:#c3bbe6;                      /* quieter text on the band */
+  --bg:     light-dark(#ffffff,#110d20);
+  --panel:  light-dark(#f3f1fa,#1d1832);   /* filled areas */
+  --line:   light-dark(#dfdaee,#332c50);
+  --text:   light-dark(#1c1440,#f2effc);
+  --muted:  light-dark(#635b85,#aaa2cb);
+  --accent: light-dark(#d93a1e,#ff7657);   /* actions, highlights */
+  --on-accent:light-dark(#ffffff,#240a04);
+  --win:    light-dark(#ffe3da,#4a2219);   /* the higher side in Compare */
+  --up:     light-dark(#0b7a55,#4fd1a0);
+  --down:   light-dark(#bf2347,#ff7f9b);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--text);font:16px/1.5 "Hanken Grotesk",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+ul{list-style:none}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+.wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+.muted{color:var(--muted)}.small{font-size:14px}
+.up{color:var(--up)}.down{color:var(--down)}
+.addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* top band */
+.top{background:var(--ink);color:var(--on-ink)}
+.bar{display:flex;align-items:center;gap:8px 24px;padding-block:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.02em;text-decoration:none}
+.logo svg{width:24px;height:28px}
+nav{display:flex;gap:4px;margin-inline-start:auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;color:var(--on-ink-2)}
+nav a:hover{color:var(--on-ink)}
+nav a[aria-current]{background:var(--on-ink);color:#1c1440}
+.hero{padding-block:22px 26px;display:grid;gap:18px}
+.find{position:relative;display:flex;gap:8px;max-width:760px}
+.find input{flex:1;height:54px;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#1c1440;font-size:17px}
+.find input::placeholder{color:#6d6591}
+.find .btn{height:54px;padding-inline:24px}
+.totals{display:flex;flex-wrap:wrap;gap:6px 36px;color:var(--on-ink-2);font-size:15px}
+.totals b{color:var(--on-ink);font-weight:700}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px;color:var(--muted);padding-block:10px 0}
+.status button{margin-inline-start:auto}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.main:hover{filter:brightness(1.07)}
+.btn.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+.link{border:0;background:none;padding:0 4px;min-height:44px;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:-3px;scrollbar-width:thin}
+.chips .btn{flex:none;border-radius:99px}
+.chips .btn span{font-weight:500;opacity:.7}
+.field{display:grid;gap:6px;font-weight:600;font-size:15px}
+.field input,.field select,.field textarea{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;font-size:16px}
+.field textarea{min-height:110px;resize:vertical}
+
+/* suggestions */
+.pick{position:relative}
+.drop{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 6px);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0a052559;overflow:auto;max-height:min(420px,60vh)}
+.drop button{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 14px;border:0;background:none;text-align:start;cursor:pointer}
+.drop button:hover,.drop button.at{background:var(--panel)}
+.drop p{padding:14px}
+
+/* messages */
+.err{background:var(--win);border-radius:12px;padding:16px 18px;margin-top:18px;display:grid;gap:6px}
+.err .btn{justify-self:start;margin-top:4px}
+.empty{background:var(--panel);border-radius:14px;padding:32px 24px;display:grid;gap:10px;justify-items:start}
+main{flex:1;padding-block:14px 64px;display:grid;gap:28px;align-content:start}
+
+/* lists */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:36px 44px;align-items:start}
+.list h2{margin-bottom:10px}
+.head,.row{display:grid;gap:12px;align-items:center;grid-template-columns:minmax(0,1fr) 72px 92px 72px;text-align:end}
+.head{color:var(--muted);font-size:14px;padding:0 8px 8px;border-bottom:1px solid var(--line)}
+.head>:first-child,.row>:first-child{text-align:start}
+.row{min-height:64px;padding:8px;border-bottom:1px solid var(--line);text-decoration:none;font-size:15px}
+a.row:hover{background:var(--panel)}
+.tok{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center}
+.blot{width:36px;height:36px;display:block}
+.tok b,.tok span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tok b{font-weight:600}
+.tok span{color:var(--muted);font-size:14px}
+.row .strong{font-weight:700}
+.more{margin-top:10px}
+.watch .head,.watch .row{grid-template-columns:minmax(0,1fr) 110px 90px 90px 96px}
+.watch .row>a{text-decoration:none}
+
+/* token page */
+.tophead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center}
+.tophead .blot{width:88px;height:88px}
+.tophead h1{overflow-wrap:anywhere}
+.price{text-align:end}.price b{display:block;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.changes{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-radius:14px}
+.changes div{padding:16px 20px}
+.changes div+div{border-inline-start:1px solid var(--line)}
+.changes b{display:block;font-size:22px;line-height:1.25}
+.facts{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px 48px}
+dl.kv>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+dl.kv dt{color:var(--muted)}
+dl.kv dd{font-weight:600}
+.big{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:16px}
+.big b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.flow{margin-top:26px}
+.meter{height:20px;border-radius:99px;overflow:hidden;display:flex;gap:3px;margin:10px 0 8px;background:var(--panel)}
+.meter i{display:block;background:var(--up)}.meter i+i{background:var(--down);flex:1}
+.ends{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags li{background:var(--panel);border-radius:8px;padding:6px 12px;font-weight:600;font-size:15px}
+.mods{margin-top:28px;display:grid;gap:12px}
+
+/* compare */
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.cmp col:first-child{width:22%}
+.cmp tbody th{font-weight:500;color:var(--muted)}
+.cmp td{font-weight:600}
+.cmp td.win{background:var(--win);font-weight:800}
+.cmp td.win small{display:block;font-weight:600;font-size:13px}
+.cmp thead th{font-size:18px}
+
+/* modules */
+.board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 48px;align-items:start}
+.mod{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.mod:hover{background:var(--panel)}
+.mod input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--accent)}
+.mod b,.mod small{display:block}
+.mod small{color:var(--muted);font-size:14px}
+.mod .n{text-align:end;font-weight:700}
+.mod .n small{font-weight:500}
+.plan{background:var(--panel);border-radius:16px;padding:22px;display:grid;gap:16px;position:sticky;top:16px}
+.plan .field input,.plan .field select,.plan .field textarea{border-color:transparent}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--accent)}
+details>div{display:grid;gap:12px;padding-bottom:12px}
+
+/* footer */
+footer{background:var(--ink);color:var(--on-ink)}
+.coin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:20px 36px;align-items:center;padding-block:28px}
+.coin h2{font-size:24px}
+.coin p{color:var(--on-ink-2)}
+.ca{display:flex;align-items:center;gap:12px;min-height:54px;border:1.5px dashed var(--on-ink-2);border-radius:12px;padding:6px 16px}
+.ca b{flex:none}
+.ca .link{margin-inline-start:auto;color:var(--on-ink)}
+.fine{padding-block:0 26px;color:var(--on-ink-2);font-size:14px}
+.toast{position:fixed;z-index:50;inset-inline:0;bottom:24px;margin:auto;width:fit-content;max-width:90vw;background:var(--text);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px #0006}
+
+@media(max-width:860px){
+  .facts,.board{grid-template-columns:minmax(0,1fr)}
+  .coin{grid-template-columns:minmax(0,1fr)}.coin .btn{justify-self:start}
+  .plan{position:static}
+}
+@media(max-width:620px){
+  .bar{padding-block:12px 8px}
+  nav{gap:2px;margin:0 -20px;padding-inline:12px;width:calc(100% + 40px)}
+  nav a{padding:0 8px;font-size:14px}
+  .status i{display:none}
+  .found .tok span span{white-space:normal}
+  .hero{padding-block:14px 22px}
+  .find .btn{padding-inline:16px}
+  .tophead{grid-template-columns:auto minmax(0,1fr)}.tophead .blot{width:60px;height:60px}
+  .price{grid-column:1/-1;text-align:start}
+  .changes{grid-template-columns:1fr 1fr}
+  .changes div:nth-child(3){border-inline-start:0}
+  .changes div:nth-child(n+3){border-top:1px solid var(--line)}
+  dl.kv>div{grid-template-columns:104px minmax(0,1fr)}
+  .head,.row{grid-template-columns:minmax(0,1fr) 62px 78px;gap:10px}
+  .head>:nth-child(4),.row>:nth-child(4){display:none}
+  .watch .head{display:none}
+  .watch .row{grid-template-columns:1fr 1fr 1fr;padding-block:14px;text-align:start}
+  .watch .row>.tok{grid-column:1/3}
+  .watch .row>:nth-child(4){display:block}
+  .watch .row>.rm{grid-column:3;grid-row:1;justify-self:end}
+  .watch .row [data-l]::before{content:attr(data-l);display:block;color:var(--muted);font-size:13px;font-weight:500}
+  .pickers{gap:10px}
+  .cmp th,.cmp td{padding:11px 8px;font-size:15px}
+  .cmp col:first-child{width:27%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="logo" href="#/"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 0C15 6 23 11 23 18a11 10 0 0 1-22 0C1 11 9 6 12 0Z" fill="#ff7657"/><path d="M6 17.5a6 6 0 0 0 5 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span data-name>Inker</span></a>
+      <nav aria-label="Main" id="nav"><a href="#/">Launches</a><a href="#/compare">Compare</a><a href="#/watchlist">Watchlist</a><a href="#/modules">Module board</a></nav>
+    </div>
+    <div class="hero">
+      <h1 id="headline">Live launches on Hookit</h1>
+      <form class="find pick" id="find" role="search">
+        <label class="sr" for="q">Search by contract address, name or ticker</label>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Address, name or ticker">
+        <button class="btn main">Find</button>
+      </form>
+      <div class="totals" id="totals"></div>
+    </div>
+  </div>
+</header>
+<div class="wrap status" id="status" role="status"></div>
+<div class="wrap" id="errors"></div>
+<main class="wrap" id="view"></main>
+<footer>
+  <div class="wrap coin">
+    <div><h2 data-ticker>$INKER</h2><p><span data-name>Inker</span> is meant to launch on Hookit, paired with ETH.</p></div>
+    <div class="ca" id="ca"><b>CA</b></div>
+    <a class="btn main" id="launch" target="_blank" rel="noopener">Launch on Hookit</a>
+  </div>
+  <p class="wrap fine">Read-only. <span data-name>Inker</span> never connects to a wallet and never asks for a seed phrase or private key. Data comes from hookit.fun. Not financial advice.</p>
+</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("inker." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("inker." + k, JSON.stringify(v)); return true; } catch { toast("This browser is blocking storage, so it can't be saved"); return false; } }
+};
+const ZERO = "0x0000000000000000000000000000000000000000";
+const PAIRS = {
+  [ZERO]: "ETH",
+  "0xcf010ba185fd6ee6027b141e2c32614d673f8258": "HKT",
+  "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98": "kBTC",
+  "0x0200c29006150606b650577bbe7b6248f58470c1": "USD₮0",
+  "0xa8ddb5cd96b5222afe198316e9a57caa642850d5": "wNVDAx",
+  "0xe281d78b5962d8c8f4fa42a7a7f5f6295d43bdbc": "hZECx1L"
+};
+const PAIR_FULL = { wNVDAx: "wNVDAx (wrapped NVIDIA)", hZECx1L: "hZECx1L (hookit ZEC 1x Long)" };
+const isAddr = s => /^0x[0-9a-f]{40}$/i.test(s);
+const short = a => a.slice(0, 6) + "…" + a.slice(-4);
+
+/* ───────────── data ───────────── */
+const S = { tokens: null, byAddr: new Map(), quotes: null, ethUsd: null, at: 0, errors: {}, loading: false, explore: null, pair: "all", showNew: 20, showVol: 20 };
+
+const HTTP = location.protocol.startsWith("http");
+class Blocked extends Error {}
+async function grab(url, as) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    let r;
+    try { r = await fetch(url, { signal: ctl.signal }); }
+    catch { throw new Blocked(ctl.signal.aborted ? "no answer after 30 seconds" : navigator.onLine === false ? "this device is offline" : "the browser blocked the request, or hookit.fun could not be reached"); }
+    if (!r.ok) { let why; try { why = (await r.json()).error; } catch {} throw Error(why || `hookit.fun answered with error ${r.status}`); }
+    try { return as === "text" ? await r.text() : await r.json(); } catch { throw Error("the reply could not be read"); }
+  } finally { clearTimeout(timer); }
+}
+/* Uses the helper (api/hookit.mjs) when the page is served with it, otherwise asks hookit.fun directly. */
+let helper = HTTP;
+async function relay(what, path, as = "json", token = "") {
+  if (helper) {
+    let r = null;
+    try { r = await fetch(`api/hookit?what=${what}${token && "&token=" + token}`); } catch {}
+    if (r?.headers.get("x-inker")) {
+      if (r.ok) { try { return as === "text" ? await r.text() : await r.json(); } catch { throw Error("the reply could not be read"); } }
+      throw Error((await r.json().catch(() => ({}))).error || `error ${r.status}`);
+    }
+    if (r) helper = false;               // a plain host without the helper
+  }
+  return grab(CONFIG.api + path, as);
+}
+
+const num = v => { if (v === null || v === undefined || v === "" || typeof v === "boolean") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const low = a => String(a ?? "").toLowerCase();
+
+/* Launch settings are packed into one big number, hookModules. These bits were checked against
+   Hookit's own per-token flags; Anti-MEV and plug-in modules can't be fully read from it. */
+const BITS = [[0, "Anti-Snipe"], [1, "Backed Floor"], [2, "Anti-MEV"], [3, "Max Tx"], [4, "Hook → Creator"], [5, "Dynamic Fees"], [6, "Buyback Vesting"], [111, "Auto-Burn"], [112, "Deepen LPs"], [145, "Holder Airdrop"], [162, "Creator → Hook"]];
+function readBits(raw) {
+  if (raw === null || raw === undefined) return null;
+  let w; try { w = BigInt(raw); } catch { return null; }
+  const on = b => (w >> BigInt(b)) & 1n, out = BITS.filter(([b]) => on(b)).map(x => x[1]);
+  const fee = Number((w >> 7n) & 0xffffn);
+  if (fee && !on(5)) out.push(`Fixed Fees (${fee / 100}%)`);
+  return out;
+}
+const FLAGS = { antiSnipe: "Anti-Snipe", antiMev: "Anti-MEV", maxTx: "Max Tx", backedFloor: "Backed Floor", dynamicFees: "Dynamic Fees", buybackVesting: "Buyback Vesting", autoBurn: "Auto-Burn", deepenLps: "Deepen LPs", holderAirdrop: "Holder Airdrop", hookToCreator: "Hook → Creator", creatorShareToHook: "Creator → Hook", customHook: "Custom hook" };
+const PLUGS = { floorLoans: "Loan", evolve: "Evolve", evolveDao: "DAO", bossRaid: "Boss Raid", koth: "King of the Hill", athBreaker: "ATH Breaker", velocityFee: "Velocity Fee", quotronsBuilder: "Quotrons Builder" };
+function readFlags(p) {
+  if (!p?.hooks) return null;
+  const out = Object.keys(FLAGS).filter(k => p.hooks[k] === true).map(k => FLAGS[k]);
+  for (const k in PLUGS) if (p[k] === true) out.push(PLUGS[k]);
+  if (p.gatedBuy === true) out.push(p.gatedBuyAgentsOnly ? "AI agent only" : "Gated Buy");
+  if (p.hookTaxBps > 0 && !p.hooks.dynamicFees) out.push(`Fixed Fees (${p.hookTaxBps / 100}%)`);
+  return out;
+}
+
+/* One token from the indexer → the fields Inker shows. Missing values stay null. */
+function adapt(t) {
+  const buys = num(t.buyCount24h), sells = num(t.sellCount24h), n = buys !== null && sells !== null ? buys + sells : null;
+  const quote = low(t.quote);
+  return {
+    address: t.address, key: low(t.address), name: String(t.name || "Unnamed"), symbol: String(t.symbol || "?"),
+    quote, quoteRaw: t.quote, qdec: num(t.quoteDecimals),
+    pairs: Array.isArray(t.markets) && t.markets.length > 1 ? t.markets.map(m => m.quote) : [t.quote],
+    launched: num(t.launchedAt) ? num(t.launchedAt) * 1000 : null,
+    price: num(t.price), rawVol: num(t.volume24h), trades: num(t.trades24h), holders: num(t.holdersIndexed),
+    buys, sells, buyPct: n ? buys / n * 100 : null,
+    ch: { "5m": num(t.change5m), "1h": num(t.change1h), "6h": num(t.change6h), "24h": num(t.change24h) },
+    modules: readBits(t.hookModules)
+  };
+}
+function price() {                       // needs quotes + ETH price, so runs after every load
+  for (const t of S.tokens || []) {
+    const q = S.quotes?.get(t.quote), dec = t.quote === ZERO ? 18 : q?.decimals ?? t.qdec;
+    t.usd = t.quote === ZERO ? S.ethUsd : q?.usd ?? null;
+    t.volQ = t.rawVol === null || dec === null ? null : t.rawVol / 10 ** dec;
+    t.vol = t.volQ === null ? null : t.volQ === 0 ? 0 : t.usd === null ? null : t.volQ * t.usd;
+    t.priceUsd = t.price === null || t.usd === null ? null : t.price * t.usd;
+  }
+}
+
+async function load() {
+  if (S.loading) return;
+  S.loading = true; drawStatus();
+  const [tok, quo, sta] = await Promise.allSettled([
+    grab(CONFIG.api + "/api/indexer/v1/tokens"), relay("quotes", "/api/launch-quotes"), relay("stats", "/api/protocol-stats")]);
+  const E = S.errors = {};
+  if (tok.status === "fulfilled" && Array.isArray(tok.value?.tokens)) {
+    S.tokens = tok.value.tokens.filter(t => isAddr(t?.address)).map(adapt);
+    S.byAddr = new Map(S.tokens.map(t => [t.key, t]));
+    S.at = Date.now();
+  } else E.tokens = tok.reason?.message || "the reply was not in the expected format";
+  // Prices are never carried over from an earlier load: a stale price would be a wrong dollar figure.
+  S.quotes = null; S.ethUsd = null;
+  if (quo.status === "fulfilled" && Array.isArray(quo.value?.quotes))
+    S.quotes = new Map(quo.value.quotes.map(q => [low(q.address), { address: q.address, decimals: num(q.decimals), usd: num(q.usd) > 0 ? num(q.usd) : null }]));
+  else E.quotes = quo.reason?.message || "the reply was not in the expected format";
+  const eth = sta.status === "fulfilled" ? num(sta.value?.ethUsd) : null;
+  if (eth > 0) S.ethUsd = eth; else E.eth = sta.reason?.message || "no ETH price in the reply";
+  price();
+  S.loading = false;
+  drawStatus(); drawTotals(); refreshView();
+}
+
+/* ───────────── formatting ───────────── */
+const nf = (n, o) => new Intl.NumberFormat("en-US", o).format(n);
+const NONE = "Not reported";
+const int = n => n === null ? NONE : nf(n);
+function dec(n) {                        // 4 significant digits, never scientific notation
+  if (n === 0) return "0";
+  const a = Math.abs(n);
+  if (a >= 1000) return nf(n, { maximumFractionDigits: 0 });
+  return nf(n, { maximumFractionDigits: a >= 1 ? 2 : Math.min(20, 3 - Math.floor(Math.log10(a))) });
+}
+const usd = n => n === null ? null : n === 0 ? "$0" : n < 0.01 ? "$" + dec(n) : n >= 1e6 ? "$" + nf(n, { notation: "compact", maximumFractionDigits: 2 }) : "$" + nf(n, { minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 });
+const label = q => PAIRS[low(q)] || null;
+const pairOf = t => t.pairs.map(q => label(q) || short(q)).join(" + ");
+const pairFull = t => t.pairs.map(q => PAIR_FULL[label(q)] || label(q) || q).join(" + ");
+const unit = t => label(t.quote) || short(t.quoteRaw);
+const volText = t => usd(t.vol) ?? (t.volQ === null ? NONE : `${dec(t.volQ)} ${unit(t)}`);
+const volLong = t => t.vol !== null ? usd(t.vol) : t.volQ === null ? NONE : `No dollar price for this pair (${dec(t.volQ)} ${unit(t)})`;
+const pct = v => { if (v === null) return null; const r = Math.abs(v) < 0.005 ? 0 : v; return (r > 0 ? "+" : r < 0 ? "−" : "") + nf(Math.abs(r), { minimumFractionDigits: Math.abs(r) < 1000 ? 2 : 0, maximumFractionDigits: Math.abs(r) < 1000 ? 2 : 0 }) + "%"; };
+const pctHtml = v => v === null ? `<span class="muted">No trades</span>` : `<span class="${v >= .005 ? "up" : v <= -.005 ? "down" : ""}">${pct(v)}</span>`;
+const buyText = t => t.buyPct === null ? "No trades in 24h" : nf(t.buyPct, { maximumFractionDigits: 1 }) + "%";
+const priceText = t => t.price === null ? null : `${dec(t.price)} ${unit(t)}`;
+function age(ms, long) {
+  if (!ms) return NONE;
+  const m = Math.max(0, Math.floor((Date.now() - ms) / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (!long) return m < 1 ? "now" : m < 60 ? m + "m" : h < 24 ? h + "h" : d + "d";
+  const w = (n, u) => `${n} ${u}${n === 1 ? "" : "s"}`;
+  return m < 1 ? "Under a minute" : m < 60 ? w(m, "minute") : h < 24 ? w(h, "hour") + (m % 60 ? ", " + w(m % 60, "minute") : "") : w(d, "day") + (h % 24 ? ", " + w(h % 24, "hour") : "");
+}
+const stamp = ms => ms ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) : NONE;
+
+/* A blot drawn from the address, so look-alike tickers are easy to tell apart. */
+function blotPath(addr) {
+  const b = [...addr.slice(2).matchAll(/../g)].map(x => parseInt(x[0], 16)), n = 9, p = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + b[i + 10] / 700, r = 21 + b[i] / 255 * 25; p.push([50 + Math.cos(a) * r, 50 + Math.sin(a) * r]); }
+  const mid = (i, j) => [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2].map(x => x.toFixed(1)).join(" ");
+  let d = "M" + mid(n - 1, 0);
+  for (let i = 0; i < n; i++) d += `Q${p[i].map(x => x.toFixed(1)).join(" ")} ${mid(i, (i + 1) % n)}`;
+  const dots = [0, 1].map(i => ({ x: 50 + Math.cos(b[i + 15] / 40) * 42, y: 50 + Math.sin(b[i + 15] / 40) * 42, r: 3 + b[i + 17] / 60 }));
+  return { d: d + "Z", dots, color: `hsl(${Math.round((b[18] * 256 + b[19]) / 65535 * 360)} 62% 52%)` };
+}
+const blot = a => { const s = blotPath(a); return `<svg class="blot" viewBox="0 0 100 100" aria-hidden="true" fill="${s.color}"><path d="${s.d}"/>${s.dots.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c.r.toFixed(1)}"/>`).join("")}</svg>`; };
+const tok = (t, sub) => `<span class="tok">${blot(t.address)}<span style="color:inherit;font-size:inherit"><b><bdi>${esc(t.name)}</bdi></b><span><bdi>${esc(t.symbol)}</bdi> · ${esc(sub ?? pairOf(t))}</span></span></span>`;
+
+/* ───────────── search ───────────── */
+function find(raw) {
+  const q = raw.trim(), l = low(q).replace(/^\$/, ""), T = S.tokens || [];
+  if (!l) return { hits: [], exact: false };
+  if (isAddr(q)) { const t = S.byAddr.get(low(q)); return { hits: t ? [t] : [], exact: true }; }
+  if (/^0x[0-9a-f]{3,}$/.test(l)) return { hits: T.filter(t => t.key.startsWith(l)), exact: false };
+  const by = (a, b) => (b.vol ?? -1) - (a.vol ?? -1) || (b.launched ?? 0) - (a.launched ?? 0);
+  const ex = T.filter(t => low(t.name) === l || low(t.symbol).replace(/^\$/, "") === l).sort(by);
+  const part = T.filter(t => !ex.includes(t) && (low(t.name).includes(l) || low(t.symbol).includes(l))).sort(by);
+  return { hits: [...ex, ...part], exact: ex.length > 0, same: ex };
+}
+const missing = q => S.tokens ? `<p><b>${esc(q)}</b> was not found on Hookit.</p>` : S.loading ? "<p>The token list is still loading.</p>" : "<p>Can't search yet: the token list didn't load.</p>";
+let dropId = 0;
+function suggest(box, input, onPick) {   // type-ahead list with keyboard support
+  const drop = document.createElement("div"); drop.className = "drop"; drop.hidden = true; drop.id = "drop" + ++dropId;
+  box.append(drop); let hits = [], at = -1;
+  const show = () => {
+    const q = input.value.trim(); at = -1;
+    if (!q) { drop.hidden = true; return; }
+    hits = find(q).hits.slice(0, 8);
+    drop.innerHTML = hits.length ? hits.map((t, i) => `<button type="button" tabindex="-1" data-i="${i}">${blot(t.address)}<span class="tok" style="display:block"><b><bdi>${esc(t.name)}</bdi></b><span><bdi>${esc(t.symbol)}</bdi> · ${short(t.address)}</span></span><span class="small muted">${esc(volText(t))}</span></button>`).join("") : missing(q);
+    drop.hidden = false;
+  };
+  const close = () => { drop.hidden = true; at = -1; };
+  input.addEventListener("input", show);
+  input.addEventListener("focus", () => input.value && show());
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  input.addEventListener("keydown", e => {
+    if (e.key === "Escape") return close();
+    if (drop.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!hits.length) return;
+      at = (at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + hits.length) % hits.length;
+      drop.querySelectorAll("button").forEach((b, i) => { b.classList.toggle("at", i === at); if (i === at) b.scrollIntoView({ block: "nearest" }); });
+    }
+    if (e.key === "Enter" && at >= 0) { e.preventDefault(); const t = hits[at]; close(); onPick(t); }
+  });
+  drop.addEventListener("pointerdown", e => e.preventDefault());
+  drop.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { const t = hits[b.dataset.i]; close(); onPick(t); } });
+  return close;
+}
+
+/* ───────────── header ───────────── */
+const go = h => { if (location.hash === h) route(); else location.hash = h; };
+function drawStatus() {
+  const n = $("#status");
+  n.innerHTML = `<span>${S.loading ? "Loading live data from Hookit…" : S.at ? `Updated ${new Date(S.at).toLocaleTimeString("en-GB")}<i style="font-style:normal">. Refreshes every ${CONFIG.refreshSeconds} seconds.</i>` : "No live data"}</span><button class="link" id="reload" ${S.loading ? "disabled" : ""}>Refresh now</button>`;
+  $("#reload").onclick = load;
+  if (S.loading) return;
+  const E = S.errors, out = [];
+  if (E.tokens) out.push(`<div class="err" role="alert"><b>The token list didn't load</b><p>Reason: ${esc(E.tokens)}. ${S.tokens ? `You are looking at the list from ${new Date(S.at).toLocaleTimeString("en-GB")}.` : "Nothing can be shown until it does."}</p><button class="btn" data-act="reload">Try again</button></div>`);
+  if (E.quotes || E.eth) {
+    const what = E.quotes && E.eth ? "Dollar values are missing: quote prices and the ETH price didn't load" : E.eth ? "ETH pairs have no dollar values: the ETH price didn't load" : "Only ETH pairs have dollar values: the other quote prices didn't load";
+    out.push(`<div class="err" role="alert"><b>${what}</b><p>Reason: ${esc(E.eth || E.quotes)}. Volumes are shown in each pair's own token instead.</p>${helper ? "" : "<p>hookit.fun does not let web pages opened on their own read its prices. Start the helper with <span class=\"addr\">node api/hookit.mjs</span> and open <span class=\"addr\">http://localhost:8787</span>.</p>"}</div>`);
+  }
+  $("#errors").innerHTML = out.join("");
+}
+function drawTotals() {
+  const T = S.tokens; if (!T) return;
+  const day = T.filter(t => t.launched > Date.now() - 864e5).length;
+  $("#totals").innerHTML = `<span><b>${nf(T.length)}</b> tokens</span><span><b>${nf(day)}</b> launched in 24h</span>` + (S.ethUsd ? `<span>ETH <b>$${nf(S.ethUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></span>` : "");
+}
+
+/* ───────────── views ───────────── */
+const V = $("#view");
+const watch = () => { const w = store.get("watch", []); return Array.isArray(w) ? w.filter(isAddr) : []; };
+const watching = a => watch().some(x => low(x) === low(a));
+function setWatch(a, on) {
+  const w = watch().filter(x => low(x) !== low(a)); if (on) w.unshift(a);
+  if (store.set("watch", w)) toast(on ? "Added to your watchlist" : "Removed from your watchlist");
+}
+const waiting = () => S.tokens ? "" : `<div class="empty"><p>${S.loading ? "Loading tokens from Hookit…" : "No tokens to show. The error above says why."}</p></div>`;
+const rowsOf = (T, cols) => T.map(t => `<a class="row" href="#/token/${t.address}">${tok(t)}${cols(t).map(c => `<span>${c}</span>`).join("")}</a>`).join("");
+const heads = h => `<div class="head">${h.map(x => `<span>${x}</span>`).join("")}</div>`;
+
+function home() {
+  if (!S.tokens) return waiting();
+  const n = new Map(); for (const t of S.tokens) for (const q of new Set(t.pairs.map(low))) n.set(q, (n.get(q) || 0) + 1);
+  const raw = new Map(S.tokens.flatMap(t => t.pairs.map(q => [low(q), q])));
+  const chips = [["all", "All pairs", S.tokens.length], ...[...n].sort((a, b) => b[1] - a[1]).map(([q, c]) => [q, label(q) || short(raw.get(q)), c])];
+  const one = S.pair !== "all", T = one ? S.tokens.filter(t => t.pairs.some(q => low(q) === S.pair)) : S.tokens;
+  const fresh = [...T].filter(t => t.launched).sort((a, b) => b.launched - a.launched);
+  // Ranking needs one shared unit: dollars across pairs, or the pair's own token inside a single pair.
+  const same = one && T.every(t => t.quote === S.pair), key = same ? "volQ" : "vol";
+  const top = T.filter(t => t[key] > 0).sort((a, b) => b[key] - a[key]);
+  const left = same ? 0 : T.filter(t => t.vol === null && t.volQ > 0).length;
+  const more = (k, all) => all.length > S[k] ? `<button class="btn more" data-more="${k}">Show more</button>` : "";
+  return `<div class="chips" role="group" aria-label="Filter both lists by pair">${chips.map(([k, l, c]) => `<button class="btn${S.pair === k ? " on" : ""}" aria-pressed="${S.pair === k}" data-pair="${esc(k)}" ${k.startsWith("0x") ? `title="${esc(raw.get(k))}"` : ""}>${esc(l)} <span>${nf(c)}</span></button>`).join("")}</div>
+  <div class="two">
+    <section class="list"><h2>Newest launches</h2>${heads(["Token", "Age", "24h volume", "Holders"])}
+      ${rowsOf(fresh.slice(0, S.showNew), t => [age(t.launched), esc(volText(t)), int(t.holders)])}${more("showNew", fresh)}</section>
+    <section class="list"><h2>Highest 24h volume</h2>${heads(["Token", "24h change", "24h volume", "Trades"])}
+      ${rowsOf(top.slice(0, S.showVol), t => [pctHtml(t.ch["24h"]), `<span class="strong">${esc(volText(t))}</span>`, int(t.trades)])}
+      ${top.length ? "" : `<p class="empty">${left ? "These tokens can't be ranked without dollar prices. Pick a single pair to rank by its own token." : "No trades in the last 24 hours for this pair."}</p>`}
+      ${left && top.length ? `<p class="small muted more">${nf(left)} traded token${left === 1 ? " is" : "s are"} left out because Hookit gave no dollar price for ${left === 1 ? "its" : "their"} pair.</p>` : ""}${more("showVol", top)}</section>
+  </div>`;
+}
+
+function results(q) {
+  if (!S.tokens) return waiting();
+  const r = find(q), hits = r.exact && r.same ? r.same : r.hits;
+  if (!hits.length) return `<div class="empty"><h2>Not found on Hookit</h2><p>No token has “${esc(q)}” as its address, name or ticker. The list was read at ${new Date(S.at).toLocaleTimeString("en-GB")}, so a launch from the last few seconds may be missing.</p><button class="btn" data-act="reload">Refresh and search again</button></div>`;
+  return `<section><h2>${r.same?.length > 1 ? `${nf(hits.length)} tokens are called “${esc(q)}”` : `${nf(hits.length)} match${hits.length === 1 ? "" : "es"} for “${esc(q)}”`}</h2><p class="muted" style="margin:4px 0 16px">Check the contract address, then pick the one you mean.</p>
+    <div class="list found">${heads(["Token", "Age", "24h volume", "Holders"])}${hits.slice(0, 100).map(t => `<a class="row" href="#/token/${t.address}">${tok(t, short(t.address) + " · " + pairOf(t))}<span>${age(t.launched)}</span><span class="strong">${esc(volText(t))}</span><span>${int(t.holders)}</span></a>`).join("")}</div>
+    ${hits.length > 100 ? `<p class="small muted more">Showing the first 100. Type more of the name to narrow it down.</p>` : ""}</section>`;
+}
+
+const tags = m => m === null ? "" : m.length ? `<ul class="tags">${m.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>None. This is a plain launch.</p>`;
+const modulesOf = t => t.full ?? t.modules;
+const modText = t => { const m = modulesOf(t); return m === null ? NONE : m.length ? m.join(", ") : "None"; };
+async function fullModules(t) {          // Hookit's own per-token flags; includes plug-in modules
+  if (t.full || t.tried) return;
+  t.tried = true;
+  try { const f = readFlags((await relay("launch", "/api/launches/" + t.address, "json", t.address)).pool); if (f) { t.full = f; refreshView(); } } catch {}
+}
+function details(a) {
+  if (!isAddr(a)) return results(a);
+  if (!S.tokens) return waiting();
+  const t = S.byAddr.get(low(a)); if (!t) return results(a);
+  fullModules(t);
+  const twins = S.tokens.filter(x => x !== t && low(x.symbol) === low(t.symbol)).length, w = watching(t.address);
+  return `<div class="tophead">${blot(t.address)}<div><h1><bdi>${esc(t.name)}</bdi></h1><p class="muted"><bdi>${esc(t.symbol)}</bdi> · ${esc(pairOf(t))} pair</p></div>
+      <div class="price">${t.price === null ? `<span class="muted">No price yet</span>` : `<b>${esc(usd(t.priceUsd) ?? priceText(t))}</b>${t.priceUsd !== null ? `<span class="muted">${esc(priceText(t))}</span>` : `<span class="muted">No dollar price</span>`}`}</div></div>
+    <div class="acts"><a class="btn main" href="${CONFIG.site}/token/${t.address}" target="_blank" rel="noopener">Open on Hookit</a><button class="btn" data-act="watch" data-a="${t.address}" aria-pressed="${w}">${w ? "Remove from watchlist" : "Add to watchlist"}</button><button class="btn" data-act="copy" data-a="${t.address}">Copy details</button><button class="btn" data-act="png" data-a="${t.address}">Download PNG</button><a class="btn" href="#/compare/${t.address}">Compare</a></div>
+    ${twins ? `<p>${nf(twins)} other token${twins === 1 ? "" : "s"} on Hookit use${twins === 1 ? "s" : ""} the ticker <bdi>${esc(t.symbol)}</bdi>, so check the address. <a href="#/search/${encodeURIComponent(t.symbol)}">See them all</a></p>` : ""}
+    <section class="changes" aria-label="Price change">${Object.entries(t.ch).map(([k, v]) => `<div><span class="muted">${k} change</span><b>${pctHtml(v)}</b></div>`).join("")}</section>
+    <div class="facts"><section><h2>Launch</h2><dl class="kv">
+      <div><dt>Contract</dt><dd class="addr">${t.address}<br><button class="link" style="padding:0" data-act="ca" data-a="${t.address}">Copy address</button></dd></div>
+      <div><dt>Pair</dt><dd${t.pairs.some(q => !label(q)) ? ' class="addr"' : ""}>${esc(pairFull(t))}</dd></div>
+      <div><dt>Launched</dt><dd>${stamp(t.launched)}</dd></div>
+      <div><dt>Age</dt><dd>${age(t.launched, 1)}</dd></div></dl></section>
+    <section><h2 style="margin-bottom:16px">Last 24 hours</h2>
+      <div class="big"><div><span class="muted">Volume</span><b>${esc(volText(t))}</b></div><div><span class="muted">Trades</span><b>${int(t.trades)}</b></div><div><span class="muted">Holders</span><b>${int(t.holders)}</b></div></div>
+      ${t.vol === null && t.volQ !== null ? `<p class="small muted" style="margin-top:8px">No dollar price is available for this pair, so volume is in ${esc(unit(t))}.</p>` : ""}
+      <div class="flow"><div class="ends"><b>${t.buyPct === null ? "No buys or sells in 24h" : buyText(t) + " buys"}</b></div>${t.buyPct === null ? "" : `<div class="meter" role="img" aria-label="${buyText(t)} buys"><i style="width:${t.buyPct}%"></i>${t.sells ? "<i></i>" : ""}</div>`}
+        <div class="ends"><span class="up">${int(t.buys)} buys</span><span class="down">${int(t.sells)} sells</span></div></div></section></div>
+    <section class="mods" style="margin:0"><h2>Hook modules</h2>${modulesOf(t) === null ? `<p class="muted">Not reported for this token.</p>` : tags(modulesOf(t))}${!t.full && t.modules ? `<p class="small muted">Read from the token's launch settings. Plug-in modules such as Evolve or Gated Buy, and Anti-MEV on newer launches, may be missing here.</p>` : ""}</section>`;
+}
+
+function compare(a, b) {
+  if (!S.tokens) return waiting();
+  const A = a && S.byAddr.get(low(a)), B = b && S.byAddr.get(low(b));
+  for (const t of [A, B]) if (t) fullModules(t);
+  const box = (id, t, l) => `<div class="field pick" id="box${id}"><label for="in${id}">${l}</label><input id="in${id}" autocomplete="off" spellcheck="false" placeholder="Address, name or ticker" value="${t ? esc(`${t.name} (${t.symbol})`) : ""}"></div>`;
+  let body = `<div class="empty"><p>Pick two tokens to see them side by side. The higher 24h volume, holder count and trade count get highlighted.</p></div>`;
+  if (A || B) {
+    const cell = (t, f) => t ? f(t) : `<span class="muted">Pick a token</span>`;
+    const line = (l, f, k) => {
+      const x = A && B && k ? [k(A), k(B)] : [null, null], ok = x[0] !== null && x[1] !== null && x[0] !== x[1];
+      const td = (t, i) => { const win = ok && x[i] > x[1 - i]; return `<td${win ? ' class="win"' : ""}>${cell(t, f)}${win ? "<small>Higher</small>" : ""}</td>`; };
+      return `<tr><th scope="row">${l}</th>${td(A, 0)}${td(B, 1)}</tr>`;
+    };
+    // Same pair: compare in its own token, so a missing dollar price doesn't matter.
+    const vk = A && B && A.quote === B.quote ? t => t.volQ : t => t.vol;
+    const head = t => t ? `<th scope="col">${blot(t.address)}<a href="#/token/${t.address}"><bdi>${esc(t.name)}</bdi></a><br><span class="muted small"><bdi>${esc(t.symbol)}</bdi> · ${short(t.address)}</span></th>` : `<th scope="col" class="muted">Second token</th>`;
+    body = `<table class="cmp"><colgroup><col><col><col></colgroup><thead><tr><th><span class="sr">Measure</span></th>${head(A)}${head(B)}</tr></thead><tbody>
+      ${line("24h volume", t => esc(volText(t)), vk)}${line("Holders", t => int(t.holders), t => t.holders)}${line("24h trades", t => int(t.trades), t => t.trades)}
+      ${line("Price", t => t.price === null ? "No price yet" : esc(usd(t.priceUsd) ?? priceText(t)))}${["5m", "1h", "6h", "24h"].map(k => line(k + " change", t => pctHtml(t.ch[k]))).join("")}
+      ${line("Buys and sells, 24h", t => `${int(t.buys)} / ${int(t.sells)}`)}${line("Buy percentage", buyText)}${line("Pair", t => esc(pairOf(t)))}${line("Age", t => age(t.launched, 1))}${line("Hook modules", t => esc(modText(t)))}</tbody></table>
+      ${A && B && (vk(A) === null || vk(B) === null) ? `<p class="muted">The volumes can't be compared: at least one has no dollar price.</p>` : ""}`;
+  }
+  return `<h2 style="font-size:28px">Compare two tokens</h2><div class="pickers">${box("A", A, "First token")}${box("B", B, "Second token")}</div>${body}`;
+}
+function wireCompare(a, b) {
+  for (const [id, i] of [["A", 0], ["B", 1]]) {
+    const inp = $("#in" + id); if (!inp) return;
+    inp.onfocus = () => inp.select();
+    suggest($("#box" + id), inp, t => { const p = [a || "-", b || "-"]; p[i] = t.address; inp.blur(); go("#/compare/" + p.join("/")); });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.defaultPrevented) { const h = find(inp.value).hits; if (h.length === 1) { const p = [a || "-", b || "-"]; p[i] = h[0].address; inp.blur(); go("#/compare/" + p.join("/")); } else toast(h.length ? "Several tokens match. Pick one from the list." : "Not found on Hookit"); } });
+  }
+}
+
+function watchlist() {
+  const W = watch(), h = `<h2 style="font-size:28px">Watchlist</h2>`;
+  if (!W.length) return h + `<div class="empty"><p>No tokens yet. Open any token and choose “Add to watchlist”. The list is saved in this browser only.</p><a class="btn" href="#/">Browse launches</a></div>`;
+  return h + (S.tokens ? "" : waiting()) + `<div class="list watch">${heads(["Token", "24h volume", "Holders", "24h change", ""])}${W.map(a => {
+    const t = S.byAddr.get(low(a)), rm = `<button class="btn rm" data-act="unwatch" data-a="${a}" aria-label="Remove ${esc(t?.name || a)}">Remove</button>`;
+    return t ? `<div class="row"><a href="#/token/${t.address}" class="tok">${tok(t).replace(/^<span class="tok">|<\/span>$/g, "")}</a><span data-l="24h volume" class="strong">${esc(volText(t))}</span><span data-l="Holders">${int(t.holders)}</span><span data-l="24h change">${pctHtml(t.ch["24h"])}</span>${rm}</div>`
+      : `<div class="row"><span class="tok">${blot(a)}<span><b>${short(a)}</b><span>${S.tokens ? "Not in Hookit's current list" : "Waiting for data"}</span></span></span><span></span><span></span><span></span>${rm}</div>`; }).join("")}</div>`;
+}
+
+/* ───────────── module board ───────────── */
+const KNOWN = `Anti-MEV|Protection|Blocks opposing swaps from the same origin in one block.
+Anti-Snipe|Protection|A high tax on opening buys that fades over the launch window.
+Max Tx|Protection|Caps each swap between 0.1% and 2.5% of supply.
+Gated Buy|Protection|Only listed wallets can buy for a window after launch.
+AI agent only|Protection, AI agents|Only AI agents can buy for a window after launch.
+Holder Airdrop|Rewards|Swap fees build up and are paid out to holders.
+Backed Floor|Burn & Floor|Swap fees fill a reserve that holders can redeem against.
+Loan|Burn & Floor|Holders borrow the floor value of their coins. Needs Backed Floor.
+Buyback Vesting|Creator|Creator proceeds vest over time.
+Deepen LPs|Burn & Floor|Part of the hook tax is added to the pool as liquidity.
+Auto-Burn|Burn & Floor|Part of the hook tax buys the token and burns it.
+Hook → Creator|Creator|Part of the hook tax goes to the creator.
+NFT Strategy|Special|ETH fees buy floor NFTs from a listed Ink collection.
+Boss Raid|Special|Buys hit a boss and the loot is split between buyers.
+King of the Hill|Special|A big enough buy takes the crown; the last holder wins the pot.
+ATH Breaker|Special|A buy that sets a new high wins a share of the pot.
+Quotrons Builder|Rewards|Part of the hook pot goes to your Quotrons builder code.
+Dynamic Fees|Trading fees|The swap fee rises with trade size against pool depth.
+Fixed Fees|Trading fees|A flat extra fee on every swap.
+Creator → Hook|Creator|The creator's share of the base fee fills the hook pot.
+Velocity Fee|Trading fees|Sells below the 4h average pay extra.
+Evolve|Evolving hooks, AI agents|The launcher can change the hook fee and its use later.
+DAO|Evolving hooks|Holders vote on Evolve's fee and split.
+Memory|AI agents|An AI agent writes trading rules for the coin.`.split("\n").map(l => { const [name, cat, what] = l.split("|"); return { name, cat, what, n: null }; });
+function parseExplore(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return [...doc.querySelectorAll(".hk-hook-card")].map(c => {
+    const x = s => c.querySelector(s)?.textContent.trim() || "", m = x(".hk-hook-uses").match(/^([\d,]+)\s*live use/);
+    return { name: x(".hk-hook-name"), what: x(".hk-hook-desc"), cat: [...c.querySelectorAll(".hk-hook-cat-item")].map(e => e.textContent.trim()).filter(Boolean).join(", "), n: m ? Number(m[1].replace(/,/g, "")) : null };
+  }).filter(m => m.name);
+}
+async function loadExplore() {
+  if (S.explore) return;                 // one try; "Try reading them again" clears it
+  S.explore = { busy: true };
+  try {
+    const mods = parseExplore(await relay("explore", "/explore", "text"));
+    if (!mods.some(m => m.n !== null)) throw Error("no counts were found on the page");
+    S.explore = { mods, at: Date.now() };
+  } catch (e) { S.explore = { error: e.message }; }
+  if (hash()[0] === "modules") refreshView();
+}
+const norm = s => low(s).replace(/->|→/g, ">").replace(/[^a-z0-9>]/g, "");
+/* Reads "Anti-MEV 523" lines, or text copied straight off the explore page (number, "live uses", name). */
+function parsePaste(text) {
+  const names = new Map(KNOWN.map(m => [norm(m.name), m.name])), out = {}; let last = null;
+  for (const line of text.split(/\n/).map(l => l.trim()).filter(Boolean)) {
+    let m;
+    if ((m = line.match(/^([\d,]+)(?:\s*live (?:uses?|launches))?$/i))) last = Number(m[1].replace(/,/g, ""));
+    else if (/^(…|\.{3})?\s*live (uses?|launches)$/i.test(line)) { if (/^[….]/.test(line)) last = null; }
+    else if (names.has(norm(line))) { if (last !== null) out[names.get(norm(line))] = last; last = null; }
+    else if ((m = line.match(/^(.+?)[\s:=|,–-]+([\d,]+)(?:\s*live (?:uses?|launches))?$/i)) && names.has(norm(m[1]))) { out[names.get(norm(m[1]))] = Number(m[2].replace(/,/g, "")); last = null; }
+    else last = null;
+  }
+  return out;
+}
+const PLAN = Object.assign({ name: "", ticker: "", pair: ZERO, notes: "", mods: [] }, store.get("plan", {}));
+if (!Array.isArray(PLAN.mods)) PLAN.mods = [];
+function boardMods() {
+  const live = S.explore?.mods, hand = store.get("counts", null);
+  if (live) return { mods: live, src: "live" };
+  if (hand?.counts) return { mods: KNOWN.map(m => ({ ...m, n: hand.counts[m.name] ?? null })), src: "hand", at: hand.at };
+  return { mods: KNOWN, src: null };
+}
+const pairLabel = q => PAIR_FULL[label(q)] || label(q) || q;
+function board() {
+  loadExplore();
+  const { mods, src, at } = boardMods(), busy = S.explore?.busy;
+  const quotes = [...new Set([...Object.keys(PAIRS), ...(S.quotes?.keys() || [])])];
+  const note = src === "live" ? `Live launches per module, read from <a href="${CONFIG.site}/explore" target="_blank" rel="noopener">hookit.fun/explore</a> at ${new Date(S.explore.at).toLocaleTimeString("en-GB")}.`
+    : busy ? "Reading live counts from Hookit…" : "";
+  return `<div><h2 style="font-size:28px">Module board</h2><p class="muted">About to launch? Tick the modules you want and save the plan. ${note}</p></div>
+  ${src !== "live" && !busy ? `<div class="err" role="alert"><b>${src === "hand" ? `Counts entered by hand on ${stamp(at)}` : "Hookit's module counts couldn't be read"}</b><p>Reason: ${esc(S.explore?.error || "not loaded")}.</p>
+    <details id="paste"${src ? "" : " open"}><summary>${src ? "Change the counts" : "Enter the counts by hand"}</summary><div><label class="field" for="counts">Open <a href="${CONFIG.site}/explore" target="_blank" rel="noopener">hookit.fun/explore</a>, copy the module list and paste it here. Lines like “Anti-MEV 523” work too.<textarea id="counts"></textarea></label><div class="acts"><button class="btn main" data-act="counts">Use these counts</button>${src ? `<button class="btn" data-act="uncount">Clear counts</button>` : ""}<button class="btn" data-act="reexplore">Try reading them again</button></div></div></details></div>` : ""}
+  <div class="board"><section aria-label="Modules">${[...mods].sort((a, b) => (b.n ?? -1) - (a.n ?? -1)).map((m, i) => `<label class="mod" for="m${i}"><input type="checkbox" id="m${i}" value="${esc(m.name)}" ${PLAN.mods.includes(m.name) ? "checked" : ""}><span><b>${esc(m.name)}</b><small>${esc(m.what)}</small><small>${esc(m.cat)}</small></span><span class="n">${m.n === null ? `<small>No count</small>` : `${nf(m.n)}<small>${src === "hand" ? "entered by hand" : "live launches"}</small>`}</span></label>`).join("")}</section>
+  <aside class="plan"><h2>Launch plan</h2>
+    <label class="field" for="pn">Token name<input id="pn" data-plan="name" maxlength="60" value="${esc(PLAN.name)}"></label>
+    <label class="field" for="pt">Ticker<input id="pt" data-plan="ticker" maxlength="20" value="${esc(PLAN.ticker)}"></label>
+    <label class="field" for="pp">Pair<select id="pp" data-plan="pair">${quotes.map(q => `<option value="${q}" ${q === PLAN.pair ? "selected" : ""}>${esc(label(q) ? pairLabel(q) : short(S.quotes?.get(q)?.address || q))}</option>`).join("")}</select></label>
+    <label class="field" for="po">Notes<textarea id="po" data-plan="notes" maxlength="600">${esc(PLAN.notes)}</textarea></label>
+    <div id="picked"></div>
+    <div class="acts"><button class="btn main" data-act="plancopy">Copy plan</button><button class="btn" data-act="planpng">Download PNG</button><button class="btn" data-act="planclear">Clear</button></div>
+    <p class="small muted">Some modules can't be combined. Hookit checks that on its <a href="${CONFIG.launchUrl}" target="_blank" rel="noopener">launch page</a>.</p></aside></div>`;
+}
+function drawPicked() { const n = $("#picked"); if (n) n.innerHTML = `<b>${PLAN.mods.length ? `${PLAN.mods.length} module${PLAN.mods.length === 1 ? "" : "s"}` : "No modules ticked"}</b>${PLAN.mods.length ? `<p>${PLAN.mods.map(esc).join(", ")}</p>` : ""}`; }
+function planLines() {
+  const { mods, src, at } = boardMods();
+  const when = src === "live" ? `Live launch counts read from hookit.fun/explore, ${stamp(S.explore.at)}` : src === "hand" ? `Live launch counts entered by hand, ${stamp(at)}` : "Live launch counts not available";
+  return { rows: [["Token", PLAN.name || "Not set"], ["Ticker", PLAN.ticker || "Not set"], ["Pair", pairLabel(PLAN.pair)]],
+    mods: PLAN.mods.map(n => { const c = mods.find(m => m.name === n)?.n ?? null; return [n, c === null ? "no count" : `${nf(c)} live launch${c === 1 ? "" : "es"}`]; }), when, notes: PLAN.notes.trim() };
+}
+
+/* ───────────── copy and PNG ───────────── */
+const detailRows = t => [["Name", t.name], ["Symbol", t.symbol], ["Contract", t.address], ["Pair", pairFull(t)], ["Launched", stamp(t.launched)], ["Age", age(t.launched, 1)],
+  ["Price", t.price === null ? "No price yet" : [usd(t.priceUsd), priceText(t)].filter(Boolean).join(" / ")], ["24h volume", volLong(t)], ["24h trades", int(t.trades)], ["Holders", int(t.holders)],
+  ["Hook modules", modText(t)], ["24h buys", int(t.buys)], ["24h sells", int(t.sells)], ["Buy percentage", buyText(t)], ...Object.entries(t.ch).map(([k, v]) => [k + " change", pct(v) ?? "No trades"])];
+async function copy(text, ok) {
+  try { await navigator.clipboard.writeText(text); return toast(ok); } catch {}
+  const a = document.createElement("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select();
+  let done = false; try { done = document.execCommand("copy"); } catch {} a.remove();
+  toast(done ? ok : "The browser blocked copying");
+}
+const cssColor = v => { const n = document.createElement("i"); n.style.color = `var(${v})`; document.body.append(n); const c = getComputedStyle(n).color; n.remove(); return c; };
+/* Shared card painter: a colored head, then label/value rows that wrap. */
+async function png(file, { title, sub, blotOf, rows, foot }) {
+  try { await document.fonts.load("700 40px 'Hanken Grotesk'"); } catch {}
+  const W = 1200, P = 64, F = "'Hanken Grotesk',Inter,system-ui,sans-serif", C = {}; for (const k of ["ink", "on-ink", "on-ink-2", "bg", "line", "text", "muted", "accent"]) C[k] = cssColor("--" + k);
+  const cv = document.createElement("canvas"), g = cv.getContext("2d");
+  const wrap = (s, w) => { const out = []; for (const par of String(s).split("\n")) { let l = ""; for (let word of par.split(" ")) {
+      const next = l ? l + " " + word : word;
+      if (g.measureText(next).width <= w) { l = next; continue; }
+      if (l) out.push(l);
+      while (g.measureText(word).width > w) { let i = word.length; while (i > 1 && g.measureText(word.slice(0, i)).width > w) i--; out.push(word.slice(0, i)); word = word.slice(i); }
+      l = word; } out.push(l); } return out; };
+  const tx = P + (blotOf ? 150 : 0);
+  g.font = `800 56px ${F}`; const T = wrap(title, W - P - tx).slice(0, 3);
+  g.font = `600 28px ${F}`; const R = rows.map(([k, v]) => [k, wrap(v, W - P * 2 - 270)]);
+  g.font = `400 23px ${F}`; const O = wrap(foot, W - P * 2 - 180);
+  const top = 100 + T.length * 60 + 60, H = top + 24 + R.reduce((s, r) => s + 28 + r[1].length * 36, 0) + 44 + O.length * 32 + 32;
+  cv.width = W * 2; cv.height = H * 2; g.scale(2, 2); g.textBaseline = "alphabetic";
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.fillStyle = C.ink; g.fillRect(0, 0, W, top);
+  if (blotOf) { const b = blotPath(blotOf); g.save(); g.translate(P - 6, top / 2 - 62); g.scale(1.24, 1.24); g.fillStyle = b.color; g.fill(new Path2D(b.d)); for (const c of b.dots) { g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill(); } g.restore(); }
+  g.fillStyle = C["on-ink"]; g.font = `800 56px ${F}`; T.forEach((l, i) => g.fillText(l, tx, 100 + i * 60));
+  g.fillStyle = C["on-ink-2"]; g.font = `500 28px ${F}`; g.fillText(sub, tx, 100 + T.length * 60 - 8, W - P - tx);
+  let y = top + 24;
+  for (const [k, v] of R) { g.fillStyle = C.muted; g.font = `400 26px ${F}`; g.fillText(k, P, y + 38, 250); g.fillStyle = C.text; g.font = `600 28px ${F}`; v.forEach((l, i) => g.fillText(l, P + 270, y + 38 + i * 36)); y += 28 + v.length * 36; g.fillStyle = C.line; g.fillRect(P, y, W - P * 2, 1); }
+  g.fillStyle = C.muted; g.font = `400 23px ${F}`; O.forEach((l, i) => g.fillText(l, P, y + 54 + i * 32));
+  g.fillStyle = C.accent; g.font = `800 30px ${F}`; g.textAlign = "right"; g.fillText(CONFIG.name, W - P, y + 54);
+  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return toast("The image couldn't be made");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.replace(/[^\w.-]+/g, "-"); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Image saved");
+}
+let toastT; function toast(s) { const n = $("#toast"); n.textContent = s; n.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => n.hidden = true, 2600); }
+
+/* ───────────── routing and events ───────────── */
+const hash = () => location.hash.replace(/^#\/?/, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return s; } });
+function paint() {
+  const [p, a, b] = hash(), clean = x => x && x !== "-" ? x : null;
+  V.innerHTML = p === "token" ? details(a || "") : p === "search" ? results(a || "") : p === "compare" ? compare(clean(a), clean(b)) : p === "watchlist" ? watchlist() : p === "modules" ? board() : home();
+  if (p === "compare") wireCompare(clean(a), clean(b));
+  if (p === "modules") drawPicked();
+  $("#headline").hidden = !!p; $("#totals").hidden = !!p;
+  const t = p === "token" && S.byAddr.get(low(a));
+  document.title = (t ? t.name + " · " : p === "compare" ? "Compare · " : p === "watchlist" ? "Watchlist · " : p === "modules" ? "Module board · " : "") + CONFIG.name;
+  const cur = ["compare", "watchlist", "modules"].includes(p) ? "#/" + p : "#/";
+  document.querySelectorAll("#nav a").forEach(x => x.getAttribute("href") === cur ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
+}
+function route() { paint(); scrollTo(0, 0); }
+function refreshView() {                 // after new data: don't disturb someone who is typing
+  const f = document.activeElement, inside = V.contains(f);
+  if (inside && f.matches("input:not([type=checkbox]),textarea,select")) return;
+  const all = () => [...V.querySelectorAll("a,button,input,summary")], i = inside ? all().indexOf(f) : -1;
+  const chips = $(".chips")?.scrollLeft, typed = $("#counts")?.value;
+  paint();
+  if ($(".chips")) $(".chips").scrollLeft = chips || 0;
+  if (typed && $("#counts")) $("#counts").value = typed;
+  if (i >= 0) all()[i]?.focus({ preventScroll: true });
+}
+addEventListener("hashchange", route);
+V.addEventListener("input", e => { const k = e.target.dataset.plan; if (k) { PLAN[k] = e.target.value; store.set("plan", PLAN); } });
+V.addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  PLAN.mods = PLAN.mods.filter(x => x !== e.target.value); if (e.target.checked) PLAN.mods.push(e.target.value);
+  store.set("plan", PLAN); drawPicked();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act],[data-pair],[data-more]"); if (!b) return;
+  const { act, a, pair, more } = b.dataset, t = a && S.byAddr.get(low(a));
+  if (pair) { S.pair = pair; S.showNew = S.showVol = 20; return refreshView(); }
+  if (more) { S[more] += 30; return refreshView(); }
+  if (act === "reload") load();
+  if (act === "watch") { setWatch(a, !watching(a)); refreshView(); }
+  if (act === "unwatch") { setWatch(a, false); refreshView(); }
+  if (act === "ca") copy(a, "Address copied");
+  if (act === "copy" && t) copy(detailRows(t).map(r => r.join(": ")).join("\n") + `\nHookit: ${CONFIG.site}/token/${t.address}\nData read ${stamp(S.at)}`, "Details copied");
+  if (act === "png" && t) png(`${CONFIG.name}-${t.symbol}-${t.address.slice(0, 8)}.png`, { title: t.name, sub: `${t.symbol} · ${pairOf(t)} pair on Hookit`, blotOf: t.address, rows: detailRows(t).slice(2), foot: `hookit.fun/token/${t.address}\nData read ${stamp(S.at)}` });
+  if (act === "counts") { const c = parsePaste($("#counts").value); if (!Object.keys(c).length) return toast("No module counts found in that text"); $("#counts").value = ""; if (store.set("counts", { counts: c, at: Date.now() })) toast(`${Object.keys(c).length} counts saved`); paint(); }
+  if (act === "uncount") { store.set("counts", null); paint(); }
+  if (act === "reexplore") { S.explore = null; paint(); }
+  if (act === "planclear") { Object.assign(PLAN, { name: "", ticker: "", pair: ZERO, notes: "", mods: [] }); store.set("plan", PLAN); paint(); }
+  if (act === "plancopy") { const p = planLines(); copy(["Launch plan for Hookit", ...p.rows.map(r => r.join(": ")), "Modules:" + (p.mods.length ? "" : " none"), ...p.mods.map(m => `- ${m[0]} (${m[1]})`), ...(p.notes ? ["Notes: " + p.notes] : []), p.when, "Launch: " + CONFIG.launchUrl].join("\n"), "Plan copied"); }
+  if (act === "planpng") { const p = planLines(); png(`${CONFIG.name}-plan-${PLAN.ticker || "token"}.png`, { title: PLAN.name || "Launch plan", sub: "Launch plan for Hookit", rows: [...p.rows.slice(PLAN.name ? 1 : 0), ...(p.mods.length ? p.mods.map((m, i) => [i ? "" : "Modules", `${m[0]} (${m[1]})`]) : [["Modules", "None"]]), ...(p.notes ? [["Notes", p.notes]] : [])], foot: `${p.when}\n${CONFIG.launchUrl.replace(/^https:\/\/(www\.)?/, "")}` }); }
+});
+
+/* name, ticker, contract address from CONFIG */
+document.querySelectorAll("[data-name]").forEach(n => n.textContent = CONFIG.name);
+document.querySelectorAll("[data-ticker]").forEach(n => n.textContent = CONFIG.ticker);
+$("#launch").href = CONFIG.launchUrl;
+if (CONFIG.ca) { $("#ca").innerHTML = `<b>CA</b><span class="addr">${esc(CONFIG.ca)}</span><button class="link">Copy</button>`; $("#ca button").onclick = () => copy(CONFIG.ca, "Address copied"); }
+
+const closeFind = suggest($("#find"), $("#q"), t => { $("#q").value = ""; $("#q").blur(); go("#/token/" + t.address); });
+$("#find").onsubmit = e => {
+  e.preventDefault(); const q = $("#q").value.trim(); if (!q) return;
+  closeFind();
+  const r = find(q), pickd = r.exact ? (r.same || r.hits) : r.hits;
+  $("#q").blur();
+  if (pickd.length === 1) { $("#q").value = ""; go("#/token/" + pickd[0].address); } else go("#/search/" + encodeURIComponent(q));
+};
+setInterval(() => { if (!document.hidden && Date.now() - S.at > CONFIG.refreshSeconds * 1000 - 500) load(); }, CONFIG.refreshSeconds * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - S.at > CONFIG.refreshSeconds * 1000) load(); });
+load(); paint();
+</script>
+</body>
+</html>
