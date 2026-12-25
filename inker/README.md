@@ -15,7 +15,10 @@ other pages read its token list, but not its quote prices, ETH price or explore 
 
 ## Put it online
 
-**Fly.io:** install [flyctl](https://fly.io/docs/flyctl/install/), then from this folder:
+**Fly.io through GitHub:** every push that changes this folder runs `.github/workflows/deploy-inker-fly.yml`, which
+publishes to https://inker-hookit.fly.dev. It uses the repository secret `FLY_API_TOKEN`.
+
+**Fly.io by hand:** install [flyctl](https://fly.io/docs/flyctl/install/), then from this folder:
 
     fly auth login
     fly launch --copy-config --ha=false --yes
