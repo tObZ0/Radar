@@ -1,0 +1,26 @@
+name: Free a Fly machine slot (one-off)
+# Deletes one stopped machine of scribe-worker-tobz. The app and its secrets stay.
+on:
+  push:
+    branches: [claude/sprylo-token-launchpad-7cdsj3]
+    paths: [.github/workflows/free-fly-slot.yml]
+permissions: { contents: read }
+jobs:
+  free:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: scribe-worker-tobz
+      ID: 48ed5753b46118
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Check, then delete the machine
+        run: |
+          set -euo pipefail
+          m=$(flyctl machine list -a "$APP" --json | jq -c --arg id "$ID" '.[] | select(.id == $id) | {id, state, updated_at, mounts: (.config.mounts // [])}')
+          echo "found: $m"
+          [ "$(jq -r .state <<<"$m")" = stopped ] || { echo "::error::Machine is not stopped, leaving it alone"; exit 1; }
+          [ "$(jq '.mounts | length' <<<"$m")" = 0 ] || { echo "::error::Machine has a volume, leaving it alone"; exit 1; }
+          flyctl machine destroy "$ID" -a "$APP"
+          echo "machines left in $APP: $(flyctl machine list -a "$APP" --json | jq length)"
