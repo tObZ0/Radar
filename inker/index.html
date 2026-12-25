@@ -24,13 +24,14 @@ const CONFIG = {
 /* ───────────── EDIT ME: colors ─────────────
    The liquid, the page and the PNG exports all follow these. */
 :root{
-  --coral:#ff5f45;          /* top and bottom fields, main buttons */
-  --rose:#ffa6b8;           /* the field fades into this */
-  --ink:#190a20;            /* the liquid, and the page below it */
-  --ink-2:#2a1433;          /* raised areas on ink */
-  --line:#432650;
-  --text:#fff3ee;           /* text on ink */
-  --muted:#c9a9c6;          /* quieter text on ink */
+  --field:#e3e7ef;          /* top and bottom fields */
+  --field-2:#ffffff;        /* the field fades into this */
+  --accent:#8fa2ff;         /* buttons and highlights on ink */
+  --ink:#0c0e1c;            /* the liquid, and the page below it */
+  --ink-2:#191d33;          /* raised areas on ink */
+  --line:#2f3557;
+  --text:#f4f6ff;           /* text on ink */
+  --muted:#a5abc9;          /* quieter text on ink */
   --up:#6ff0b4;
   --down:#ff8fae;
   --title:"Dela Gothic One","Hanken Grotesk",Inter,system-ui,sans-serif;
@@ -54,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* the stage: colored field, liquid canvas, drops */
-.stage{position:relative;isolation:isolate;color:var(--ink);background:linear-gradient(115deg,var(--coral) 12%,color-mix(in oklab,var(--coral),var(--rose)) 58%,var(--rose))}
+.stage{position:relative;isolation:isolate;color:var(--ink);background:linear-gradient(115deg,var(--field) 12%,color-mix(in oklab,var(--field),var(--field-2)) 58%,var(--field-2))}
 #liquid{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .flat::after{content:"";position:absolute;inset:auto 0 -1px;height:70px;background:var(--ink);border-radius:50% 50% 0 0/100% 100% 0 0}
 .bar{display:flex;align-items:center;gap:12px 20px;padding-block:20px 0;flex-wrap:wrap;position:relative;z-index:5}
@@ -63,7 +64,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 nav{display:flex;margin-inline-start:auto;background:var(--ink);border-radius:99px;padding:5px}
 nav a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap}
 nav a:hover{color:#fff}
-nav a[aria-current]{background:var(--coral);color:var(--ink)}
+nav a[aria-current]{background:var(--accent);color:var(--ink)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px 40px;padding-bottom:104px;align-items:center}
 .lead{display:grid;gap:22px;justify-items:start;padding-block:36px 20px}
 .lead>*{max-width:100%}
@@ -84,7 +85,7 @@ nav a[aria-current]{background:var(--coral);color:var(--ink)}
 
 .find{position:relative;display:flex;width:100%;max-width:560px;background:#fff;border-radius:99px;padding:6px}
 .find input{flex:1;height:52px;padding:0 20px;border:0;border-radius:99px;background:none;color:var(--ink);font-size:17px;outline-offset:-2px}
-.find input::placeholder{color:#7b5a72}
+.find input::placeholder{color:color-mix(in oklab,var(--ink),#fff 38%)}
 .find .btn:hover{background:var(--ink-2)}
 .find .btn{min-height:52px;padding-inline:26px;background:var(--ink);border-color:var(--ink);color:#fff}
 .bar .find{width:auto;flex:1 1 260px;max-width:420px;padding:5px}
@@ -106,9 +107,9 @@ nav a[aria-current]{background:var(--coral);color:var(--ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:1.5px solid var(--line);border-radius:99px;background:none;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s}
 .btn:hover{border-color:var(--muted)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.main,.btn.on{background:var(--coral);border-color:var(--coral);color:var(--ink)}
-.btn.main:hover{background:var(--rose);border-color:var(--rose)}
-.link{border:0;background:none;padding:0 4px;min-height:44px;font-weight:700;color:var(--rose);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.btn.main,.btn.on{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.btn.main:hover{background:var(--text);border-color:var(--text)}
+.link{border:0;background:none;padding:0 4px;min-height:44px;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 10px;margin:-4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .chips .btn{flex:none}
@@ -119,14 +120,14 @@ nav a[aria-current]{background:var(--coral);color:var(--ink)}
 
 /* suggestions */
 .pick{position:relative}
-.menu{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 8px);background:var(--ink);color:var(--text);border:1.5px solid var(--line);border-radius:26px;box-shadow:0 18px 50px #190a2099;overflow:auto;max-height:min(420px,60vh);padding:6px}
+.menu{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 8px);background:var(--ink);color:var(--text);border:1.5px solid var(--line);border-radius:26px;box-shadow:0 18px 50px #0009;overflow:auto;max-height:min(420px,60vh);padding:6px}
 .menu button{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 14px;border:0;border-radius:20px;background:none;text-align:start;cursor:pointer}
 .menu button:hover,.menu button.at{background:var(--ink-2)}
 .menu p{padding:14px;font-size:16px}
 
 /* messages */
-.err{background:var(--ink-2);border:1.5px solid var(--coral);border-radius:24px;padding:18px 22px;margin-top:14px;display:grid;gap:6px}
-.err>b{color:var(--rose);font-size:18px}
+.err{background:var(--ink-2);border:1.5px solid var(--accent);border-radius:24px;padding:18px 22px;margin-top:14px;display:grid;gap:6px}
+.err>b{color:var(--accent);font-size:18px}
 .err .btn{justify-self:start;margin-top:4px}
 .empty{background:var(--ink-2);border-radius:28px;padding:32px 28px;display:grid;gap:12px;justify-items:start}
 main{flex:1;padding-block:20px 90px;display:grid;gap:34px;align-content:start}
@@ -138,7 +139,7 @@ main{flex:1;padding-block:20px 90px;display:grid;gap:34px;align-content:start}
 .head{color:var(--muted);font-size:14px;padding-bottom:8px}
 .head>:first-child,.row>:first-child{text-align:start}
 .row{position:relative;min-height:68px;padding-block:9px;margin-bottom:4px;border-radius:34px;text-decoration:none;font-size:15px;isolation:isolate}
-.row::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);min-width:68px;border-radius:34px;background:linear-gradient(90deg,var(--ink-2),#4a1f46);z-index:-1;transition:width .6s}
+.row::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);min-width:68px;border-radius:34px;background:linear-gradient(90deg,var(--ink-2),var(--line));z-index:-1;transition:width .6s}
 .row:not([style])::before{display:none}
 a.row:hover{background:var(--ink-2)}
 .tok{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center}
@@ -177,7 +178,7 @@ th,td{padding:14px 20px;text-align:start;vertical-align:top}
 .cmp col:first-child{width:22%}
 .cmp tbody th{font-weight:500;color:var(--muted);padding-left:0}
 .cmp td{font-weight:600}
-.cmp td.win{background:var(--coral);color:var(--ink);border-radius:26px;font-weight:800;font-size:19px}
+.cmp td.win{background:var(--accent);color:var(--ink);border-radius:26px;font-weight:800;font-size:19px}
 .cmp td.win small{display:block;font-weight:700;font-size:13px}
 .cmp thead th{font-size:18px}
 
@@ -187,18 +188,18 @@ th,td{padding:14px 20px;text-align:start;vertical-align:top}
 .mod:hover{background:var(--ink-2)}
 .mod:has(:checked){background:var(--ink-2)}
 .mod input{appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--muted);border-radius:50% 50% 50% 50%/62% 62% 40% 40%;cursor:pointer}
-.mod input:checked{background:var(--coral);border-color:var(--coral);box-shadow:inset 5px 6px 0 -2px #ffffffb0}
+.mod input:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 5px 6px 0 -2px #ffffffb0}
 .mod b,.mod small{display:block}
 .mod b{font-size:17px}
 .mod small{color:var(--muted);font-size:14px}
 .mod .n{text-align:end;font:400 20px/1.2 var(--title)}
 .mod .n small{font:500 13px/1.4 "Hanken Grotesk",Inter,sans-serif}
 .plan{background:var(--ink-2);border-radius:34px;padding:28px;display:grid;gap:16px;position:sticky;top:16px}
-details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--rose)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--accent)}
 details>div{display:grid;gap:12px;padding-bottom:12px}
 
 /* footer: the ink drips back into the colored field */
-footer{position:relative;color:var(--ink);background:linear-gradient(115deg,var(--coral) 12%,var(--rose))}
+footer{position:relative;color:var(--ink);background:linear-gradient(115deg,var(--field) 12%,var(--field-2))}
 .drip{display:block;width:100%;height:110px;margin-top:-1px}
 .coin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:20px 40px;align-items:center;padding-block:10px 30px}
 .coin h2{font-size:clamp(36px,4.5vw,58px);line-height:1.05}
@@ -252,7 +253,7 @@ footer .btn.main{background:var(--ink);border-color:var(--ink);color:#fff;min-he
   <canvas id="liquid" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="bar" id="bar">
-      <a class="logo" href="#/"><svg viewBox="0 0 24 29" aria-hidden="true"><path d="M12 0C15 6 23 11 23 18.5a11 10.5 0 0 1-22 0C1 11 9 6 12 0Z" fill="#190a20"/><path d="M6 18a6 6 0 0 0 5 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span data-name>Inker</span></a>
+      <a class="logo" href="#/"><svg viewBox="0 0 24 29" aria-hidden="true"><path d="M12 0C15 6 23 11 23 18.5a11 10.5 0 0 1-22 0C1 11 9 6 12 0Z" fill="var(--ink)"/><path d="M6 18a6 6 0 0 0 5 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span data-name>Inker</span></a>
       <nav aria-label="Main" id="nav"><a href="#/">Launches</a><a href="#/compare">Compare</a><a href="#/watchlist">Watchlist</a><a href="#/modules">Modules</a></nav>
     </div>
     <div class="hero">
@@ -443,7 +444,7 @@ function blotPath(addr) {
   let d = "M" + mid(n - 1, 0);
   for (let i = 0; i < n; i++) d += `Q${p[i].map(x => x.toFixed(1)).join(" ")} ${mid(i, (i + 1) % n)}`;
   const dots = [0, 1].map(i => ({ x: 50 + Math.cos(b[i + 15] / 40) * 42, y: 50 + Math.sin(b[i + 15] / 40) * 42, r: 3 + b[i + 17] / 60 }));
-  return { d: d + "Z", dots, color: ["#ff6f52", "#ffa6b8", "#ffc46b", "#b79bff", "#7cc4ff", "#ff5c8f", "#6fe3c0"][b[18] % 7] };
+  return { d: d + "Z", dots, color: ["#ff8f7a", "#ffb3cf", "#ffd07f", "#b79bff", "#7cc4ff", "#f277c6", "#6fe3c0"][b[18] % 7] };
 }
 const blot = a => { const s = blotPath(a); return `<svg class="blot" viewBox="0 0 100 100" aria-hidden="true" fill="${s.color}"><path d="${s.d}"/>${s.dots.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c.r.toFixed(1)}"/>`).join("")}</svg>`; };
 const tok = (t, sub) => `<span class="tok">${blot(t.address)}<span style="color:inherit;font-size:inherit"><b><bdi>${esc(t.name)}</bdi></b><span><bdi>${esc(t.symbol)}</bdi> · ${esc(sub ?? pairOf(t))}</span></span></span>`;
@@ -731,7 +732,7 @@ const cssColor = v => { const n = document.createElement("i"); n.style.color = `
 /* Shared card painter: a colored head, then label/value rows that wrap. */
 async function png(file, { title, sub, blotOf, rows, foot }) {
   try { await Promise.all(["600 28px 'Hanken Grotesk'", "400 50px 'Dela Gothic One'"].map(f => document.fonts.load(f))); } catch {}
-  const W = 1200, P = 64, F = "'Hanken Grotesk',Inter,system-ui,sans-serif", X = "'Dela Gothic One'," + F, C = {}; for (const k of ["coral", "rose", "ink", "line", "text", "muted"]) C[k] = cssColor("--" + k);
+  const W = 1200, P = 64, F = "'Hanken Grotesk',Inter,system-ui,sans-serif", X = "'Dela Gothic One'," + F, C = {}; for (const k of ["field", "field-2", "accent", "ink", "line", "text", "muted"]) C[k] = cssColor("--" + k);
   const cv = document.createElement("canvas"), g = cv.getContext("2d");
   const wrap = (s, w) => { const out = []; for (const par of String(s).split("\n")) { let l = ""; for (let word of par.split(" ")) {
       const next = l ? l + " " + word : word;
@@ -746,14 +747,14 @@ async function png(file, { title, sub, blotOf, rows, foot }) {
   const top = 100 + T.length * 60 + 74, H = top + 24 + R.reduce((s, r) => s + 28 + r[1].length * 36, 0) + 44 + O.length * 32 + 32;
   cv.width = W * 2; cv.height = H * 2; g.scale(2, 2); g.textBaseline = "alphabetic";
   g.fillStyle = C.ink; g.fillRect(0, 0, W, H);
-  const field = g.createLinearGradient(0, 0, W, top); field.addColorStop(0, C.coral); field.addColorStop(1, C.rose); g.fillStyle = field; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 26); g.bezierCurveTo(W * .8, top + 14, W * .68, top - 52, W * .46, top - 20); g.bezierCurveTo(W * .3, top + 6, W * .14, top - 34, 0, top - 8); g.fill();
+  const field = g.createLinearGradient(0, 0, W, top); field.addColorStop(0, C.field); field.addColorStop(1, C["field-2"]); g.fillStyle = field; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 26); g.bezierCurveTo(W * .8, top + 14, W * .68, top - 52, W * .46, top - 20); g.bezierCurveTo(W * .3, top + 6, W * .14, top - 34, 0, top - 8); g.fill();
   if (blotOf) { const b = blotPath(blotOf); g.save(); g.translate(P - 6, top / 2 - 62); g.scale(1.24, 1.24); g.fillStyle = C.ink; g.fill(new Path2D(b.d)); for (const c of b.dots) { g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill(); } g.restore(); }
   g.fillStyle = C.ink; g.font = `400 50px ${X}`; T.forEach((l, i) => g.fillText(l, tx, 100 + i * 60));
   g.fillStyle = C.ink; g.font = `600 28px ${F}`; g.fillText(sub, tx, 100 + T.length * 60 - 8, W - P - tx);
   let y = top + 24;
   for (const [k, v] of R) { g.fillStyle = C.muted; g.font = `400 26px ${F}`; g.fillText(k, P, y + 38, 250); g.fillStyle = C.text; g.font = `600 28px ${F}`; v.forEach((l, i) => g.fillText(l, P + 270, y + 38 + i * 36)); y += 28 + v.length * 36; g.fillStyle = C.line; g.fillRect(P, y, W - P * 2, 1); }
   g.fillStyle = C.muted; g.font = `400 23px ${F}`; O.forEach((l, i) => g.fillText(l, P, y + 54 + i * 32));
-  g.fillStyle = C.coral; g.font = `400 28px ${X}`; g.textAlign = "right"; g.fillText(CONFIG.name, W - P, y + 54);
+  g.fillStyle = C.accent; g.font = `400 28px ${X}`; g.textAlign = "right"; g.fillText(CONFIG.name, W - P, y + 54);
   const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return toast("The image couldn't be made");
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.replace(/[^\w.-]+/g, "-"); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast("Image saved");
@@ -778,7 +779,7 @@ const Liquid = (() => {
   void main(){
     vec2 p=vec2(gl_FragCoord.x,H*D-gl_FragCoord.y)/D; vec3 m=map(p); float d=m.x;
     float sh=smoothstep(26.,-16.,map(p-vec2(8.,20.)).x)*.3;
-    vec3 under=vec3(.42,.03,.12)*sh; float ua=sh;
+    vec3 under=mix(ink,field,.35)*sh; float ua=sh;
     if(d>1.5){ gl_FragColor=vec4(under,ua); return; }
     vec2 g=vec2(map(p+vec2(1.,0.)).x-d,map(p+vec2(0.,1.)).x-d); float gl=length(g), crease=smoothstep(.75,.95,gl); g/=max(gl,1.);
     float t=clamp(-d/m.z,0.,1.), u=1.-t, z=sqrt(max(1.-u*u,.0005));
@@ -805,7 +806,7 @@ const Liquid = (() => {
     const v = gl.getAttribLocation(pr, "v"); gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
     for (const k of ["H", "D", "T", "L", "ink", "field", "B"]) U[k] = gl.getUniformLocation(pr, k);
     const rgb = k => cssColor(k).match(/[\d.]+/g).slice(0, 3).map(x => x / 255);
-    gl.uniform3fv(U.ink, rgb("--ink")); gl.uniform3fv(U.field, rgb("--coral"));
+    gl.uniform3fv(U.ink, rgb("--ink")); gl.uniform3fv(U.field, rgb("--field"));
     return true;
   }
   /* Sizes by area, then pushes drops apart until none overlap. */

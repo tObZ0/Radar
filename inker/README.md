@@ -23,5 +23,5 @@ Everything is near the top of `index.html`, under the two `EDIT ME` comments.
 
 - **Name, ticker:** `name` and `ticker` in `CONFIG`. For link previews, also change `<title>` and the description.
 - **Contract address:** paste it into `ca: ""` in `CONFIG`. The empty "CA" spot then shows it with a copy button.
-- **Colors:** `--coral`, `--rose`, `--ink` and the others in `:root`. The liquid, the page and the PNG exports follow them. The logo drop has its own color in the `<svg>` in the header, and the green and pink sheen on the drops is set in the `frag` shader.
+- **Colors:** `--field`, `--field-2`, `--accent`, `--ink` and the others in `:root`. The liquid, the page and the PNG exports follow them. The green and pink sheen on the drops is set in the `frag` shader.
 - **Headline:** search for `Fresh ink on Hookit`.
