@@ -24,7 +24,6 @@ touch web/.env.local
 
 echo "Local addresses are in web/.env.local"
 if [ "${1:-}" != "--no-web" ]; then
-  (cd web && npm run dev)
-else
-  wait
+  (cd web && exec node_modules/.bin/vite) &
 fi
+wait

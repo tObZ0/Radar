@@ -99,11 +99,11 @@ export type KnotView = Awaited<ReturnType<typeof readKnots>>[1][number];
 export type PoolView = KnotView["poolA"];
 export type PoolKey = PoolView["key"];
 
-export function useKnots() {
+export function useKnots(enabled = true) {
   const client = useClient();
   return useInfiniteQuery({
     queryKey: ["knots", chain.id],
-    enabled: !!deployment,
+    enabled: !!deployment && enabled,
     refetchInterval: REFRESH,
     initialPageParam: 0n,
     queryFn: async ({ pageParam }) => {
@@ -233,6 +233,41 @@ export function useMyLiquidity(key: PoolKey, account: Address | undefined) {
       client.readContract({
         address: deployment!.router, abi: knotRouterAbi, functionName: "liquidityOf", args: [key, account!],
       }),
+  });
+}
+
+export type Position = { knot: Address; side: "a" | "b"; pool: PoolView; liquidity: bigint };
+
+/** The account's router positions across the newest 100 knots. A pool B shared by knots is listed once. */
+export function usePositions(account: Address | undefined) {
+  const client = useClient();
+  return useQuery({
+    queryKey: ["positions", chain.id, account],
+    enabled: !!deployment && !!account,
+    refetchInterval: REFRESH,
+    queryFn: async () => {
+      const limit = 100n;
+      const pools = new Map<Hex, Omit<Position, "liquidity">>();
+      let total = 0n;
+      for (let offset = 0n; offset < limit; offset += PAGE) {
+        const [count, knots] = await readKnots(client, offset);
+        total = count;
+        for (const k of knots) {
+          pools.set(k.poolA.id, { knot: k.knot, side: "a", pool: k.poolA });
+          if (!pools.has(k.poolB.id)) pools.set(k.poolB.id, { knot: k.knot, side: "b", pool: k.poolB });
+        }
+        if (offset + PAGE >= count) break;
+      }
+      const all = await Promise.all(
+        [...pools.values()].map(async (p): Promise<Position> => ({
+          ...p,
+          liquidity: await client.readContract({
+            address: deployment!.router, abi: knotRouterAbi, functionName: "liquidityOf", args: [p.pool.key, account!],
+          }),
+        })),
+      );
+      return { positions: all.filter((p) => p.liquidity > 0n), truncated: total > limit };
+    },
   });
 }
 

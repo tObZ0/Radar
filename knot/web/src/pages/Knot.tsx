@@ -1,5 +1,7 @@
-import { Link, useParams } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { Empty, ErrorNote, Facts, Hex, Loading, NotDeployed, useIsLive } from "../components/common";
+import { FeeBar, PageHead, Stat, TokenDot } from "../components/Visuals";
 import { LiquidityPanel } from "../components/Liquidity";
 import { toAddress } from "../components/TokenField";
 import { useHistory, useKnot, useToken, type KnotView, type PoolView, type Token } from "../hooks/data";
@@ -8,8 +10,8 @@ import { depth, formatAmount, formatPips, formatShare, shortHex, tokensPerEth } 
 function PoolBox({ title, pool, token, note }: { title: string; pool: PoolView; token: Token; note: string }) {
   const d = depth(pool.liquidity, pool.sqrtPriceX96);
   return (
-    <section className="box" aria-label={title}>
-      <h3>{title}: ETH / {token.symbol}</h3>
+    <section className={`card side-${title === "Pool A" ? "a" : "b"}`} aria-label={title}>
+      <h3><TokenDot symbol={token.symbol} side={title === "Pool A" ? "a" : "b"} /> {title}: ETH / {token.symbol}</h3>
       <Facts rows={[
         ["Token", <Hex kind="address" value={token.address} />],
         ["Price", `1 ETH = ${formatAmount(tokensPerEth(pool.sqrtPriceX96), token.decimals)} ${token.symbol}`],
@@ -53,8 +55,14 @@ function History({ knot, b }: { knot: KnotView; b: Token }) {
 }
 
 function Detail({ knot }: { knot: KnotView }) {
+  const { hash } = useLocation();
   const qa = useToken(knot.tokenA);
   const qb = useToken(knot.tokenB);
+  const ready = !!qa.data && !!qb.data;
+  // The section only exists once the data has loaded, so the browser cannot scroll to it itself.
+  useEffect(() => {
+    if (ready && hash === "#liquidity") document.getElementById("liquidity")?.scrollIntoView();
+  }, [ready, hash]);
   const failed = qa.error ? qa : qb.error ? qb : undefined;
   if (failed) return <ErrorNote error={failed.error} retry={() => failed.refetch()} />;
   if (!qa.data || !qb.data) return <Loading what="tokens" />;
@@ -63,22 +71,14 @@ function Detail({ knot }: { knot: KnotView }) {
   const t = knot.totals;
   return (
     <>
-      <h1>{a.symbol} → {b.symbol}</h1>
-      <p>{formatShare(knot.feeShareBps)} of every swap fee in the ETH / {a.symbol} pool buys {b.symbol} and becomes liquidity in the ETH / {b.symbol} pool.</p>
-      <p><Link to={`/swap?knot=${knot.knot}`}>Swap through this knot</Link></p>
+      <PageHead title={<>{a.symbol} → {b.symbol}</>} aside={<Link className="button" to={`/swap?knot=${knot.knot}`}>Swap through this knot</Link>}>{formatShare(knot.feeShareBps)} of every swap fee in the ETH / {a.symbol} pool buys {b.symbol} and becomes liquidity in the ETH / {b.symbol} pool.</PageHead>
 
-      <Facts rows={[
-        ["Fee share", formatShare(knot.feeShareBps)],
-        ["Swap fee in pool A", `${formatPips(knot.swapFee)} (${formatPips(knot.lpFee)} to its liquidity providers, ${formatPips(knot.crossFee)} crosses)`],
-        ["Volume in pool A", `${formatAmount(t.volumeEth, 18)} ETH in ${t.swaps} swaps`],
-        ["Value moved across", `${formatAmount(t.ethMoved, 18)} ETH in ${t.crossings} crossings`],
-        [`${b.symbol} bought and added to pool B`, `${formatAmount(t.tokenBBought, b.decimals)} ${b.symbol}`],
-        ["The knot's liquidity in pool B now", `${formatAmount(knot.ownedEth, 18)} ETH + ${formatAmount(knot.ownedTokenB, b.decimals)} ${b.symbol}`],
-        ["Waiting to cross", `${formatAmount(knot.heldEth, 18)} ETH`],
-        ["Created", `${new Date(Number(knot.createdAt) * 1000).toLocaleString()} (block ${knot.createdBlock})`],
-        ["Creator", <Hex kind="address" value={knot.creator} />],
-        ["Hook", <Hex kind="address" value={knot.knot} />],
-      ]} />
+      <div className="stats">
+        <Stat side="b" label="Value moved across" value={`${formatAmount(t.ethMoved, 18)} ETH`} note={`in ${t.crossings} crossings`} />
+        <Stat side="b" label="Added to pool B" value={`${formatAmount(t.tokenBBought, b.decimals)} ${b.symbol}`} note="Permanent liquidity" />
+        <Stat side="a" label="Volume in pool A" value={`${formatAmount(t.volumeEth, 18)} ETH`} note={`in ${t.swaps} swaps`} />
+        <Stat label="Fee share" value={formatShare(knot.feeShareBps)} note={<FeeBar share={knot.feeShareBps / 100} />} />
+      </div>
 
       <h2>Pools</h2>
       <div className="columns">
@@ -89,7 +89,17 @@ function Detail({ knot }: { knot: KnotView }) {
       <h2>Fees that crossed</h2>
       <History knot={knot} b={b} />
 
-      <h2>Provide liquidity</h2>
+      <h2>Details</h2>
+      <div className="card"><Facts rows={[
+        ["Swap fee in pool A", `${formatPips(knot.swapFee)} (${formatPips(knot.lpFee)} to its liquidity providers, ${formatPips(knot.crossFee)} crosses)`],
+        ["The knot's liquidity in pool B now", `${formatAmount(knot.ownedEth, 18)} ETH + ${formatAmount(knot.ownedTokenB, b.decimals)} ${b.symbol}`],
+        ["Waiting to cross", `${formatAmount(knot.heldEth, 18)} ETH`],
+        ["Created", `${new Date(Number(knot.createdAt) * 1000).toLocaleString()} (block ${knot.createdBlock})`],
+        ["Creator", <Hex kind="address" value={knot.creator} />],
+        ["Hook", <Hex kind="address" value={knot.knot} />],
+      ]} /></div>
+
+      <h2 id="liquidity">Provide liquidity</h2>
       <div className="columns">
         <LiquidityPanel name="pool A" pool={knot.poolA} token={a} />
         <LiquidityPanel name="pool B" pool={knot.poolB} token={b} />
@@ -99,6 +109,10 @@ function Detail({ knot }: { knot: KnotView }) {
 }
 
 export function KnotPage() {
+  return <div className="wrap page"><KnotBody /></div>;
+}
+
+function KnotBody() {
   const live = useIsLive();
   const address = toAddress(useParams().address ?? "");
   const q = useKnot(live ? address : undefined);

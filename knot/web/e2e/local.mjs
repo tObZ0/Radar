@@ -66,6 +66,16 @@ const confirmed = async (scope = page) => {
 
 try {
   await page.goto(site);
+  await page.getByRole("heading", { name: "Tie two pools together" }).waitFor();
+  await page.getByText("0 knots live on Local chain").waitFor();
+  await page.getByLabel("Swap size").fill("50");
+  await page.getByLabel("Fee share").fill("40");
+  await page.getByText("0.06 ETH").waitFor(); // 50 ETH * 0.30% * 40%
+  await page.waitForTimeout(3500); // let the knot tie itself
+  await shot("0-home");
+  step("landing page and calculator");
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Knots" }).click();
   await page.getByText("No knots yet.").waitFor();
   await shot("1-empty");
   step("empty list");
@@ -151,6 +161,13 @@ try {
   await shot("4-detail");
   step("history comes from events, with paging");
 
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My liquidity" }).click();
+  await page.locator(".position").nth(1).waitFor();
+  assert.equal(await page.locator(".position").count(), 2);
+  await shot("4b-positions");
+  await page.locator(".position", { hasText: "TSTA" }).click();
+  step("my liquidity lists both pools");
+
   const panel = page.getByRole("region", { name: "Liquidity for pool A" });
   await panel.getByRole("button", { name: "Remove all of mine" }).click();
   await confirmed(panel);
@@ -162,7 +179,7 @@ try {
   await page.getByText("does not have enough liquidity").waitFor();
   step("empty pool is reported");
 
-  await page.getByRole("link", { name: "Knots", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Knots" }).click();
   await page.getByText("1 live").waitFor();
   await shot("5-list");
   await page.goto(`${site}/knots/${tokenA}`);
@@ -170,12 +187,14 @@ try {
   step("list, and unknown knot address");
 
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ["/knots", "/create", "/swap"]) {
+  for (const path of ["/", "/knots", "/create", "/swap", "/positions", "/how-it-works", "/faq", "/contracts"]) {
     await page.goto(site + path);
     await page.locator("h1").waitFor();
     await page.waitForTimeout(500);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(over <= 0, `${path} is ${over}px too wide on a phone`);
+    if (path === "/") await page.waitForTimeout(3000);
+    await shot(`phone${path.replace("/", "-")}`);
   }
   step("fits a phone");
   assert.deepEqual(problems, []);

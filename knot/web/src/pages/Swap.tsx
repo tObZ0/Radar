@@ -4,6 +4,7 @@ import { useAccount, useWriteContract } from "wagmi";
 import { knotRouterAbi } from "../abi";
 import { Empty, ErrorNote, Facts, Loading, NotDeployed, TxStatus, useIsLive } from "../components/common";
 import { toAddress } from "../components/TokenField";
+import { FeeBar, PageHead } from "../components/Visuals";
 import { RequireWallet } from "../components/Wallet";
 import { chain, deployment } from "../config";
 import { readCrossings, useBalances, useClient, useDebounced, useKnot, useKnots, useQuote, useToken, type Crossing, type KnotView } from "../hooks/data";
@@ -77,14 +78,14 @@ function SwapForm({ knot }: { knot: KnotView }) {
       {knot.poolA.liquidity === 0n && (
         <Empty><p>Pool A has no liquidity at this price, so it cannot be traded yet.</p><p><Link to={`/knots/${knot.knot}`}>Add liquidity</Link></p></Empty>
       )}
-      <form onSubmit={swap}>
-        <div className="row" role="group" aria-label="Direction">
-          <span>{inSymbol} → {outSymbol}</span>
+      <form onSubmit={swap} className="card fields">
+        <div className="row between" role="group" aria-label="Direction">
+          <strong className="direction">{inSymbol} → {outSymbol}</strong>
           <button type="button" disabled={tx.busy} onClick={() => { setBuy(!buy); setText(""); setResult(undefined); tx.reset(); }}>Reverse</button>
         </div>
         <div className="field">
           <label htmlFor="amount">You pay, {inSymbol}</label>
-          <input id="amount" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} aria-describedby="amount-info" />
+          <input id="amount" className="big" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} aria-describedby="amount-info" />
           <small id="amount-info">
             {balance !== undefined && `Balance: ${formatAmount(balance, inDecimals)} ${inSymbol}`}
           </small>
@@ -100,9 +101,10 @@ function SwapForm({ knot }: { knot: KnotView }) {
         {amount && (quote.error && fresh ? <ErrorNote error={quote.error} retry={() => quote.refetch()} />
           : out === undefined ? <Loading what="quote" />
           : (
-            <section className="box" aria-label="Quote">
+            <section className="quote" aria-label="Quote">
+              <p className="receive"><small>You receive</small>{formatAmount(out, outDecimals)} {outSymbol}</p>
+              <FeeBar share={knot.feeShareBps / 100} />
               <Facts rows={[
-                ["You receive", `${formatAmount(out, outDecimals)} ${outSymbol}`],
                 ["At least", minOut !== undefined ? `${formatAmount(minOut, outDecimals)} ${outSymbol}` : "Set a valid slippage limit"],
                 ["Total swap fee", formatPips(knot.swapFee)],
                 [`Share that feeds the ETH / ${b.symbol} pool`, `${formatShare(knot.feeShareBps)} of the fee = ${formatAmount(fee!, 18)} ETH`],
@@ -112,12 +114,12 @@ function SwapForm({ knot }: { knot: KnotView }) {
           ))}
 
         <RequireWallet>
-          <button type="submit" disabled={minOut === undefined || poor || balance === undefined || tx.busy}>Swap</button>
+          <button type="submit" className="button" disabled={minOut === undefined || poor || balance === undefined || tx.busy}>Swap</button>
         </RequireWallet>
       </form>
       <TxStatus state={tx.state} />
       {result && (
-        <div className="notice" data-testid="crossing">
+        <div className="notice crossed" data-testid="crossing">
           {result.kind === "crossed" ? (
             <p>{formatAmount(result.feeTaken, 18)} ETH of your swap fee crossed. The knot spent {formatAmount(result.ethSpent, 18)} ETH on {formatAmount(result.amountBought, b.decimals)} {b.symbol} and added it to the ETH / {b.symbol} pool.</p>
           ) : (
@@ -162,10 +164,9 @@ function SwapPicker() {
 export function SwapPage() {
   const live = useIsLive();
   return (
-    <>
-      <h1>Swap</h1>
-      <p>Trade through the first pool of a knot. A share of the fee you pay feeds the second pool.</p>
+    <div className="wrap page swap">
+      <PageHead title="Swap">Trade through the first pool of a knot. A share of the fee you pay feeds the second pool.</PageHead>
       {live ? <SwapPicker /> : <NotDeployed />}
-    </>
+    </div>
   );
 }

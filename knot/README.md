@@ -80,6 +80,17 @@ Each event stores the block of the one before it. The site follows that chain to
 - Uniswap governance can turn on a v4 protocol fee, which would be added to the swap fee.
 - Wallets connect through the browser (extensions and in-app browsers). There is no WalletConnect QR code, which needs a project id.
 
+## Website
+
+| Page | What it does |
+| --- | --- |
+| `/` | Landing page, with a fee calculator and the latest knots |
+| `/knots`, `/knots/:address` | All knots, and one knot with its pools, history and liquidity |
+| `/create`, `/swap`, `/positions` | Create a knot, trade, and see your own liquidity |
+| `/how-it-works`, `/faq`, `/contracts` | Explanation, questions and risks, contract addresses |
+
 ## Design
 
-No logo, colors, typeface or illustration style has been chosen. The site uses system fonts and browser defaults. All styling is in `web/src/layout.css`, and the tab icon is empty.
+Soft and friendly, with two rope colors. Orange is always pool A and the part of a fee that stays. Teal is always pool B and the part that crosses. Headlines use Fredoka and text uses Nunito, both served with the site. Colors, fonts and all other styling are at the top of and in `web/src/styles.css`.
+
+No logo has been chosen, so the site shows the name in plain type and the tab icon is empty. Ideas are in `brand/logo-options`.

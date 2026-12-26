@@ -10,14 +10,25 @@ function ConnectButtons() {
   const named = connectors.filter((c) => c.id !== "injected");
   const hasInjected = typeof window !== "undefined" && "ethereum" in window;
   const list = named.length ? named : hasInjected ? connectors : [];
-  if (!list.length) return <span>No browser wallet found. Install an EVM wallet to connect.</span>;
+  if (!list.length) {
+    return (
+      <details className="drop">
+        <summary className="button">Connect wallet</summary>
+        <div><p>No wallet was found in this browser. Install an EVM wallet extension, or open this site inside your wallet's app.</p></div>
+      </details>
+    );
+  }
+  const button = (c: (typeof list)[number], label: string) => (
+    <button key={c.uid} type="button" className="button" disabled={isPending} onClick={() => connect({ connector: c, chainId: chain.id })}>{label}</button>
+  );
   return (
     <span className="row">
-      {list.map((c) => (
-        <button key={c.uid} type="button" disabled={isPending} onClick={() => connect({ connector: c, chainId: chain.id })}>
-          {c.id === "injected" ? "Connect wallet" : `Connect ${c.name}`}
-        </button>
-      ))}
+      {list.length === 1 ? button(list[0], "Connect wallet") : (
+        <details className="drop">
+          <summary className="button">Connect wallet</summary>
+          <div>{list.map((c) => button(c, c.name))}</div>
+        </details>
+      )}
       {error && <span role="alert">{errorMessage(error)}</span>}
     </span>
   );
@@ -27,7 +38,7 @@ function SwitchButton() {
   const { switchChain, isPending, error } = useSwitchChain();
   return (
     <span className="row">
-      <button type="button" disabled={isPending} onClick={() => switchChain({ chainId: chain.id })}>
+      <button type="button" className="button" disabled={isPending} onClick={() => switchChain({ chainId: chain.id })}>
         Switch to {chain.name}
       </button>
       {error && <span role="alert">{errorMessage(error)}</span>}
@@ -40,8 +51,8 @@ export function WalletBar() {
   const { disconnect } = useDisconnect();
   if (!isConnected || !address) return <ConnectButtons />;
   return (
-    <span className="row">
-      {chainId === chain.id ? <span>{chain.name}</span> : <SwitchButton />}
+    <span className="row wallet">
+      {chainId === chain.id ? <span className="pill pill-live">{chain.name}</span> : <SwitchButton />}
       <Hex kind="address" value={address} />
       <button type="button" onClick={() => disconnect()}>Disconnect</button>
     </span>
@@ -49,9 +60,9 @@ export function WalletBar() {
 }
 
 /** Renders its children only when a wallet is connected to the right chain. */
-export function RequireWallet({ children }: { children: ReactNode }) {
+export function RequireWallet({ children, message }: { children: ReactNode; message?: string }) {
   const { isConnected, chainId } = useAccount();
-  if (!isConnected) return <ConnectButtons />;
+  if (!isConnected) return message ? <div className="notice"><p>{message}</p><ConnectButtons /></div> : <ConnectButtons />;
   if (chainId !== chain.id) return <SwitchButton />;
   return children;
 }

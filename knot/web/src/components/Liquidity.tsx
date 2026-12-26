@@ -63,7 +63,7 @@ export function LiquidityPanel({ name, pool, token }: { name: string; pool: Pool
   }
 
   return (
-    <section className="box" aria-label={`Liquidity for ${name}`}>
+    <section className={`card side-${name === "pool A" ? "a" : "b"}`} aria-label={`Liquidity for ${name}`}>
       <h3>Add liquidity to {name}</h3>
       <form onSubmit={add}>
         <div className="field">
@@ -74,7 +74,7 @@ export function LiquidityPanel({ name, pool, token }: { name: string; pool: Pool
         </div>
         <RequireWallet>
           <span className="row">
-            <button type="submit" disabled={!tokenMax || !!problem || !balances || tx.busy}>Add liquidity</button>
+            <button type="submit" className="button" disabled={!tokenMax || !!problem || !balances || tx.busy}>Add liquidity</button>
             {mine > 0n && <button type="button" disabled={tx.busy} onClick={remove}>Remove all of mine</button>}
           </span>
         </RequireWallet>

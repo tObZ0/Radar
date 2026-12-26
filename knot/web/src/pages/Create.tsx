@@ -5,6 +5,7 @@ import { useAccount, useWriteContract } from "wagmi";
 import { knotFactoryAbi } from "../abi";
 import { ErrorNote, Facts, Hex, Loading, NotDeployed, TxStatus, useIsLive } from "../components/common";
 import { LocalTokenOptions, toAddress, TokenField } from "../components/TokenField";
+import { FeeBar, PageHead, Tie } from "../components/Visuals";
 import { RequireWallet } from "../components/Wallet";
 import { chain, deployment } from "../config";
 import { mineSalt, useClient, useStandardPools, useToken } from "../hooks/data";
@@ -75,28 +76,30 @@ export function CreatePage() {
 
   if (created) {
     return (
-      <>
-        <h1>Knot created</h1>
+      <div className="wrap page prose">
+        <PageHead title="Knot created">{a?.symbol} and {b?.symbol} are tied together.</PageHead>
         <TxStatus state={tx.state} />
-        <Facts rows={[
+        <div className="card"><Tie a={a?.symbol} b={b?.symbol} /><Facts rows={[
           ["Knot", `${a?.symbol} → ${b?.symbol}`],
           ["Fee share", formatShare(share * 100)],
           ["Hook address", <Hex kind="address" value={created} />],
-        ]} />
-        <p>Pool A is empty until someone adds liquidity. <Link to={`/knots/${created}`}>Open the knot and add liquidity</Link></p>
-        <button type="button" onClick={() => { setCreated(undefined); setTextA(""); setTextB(""); setPriceA(""); setPriceB(""); tx.reset(); }}>Create another</button>
-      </>
+        ]} /></div>
+        <p>Pool A is empty until someone adds liquidity, so do that next.</p>
+        <p className="row"><Link className="button" to={`/knots/${created}#liquidity`}>Open the knot and add liquidity</Link>
+        <button type="button" onClick={() => { setCreated(undefined); setTextA(""); setTextB(""); setPriceA(""); setPriceB(""); tx.reset(); }}>Create another</button></p>
+      </div>
     );
   }
 
   const crossPips = (swapFee * (shareOk ? share : 0)) / 100;
 
   return (
-    <>
-      <h1>Create a knot</h1>
+    <div className="wrap page">
+      <PageHead title="Create a knot">Choose two tokens and how much of the fee should cross.</PageHead>
       {!live && <NotDeployed />}
       <LocalTokenOptions />
-      <form onSubmit={deploy}>
+      <form onSubmit={deploy} className="split">
+        <div className="card fields">
         <TokenField label="Token A" hint="Traded in the first pool, against ETH." value={textA} onChange={setTextA} />
         <TokenField label="Token B" hint="Receives liquidity in the second pool, against ETH." value={textB}
           onChange={(v) => { setTextB(v); setPoolBFee(undefined); }} />
@@ -104,6 +107,7 @@ export function CreatePage() {
 
         <div className="field">
           <label htmlFor="share">Fee share, %</label>
+          <input type="range" min={MIN_SHARE} max={MAX_SHARE} value={shareOk ? share : MIN_SHARE} aria-label="Fee share slider" onChange={(e) => setShareText(e.target.value)} />
           <input id="share" inputMode="numeric" value={shareText} onChange={(e) => setShareText(e.target.value)} aria-describedby="share-info" />
           <small id="share-info" role={shareOk ? undefined : "alert"}>
             {shareOk ? "The part of each swap fee that crosses to the second pool." : `Enter a whole number from ${MIN_SHARE} to ${MAX_SHARE}.`}
@@ -148,8 +152,12 @@ export function CreatePage() {
             </>
           ))}
 
-        <section className="box" aria-label="Preview">
-          <h3>Preview</h3>
+        </div>
+
+        <section className="card preview" aria-label="Preview">
+          <h2>Preview</h2>
+          <Tie a={a?.symbol ?? "A"} b={b?.symbol ?? "B"} />
+          <FeeBar share={shareOk ? share : 0} />
           <Facts rows={[
             ["Pool A", `ETH / ${a?.symbol ?? "token A"}`],
             ["Pool B", `ETH / ${b?.symbol ?? "token B"}`],
@@ -160,13 +168,12 @@ export function CreatePage() {
             ["On a 1 ETH swap", `${formatAmount(BigInt(crossPips) * 10n ** 12n, 18)} ETH buys ${b?.symbol ?? "token B"} for pool B`],
           ]} />
           <p><small>These settings cannot be changed after deployment. Liquidity that crosses into pool B is permanent: nobody can withdraw it.</small></p>
+          <RequireWallet>
+            <button type="submit" className="button" disabled={!ready || tx.busy}>Deploy knot</button>
+          </RequireWallet>
+          <TxStatus state={tx.state} />
         </section>
-
-        <RequireWallet>
-          <button type="submit" disabled={!ready || tx.busy}>Deploy knot</button>
-        </RequireWallet>
       </form>
-      <TxStatus state={tx.state} />
-    </>
+    </div>
   );
 }
