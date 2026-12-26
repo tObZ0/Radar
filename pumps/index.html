@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0880ff">
+<meta name="description" content="PUMPS: a retro side-scrolling runner. Run, jump, dash and collect gold coins.">
+<title>PUMPS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffc928' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23348f18' d='M2 1h4v1h1v2H6v1H4v2H2z'/%3E%3Cpath fill='%23ffc928' d='M4 2h1v2H4z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="title">
+<canvas id="screen" aria-hidden="true"></canvas>
+
+<!-- TITLE -->
+<main id="page-title" class="page">
+  <h1><canvas id="logo" role="img" aria-label="PUMPS"></canvas></h1>
+  <div class="start">
+    <button class="btn big" data-act="start">Start Run</button>
+    <a class="btn" href="#how">How to Play</a>
+  </div>
+  <nav class="links" aria-label="More pages"><a href="#rewards">Rewards</a><a href="#leaderboard">Leaderboard</a><a href="#menu">Menu</a></nav>
+</main>
+
+<!-- PLAY -->
+<main id="page-play" class="page" hidden>
+  <h1 class="sr">Play</h1>
+  <div class="hud">
+    <span class="brand">PUMPS</span>
+    <div class="mid">
+      <span>SCORE <b id="hScore">00000</b></span>
+      <div class="bar" role="img" aria-label="Level progress. The arrow marks your best distance."><i id="hFill"></i><em id="hBest"></em></div>
+    </div>
+    <span class="pf">PUMPFUN <b id="hCoins">0</b></span>
+    <a class="btn small" href="#menu">Menu</a>
+  </div>
+  <p id="banner" class="banner" aria-live="polite"></p>
+  <p class="hint">Arrows to run, Space to jump, Shift to dash</p>
+  <div class="touch">
+    <button class="btn round" id="tDash">Dash</button>
+    <button class="btn round" id="tJump">Jump</button>
+  </div>
+  <div id="paused" class="over" hidden>
+    <div class="panel" role="dialog" aria-label="Paused">
+      <h2>Paused</h2>
+      <button class="btn" data-act="resume">Resume</button>
+      <button class="btn" data-act="again">Restart level</button>
+      <a class="btn" href="#menu">Menu</a>
+    </div>
+  </div>
+</main>
+
+<!-- RESULTS -->
+<main id="page-results" class="page solo" hidden>
+  <section class="panel">
+    <h1 id="rTitle" tabindex="-1">Run over</h1>
+    <p id="rWhy"></p>
+    <dl class="figures"><div><dt>Score</dt><dd id="rScore">0</dd></div><div><dt>Coins collected</dt><dd id="rCoins">0</dd></div><div class="gold"><dt>PUMPFUN earned this run</dt><dd id="rPump">0</dd></div></dl>
+    <label for="rName">Name on the leaderboard</label>
+    <input id="rName" maxlength="12" autocomplete="off" spellcheck="false">
+    <p id="rRank" class="fine"></p>
+    <div class="row"><button class="btn big" id="rNext" data-act="next">Next level</button><button class="btn" data-act="again">Run again</button></div>
+    <div class="row"><a class="btn small" href="#rewards">Rewards</a><a class="btn small" href="#leaderboard">Leaderboard</a><a class="btn small" href="#levels">Levels</a></div>
+  </section>
+</main>
+
+<!-- PAGES WITH SIDE NAVIGATION -->
+<div id="shell" class="shell" hidden>
+  <nav class="side" aria-label="Pages">
+    <a class="mini" href="#title"><canvas id="logo2" role="img" aria-label="PUMPS title page"></canvas></a>
+    <button class="btn" data-act="start">Play</button>
+    <a class="btn" href="#levels">Levels</a>
+    <a class="btn" href="#rewards">Rewards</a>
+    <a class="btn" href="#leaderboard">Leaderboard</a>
+    <a class="btn" href="#how">How to Play</a>
+    <a class="btn" href="#menu">Menu</a>
+  </nav>
+
+  <main id="page-rewards" class="page panel" hidden>
+    <h1 tabindex="-1">Rewards</h1>
+    <dl class="figures"><div class="gold"><dt>PUMPFUN earned</dt><dd id="wEarned">0</dd></div><div><dt>Total coins</dt><dd id="wCoins">0</dd></div><div><dt>Ready to claim</dt><dd id="wReady">0</dd></div></dl>
+    <p class="notice"><b>How payment works.</b> Rewards are paid from a PUMPFUN pool by the project. The game itself does not send tokens. Claim saves a request in this browser only, so nobody else receives it automatically.</p>
+    <form id="claim" novalidate>
+      <label for="wallet">Your Solana wallet address</label>
+      <input id="wallet" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Public address only" aria-describedby="wMsg wSafe">
+      <p id="wMsg" role="status"></p>
+      <button class="btn big" id="wClaim">Claim</button>
+      <p id="wSafe" class="fine">Public address only. PUMPS never asks for a seed phrase or private key, and never connects to a wallet.</p>
+    </form>
+    <h2>CA</h2>
+    <div class="ca"><output id="ca"></output><button class="btn small" id="caCopy" hidden>Copy</button></div>
+    <p class="fine">PUMPFUN contract address</p>
+    <h2>Claim requests</h2><div id="claims"></div>
+    <h2>Past runs</h2><div id="runs"></div>
+  </main>
+
+  <main id="page-leaderboard" class="page panel" hidden>
+    <h1 tabindex="-1">Leaderboard</h1>
+    <p>Best scores saved in this browser.</p>
+    <div id="board"></div>
+  </main>
+
+  <main id="page-menu" class="page panel" hidden>
+    <h1 tabindex="-1">Menu</h1>
+    <div class="stack">
+      <a class="btn big" href="#levels">Levels</a>
+      <a class="btn big" href="#leaderboard">Leaderboard</a>
+      <a class="btn big" href="#how">How to Play</a>
+      <button class="btn big" id="sound" aria-pressed="true">Sound on</button>
+      <button class="btn big" data-act="back" id="mBack">Back</button>
+    </div>
+  </main>
+
+  <main id="page-how" class="page panel" hidden>
+    <h1 tabindex="-1">How to Play</h1>
+    <p>Your runner keeps moving on its own. Get to the gold and green gate without falling in a gap or touching a Dump.</p>
+    <div class="cols">
+      <section><h2>Desktop</h2><ul class="keys">
+        <li><kbd>Space</kbd> or <kbd>Up</kbd><span>Jump. Hold it to go higher.</span></li>
+        <li><kbd>Shift</kbd> or <kbd>X</kbd><span>Dash. Works in the air too.</span></li>
+        <li><kbd>Right</kbd> <kbd>Left</kbd><span>Speed up or slow down.</span></li>
+        <li><kbd>P</kbd> or <kbd>Esc</kbd><span>Pause.</span></li></ul></section>
+      <section><h2>Mobile</h2><ul class="keys">
+        <li><kbd>Jump</kbd><span>Tap for a hop, hold for a high jump. Tapping the scene also jumps.</span></li>
+        <li><kbd>Dash</kbd><span>A burst forward. Jump, then dash, to cross the longest gaps.</span></li></ul></section>
+    </div>
+    <h2>Watch out for</h2>
+    <ul class="spot"><li><canvas data-pic="walk"></canvas><span>Dumps walk back and forth. Jump over them.</span></li><li><canvas data-pic="fly"></canvas><span>Purple Dumps fly up and down. Time it and go over or under.</span></li><li><canvas data-pic="pipe"></canvas><span>Pipes block you but are safe. Jump on top.</span></li></ul>
+    <h2>Coins become PUMPFUN rewards</h2>
+    <ul class="spot"><li><canvas data-pic="coin"></canvas><span id="rate"></span></li></ul>
+    <p>You keep the coins from a run even if you crash. On the Rewards page you can save a claim request with your wallet address. Rewards are paid from a PUMPFUN pool by the project. The game itself does not send tokens.</p>
+    <div class="row"><button class="btn big" data-act="start">Start Run</button><button class="btn" data-act="back">Back</button></div>
+  </main>
+
+  <main id="page-levels" class="page panel" hidden>
+    <h1 tabindex="-1">Levels</h1>
+    <p>Finish a level to open the next one.</p>
+    <ol id="levelList"></ol>
+  </main>
+
+  <div class="foot"><button class="btn" data-act="back">Back</button><a class="btn" href="#menu">Menu</a></div>
+</div>
+
+<noscript><p class="panel">PUMPS needs JavaScript to run.</p></noscript>
+<script src="js/config.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
