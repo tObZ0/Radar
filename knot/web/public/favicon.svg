@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-172 -172 344 344">
+<title>KNOT</title>
+<defs>
+<clipPath id="mid"><rect x="-62" y="-172" width="124" height="344"/></clipPath>
+<clipPath id="sides"><rect x="-172" y="-172" width="110" height="344"/><rect x="62" y="-172" width="110" height="344"/></clipPath>
+<mask id="a" maskUnits="userSpaceOnUse" x="-172" y="-172" width="344" height="344"><rect x="-172" y="-172" width="344" height="344" fill="#fff"/><path d="M151 -46H80C30 -46 30 -118 -40 -118C-150 -118 -150 118 -40 118C30 118 30 46 80 46H151" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#000" stroke-width="58" clip-path="url(#mid)"/></mask>
+<mask id="b" maskUnits="userSpaceOnUse" x="-172" y="-172" width="344" height="344"><rect x="-172" y="-172" width="344" height="344" fill="#fff"/><path d="M-151 -46H-80C-30 -46 -30 -118 40 -118C150 -118 150 118 40 118C-30 118 -30 46 -80 46H-151" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#000" stroke-width="58" clip-path="url(#sides)"/></mask>
+</defs>
+<g mask="url(#a)"><path d="M-151 -46H-80C-30 -46 -30 -118 40 -118C150 -118 150 118 40 118C-30 118 -30 46 -80 46H-151" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#f0643c" stroke-width="40"/></g>
+<g mask="url(#b)"><path d="M151 -46H80C30 -46 30 -118 -40 -118C-150 -118 -150 118 -40 118C30 118 30 46 80 46H151" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#12788a" stroke-width="40"/></g>
+</svg>

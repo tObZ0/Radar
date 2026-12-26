@@ -93,4 +93,4 @@ Each event stores the block of the one before it. The site follows that chain to
 
 Soft and friendly, with two rope colors. Orange is always pool A and the part of a fee that stays. Teal is always pool B and the part that crosses. Headlines use Fredoka and text uses Nunito, both served with the site. Colors, fonts and all other styling are at the top of and in `web/src/styles.css`.
 
-No logo has been chosen, so the site shows the name in plain type and the tab icon is empty. Ideas are in `brand/logo-options`.
+The logo is a reef knot tied from the two strands. `brand/make-logo.py` draws it, including a one-color version and a tighter version for the browser tab.

@@ -55,7 +55,7 @@ input.big { font: 600 1.9rem var(--head); }
 /* Header and footer */
 .top { position: sticky; top: 0; z-index: 10; background: var(--page); border-bottom: 1px solid var(--line); }
 .top-in { display: flex; align-items: center; gap: 12px 28px; min-height: 72px; padding-block: 10px; }
-.name { font-size: 1.6rem; letter-spacing: .02em; color: var(--ink); text-decoration: none; }
+.name { display: inline-flex; align-items: center; gap: 10px; font-size: 1.6rem; letter-spacing: .02em; color: var(--ink); text-decoration: none; }
 #nav { display: flex; gap: 4px; margin-right: auto; }
 #nav a { color: var(--ink); text-decoration: none; padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
 #nav a:hover { background: var(--b-soft); }
@@ -200,6 +200,12 @@ th { color: var(--quiet); font-weight: 700; } tr:last-child td { border-bottom: 
   .preview { position: static; }
   .footer-in { grid-template-columns: 1fr 1fr; } .footer-in > div { grid-column: 1 / -1; }
   .top-in { gap: 10px; }
+  .top .name { gap: 7px; font-size: 1.35rem; }
+  .top .name img { width: 41px; height: 28px; }
   .top button, .top .button { padding: 8px 14px; font-size: .95rem; }
   .top .wallet .pill, .top .wallet code { display: none; }
+}
+@media (max-width: 420px) {
+  .top button, .top .button { padding: 8px 11px; font-size: .9rem; }
+  .top-in { gap: 8px; }
 }
