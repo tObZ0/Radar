@@ -54,6 +54,23 @@ forge script script/Deploy.s.sol --rpc-url https://rpc-gel.inkonchain.com --acco
 
 The script prints `VITE_FACTORY`, `VITE_ROUTER` and `VITE_LENS`. Put them in `web/.env.local`, or in your host's build settings, then run `npm run build` and serve `web/dist` as a single-page app (`web/vercel.json` does this for Vercel). The variables are read at build time. After changing a contract, run `forge build` and then `npm run abi` in `web`.
 
+## Host the website on Fly.io
+
+Needs [flyctl](https://fly.io/docs/flyctl/install/).
+
+```bash
+cd knot/web
+fly auth login
+fly launch --copy-config --no-deploy   # creates the app; change the name if knot-ink is taken
+fly deploy
+```
+
+After deploying the contracts, publish again with their addresses:
+
+```bash
+fly deploy --build-arg VITE_FACTORY=0x... --build-arg VITE_ROUTER=0x... --build-arg VITE_LENS=0x...
+```
+
 ## How a knot works
 
 - **Pool A** is ETH / token A and uses the knot's hook. **Pool B** is the standard ETH / token B pool, with no hook. If pool B already exists it is used as it is, otherwise it is opened. Both pools are against ETH, so one fee currency can buy the second token.
