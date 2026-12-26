@@ -65,12 +65,12 @@
     if (keep !== true) { msg(""); $("wallet").value = S.checkWallet(S.d.wallet) === "ok" ? S.d.wallet : ""; }
     const ready = S.claimable();
     $("wEarned").textContent = fmt(S.d.earned); $("wCoins").textContent = fmt(S.d.coins); $("wReady").textContent = fmt(ready);
-    $("wClaim").textContent = ready ? `Claim ${fmt(ready)} PUMPFUN` : "Claim"; $("wClaim").disabled = !ready;
+    $("wClaim").textContent = ready ? `Claim ${fmt(ready)} PUMPS` : "Claim"; $("wClaim").disabled = !ready;
     const ca = String(C.CONTRACT_ADDRESS || "").trim(); $("ca").textContent = ca; $("ca").setAttribute("aria-label", ca || "Contract address not added yet"); $("caCopy").hidden = !ca;
     $("claims").replaceChildren(...(S.d.claims.length ? S.d.claims.map(c => el("div", { className: "claim" },
-      el("b", { textContent: fmt(+c.amount || 0) + " PUMPFUN" }), el("code", { textContent: String(c.wallet) }), el("span", { className: "fine", textContent: "Saved in this browser " + when(c.at) + ". Not sent, not paid." }),
-      el("div", { className: "row" }, el("button", { className: "btn small", textContent: "Copy", onclick: e => copy(e.target, `PUMPS claim #${c.id}\nWallet: ${c.wallet}\nAmount: ${c.amount} PUMPFUN\nDate: ${new Date(c.at).toISOString()}`) }), el("button", { className: "btn small", textContent: "Cancel request", onclick: () => { S.cancel(c.id); msg("Request removed. The PUMPFUN is ready to claim again.", "good"); rewards(true); } })))) : [empty("None yet.")]));
-    $("runs").replaceChildren(S.d.runs.length ? table([["Level"], ["Score", 1], ["PUMPFUN", 1], ["When", 1]], S.d.runs.map(r => [`${r.level + 1}${r.cleared ? " cleared" : ""}`, fmt(+r.score || 0), fmt(+r.pumpfun || 0), when(r.at)])) : empty("No runs yet."));
+      el("b", { textContent: fmt(+c.amount || 0) + " PUMPS" }), el("code", { textContent: String(c.wallet) }), el("span", { className: "fine", textContent: "Saved in this browser " + when(c.at) + ". Not sent, not paid." }),
+      el("div", { className: "row" }, el("button", { className: "btn small", textContent: "Copy", onclick: e => copy(e.target, `PUMPS claim #${c.id}\nWallet: ${c.wallet}\nAmount: ${c.amount} PUMPS\nDate: ${new Date(c.at).toISOString()}`) }), el("button", { className: "btn small", textContent: "Cancel request", onclick: () => { S.cancel(c.id); msg("Request removed. Your PUMPS are ready to claim again.", "good"); rewards(true); } })))) : [empty("None yet.")]));
+    $("runs").replaceChildren(S.d.runs.length ? table([["Level"], ["Score", 1], ["PUMPS", 1], ["When", 1]], S.d.runs.map(r => [`${r.level + 1}${r.cleared ? " cleared" : ""}`, fmt(+r.score || 0), fmt(+r.pumpfun || 0), when(r.at)])) : empty("No runs yet."));
   }
   async function copy(btn, text) {
     const was = btn.textContent; let ok = false;
@@ -89,7 +89,7 @@
     if (!S.claimable()) return;
     const c = S.claim(w);
     if (!c) return msg("This browser is blocking storage, so the request could not be saved.", "bad");
-    SND.play("coin"); rewards(true); msg(`Request for ${fmt(c.amount)} PUMPFUN saved in this browser. No tokens have been sent.`, "good");
+    SND.play("coin"); rewards(true); msg(`Request for ${fmt(c.amount)} PUMPS saved in this browser. No tokens have been sent.`, "good");
   });
   $("caCopy").onclick = e => copy(e.target, $("ca").textContent);
 
@@ -107,7 +107,7 @@
   function release() { Object.keys(input).forEach(k => { input[k] = false; }); $("tJump").classList.remove("down"); $("tDash").classList.remove("down"); }
 
   function finish() {
-    const g = game, pumpfun = Math.floor(g.coins * C.PUMPFUN_PER_COIN), cleared = g.state === "clear";
+    const g = game, pumpfun = Math.floor(g.coins * C.PUMPS_PER_COIN), cleared = g.state === "clear";
     const run = S.addRun({ level: g.index, score: E.score(g), coins: g.coins, pumpfun, cleared, dist: Math.round(g.best) });
     last = { ...run, cause: g.cause }; game = null; go("results");
   }
@@ -192,7 +192,7 @@
     for (const p of view.bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt; } view.bits = view.bits.filter(p => p.life > 0);
     const s = view.shown, put = (k, v, f) => { if (s[k] !== v) { s[k] = v; f(v); } };
     put("score", E.score(game), v => { $("hScore").textContent = String(v).padStart(5, "0"); });
-    put("coins", Math.floor(game.coins * C.PUMPFUN_PER_COIN), v => { $("hCoins").textContent = v; });
+    put("coins", Math.floor(game.coins * C.PUMPS_PER_COIN), v => { $("hCoins").textContent = v; });
     put("fill", Math.min(100, Math.round(game.best / (game.L.finish - 48) * 250) / 2.5), v => { $("hFill").style.width = v + "%"; });
     put("wait", game.wait > 0, v => $("tDash").classList.toggle("wait", v));
     if (game.endT > (game.state === "clear" ? 1.1 : .9)) finish();
@@ -210,7 +210,7 @@
     c.width = 42; c.height = 33; const k = c.dataset.pic, im = { walk: ART.FOE.walkL[0], fly: ART.FOE.fly[0], coin: ART.COIN[0], pipe: ART.pipe(30) }[k];
     c.setAttribute("aria-hidden", "true"); c.getContext("2d").drawImage(im, (42 - im.width) >> 1, k === "pipe" ? 5 : (33 - im.height) >> 1);
   }
-  $("rate").textContent = C.PUMPFUN_PER_COIN === 1 ? "Every gold coin counts as 1 PUMPFUN toward your rewards." : `Every gold coin counts as ${C.PUMPFUN_PER_COIN} PUMPFUN toward your rewards.`;
+  $("rate").textContent = C.PUMPS_PER_COIN === 1 ? "Every gold coin counts as 1 PUMPS toward your rewards." : `Every gold coin counts as ${C.PUMPS_PER_COIN} PUMPS toward your rewards.`;
   ART.logo($("logo")); ART.logo($("logo2"));
   SND.set(S.d.sound); R.init($("screen"));
   addEventListener("hashchange", show); show(); requestAnimationFrame(frame);

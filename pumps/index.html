@@ -31,7 +31,7 @@
       <span>SCORE <b id="hScore">00000</b></span>
       <div class="bar" role="img" aria-label="Level progress. The arrow marks your best distance."><i id="hFill"></i><em id="hBest"></em></div>
     </div>
-    <span class="pf">PUMPFUN <b id="hCoins">0</b></span>
+    <span class="pf">PUMPS <b id="hCoins">0</b></span>
     <a class="btn small" href="#menu">Menu</a>
   </div>
   <p id="banner" class="banner" aria-live="polite"></p>
@@ -55,7 +55,7 @@
   <section class="panel">
     <h1 id="rTitle" tabindex="-1">Run over</h1>
     <p id="rWhy"></p>
-    <dl class="figures"><div><dt>Score</dt><dd id="rScore">0</dd></div><div><dt>Coins collected</dt><dd id="rCoins">0</dd></div><div class="gold"><dt>PUMPFUN earned this run</dt><dd id="rPump">0</dd></div></dl>
+    <dl class="figures"><div><dt>Score</dt><dd id="rScore">0</dd></div><div><dt>Coins collected</dt><dd id="rCoins">0</dd></div><div class="gold"><dt>PUMPS earned this run</dt><dd id="rPump">0</dd></div></dl>
     <label for="rName">Name on the leaderboard</label>
     <input id="rName" maxlength="12" autocomplete="off" spellcheck="false">
     <p id="rRank" class="fine"></p>
@@ -78,8 +78,8 @@
 
   <main id="page-rewards" class="page panel" hidden>
     <h1 tabindex="-1">Rewards</h1>
-    <dl class="figures"><div class="gold"><dt>PUMPFUN earned</dt><dd id="wEarned">0</dd></div><div><dt>Total coins</dt><dd id="wCoins">0</dd></div><div><dt>Ready to claim</dt><dd id="wReady">0</dd></div></dl>
-    <p class="notice"><b>How payment works.</b> Rewards are paid from a PUMPFUN pool by the project. The game itself does not send tokens. Claim saves a request in this browser only, so nobody else receives it automatically.</p>
+    <dl class="figures"><div class="gold"><dt>PUMPS earned</dt><dd id="wEarned">0</dd></div><div><dt>Total coins</dt><dd id="wCoins">0</dd></div><div><dt>Ready to claim</dt><dd id="wReady">0</dd></div></dl>
+    <p class="notice"><b>How payment works.</b> Rewards are paid from a PUMPS pool by the project. The game itself does not send tokens. Claim saves a request in this browser only, so nobody else receives it automatically.</p>
     <form id="claim" novalidate>
       <label for="wallet">Your Solana wallet address</label>
       <input id="wallet" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Public address only" aria-describedby="wMsg wSafe">
@@ -89,7 +89,7 @@
     </form>
     <h2>CA</h2>
     <div class="ca"><output id="ca"></output><button class="btn small" id="caCopy" hidden>Copy</button></div>
-    <p class="fine">PUMPFUN contract address</p>
+    <p class="fine">PUMPS contract address</p>
     <h2>Claim requests</h2><div id="claims"></div>
     <h2>Past runs</h2><div id="runs"></div>
   </main>
@@ -126,9 +126,9 @@
     </div>
     <h2>Watch out for</h2>
     <ul class="spot"><li><canvas data-pic="walk"></canvas><span>Dumps walk back and forth. Jump over them.</span></li><li><canvas data-pic="fly"></canvas><span>Purple Dumps fly up and down. Time it and go over or under.</span></li><li><canvas data-pic="pipe"></canvas><span>Pipes block you but are safe. Jump on top.</span></li></ul>
-    <h2>Coins become PUMPFUN rewards</h2>
+    <h2>Coins become PUMPS rewards</h2>
     <ul class="spot"><li><canvas data-pic="coin"></canvas><span id="rate"></span></li></ul>
-    <p>You keep the coins from a run even if you crash. On the Rewards page you can save a claim request with your wallet address. Rewards are paid from a PUMPFUN pool by the project. The game itself does not send tokens.</p>
+    <p>You keep the coins from a run even if you crash. On the Rewards page you can save a claim request with your wallet address. Rewards are paid from a PUMPS pool by the project. The game itself does not send tokens.</p>
     <div class="row"><button class="btn big" data-act="start">Start Run</button><button class="btn" data-act="back">Back</button></div>
   </main>
 

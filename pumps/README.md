@@ -32,7 +32,7 @@ Open `js/config.js` and paste the address between the quotes:
 CONTRACT_ADDRESS: "",
 ```
 
-Reload the page and it appears in the CA spot on Rewards, with a Copy button. The PUMPFUN per coin and the points are in the same file.
+Reload the page and it appears in the CA spot on Rewards, with a Copy button. PUMPS per coin and the points are set in the same file.
 
 ## Rewards: read before paying anyone
 
