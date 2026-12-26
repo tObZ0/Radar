@@ -13,6 +13,18 @@ python3 -m http.server 8000     # then open http://<your computer's IP>:8000
 
 To put it online, upload this folder as it is to any static host.
 
+### Fly.io
+
+With the [Fly command line tool](https://fly.io/docs/flyctl/install/) installed:
+
+```bash
+fly auth login
+cd pumps
+fly launch --copy-config --name pumps-game --ha=false
+```
+
+If the name is taken, pick another. After later changes, run `fly deploy`. The server stops when nobody is playing and starts again on the next visit.
+
 ## Play
 
 | | Desktop | Mobile |
