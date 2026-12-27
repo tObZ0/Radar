@@ -96,7 +96,7 @@ Every setting is described in [.env.example](.env.example).
 npm run contracts:build
 npm run test:contracts   # verifier against a reference implementation; launch rules on a local EVM
 npm run test:app         # permits, limits, formatting, the assistant's API handling
-npx playwright install chromium   # once, if you have no Playwright browser
+npx playwright install chromium   # once, downloads the test browser
 npm run build && npm run test:e2e # both modes in a real browser
 ```
 

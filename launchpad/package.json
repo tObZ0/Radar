@@ -55,6 +55,7 @@
     "@uniswap/v2-core": "^1.0.1",
     "@uniswap/v2-periphery": "^1.1.0-beta.0",
     "hardhat": "^3.25.0",
+    "playwright": "1.63.0",
     "solc": "^0.8.30",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",

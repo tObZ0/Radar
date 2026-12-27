@@ -1,8 +1,7 @@
 // The journeys a person takes through the app, driven in a real browser. Used in demo and chain mode.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-export function playwright() { try { return require("playwright"); } catch { return createRequire("/")("playwright"); } }
+import * as pw from "playwright";
+export const playwright = () => pw;
 export const step = async (label, fn) => { const t = Date.now(); try { const r = await fn(); console.log(`  ok  ${label} (${Date.now() - t} ms)`); return r; } catch (e) { e.message = `${label}: ${e.message}`; throw e; } };
 export const get = async (page, path) => page.evaluate(async (p) => (await fetch(p)).json(), path);
 export const post = async (page, path, json) => page.evaluate(async ([p, j]) => { const r = await fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(j) }); return { status: r.status, body: await r.json() }; }, [path, json]);
