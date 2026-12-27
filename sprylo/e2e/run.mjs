@@ -267,6 +267,31 @@ await step("wallet: connect, add and switch to Robinhood Chain, disconnect", asy
   await seen(p.getByRole("button", { name: "Connect wallet" }));
   await p.close();
 });
+await step("how it works: a home page section, reached from the menu and the old address", async () => {
+  // The title must sit below the sticky header, near the top of the window.
+  const landed = (p) => p.waitForFunction(() => { const y = document.getElementById("how-title").getBoundingClientRect().top; return y > 75 && y < 300; });
+  await page.goto(`${base}/explore`);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
+  await page.waitForURL(`${base}/#how-it-works`);
+  await landed(page);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
+  await landed(page);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await page.waitForFunction(() => scrollY === 0);
+  await page.goto(`${base}/how-it-works`);
+  assert.equal(page.url(), `${base}/#how-it-works`);
+  await landed(page);
+  await page.getByText("Do I need a wallet?").click();
+  await seen(page.getByText("Not to browse, chat or design a token."));
+  const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+  const p = await phone.newPage();
+  await p.goto(base);
+  await p.getByRole("button", { name: "Open menu" }).click();
+  await p.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "How it works" }).click();
+  await landed(p);
+  await phone.close();
+});
 await step("no wallet installed: explains what to do", async () => {
   await page.goto(`${base}/how-it-works`);
   await page.getByRole("button", { name: "Connect wallet" }).click();

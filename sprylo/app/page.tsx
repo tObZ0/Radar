@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PixelTag } from "@/components/bits";
 import { HeroChat } from "@/components/hero-chat";
+import { HowItWorks } from "@/components/how-it-works";
 import { Icon } from "@/components/icons";
 import { PixelSprite } from "@/components/sprite";
 import { SmallCard } from "@/components/token-card";
@@ -57,6 +58,7 @@ export default async function Home() {
           {tokens.length ? <div className="mt-4 grid gap-4.5 sm:grid-cols-2 xl:grid-cols-4">{tokens.map((t) => <SmallCard key={t.id} token={t} />)}</div>
             : <p className="card mt-4 p-8 text-center text-body">No launches yet. <Link href="/create" className="font-semibold underline">Create the first one</Link>.</p>}
         </section>
+        <HowItWorks />
       </div>
     </div>
   );

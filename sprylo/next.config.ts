@@ -13,5 +13,7 @@ export default {
   outputFileTracingRoot: import.meta.dirname,
   turbopack: { root: import.meta.dirname },
   serverExternalPackages: ["@libsql/client", "libsql", "pg", "sharp"],
+  // It used to be its own page.
+  redirects: async () => [{ source: "/how-it-works", destination: "/#how-it-works", permanent: false }],
   headers: async () => [{ source: "/:path*", headers }],
 } satisfies NextConfig;

@@ -36,6 +36,8 @@
   :focus-visible { outline: 2px solid var(--color-grape); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
   dialog { margin: auto; }
+  /* The router scrolls to the page's first element. Allow for the header above it. */
+  #main > * { scroll-margin-top: 80px; }
 }
 
 @layer components {
