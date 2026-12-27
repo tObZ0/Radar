@@ -1,0 +1,22 @@
+name: Launchpad
+on:
+  push: { paths: ["launchpad/**", ".github/workflows/launchpad.yml"] }
+  pull_request: { paths: ["launchpad/**", ".github/workflows/launchpad.yml"] }
+permissions: { contents: read }
+defaults: { run: { working-directory: launchpad } }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: launchpad/package-lock.json }
+      - run: npm ci
+      - run: npm run contracts:build
+      - run: git diff --exit-code src/lib/abi.ts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e

@@ -13,6 +13,7 @@ RADAR investigates tokens, wallets, liquidity, contracts and deployers. It reads
 | [TESTING.md](TESTING.md) | Test suites, how to run them, latest results |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Local setup, Docker, Vercel, worker hosting, production checklist |
 | [.env.example](.env.example) | Every environment variable |
+| [launchpad/](launchpad/README.md) | Separate app: a token launchpad on X Layer, with its own setup |
 
 ## Quick start
 

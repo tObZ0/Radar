@@ -1,0 +1,12 @@
+node_modules
+.next
+.data
+.hardhat
+.env
+.env.local
+next-env.d.ts
+*.tsbuildinfo
+test-results
+deployments/local.json
+deployments/*.previous.json
+deployments/e2e.json

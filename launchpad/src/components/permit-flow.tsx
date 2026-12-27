@@ -1,0 +1,28 @@
+import type { PublicConfig } from "@/lib/types";
+
+type State = "done" | "now" | "todo" | "failed";
+/** The four stages of a launch, in the order they happen on-chain. */
+export function PermitFlow({ config, states }: { config: PublicConfig; states?: [State, State, State, State] }) {
+  const demo = config.mode === "demo";
+  const steps = [
+    ["Platform permit", "The platform signs your exact terms with ML-DSA-65. The permit works once and expires in 15 minutes."],
+    ["Wallet transaction", demo ? "Your wallet sends the terms and the permit together. In demo mode this step is simulated." : "Your wallet sends the terms and the permit together in one transaction."],
+    ["On-chain check", { "native-precompile": "The contract verifies the signature with X Layer's built-in ML-DSA-65 verifier.", solidity: "The contract verifies the signature with a Solidity ML-DSA-65 verifier.", "in-app": "The contract verifies the signature. In demo mode the app runs the same check itself." }[config.verifierKind]],
+    ["Launch issued", "The token, its market and its pool address are created. If any term was changed, nothing is created."],
+  ];
+  return (
+    <ol className="grid gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4" data-testid="permit-flow">
+      {steps.map(([title, text], i) => {
+        const s = states?.[i];
+        const c = s === "done" ? "bg-leaf" : s === "now" ? "bg-plum" : s === "failed" ? "bg-rust" : states ? "bg-[#d3c8d6]" : "bg-plum";
+        return (
+          <li key={title} aria-current={s === "now" ? "step" : undefined}>
+            <div className={`lattice ${c} ${s === "now" ? "animate-pulse" : ""}`} />
+            <h3 className="text-[16px] mt-3">{i + 1}. {title}{s && <span className={`font-normal text-[14px] ${s === "failed" ? "text-rust" : s === "done" ? "text-leaf" : "text-soft"}`}> {({ done: "Done", now: "In progress", todo: "Waiting", failed: "Failed" })[s]}</span>}</h3>
+            <p className="text-soft text-[14px] mt-1">{text}</p>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
