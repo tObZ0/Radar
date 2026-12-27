@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KIND_LABEL } from "@/lib/brand";
 import type { Suggestion } from "@/lib/types";
 import { LIMITS } from "@/lib/validation";
@@ -16,6 +16,8 @@ export function Assistant({ draft, onApply }: { draft: Partial<Suggestion>; onAp
   const [applied, setApplied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The home page sends visitors here with a first sentence about their project.
+  useEffect(() => { const idea = new URLSearchParams(location.search).get("idea"); if (idea) { setText(idea.slice(0, LIMITS.aiMessage)); document.getElementById("assistant-panel")?.scrollIntoView({ block: "center" }); } }, []);
   const off = !cfg.aiEnabled && cfg.mode !== "demo";
   const send = async () => {
     const content = text.trim();
@@ -39,9 +41,9 @@ export function Assistant({ draft, onApply }: { draft: Partial<Suggestion>; onAp
       {off ? <div className="mt-4"><Notice>The assistant is not set up on this server. Fill in the form yourself.</Notice></div> : (
         <>
           {!cfg.aiEnabled && <div className="mt-3"><Notice tone="warn">No AI key is set, so replies come from a simple keyword-based example, not an AI model.</Notice></div>}
-          {msgs.length > 0 && <ul className="grid gap-2 mt-4 max-h-72 overflow-y-auto" aria-live="polite">{msgs.map((m, i) => <li key={i} className={`rounded-[4px] px-3 py-2 text-[13px] whitespace-pre-wrap break-words max-w-[90%] ${m.role === "user" ? "bg-accent-tint justify-self-end" : "bg-sunken justify-self-start"}`}>{m.content}</li>)}</ul>}
+          {msgs.length > 0 && <ul className="grid gap-2 mt-4 max-h-72 overflow-y-auto" aria-live="polite">{msgs.map((m, i) => <li key={i} className={`rounded-[9px] px-3 py-2 text-[13px] whitespace-pre-wrap break-words max-w-[90%] ${m.role === "user" ? "bg-accent-tint justify-self-end" : "bg-sunken justify-self-start"}`}>{m.content}</li>)}</ul>}
           {s && (
-            <div className="mt-4 border border-line rounded-[4px] p-4" data-testid="suggestion">
+            <div className="mt-4 border border-line rounded-[9px] p-4" data-testid="suggestion">
               <div className="flex flex-wrap items-baseline gap-x-3"><span className="font-medium text-[14px]">{s.name}</span><span className="text-soft">{s.symbol}</span></div>
               <p className="text-[13px] mt-1 break-words">{s.description}</p>
               <dl className="text-[13px] mt-3 grid gap-2">

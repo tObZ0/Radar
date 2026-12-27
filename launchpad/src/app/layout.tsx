@@ -1,4 +1,5 @@
 import "@fontsource-variable/schibsted-grotesk/index.css";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/spline-sans-mono/400.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: { default: `${APP_NAME}: post-quantum token launches on X Layer`, template: `%s | ${APP_NAME}` },
   description: "Launch a fixed-supply token on X Layer. Every launch needs a single-use ML-DSA-65 permit, verified against the exact launch terms.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0b0d" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0d0a2e" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

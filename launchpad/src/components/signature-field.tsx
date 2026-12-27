@@ -12,7 +12,7 @@ export function SignatureField({ signature, ok }: { signature: Hex; ok: boolean 
       const w = c.clientWidth, cell = Math.max(5, w / 92), cols = Math.floor(w / cell), rows = Math.ceil(bytes.length / cols);
       const h = rows * cell, k = Math.min(3, window.devicePixelRatio || 1);
       c.style.height = `${h}px`; c.width = w * k; c.height = h * k;
-      const g = c.getContext("2d")!; g.scale(k, k); g.fillStyle = ok ? "#7cc4ff" : "#ff8b80";
+      const g = c.getContext("2d")!; g.scale(k, k); g.fillStyle = ok ? "#d8ff3e" : "#ff8468";
       bytes.forEach((b, i) => {
         const x = (i % cols) * cell + cell / 2, y = Math.floor(i / cols) * cell + cell / 2, r = (0.18 + (b / 255) * 0.36) * cell;
         g.globalAlpha = 0.25 + (b / 255) * 0.75;

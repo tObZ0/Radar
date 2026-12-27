@@ -3,7 +3,7 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api } from "@/components/providers";
-import { Empty, Loading, PageHead, QueryState, Tabs, TokenList } from "@/components/ui";
+import { Empty, Loading, PageHead, QueryState, Tabs, TokenGrid } from "@/components/ui";
 import type { TokenSummary } from "@/lib/types";
 
 const FILTERS = [["all", "All"], ["taxfree", "Tax-free"], ["taxed", "Taxed"], ["fair", "Fair Launch"], ["soon", "Graduating soon"], ["graduated", "Graduated"], ["okb", "Priced in OKB"], ["xstocks", "Priced in xStocks"]] as const;
@@ -36,7 +36,7 @@ function Discover() {
         {filter === "soon" && <p className="text-soft text-[13px]">Launches that are at least 70% sold.</p>}
       </div>
       <QueryState q={list} rows={5}>
-        {items.length ? <TokenList items={items} /> : <Empty title="No projects match"><button className="link" onClick={() => { setText(""); router.replace("/discover"); }}>Clear search and filters</button></Empty>}
+        {items.length ? <TokenGrid items={items} /> : <Empty title="No projects match"><button className="link" onClick={() => { setText(""); router.replace("/discover"); }}>Clear search and filters</button></Empty>}
         {list.hasNextPage && <div className="text-center mt-6"><button className="btn btn-quiet" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading" : "Show more"}</button></div>}
       </QueryState>
     </>

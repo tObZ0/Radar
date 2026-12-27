@@ -3,28 +3,29 @@
 @theme {
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, monospace;
-  --color-page: #0a0b0d;
-  --color-surface: #0a0b0d;
-  --color-sunken: #15181c;
-  --color-ink: #e9edf2;
-  --color-soft: #929cab;
-  --color-line: #20242b;
-  --color-edge: #3a414d;
-  --color-accent: #7cc4ff;
-  --color-accent-hi: #a6d7ff;
-  --color-accent-tint: #0f1d2a;
-  --color-leaf: #5fd39a;
-  --color-leaf-tint: #10271d;
-  --color-rust: #ff8b80;
-  --color-rust-tint: #2c1514;
-  --color-amber: #e6c26a;
-  --color-amber-tint: #241d0d;
-  --color-void: #06121d;
-  --radius-card: 4px;
+  --font-display: "Archivo Variable", "Schibsted Grotesk Variable", sans-serif;
+  --color-page: #0d0a2e;
+  --color-surface: #13103f;
+  --color-sunken: #1c1857;
+  --color-ink: #f4f3ff;
+  --color-soft: #aeaadf;
+  --color-line: #2b2669;
+  --color-edge: #4c469f;
+  --color-accent: #d8ff3e;
+  --color-accent-hi: #e9ff94;
+  --color-accent-tint: #2a2868;
+  --color-leaf: #6ff0c4;
+  --color-leaf-tint: #103a44;
+  --color-rust: #ff8468;
+  --color-rust-tint: #3d1638;
+  --color-amber: #ffd074;
+  --color-amber-tint: #362a3a;
+  --color-void: #0d0a2e;
+  --radius-card: 14px;
 }
 
 @layer base {
-  html { color-scheme: dark; color: var(--color-ink); background: var(--color-page); -webkit-text-size-adjust: 100%; }
+  html { color-scheme: dark; scroll-behavior: smooth; color: var(--color-ink); background: var(--color-page); -webkit-text-size-adjust: 100%; }
   body { font-family: var(--font-sans); font-size: 14px; line-height: 1.45; overflow-x: clip; }
   h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
   button, select { cursor: pointer; }
@@ -33,22 +34,33 @@
   ::selection { background: var(--color-accent); color: var(--color-void); }
 }
 
+/* Full-width bands swap the palette for everything inside them. */
+.on-cobalt { --color-page: #2a1fff; --color-surface: #2a1fff; --color-sunken: #3d33ff; --color-soft: #d3d0ff; --color-line: #5148ff; --color-edge: #857eff; }
+.on-pale { --color-page: #e8e6ff; --color-ink: #0d0a2e; --color-soft: #524d8f; --color-line: #c3bff2; --color-edge: #8f89d6; }
+.on-lime { --color-page: #d8ff3e; --color-surface: #d8ff3e; --color-ink: #0d0a2e; --color-edge: #0d0a2e; --color-accent: #0d0a2e; --color-accent-hi: #2a1fff; --color-void: #f4f3ff; }
+.on-lime .field::placeholder { color: #56662a; }
+
 @layer components {
+  .display { font-family: var(--font-display); font-stretch: 118%; font-weight: 560; letter-spacing: -0.035em; line-height: 1; }
+  .step { width: 38px; height: 38px; border-radius: 99px; background: var(--color-sunken); }
+  .step:hover:not(:disabled) { background: var(--color-accent); color: var(--color-void); }
+  .step:disabled { opacity: .4; }
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 4px; font-weight: 500; white-space: nowrap; transition: background-color .12s, border-color .12s; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 9px; font-weight: 500; white-space: nowrap; transition: background-color .12s, border-color .12s; }
   .btn-primary { background: var(--color-accent); color: var(--color-void); }
   .btn-primary:hover:not(:disabled) { background: var(--color-accent-hi); }
   .btn-quiet { background: var(--color-surface); border: 1px solid var(--color-line); }
   .btn-quiet:hover:not(:disabled) { border-color: var(--color-ink); }
   .btn-small { min-height: 28px; padding: 0 10px; font-size: 13px; }
+  .btn-big { min-height: 46px; padding: 0 22px; font-size: 16px; }
   .btn:disabled { opacity: .5; }
-  .field { width: 100%; min-height: 34px; padding: 5px 10px; background: transparent; border: 1px solid var(--color-edge); border-radius: 4px; }
-  .field::placeholder { color: #7f8998; }
+  .field { width: 100%; min-height: 34px; padding: 5px 10px; background: transparent; border: 1px solid var(--color-edge); border-radius: 9px; }
+  .field::placeholder { color: #8f8ac9; }
   .field[aria-invalid="true"] { border-color: var(--color-rust); }
   .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-line); }
   .link:hover { text-decoration-color: currentColor; }
 }
 select.field { background: var(--color-page); }
 /* Slim controls are for a pointer. Fingers get taller ones, and 16px fields so phones do not zoom in. */
-@media (pointer: coarse) { .btn, .btn-small, .field { min-height: 42px; } .field { font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+@media (pointer: coarse) { .btn, .btn-small, .field { min-height: 42px; } .step { width: 44px; height: 44px; } .field { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, ::before, ::after { transition: none !important; animation: none !important; } }

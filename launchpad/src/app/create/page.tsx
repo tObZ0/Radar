@@ -54,6 +54,8 @@ export default function Create() {
   const q = cfg.quotes.find((x) => x.symbol === f.quote) ?? cfg.quotes[0];
   const target = toNum(q.target);
 
+  // The home page links straight to a launch type.
+  useEffect(() => { const k = new URLSearchParams(location.search).get("type"); if (k === "taxfree" || k === "taxed" || k === "fair") setF((x) => ({ ...x, kind: k })); }, []);
   useEffect(() => {
     if (!permit) return;
     const tick = () => setLeft(Math.max(0, permit.expiresAt - Math.floor(Date.now() / 1000)));
@@ -123,7 +125,7 @@ export default function Create() {
               <span className="font-medium text-[13px]" id="img-label">Image (optional)</span>
               <div className="flex items-center gap-4 mt-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {f.image ? <img src={`/api/images/${f.image}`} alt="Your project image" className="w-16 h-16 rounded-[4px] object-cover" /> : <div className="w-16 h-16 rounded-[4px] bg-sunken" />}
+                {f.image ? <img src={`/api/images/${f.image}`} alt="Your project image" className="w-16 h-16 rounded-[9px] object-cover" /> : <div className="w-16 h-16 rounded-[9px] bg-sunken" />}
                 <label className="btn btn-quiet btn-small cursor-pointer focus-within:outline-2 focus-within:outline-accent">{uploading ? "Uploading" : f.image ? "Replace" : "Choose image"}
                   <input type="file" className="sr-only" aria-labelledby="img-label" accept="image/png,image/jpeg,image/webp" onChange={async (e) => {
                     const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
@@ -140,7 +142,7 @@ export default function Create() {
           <fieldset disabled={locked} className="card p-4">
             <legend className="sr-only">Pricing</legend><h2 className="text-[15px] mb-3">Priced in</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {cfg.quotes.map((x) => <label key={x.symbol} className={`rounded-[4px] border p-3 cursor-pointer ${f.quote === x.symbol ? "border-accent bg-accent-tint" : "border-line hover:border-soft"}`}><input type="radio" name="quote" className="sr-only peer" checked={f.quote === x.symbol} onChange={() => set({ quote: x.symbol })} /><span className="font-medium block peer-focus-visible:underline">{x.symbol}</span><span className="text-soft text-[13px]">{x.kind === "okb" ? "Native token" : `xStock${x.mock ? cfg.mode === "demo" ? ", example" : ", test token" : ""}`}</span></label>)}
+              {cfg.quotes.map((x) => <label key={x.symbol} className={`rounded-[9px] border p-3 cursor-pointer ${f.quote === x.symbol ? "border-accent bg-accent-tint" : "border-line hover:border-soft"}`}><input type="radio" name="quote" className="sr-only peer" checked={f.quote === x.symbol} onChange={() => set({ quote: x.symbol })} /><span className="font-medium block peer-focus-visible:underline">{x.symbol}</span><span className="text-soft text-[13px]">{x.kind === "okb" ? "Native token" : `xStock${x.mock ? cfg.mode === "demo" ? ", example" : ", test token" : ""}`}</span></label>)}
             </div>
             <p className="text-soft text-[13px] mt-3">{f.kind === "fair" ? `Each share costs ${amount(target / 1000)} ${q.symbol} plus the 1% fee. The sale raises ${amount(target)} ${q.symbol}.` : `The curve starts at ${price(target / 3 / (3.2e9 / 3))} ${q.symbol} per token, ends 16 times higher, and raises ${amount(target)} ${q.symbol}.`}</p>
           </fieldset>
@@ -154,7 +156,7 @@ export default function Create() {
           <section className="card overflow-hidden lg:sticky lg:top-16" aria-label="Launch preview" data-testid="preview">
             <div className="p-4">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium text-[15px] leading-tight break-words">{f.name || "Your launch"}</p><p className="text-soft text-[13px]">{f.symbol || "Ticker"}</p></div><KindTag kind={f.kind} /></div>
-              <div className="flex h-0.5 gap-0.5 mt-4" aria-hidden><span className="bg-accent" style={{ width: f.kind === "fair" ? "50%" : "80%" }} /><span className="bg-[#3a414d] flex-1" /></div>
+              <div className="flex h-0.5 gap-0.5 mt-4" aria-hidden><span className="bg-accent" style={{ width: f.kind === "fair" ? "50%" : "80%" }} /><span className="bg-[#4c469f] flex-1" /></div>
               <div className="flex justify-between text-[13px] mt-1.5"><span className="text-accent">{f.kind === "fair" ? "50% sold as shares" : "80% sold on the curve"}</span><span className="text-soft">{f.kind === "fair" ? "50%" : "20%"} for the pool</span></div>
               <dl className="mt-3 text-[13px] divide-y divide-line">
                 {([["Total supply", "1,000,000,000"], ["Raise target", `${amount(target)} ${q.symbol}`], ["Trading fee until graduation", "1%"], ["Tax after graduation", f.kind === "taxed" ? `${f.buyTaxPct}% buy, ${f.sellTaxPct}% sell` : "None"], ["Listing fee", "None"], ["Permit", "ML-DSA-65"]]).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-1.5"><dt className="text-soft">{k}</dt><dd className="font-medium text-right">{v}</dd></div>)}

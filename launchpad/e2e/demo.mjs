@@ -17,6 +17,11 @@ const browse = async () => {
     await d.getByRole("button", { name: "Raise sell tax" }).click(); await d.getByText("Rejected").waitFor();
     await d.getByRole("button", { name: "Undo" }).click(); await d.getByText("Signature valid").waitFor();
   });
+  await step("home: launch type links and the project prompt open a prepared form", async () => {
+    await page.getByRole("link", { name: /Start a Fair Launch/ }).click(); await page.waitForURL(/create\?type=fair/); await page.waitForFunction(() => document.querySelector("input[name=kind]:checked")?.closest("label")?.textContent.includes("Fair Launch"));
+    await page.goto(a.url); await page.getByLabel("Your project").fill("Tide gauges for small harbours"); await page.getByRole("button", { name: "Draft my launch" }).click();
+    await page.waitForURL(/idea=/); await page.waitForFunction(() => document.querySelector("[data-testid=assistant] textarea")?.value === "Tide gauges for small harbours");
+  });
   await step("every filter and sort returns the right launches", async () => {
     const rules = { "Tax-free": (t) => t.kind === "taxfree", Taxed: (t) => t.kind === "taxed", "Fair Launch": (t) => t.kind === "fair", "Graduating soon": (t) => !t.graduated && t.progressBps >= 7000, Graduated: (t) => t.graduated, "Priced in OKB": (t) => t.quote === "OKB", "Priced in xStocks": (t) => t.quote !== "OKB", All: () => true };
     await page.goto(`${a.url}/discover`);

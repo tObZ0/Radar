@@ -33,7 +33,7 @@ function Token({ t }: { t: TokenDetail }) {
       <section className="border-b border-line">
         <div className="pb-5 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center">
           <div className="flex gap-3.5 min-w-0"><TokenImage token={t} size={44} />
-            <div className="min-w-0 self-center"><h1 className="text-[22px] break-words">{t.name}</h1><div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-[13px]"><span className="font-medium">{t.symbol}</span><KindTag kind={t.kind} />{t.isExample && <span className="text-[13px] text-soft">Example project</span>}</div></div>
+            <div className="min-w-0 self-center"><h1 className="display text-[26px] sm:text-[30px] break-words">{t.name}</h1><div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-[13px]"><span className="font-medium">{t.symbol}</span><KindTag kind={t.kind} />{t.isExample && <span className="text-[13px] text-soft">Example project</span>}</div></div>
           </div>
           <div className="lg:border-l lg:border-line lg:pl-6 min-w-0">
             <p className="sr-only">Price</p>

@@ -108,7 +108,7 @@ export function TradePanel({ t }: { t: TokenDetail }) {
           {est.refund > 0n && <Row k="Not needed, stays with you" v={`${fmt(toNum(est.refund))} ${t.quote}`} />}
         </dl>
       )}
-      {!byShare && <div className="flex items-center gap-1.5 mt-4 text-[13px]"><span className="text-soft mr-auto">Slippage limit (%)</span>{["1", "3", "5"].map((v) => <button key={v} aria-label={`${v}% slippage`} aria-pressed={slip === v} className={`min-h-7 pointer-coarse:min-h-11 px-2 rounded-[4px] border ${slip === v ? "border-accent bg-accent-tint text-accent" : "border-line hover:border-soft"}`} onClick={() => { setSlip(v); reset(); }}>{v}</button>)}<input aria-label="Slippage limit (%)" className="field !w-16 !min-h-7 !py-1 text-right" inputMode="decimal" value={slip} onChange={(e) => { setSlip(e.target.value); reset(); }} /></div>}
+      {!byShare && <div className="flex items-center gap-1.5 mt-4 text-[13px]"><span className="text-soft mr-auto">Slippage limit (%)</span>{["1", "3", "5"].map((v) => <button key={v} aria-label={`${v}% slippage`} aria-pressed={slip === v} className={`min-h-7 pointer-coarse:min-h-11 px-2 rounded-[9px] border ${slip === v ? "border-accent bg-accent-tint text-accent" : "border-line hover:border-soft"}`} onClick={() => { setSlip(v); reset(); }}>{v}</button>)}<input aria-label="Slippage limit (%)" className="field !w-16 !min-h-7 !py-1 text-right" inputMode="decimal" value={slip} onChange={(e) => { setSlip(e.target.value); reset(); }} /></div>}
 
       {review && buy && <div className="mt-4 border-t border-line pt-3"><h3 className="text-[14px] mb-1">Check before you buy</h3><SafetyList items={t.safety} /></div>}
       {error && <div className="mt-3"><Notice tone="bad">{error}</Notice></div>}
