@@ -54,6 +54,8 @@ The browser tests use local stand-ins for the AI, image and chain services, so t
 
 For live AI, add the repository secrets `SPRYLO_ANTHROPIC_API_KEY` and `SPRYLO_IMAGE_API_KEY`, then run the workflow again. Set other variables with `fly secrets set`.
 
+While `PREVIEW_PASSWORD_SHA256` is in `fly.toml`, the site shows a "Coming soon" page with a password box. Delete that line and push to launch.
+
 Keep it to one machine, because the volume can't be shared. To run more, set `DATABASE_URL` to Postgres and remove the mount.
 
 ### Any server with Node.js

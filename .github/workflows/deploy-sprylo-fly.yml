@@ -55,7 +55,13 @@ jobs:
           rm -f "$RUNNER_TEMP/app.env"
           [ -n "$ANTHROPIC_API_KEY" ] || echo "::notice::No SPRYLO_ANTHROPIC_API_KEY repository secret, so this run set no AI key."
       - name: Deploy
-        run: flyctl deploy --app "$APP" --remote-only --ha=false --build-arg NEXT_PUBLIC_SITE_URL="https://$APP.fly.dev"
+        run: flyctl deploy --app "$APP" --remote-only --ha=false --build-arg NEXT_PUBLIC_SITE_URL="https://sprylo.xyz"
+      - name: Certificates for sprylo.xyz
+        run: |
+          for d in sprylo.xyz www.sprylo.xyz; do
+            flyctl certs show "$d" --app "$APP" >/dev/null 2>&1 || flyctl certs add "$d" --app "$APP"
+            flyctl certs show "$d" --app "$APP" || true
+          done
       - name: Check the live site
         run: |
           url="https://$APP.fly.dev"
@@ -65,6 +71,13 @@ jobs:
           done
           [ "$ok" ] || { echo "::error::$url did not respond"; exit 1; }
           for p in /explore /create /how-it-works /token/moonbrew; do curl -fsS -o /dev/null -w "$p %{http_code}\n" "$url$p"; done
-          curl -fsS "$url/api/tokens" | grep -q Moonbrew && echo "database ok"
-          curl -fsS "$url/api/status"
+          curl -fsS "$url/api/status" | tee /dev/stderr | grep -q '"db":true'
+          tokens=$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/tokens")
+          if grep -q '^ *PREVIEW_PASSWORD_SHA256 *=' fly.toml; then
+            [ "$tokens" = 401 ] || { echo "::error::The site should be locked, but it is open"; exit 1; }
+            for p in /explore /create /token/moonbrew; do curl -fsS "$url$p" | grep -q "Team access"; done
+            echo "locked: visitors see the coming soon page"
+          else
+            [ "$tokens" = 200 ]
+          fi
           echo "### Sprylo is live at $url" >> "$GITHUB_STEP_SUMMARY"

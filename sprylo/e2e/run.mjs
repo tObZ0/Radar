@@ -6,6 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -335,6 +336,40 @@ if (keys) {
     mock.failAi = false;
   });
 }
+await step("private preview: everything is hidden until the password is entered", async () => {
+  const lockedPort = port + 2;
+  const site = `http://localhost:${lockedPort}`;
+  const server = spawn(process.execPath, [path.join(root, "node_modules/next/dist/bin/next"), "start", "-p", String(lockedPort)],
+    { cwd: root, env: { ...env, PORT: String(lockedPort), PREVIEW_PASSWORD_SHA256: createHash("sha256").update("open-sesame").digest("hex") }, stdio: "ignore" });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  try {
+    for (let i = 0; i < 60 && !(await fetch(`${site}/api/status`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 250));
+    const p = await ctx.newPage();
+    watch(p);
+    for (const u of ["/", "/explore", "/create", "/how-it-works", "/token/moonbrew", "/nope", "/explore?_rsc=1"]) {
+      const res = await p.request.get(site + u, { headers: u.includes("_rsc") ? { RSC: "1" } : {} });
+      const text = await res.text();
+      assert.ok(text.includes("Team access") && !/Moonbrew|Pond Wizard/.test(text), u);
+    }
+    for (const u of ["/api/tokens", "/api/tokens/moonbrew/avatar", "/api/drafts"]) assert.equal((await p.request.get(site + u)).status(), 401, u);
+    assert.equal((await p.request.post(`${site}/api/host/chat`, { data: { message: "hi" } })).status(), 401);
+    await p.goto(site);
+    assert.ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 360);
+    await shot("locked-phone", p);
+    await p.getByText("Team access").click();
+    await p.getByLabel("Password").fill("wrong");
+    await p.getByRole("button", { name: "Enter" }).click();
+    await seen(p.getByText("That password is not right."));
+    await p.getByLabel("Password").fill("open-sesame");
+    await p.getByRole("button", { name: "Enter" }).click();
+    await seen(p.getByRole("heading", { name: "Fresh launches" }));
+    await p.goto(`${site}/token/moonbrew`);
+    await seen(p.getByRole("region", { name: "Chat with Moonbrew" }));
+  } finally {
+    await ctx.close();
+    server.kill();
+  }
+});
 await step("rate limit: chat stops with a wait time", async () => {
   let res;
   for (let i = 0; i < 27; i++) { res = await page.request.post(`${base}/api/tokens/moonbrew/chat`, { data: { message: "hi" } }); if (res.status() === 429) break; }

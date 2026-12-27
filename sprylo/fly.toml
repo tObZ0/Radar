@@ -3,6 +3,11 @@
 app = "sprylo"
 primary_region = "iad"
 
+[env]
+  # Private preview: visitors see "Coming soon" until they enter the password. This is its SHA-256.
+  # Delete the next line and push to launch.
+  PREVIEW_PASSWORD_SHA256 = "7750f2b2ea3f38e88be7eb9d01c0ef207709525a516abab197341c033c17c552"
+
 # SQLite lives here. Keep one machine: a volume cannot be shared.
 [[mounts]]
   source = "sprylo_data"

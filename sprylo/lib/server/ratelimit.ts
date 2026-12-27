@@ -15,6 +15,7 @@ const RULES = {
   chat: () => [{ window: MINUTE, max: num("RATE_CHAT_PER_MINUTE", 12) }, { window: DAY, max: num("RATE_CHAT_PER_DAY", 200) }],
   host: () => [{ window: MINUTE, max: num("RATE_GENERATE_PER_MINUTE", 8) }, { window: DAY, max: num("RATE_GENERATE_PER_DAY", 80) }],
   avatar: () => [{ window: MINUTE, max: num("RATE_AVATAR_PER_MINUTE", 6) }, { window: DAY, max: num("RATE_AVATAR_PER_DAY", 40) }],
+  unlock: () => [{ window: MINUTE, max: 10 }, { window: DAY, max: 100 }],
   publish: () => [{ window: MINUTE, max: 6 }, { window: DAY, max: 60 }],
 };
 
