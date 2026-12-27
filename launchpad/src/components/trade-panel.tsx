@@ -90,7 +90,7 @@ export function TradePanel({ t }: { t: TokenDetail }) {
   return (
     <section className="card p-4" aria-label="Trade" data-testid="trade-panel">
       <div className="grid grid-cols-2 gap-1 p-1 bg-sunken rounded-[6px] mb-4" role="group" aria-label="Side">
-        {(["buy", "sell"] as const).map((k) => <button key={k} aria-pressed={side === k} onClick={() => { setSide(k); setText(""); reset(); }} className={`min-h-[38px] rounded-[4px] font-semibold ${side === k ? (k === "buy" ? "bg-leaf text-white" : "bg-rust text-white") : ""}`}>{k === "buy" ? "Buy" : "Sell"}</button>)}
+        {(["buy", "sell"] as const).map((k) => <button key={k} aria-pressed={side === k} onClick={() => { setSide(k); setText(""); reset(); }} className={`min-h-[38px] rounded-[4px] font-semibold ${side === k ? (k === "buy" ? "bg-leaf text-void" : "bg-rust text-void") : ""}`}>{k === "buy" ? "Buy" : "Sell"}</button>)}
       </div>
       <label className="block">
         <span className="flex justify-between text-[14px] mb-1"><span className="font-medium">{byShare ? `Shares to ${side}` : `Amount in ${unit}`}</span>
@@ -108,7 +108,7 @@ export function TradePanel({ t }: { t: TokenDetail }) {
           {est.refund > 0n && <Row k="Not needed, stays with you" v={`${fmt(toNum(est.refund))} ${t.quote}`} />}
         </dl>
       )}
-      {!byShare && <label className="flex items-center justify-between gap-3 mt-4 text-[14px]"><span>Slippage limit (%)</span><input className="field !w-20 !min-h-[34px] !py-1 text-right" inputMode="decimal" value={slip} onChange={(e) => { setSlip(e.target.value); reset(); }} /></label>}
+      {!byShare && <div className="flex items-center gap-1.5 mt-4 text-[14px]"><span className="text-soft mr-auto">Slippage limit (%)</span>{["1", "3", "5"].map((v) => <button key={v} aria-label={`${v}% slippage`} aria-pressed={slip === v} className={`min-h-[34px] px-2.5 rounded-[5px] border ${slip === v ? "border-plum bg-plum-tint text-plum" : "border-line hover:border-soft"}`} onClick={() => { setSlip(v); reset(); }}>{v}</button>)}<input aria-label="Slippage limit (%)" className="field !w-16 !min-h-[34px] !py-1 text-right" inputMode="decimal" value={slip} onChange={(e) => { setSlip(e.target.value); reset(); }} /></div>}
 
       {review && buy && <div className="mt-4 border-t border-line pt-3"><h3 className="text-[15px] mb-1">Check before you buy</h3><SafetyList items={t.safety} /></div>}
       {error && <div className="mt-3"><Notice tone="bad">{error}</Notice></div>}

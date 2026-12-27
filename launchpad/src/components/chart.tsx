@@ -46,12 +46,13 @@ export function PriceChart({ series, quote, startedAt, example }: { series: { t:
             <svg width={w} height={H} role="img" aria-label={`Price from ${price(pts[0].p)} to ${price(pts.at(-1)!.p)} ${quote}`} tabIndex={0} className="block touch-pan-y"
               onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={() => setHover(null)} onBlur={() => setHover(null)}
               onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setHover((h) => Math.min(pts.length - 1, Math.max(0, (h ?? pts.length - 1) + (e.key === "ArrowLeft" ? -1 : 1)))); } }}>
-              {[0.1, 0.5, 0.9].map((f) => { const p = lo + (hi - lo) * f; return <g key={f}><line x1={PAD.l} x2={w - PAD.r} y1={Y(p)} y2={Y(p)} stroke="#e7e1ea" /><text x={w - PAD.r + 8} y={Y(p) + 4} fontSize="12" fill="#655a6b">{price(p)}</text></g>; })}
-              {[0, 0.5, 1].map((f) => <text key={f} x={X(t0 + (t1 - t0) * f)} y={H - 6} fontSize="12" fill="#655a6b" textAnchor={f === 0 ? "start" : f === 1 ? "end" : "middle"}>{date(t0 + (t1 - t0) * f)}</text>)}
-              <path d={path} fill="none" stroke="#5e1b4b" strokeWidth="2" strokeLinejoin="round" />
-              {at && <><line x1={X(at.t)} x2={X(at.t)} y1={PAD.t} y2={H - PAD.b} stroke="#23142a" strokeDasharray="3 3" /><circle cx={X(at.t)} cy={Y(at.p)} r="5" fill="#5e1b4b" stroke="#fff" strokeWidth="2" /></>}
+              {[0.1, 0.5, 0.9].map((f) => { const p = lo + (hi - lo) * f; return <g key={f}><line x1={PAD.l} x2={w - PAD.r} y1={Y(p)} y2={Y(p)} stroke="#2c2133" /><text x={w - PAD.r + 8} y={Y(p) + 4} fontSize="12" fill="#ab9db1">{price(p)}</text></g>; })}
+              {[0, 0.5, 1].map((f) => <text key={f} x={X(t0 + (t1 - t0) * f)} y={H - 6} fontSize="12" fill="#ab9db1" textAnchor={f === 0 ? "start" : f === 1 ? "end" : "middle"}>{date(t0 + (t1 - t0) * f)}</text>)}
+              <path d={`${path}V${H - PAD.b}H${X(t0).toFixed(1)}Z`} fill="#f3a1c3" fillOpacity=".09" />
+              <path d={path} fill="none" stroke="#f3a1c3" strokeWidth="2" strokeLinejoin="round" />
+              {at && <><line x1={X(at.t)} x2={X(at.t)} y1={PAD.t} y2={H - PAD.b} stroke="#f4edf5" strokeDasharray="3 3" /><circle cx={X(at.t)} cy={Y(at.p)} r="5" fill="#f3a1c3" stroke="#19111e" strokeWidth="2" /></>}
             </svg>
-            {at && <div className="absolute top-0 pointer-events-none rounded-[5px] bg-ink text-white text-[13px] px-2.5 py-1.5 whitespace-nowrap" style={{ left: Math.min(Math.max(0, X(at.t) - 70), w - 170) }}><strong>{price(at.p)} {quote}</strong><br />{date(at.t, true)}</div>}
+            {at && <div className="absolute top-0 pointer-events-none rounded-[5px] bg-sunken border border-line text-[13px] px-2.5 py-1.5 whitespace-nowrap" style={{ left: Math.min(Math.max(0, X(at.t) - 70), w - 170) }}><strong>{price(at.p)} {quote}</strong><br />{date(at.t, true)}</div>}
           </>
         )}
       </div>

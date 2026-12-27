@@ -13,16 +13,16 @@ export function PermitFlow({ config, states }: { config: PublicConfig; states?: 
   ];
   const grown = [0.04, 0.36, 0.7, 1];
   return (
-    <ol className="grid gap-x-px gap-y-6 sm:grid-cols-2 lg:grid-cols-4" data-testid="permit-flow">
+    <ol className="grid gap-x-3.5 gap-y-6 sm:grid-cols-2 lg:grid-cols-4" data-testid="permit-flow">
       {steps.map(([title, text], i) => {
         const s = states?.[i];
         return (
           <li key={title} aria-current={s === "now" ? "step" : undefined}>
-            <div className={`${FIELD.taxed} h-40 overflow-hidden pt-4 transition-[filter,opacity] duration-500 ${s === "todo" ? "opacity-30 grayscale" : s === "now" ? "animate-pulse" : ""}`}>
+            <div className={`${FIELD.taxed} rounded-[5px] h-28 overflow-hidden pt-3 transition-[filter,opacity] duration-500 ${s === "todo" ? "opacity-30 grayscale" : s === "now" ? "animate-pulse" : ""}`}>
               <Plant seed="permit stages" kind="taxed" progress={grown[i]} bloom={i === 3} rows={14} wilt={s === "failed"} className="mx-auto h-full" />
             </div>
-            <h3 className="text-[17px] mt-3 pr-5">{i + 1}. {title}{s && <span className={`font-normal text-[14px] ${s === "failed" ? "text-rust" : s === "done" ? "text-leaf" : "text-soft"}`}> {({ done: "Done", now: "In progress", todo: "Waiting", failed: "Failed" })[s]}</span>}</h3>
-            <p className="text-soft text-[14px] mt-1 pr-5">{text}</p>
+            <h3 className="text-[16px] mt-3">{i + 1}. {title}{s && <span className={`font-normal text-[14px] ${s === "failed" ? "text-rust" : s === "done" ? "text-leaf" : "text-soft"}`}> {({ done: "Done", now: "In progress", todo: "Waiting", failed: "Failed" })[s]}</span>}</h3>
+            <p className="text-soft text-[14px] mt-1">{text}</p>
           </li>
         );
       })}

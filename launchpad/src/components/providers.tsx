@@ -116,7 +116,7 @@ function Toasts({ children }: { children: React.ReactNode }) {
   return (
     <ToastCtx value={push}>
       {children}
-      <div aria-live="polite" className="fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 pointer-events-none">
+      <div aria-live="polite" className="fixed inset-x-4 bottom-20 lg:bottom-4 z-50 flex flex-col items-end gap-2 pointer-events-none">
         {items.map((t) => (
           <div key={t.id} role="status" className={`pointer-events-auto max-w-sm rounded-[6px] border bg-surface px-4 py-3 text-[14px] shadow-lg break-words ${t.tone === "bad" ? "border-rust text-rust" : t.tone === "good" ? "border-leaf text-leaf" : "border-line"}`}>{t.text}</div>
         ))}

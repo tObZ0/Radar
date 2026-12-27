@@ -1,7 +1,7 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useConnect, useConnectors, useSwitchChain } from "wagmi";
 import { APP_NAME } from "@/lib/brand";
@@ -9,42 +9,54 @@ import { ago, short } from "@/lib/format";
 import { api, errorText, useAccountCtx, useConfig, useNotifications, useToast } from "./providers";
 import { Dialog } from "./ui";
 
-const NAV = [["/discover", "Discover"], ["/create", "Create"], ["/leaderboards", "Leaderboards"], ["/portfolio", "Portfolio"], ["/rewards", "Rewards"], ["/creator", "Creator"], ["/watchlist", "Watchlist"]] as const;
+const NAV = [["/discover", "Discover"], ["/leaderboards", "Leaderboards"], ["/portfolio", "Portfolio"], ["/rewards", "Rewards"], ["/creator", "Creator"], ["/watchlist", "Watchlist"]] as const;
+
+const QUICK = [["/discover", "Discover", "M9 2l7 7-7 7-7-7zM5.500 5.500l7 7M12.500 5.500l-7 7"], ["/create", "Create", "M9 3v12M3 9h12"], ["/portfolio", "Portfolio", "M2.500 5.500h13v9h-13zM6 5.500v-2h6v2"], ["/watchlist", "Watchlist", "M5 2.500h8v13l-4-3-4 3z"]] as const;
+
+/** Sends a search to the Discover page. */
+function HeaderSearch() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  return <form role="search" className="hidden xl:block" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/discover?q=${encodeURIComponent(q.trim())}`); }}><input type="search" aria-label="Find a project" className="field !min-h-[34px] !py-1 !w-52 text-[14px]" maxLength={80} placeholder="Find a project" value={q} onChange={(e) => setQ(e.target.value)} /></form>;
+}
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const cfg = useConfig();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [path]);
-  const links = NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`py-2 lg:py-1 text-[15px] ${path === href ? "font-semibold underline underline-offset-[6px] decoration-2 decoration-bloom" : "text-white/85 hover:text-white"}`}>{label}</Link>);
+  const links = NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`py-2 lg:py-0 lg:h-16 flex items-center text-[14px] font-medium lg:border-b-2 ${path === href ? "text-ink lg:border-plum" : "text-soft hover:text-ink lg:border-transparent"}`}>{label}</Link>);
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Skip to content</a>
-      <div className={cfg.mode === "demo" ? "bg-ink text-white" : "bg-sunken"} data-testid="mode-banner">
-        <p className="mx-auto max-w-[1240px] px-4 sm:px-6 py-2 text-[13px]">
+      <div className={cfg.mode === "demo" ? "bg-plum-tint" : "bg-sunken"} data-testid="mode-banner">
+        <p className="mx-auto max-w-[1320px] px-4 sm:px-6 py-1.5 text-[13px]">
           {cfg.mode === "demo" ? <><strong>Demo mode.</strong> Projects, prices and volumes are example data. Nothing here is on-chain or a real market price.</> : <><strong>{cfg.chainName}.</strong> Test network. Tokens here have no real value.</>}
         </p>
       </div>
-      <header className="on-field bg-field-plum">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 h-16 flex items-center gap-6">
+      <header className="sticky top-0 z-40 bg-void border-b border-line">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 h-16 flex items-center gap-4 xl:gap-6">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-[19px] tracking-tight">
-            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden><path d="M16 3 29 16 16 29 3 16ZM9.500 9.500l13 13M22.500 9.500l-13 13" fill="none" stroke="#ffb067" strokeWidth="2.6" /></svg>{APP_NAME}
+            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden><path d="M16 3 29 16 16 29 3 16ZM9.500 9.500l13 13M22.500 9.500l-13 13" fill="none" stroke="#f3a1c3" strokeWidth="2.6" /></svg>{APP_NAME}
           </Link>
-          <nav aria-label="Main" className="hidden lg:flex gap-5 ml-2">{links}</nav>
-          <div className="ml-auto flex items-center gap-2"><Bell /><WalletButton />
+          <nav aria-label="Main" className="hidden lg:flex gap-5">{links}</nav>
+          <div className="ml-auto flex items-center gap-2">{path !== "/discover" && <HeaderSearch />}<Link href="/create" aria-current={path === "/create" ? "page" : undefined} className="btn btn-quiet btn-small !hidden sm:!inline-flex !border-plum text-plum">Create a launch</Link><Bell /><WalletButton />
             <button className="btn btn-quiet btn-small lg:hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>Menu</button>
           </div>
         </div>
-        {menu && <nav id="menu" aria-label="Main" className="lg:hidden border-t border-white/20 px-4 sm:px-6 py-3 grid grid-cols-2 gap-x-6">{links}</nav>}
+        {menu && <nav id="menu" aria-label="Main" className="lg:hidden border-t border-line px-4 sm:px-6 py-3 grid grid-cols-2 gap-x-6">{links}</nav>}
       </header>
       <NetworkPrompt />
-      <main id="main" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 sm:py-10 min-h-[70vh]">{children}</main>
+      <main id="main" className="mx-auto max-w-[1320px] px-4 sm:px-6 py-5 sm:py-6 min-h-[70vh]">{children}</main>
       <footer className="border-t border-line mt-10">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 text-[14px] text-soft grid gap-2">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 pt-7 pb-24 lg:pb-7 text-[13px] text-soft grid gap-2">
           <p className="max-w-3xl">Permits use ML-DSA-65, the signature standard in NIST FIPS 204. They protect launch terms. Wallet transactions on X Layer still use ordinary account signatures.</p>
           <p className="max-w-3xl">Tokens can lose all their value. Nothing on this site is investment advice.</p>
         </div>
       </footer>
+      <nav aria-label="Quick links" className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-void border-t border-line grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
+        {QUICK.map(([href, label, d]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`grid justify-items-center gap-1 pt-2.5 pb-2 text-[12px] font-medium border-t-2 -mt-px ${path === href ? "border-plum text-plum" : "border-transparent text-soft"}`}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>{label}</Link>)}
+      </nav>
       <ConnectDialog />
     </>
   );
@@ -63,7 +75,7 @@ function NetworkPrompt() {
   if (!wrongNetwork) return null;
   return (
     <div role="alert" className="bg-amber-tint text-amber border-b border-line">
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 justify-between">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 justify-between">
         <p><strong>Your wallet is on another network.</strong> Switch to {cfg.chainName} to launch and trade.</p>
         <button className="btn btn-primary btn-small" disabled={sw.isPending} onClick={sw.run}>{sw.isPending ? "Check your wallet" : `Switch to ${cfg.chainName}`}</button>
       </div>
@@ -135,7 +147,7 @@ function Bell() {
     <>
       <button className="btn btn-quiet btn-small relative" onClick={() => setOpen(true)} aria-label={unread ? `Alerts, ${unread} unread` : "Alerts"}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M3 11.500h10c-1-1-1.500-2-1.500-4.500a3.500 3.500 0 0 0-7 0c0 2.500-.5 3.500-1.500 4.500ZM6.500 14h3" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-rust text-white text-[12px] leading-5">{unread}</span>}
+        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-rust text-void text-[12px] leading-5">{unread}</span>}
       </button>
       <Dialog open={open} onClose={close} title="Alerts">
         {items.length === 0 ? <p className="text-soft">No alerts yet. Set one from any token page.</p> : (

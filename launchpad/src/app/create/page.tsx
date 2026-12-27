@@ -7,7 +7,7 @@ import { PermitFlow } from "@/components/permit-flow";
 import { api, errorText, useAccountCtx, useConfig, useToast } from "@/components/providers";
 import { FIELD, Plant } from "@/components/plant";
 import { SignatureField } from "@/components/signature-field";
-import { Notice, PageHead } from "@/components/ui";
+import { KindTag, Notice, PageHead } from "@/components/ui";
 import { KIND_LABEL } from "@/lib/brand";
 import { amount, price, toNum } from "@/lib/format";
 import type { Kind } from "@/lib/math";
@@ -91,25 +91,21 @@ export default function Create() {
 
   return (
     <>
-      <PageHead title="Create a launch">Settings are fixed once the launch is issued. There is no listing fee; {cfg.mode === "demo" ? "in demo mode nothing is sent to a chain." : "you pay only the network fee."}</PageHead>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
-        <div className="lg:col-start-2 lg:row-start-1 grid gap-6">
-          <Assistant draft={{ name: f.name, symbol: f.symbol, description: f.description, launchType: f.kind, quote: f.quote, buyTaxPct: f.kind === "taxed" ? f.buyTaxPct : 0, sellTaxPct: f.kind === "taxed" ? f.sellTaxPct : 0, walletLimitShares: f.kind === "fair" ? f.walletLimitShares : 0 }} onApply={apply} />
-          <figure className={`on-field ${FIELD[f.kind]} rounded-[8px] overflow-hidden transition-colors duration-500`} data-testid="preview">
-            <div className="h-56 lg:h-80 pt-6 overflow-hidden"><Plant seed={permit?.token ?? `${f.name}${f.symbol}`} kind={f.kind} progress={grown} bloom={stage === "done"} wilt={stage === "failed" || verified === false} rows={16} className="mx-auto h-full" /></div>
-            <figcaption className="relative bg-ink px-4 py-3.5"><div className="font-semibold text-[18px] break-words">{f.name || "Your launch"}</div><div className="text-soft text-[14px]">{stage === "done" ? "Issued" : permit ? "Grown from its token address" : "It grows as you fill in the form. Signing settles its final shape."}</div></figcaption>
-          </figure>
-        </div>
-        <form className="grid gap-7 lg:col-start-1 lg:row-start-1 min-w-0" noValidate onSubmit={(e) => { e.preventDefault(); void requestPermit(); }}>
-          <fieldset disabled={locked} className="card p-5">
-            <legend className="sr-only">Launch type</legend><h2 className="text-[20px] mb-3">Launch type</h2>
-            <div className="grid gap-2.5">
-              {KINDS.map(([k, text]) => (
-                <label key={k} className={`flex gap-3 rounded-[6px] border p-3.5 cursor-pointer ${f.kind === k ? "border-plum bg-plum-tint" : "border-line hover:border-ink"}`}>
-                  <input type="radio" name="kind" className="mt-1 accent-[#5e1b4b]" checked={f.kind === k} onChange={() => set({ kind: k })} /><span><span className="font-semibold block">{KIND_LABEL[k]}</span><span className="text-soft text-[14px]">{text}</span></span>
-                </label>
-              ))}
-            </div>
+      <PageHead title="Create a launch">Settings are fixed once the launch is issued. There is no listing fee; {cfg.mode === "demo" ? "in demo mode nothing is sent to a chain." : "you pay only the network fee."} <a href="#assistant-panel" className="link text-ink">Get a draft from the launch assistant</a></PageHead>
+      <fieldset disabled={locked} className="grid gap-3.5 md:grid-cols-3 mb-4">
+        <legend className="sr-only">Launch type</legend>
+        {KINDS.map(([k, text]) => (
+          <label key={k} className={`card p-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 cursor-pointer transition-colors has-focus-visible:outline-2 outline-plum outline-offset-2 ${f.kind === k ? "!border-plum !bg-plum-tint" : "hover:border-soft"}`}>
+            <span><span className="font-semibold text-[17px] block">{KIND_LABEL[k]}</span><span className="text-soft text-[14px]">{text}</span></span>
+            <input type="radio" name="kind" className="size-4 mt-1 accent-plum" checked={f.kind === k} onChange={() => set({ kind: k })} />
+          </label>
+        ))}
+      </fieldset>
+      <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] items-start">
+        <div className="grid gap-4 min-w-0">
+        <form id="launch-form" className="grid gap-4 min-w-0" noValidate onSubmit={(e) => { e.preventDefault(); void requestPermit(); }}>
+          {f.kind !== "taxfree" && <fieldset disabled={locked} className="card p-5 [&>div]:!mt-0">
+            <legend className="sr-only">Launch settings</legend>
             {f.kind === "taxed" && (
               <div className="grid grid-cols-2 gap-4 mt-4">
                 {([["buyTaxPct", "Buy tax"], ["sellTaxPct", "Sell tax"]] as const).map(([k, label]) => <label key={k}><span className="font-medium text-[14px]">{label}</span><select className="field mt-1" value={f[k]} onChange={(e) => set({ [k]: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}%</option>)}</select></label>)}
@@ -117,10 +113,9 @@ export default function Create() {
               </div>
             )}
             {f.kind === "fair" && <div className="mt-4"><Field label="Wallet limit in shares (0 for none)" error={show("walletLimitShares")}>{(p) => <input {...p} className="field" type="number" min={0} max={1000} value={f.walletLimitShares} onChange={(e) => set({ walletLimitShares: Number(e.target.value) })} />}</Field></div>}
-          </fieldset>
-
+          </fieldset>}
           <fieldset disabled={locked} className="card p-5 grid gap-4">
-            <legend className="sr-only">Project details</legend><h2 className="text-[20px]">Project</h2>
+            <legend className="sr-only">Project details</legend><h2 className="text-[18px]">Project</h2>
             <div className="grid sm:grid-cols-[1fr_160px] gap-4">
               <Field label="Name" error={show("name")}>{(p) => <input {...p} className="field" maxLength={LIMITS.name} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
               <Field label="Ticker" error={show("symbol")}>{(p) => <input {...p} className="field uppercase" maxLength={LIMITS.symbol} value={f.symbol} onChange={(e) => set({ symbol: e.target.value.toUpperCase() })} />}</Field>
@@ -146,21 +141,41 @@ export default function Create() {
           </fieldset>
 
           <fieldset disabled={locked} className="card p-5">
-            <legend className="sr-only">Pricing</legend><h2 className="text-[20px] mb-3">Priced in</h2>
+            <legend className="sr-only">Pricing</legend><h2 className="text-[18px] mb-3">Priced in</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {cfg.quotes.map((x) => <label key={x.symbol} className={`rounded-[6px] border p-3 cursor-pointer ${f.quote === x.symbol ? "border-plum bg-plum-tint" : "border-line hover:border-ink"}`}><input type="radio" name="quote" className="sr-only peer" checked={f.quote === x.symbol} onChange={() => set({ quote: x.symbol })} /><span className="font-semibold block peer-focus-visible:underline">{x.symbol}</span><span className="text-soft text-[13px]">{x.kind === "okb" ? "Native token" : `xStock${x.mock ? cfg.mode === "demo" ? ", example" : ", test token" : ""}`}</span></label>)}
+              {cfg.quotes.map((x) => <label key={x.symbol} className={`rounded-[6px] border p-3 cursor-pointer ${f.quote === x.symbol ? "border-plum bg-plum-tint" : "border-line hover:border-soft"}`}><input type="radio" name="quote" className="sr-only peer" checked={f.quote === x.symbol} onChange={() => set({ quote: x.symbol })} /><span className="font-semibold block peer-focus-visible:underline">{x.symbol}</span><span className="text-soft text-[13px]">{x.kind === "okb" ? "Native token" : `xStock${x.mock ? cfg.mode === "demo" ? ", example" : ", test token" : ""}`}</span></label>)}
             </div>
             <p className="text-soft text-[14px] mt-3">{f.kind === "fair" ? `Each share costs ${amount(target / 1000)} ${q.symbol} plus the 1% fee. The sale raises ${amount(target)} ${q.symbol}.` : `The curve starts at ${price(target / 3 / (3.2e9 / 3))} ${q.symbol} per token, ends 16 times higher, and raises ${amount(target)} ${q.symbol}.`}</p>
           </fieldset>
 
+        </form>
+          <div id="assistant-panel" className="scroll-mt-20">
+          <Assistant draft={{ name: f.name, symbol: f.symbol, description: f.description, launchType: f.kind, quote: f.quote, buyTaxPct: f.kind === "taxed" ? f.buyTaxPct : 0, sellTaxPct: f.kind === "taxed" ? f.sellTaxPct : 0, walletLimitShares: f.kind === "fair" ? f.walletLimitShares : 0 }} onApply={apply} />
+          </div>
+        </div>
+        <div className="min-w-0 h-full">
+          <section className="card overflow-hidden lg:sticky lg:top-20" aria-label="Launch preview" data-testid="preview">
+            <div className={`${FIELD[f.kind]} h-48 pt-5 overflow-hidden transition-colors duration-500`}><Plant seed={permit?.token ?? `${f.name}${f.symbol}`} kind={f.kind} progress={grown} bloom={stage === "done"} wilt={stage === "failed" || verified === false} rows={14} className="mx-auto h-full" /></div>
+            <div className="p-5">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold text-[20px] leading-tight break-words">{f.name || "Your launch"}</p><p className="text-soft text-[14px]">{f.symbol || "Ticker"}</p></div><KindTag kind={f.kind} /></div>
+              <p className="text-soft text-[13px] mt-2">{stage === "done" ? "Issued." : permit ? "Grown from its token address." : "The plant grows as you fill in the form. Signing settles its final shape."}</p>
+              <div className="flex h-2 gap-0.5 mt-4" aria-hidden><span className="bg-plum" style={{ width: f.kind === "fair" ? "50%" : "80%" }} /><span className="bg-[#5a4865] flex-1" /></div>
+              <div className="flex justify-between text-[13px] mt-1.5"><span className="text-plum">{f.kind === "fair" ? "50% sold as shares" : "80% sold on the curve"}</span><span className="text-soft">{f.kind === "fair" ? "50%" : "20%"} for the pool</span></div>
+              <dl className="mt-3 text-[14px] divide-y divide-line">
+                {([["Total supply", "1,000,000,000"], ["Raise target", `${amount(target)} ${q.symbol}`], ["Trading fee until graduation", "1%"], ["Tax after graduation", f.kind === "taxed" ? `${f.buyTaxPct}% buy, ${f.sellTaxPct}% sell` : "None"], ["Listing fee", "None"], ["Permit", "ML-DSA-65"]]).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-soft">{k}</dt><dd className="font-medium text-right">{v}</dd></div>)}
+              </dl>
+              <div className="grid gap-3 mt-3 empty:hidden">
           {error && stage === "edit" && <Notice tone="bad">{error}</Notice>}
           {cfg.mode === "chain" && acct.wrongNetwork && <Notice tone="warn">Switch your wallet to {cfg.chainName} first.</Notice>}
-          {(stage === "edit" || stage === "signing") && <button className="btn btn-primary w-full" disabled={stage === "signing" || (cfg.mode === "chain" && acct.wrongNetwork)}>{stage === "signing" ? "Signing your terms" : acct.address ? "Request permit" : "Connect wallet to continue"}</button>}
+          {(stage === "edit" || stage === "signing") && <button form="launch-form" className="btn btn-primary w-full" disabled={stage === "signing" || (cfg.mode === "chain" && acct.wrongNetwork)}>{stage === "signing" ? "Signing your terms" : acct.address ? "Request permit" : "Connect wallet to continue"}</button>}
           {touched && !parsed.success && stage === "edit" && <p className="text-rust text-[14px]">Fix the fields marked above to continue.</p>}
-        </form>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
 
-      <section ref={review} className="card p-5 mt-8 scroll-mt-4" aria-labelledby="permit-status" data-testid="permit-status">
+      <section ref={review} className="card p-5 mt-4 scroll-mt-20" aria-labelledby="permit-status" data-testid="permit-status">
         <h2 id="permit-status" className="text-[20px] mb-5">Permit status</h2>
         <PermitFlow config={cfg} states={[...flow]} />
         {permit && (

@@ -29,24 +29,24 @@ export function PermitDemo() {
     return () => { live = false; };
   }, [s, sell]);
   if (q.error) return <Notice tone="bad" action={<button className="btn btn-quiet btn-small text-ink" onClick={() => q.refetch()}>Try again</button>}>The sample permit could not be loaded.</Notice>;
-  if (!s || !res) return <div className="min-h-[460px]" role="status" aria-label="Loading" />;
+  if (!s || !res) return <div className="min-h-[330px]" role="status" aria-label="Loading" />;
   return (
-    <div className="grid sm:grid-cols-[minmax(0,1fr)_230px] gap-6 sm:items-end" data-testid="permit-demo">
-      <Plant seed={s.signature.slice(0, 200)} kind="taxed" progress={1} bloom rows={22} animate wilt={!res.ok} className="w-full h-[340px] sm:h-[560px] max-sm:order-2 max-sm:mt-4" />
-      <div className="pt-10 sm:pt-0 sm:pb-16">
-        <h2 className="text-[20px]">Try to change a signed term</h2>
-        <p className="text-soft text-[14px] mt-2">This plant grew from a real ML-DSA-65 signature over the terms below. Your browser checks it as you edit.</p>
-        <dl className="mt-4 text-[14px]">
-          {[["Supply", "1,000,000,000"], ["Launch type", "Taxed curve"], ["Buy tax", "2%"]].map(([k, v]) => <div key={k} className="flex justify-between py-1.5 border-t border-white/20"><dt className="text-soft">{k}</dt><dd>{v}</dd></div>)}
-          <div className="flex justify-between items-center py-2 border-y border-white/20"><dt className="text-soft">Sell tax</dt>
+    <div className="grid sm:grid-cols-[minmax(0,1fr)_250px] gap-x-6 sm:items-end" data-testid="permit-demo">
+      <Plant seed={s.signature.slice(0, 200)} kind="taxed" progress={1} bloom rows={15} animate wilt={!res.ok} className="w-full h-[260px] sm:h-[330px] max-sm:order-2" />
+      <div className="relative z-10 sm:py-7 sm:self-center">
+        <h2 className="text-[17px]">Try to change a signed term</h2>
+        <p className="text-white/75 text-[13px] mt-1">This plant grew from a real signature over these terms. Your browser checks it as you edit.</p>
+        <dl className="mt-3 text-[14px]">
+          {[["Supply", "1,000,000,000"], ["Launch type", "Taxed curve"], ["Buy tax", "2%"]].map(([k, v]) => <div key={k} className="flex justify-between py-1.5 border-t border-white/20"><dt className="text-white/75">{k}</dt><dd>{v}</dd></div>)}
+          <div className="flex justify-between items-center py-2 border-y border-white/20"><dt className="text-white/75">Sell tax</dt>
             <dd className="flex items-center gap-1.5">
-              <button className="btn btn-quiet !min-h-9 !px-0 w-9" aria-label="Lower sell tax" disabled={sell <= 1} onClick={() => setTax(sell - 1)}>−</button>
+              <button className="btn border border-white/40 hover:border-white !min-h-9 !px-0 w-9" aria-label="Lower sell tax" disabled={sell <= 1} onClick={() => setTax(sell - 1)}>−</button>
               <span className="font-semibold w-9 text-center">{sell}%</span>
-              <button className="btn btn-quiet !min-h-9 !px-0 w-9" aria-label="Raise sell tax" disabled={sell >= 5} onClick={() => setTax(sell + 1)}>+</button>
+              <button className="btn border border-white/40 hover:border-white !min-h-9 !px-0 w-9" aria-label="Raise sell tax" disabled={sell >= 5} onClick={() => setTax(sell + 1)}>+</button>
             </dd></div>
         </dl>
-        <div className="mt-3 min-h-[72px] text-[14px]">
-          <p role="status" className={`font-semibold ${res.ok ? "text-[#b9e6b5]" : "text-[#ffb59c]"}`}>{res.ok ? "Signature valid for these terms" : "Rejected: the terms no longer match the signature"} <span className="font-normal">({res.ms.toFixed(0)} ms)</span></p>
+        <div className="mt-2 min-h-[66px] text-[14px]">
+          <p role="status" className={`font-semibold ${res.ok ? "text-[#b9e6b5]" : "text-[#ffb59c]"}`}>{res.ok ? "Signature valid" : "Rejected: the terms no longer match the signature"} <span className="font-normal whitespace-nowrap">({res.ms.toFixed(0)} ms)</span></p>
           {!res.ok && <button className="underline underline-offset-4 mt-1" onClick={() => setTax(null)}>Undo</button>}
         </div>
       </div>
