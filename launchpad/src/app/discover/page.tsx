@@ -3,7 +3,7 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api } from "@/components/providers";
-import { Empty, Loading, PageHead, QueryState, Tabs, TokenGrid } from "@/components/ui";
+import { Empty, Loading, PageHead, QueryState, Tabs, TokenList } from "@/components/ui";
 import type { TokenSummary } from "@/lib/types";
 
 const FILTERS = [["all", "All"], ["taxfree", "Tax-free"], ["taxed", "Taxed"], ["fair", "Fair Launch"], ["soon", "Graduating soon"], ["graduated", "Graduated"], ["okb", "Priced in OKB"], ["xstocks", "Priced in xStocks"]] as const;
@@ -30,13 +30,13 @@ function Discover() {
       <div className="grid gap-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
           <label className="flex-1"><span className="sr-only">Search</span><input className="field" type="search" maxLength={80} value={text} onChange={(e) => setText(e.target.value)} placeholder="Name, ticker or contract address" /></label>
-          <label className="flex items-center gap-2 text-[14px]"><span className="shrink-0">Sort by</span><select className="field sm:w-44" value={sort} onChange={(e) => set({ sort: e.target.value })}>{SORTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="flex items-center gap-2 text-[13px]"><span className="shrink-0">Sort by</span><select className="field sm:w-44" value={sort} onChange={(e) => set({ sort: e.target.value })}>{SORTS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         </div>
         <Tabs label="Filter" value={filter} onChange={(f) => set({ filter: f === "all" ? "" : f })} items={FILTERS} />
-        {filter === "soon" && <p className="text-soft text-[14px]">Launches that are at least 70% sold.</p>}
+        {filter === "soon" && <p className="text-soft text-[13px]">Launches that are at least 70% sold.</p>}
       </div>
       <QueryState q={list} rows={5}>
-        {items.length ? <TokenGrid items={items} /> : <Empty title="No projects match"><button className="link" onClick={() => { setText(""); router.replace("/discover"); }}>Clear search and filters</button></Empty>}
+        {items.length ? <TokenList items={items} /> : <Empty title="No projects match"><button className="link" onClick={() => { setText(""); router.replace("/discover"); }}>Clear search and filters</button></Empty>}
         {list.hasNextPage && <div className="text-center mt-6"><button className="btn btn-quiet" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading" : "Show more"}</button></div>}
       </QueryState>
     </>

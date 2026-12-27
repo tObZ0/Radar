@@ -5,7 +5,6 @@ import { Assistant } from "@/components/assistant";
 import { useActions } from "@/components/actions";
 import { PermitFlow } from "@/components/permit-flow";
 import { api, errorText, useAccountCtx, useConfig, useToast } from "@/components/providers";
-import { FIELD, Plant } from "@/components/plant";
 import { SignatureField } from "@/components/signature-field";
 import { KindTag, Notice, PageHead } from "@/components/ui";
 import { KIND_LABEL } from "@/lib/brand";
@@ -85,8 +84,6 @@ export default function Create() {
     catch (e) { setStage("failed"); setError(errorText(e)); }
   };
   const apply = (s: Suggestion) => { set({ name: s.name, symbol: s.symbol, description: s.description, kind: s.launchType, quote: s.quote, ...(s.launchType === "taxed" ? { buyTaxPct: s.buyTaxPct, sellTaxPct: s.sellTaxPct } : {}), walletLimitShares: s.walletLimitShares }); setTouched(true); };
-  const filled = [f.name, f.symbol, f.description.length >= 20, f.image, touched].filter(Boolean).length;
-  const grown = stage === "done" ? 1 : permit ? 0.85 : 0.15 + filled * 0.12;
   const flow = ({ edit: ["todo", "todo", "todo", "todo"], signing: ["now", "todo", "todo", "todo"], ready: [verified ? "done" : "failed", "todo", "todo", "todo"], sending: ["done", "now", "now", "todo"], failed: ["done", "done", "failed", "todo"], done: ["done", "done", "done", "done"] } as const)[stage];
 
   return (
@@ -95,27 +92,27 @@ export default function Create() {
       <fieldset disabled={locked} className="grid gap-3.5 md:grid-cols-3 mb-4">
         <legend className="sr-only">Launch type</legend>
         {KINDS.map(([k, text]) => (
-          <label key={k} className={`card p-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 cursor-pointer transition-colors has-focus-visible:outline-2 outline-plum outline-offset-2 ${f.kind === k ? "!border-plum !bg-plum-tint" : "hover:border-soft"}`}>
-            <span><span className="font-semibold text-[17px] block">{KIND_LABEL[k]}</span><span className="text-soft text-[14px]">{text}</span></span>
-            <input type="radio" name="kind" className="size-4 mt-1 accent-plum" checked={f.kind === k} onChange={() => set({ kind: k })} />
+          <label key={k} className={`card p-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 cursor-pointer transition-colors has-focus-visible:outline-2 outline-accent outline-offset-2 ${f.kind === k ? "!border-accent !bg-accent-tint" : "hover:border-soft"}`}>
+            <span><span className="font-medium text-[14px] block">{KIND_LABEL[k]}</span><span className="text-soft text-[13px]">{text}</span></span>
+            <input type="radio" name="kind" className="size-4 mt-1 accent-accent" checked={f.kind === k} onChange={() => set({ kind: k })} />
           </label>
         ))}
       </fieldset>
-      <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] items-start">
+      <div className="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_340px] items-start">
         <div className="grid gap-4 min-w-0">
         <form id="launch-form" className="grid gap-4 min-w-0" noValidate onSubmit={(e) => { e.preventDefault(); void requestPermit(); }}>
-          {f.kind !== "taxfree" && <fieldset disabled={locked} className="card p-5 [&>div]:!mt-0">
+          {f.kind !== "taxfree" && <fieldset disabled={locked} className="card p-4 [&>div]:!mt-0">
             <legend className="sr-only">Launch settings</legend>
             {f.kind === "taxed" && (
               <div className="grid grid-cols-2 gap-4 mt-4">
-                {([["buyTaxPct", "Buy tax"], ["sellTaxPct", "Sell tax"]] as const).map(([k, label]) => <label key={k}><span className="font-medium text-[14px]">{label}</span><select className="field mt-1" value={f[k]} onChange={(e) => set({ [k]: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}%</option>)}</select></label>)}
-                <p className="col-span-2 text-soft text-[14px]">Charged only on pool trades after graduation. {100 - cfg.platformTaxBps / 100}% of it is paid to holders in {f.quote}; {cfg.platformTaxBps / 100}% goes to the platform.</p>
+                {([["buyTaxPct", "Buy tax"], ["sellTaxPct", "Sell tax"]] as const).map(([k, label]) => <label key={k}><span className="font-medium text-[13px]">{label}</span><select className="field mt-1" value={f[k]} onChange={(e) => set({ [k]: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}%</option>)}</select></label>)}
+                <p className="col-span-2 text-soft text-[13px]">Charged only on pool trades after graduation. {100 - cfg.platformTaxBps / 100}% of it is paid to holders in {f.quote}; {cfg.platformTaxBps / 100}% goes to the platform.</p>
               </div>
             )}
             {f.kind === "fair" && <div className="mt-4"><Field label="Wallet limit in shares (0 for none)" error={show("walletLimitShares")}>{(p) => <input {...p} className="field" type="number" min={0} max={1000} value={f.walletLimitShares} onChange={(e) => set({ walletLimitShares: Number(e.target.value) })} />}</Field></div>}
           </fieldset>}
-          <fieldset disabled={locked} className="card p-5 grid gap-4">
-            <legend className="sr-only">Project details</legend><h2 className="text-[18px]">Project</h2>
+          <fieldset disabled={locked} className="card p-4 grid gap-4">
+            <legend className="sr-only">Project details</legend><h2 className="text-[15px]">Project</h2>
             <div className="grid sm:grid-cols-[1fr_160px] gap-4">
               <Field label="Name" error={show("name")}>{(p) => <input {...p} className="field" maxLength={LIMITS.name} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
               <Field label="Ticker" error={show("symbol")}>{(p) => <input {...p} className="field uppercase" maxLength={LIMITS.symbol} value={f.symbol} onChange={(e) => set({ symbol: e.target.value.toUpperCase() })} />}</Field>
@@ -123,71 +120,69 @@ export default function Create() {
             <Field label="Description" error={show("description")} note={`${f.description.length} of ${LIMITS.description}`}>{(p) => <textarea {...p} className="field" rows={4} maxLength={LIMITS.description} value={f.description} onChange={(e) => set({ description: e.target.value })} />}</Field>
             <Field label="Website (optional)" error={show("website")}>{(p) => <input {...p} className="field" type="url" maxLength={200} placeholder="https://" value={f.website} onChange={(e) => set({ website: e.target.value })} />}</Field>
             <div>
-              <span className="font-medium text-[14px]" id="img-label">Image (optional)</span>
+              <span className="font-medium text-[13px]" id="img-label">Image (optional)</span>
               <div className="flex items-center gap-4 mt-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {f.image ? <img src={`/api/images/${f.image}`} alt="Your project image" className="w-16 h-16 rounded-[6px] object-cover" /> : <div className="w-16 h-16 rounded-[6px] bg-sunken" />}
-                <label className="btn btn-quiet btn-small cursor-pointer focus-within:outline-2 focus-within:outline-plum">{uploading ? "Uploading" : f.image ? "Replace" : "Choose image"}
+                {f.image ? <img src={`/api/images/${f.image}`} alt="Your project image" className="w-16 h-16 rounded-[4px] object-cover" /> : <div className="w-16 h-16 rounded-[4px] bg-sunken" />}
+                <label className="btn btn-quiet btn-small cursor-pointer focus-within:outline-2 focus-within:outline-accent">{uploading ? "Uploading" : f.image ? "Replace" : "Choose image"}
                   <input type="file" className="sr-only" aria-labelledby="img-label" accept="image/png,image/jpeg,image/webp" onChange={async (e) => {
                     const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
                     setUploading(true);
                     try { await acct.ensureSession(); const b = await shrink(file); set({ image: (await api<{ hash: string }>("/api/images", { body: b, type: b.type })).hash }); }
                     catch (x) { toast(errorText(x), "bad"); } finally { setUploading(false); }
                   }} /></label>
-                {f.image && <button type="button" className="link text-[14px]" onClick={() => set({ image: null })}>Remove</button>}
+                {f.image && <button type="button" className="link text-[13px]" onClick={() => set({ image: null })}>Remove</button>}
               </div>
               <p className="text-soft text-[13px] mt-1">PNG, JPEG or WebP. Cropped to a square.</p>
             </div>
           </fieldset>
 
-          <fieldset disabled={locked} className="card p-5">
-            <legend className="sr-only">Pricing</legend><h2 className="text-[18px] mb-3">Priced in</h2>
+          <fieldset disabled={locked} className="card p-4">
+            <legend className="sr-only">Pricing</legend><h2 className="text-[15px] mb-3">Priced in</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {cfg.quotes.map((x) => <label key={x.symbol} className={`rounded-[6px] border p-3 cursor-pointer ${f.quote === x.symbol ? "border-plum bg-plum-tint" : "border-line hover:border-soft"}`}><input type="radio" name="quote" className="sr-only peer" checked={f.quote === x.symbol} onChange={() => set({ quote: x.symbol })} /><span className="font-semibold block peer-focus-visible:underline">{x.symbol}</span><span className="text-soft text-[13px]">{x.kind === "okb" ? "Native token" : `xStock${x.mock ? cfg.mode === "demo" ? ", example" : ", test token" : ""}`}</span></label>)}
+              {cfg.quotes.map((x) => <label key={x.symbol} className={`rounded-[4px] border p-3 cursor-pointer ${f.quote === x.symbol ? "border-accent bg-accent-tint" : "border-line hover:border-soft"}`}><input type="radio" name="quote" className="sr-only peer" checked={f.quote === x.symbol} onChange={() => set({ quote: x.symbol })} /><span className="font-medium block peer-focus-visible:underline">{x.symbol}</span><span className="text-soft text-[13px]">{x.kind === "okb" ? "Native token" : `xStock${x.mock ? cfg.mode === "demo" ? ", example" : ", test token" : ""}`}</span></label>)}
             </div>
-            <p className="text-soft text-[14px] mt-3">{f.kind === "fair" ? `Each share costs ${amount(target / 1000)} ${q.symbol} plus the 1% fee. The sale raises ${amount(target)} ${q.symbol}.` : `The curve starts at ${price(target / 3 / (3.2e9 / 3))} ${q.symbol} per token, ends 16 times higher, and raises ${amount(target)} ${q.symbol}.`}</p>
+            <p className="text-soft text-[13px] mt-3">{f.kind === "fair" ? `Each share costs ${amount(target / 1000)} ${q.symbol} plus the 1% fee. The sale raises ${amount(target)} ${q.symbol}.` : `The curve starts at ${price(target / 3 / (3.2e9 / 3))} ${q.symbol} per token, ends 16 times higher, and raises ${amount(target)} ${q.symbol}.`}</p>
           </fieldset>
 
         </form>
-          <div id="assistant-panel" className="scroll-mt-20">
+          <div id="assistant-panel" className="scroll-mt-16">
           <Assistant draft={{ name: f.name, symbol: f.symbol, description: f.description, launchType: f.kind, quote: f.quote, buyTaxPct: f.kind === "taxed" ? f.buyTaxPct : 0, sellTaxPct: f.kind === "taxed" ? f.sellTaxPct : 0, walletLimitShares: f.kind === "fair" ? f.walletLimitShares : 0 }} onApply={apply} />
           </div>
         </div>
         <div className="min-w-0 h-full">
-          <section className="card overflow-hidden lg:sticky lg:top-20" aria-label="Launch preview" data-testid="preview">
-            <div className={`${FIELD[f.kind]} h-48 pt-5 overflow-hidden transition-colors duration-500`}><Plant seed={permit?.token ?? `${f.name}${f.symbol}`} kind={f.kind} progress={grown} bloom={stage === "done"} wilt={stage === "failed" || verified === false} rows={14} className="mx-auto h-full" /></div>
-            <div className="p-5">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold text-[20px] leading-tight break-words">{f.name || "Your launch"}</p><p className="text-soft text-[14px]">{f.symbol || "Ticker"}</p></div><KindTag kind={f.kind} /></div>
-              <p className="text-soft text-[13px] mt-2">{stage === "done" ? "Issued." : permit ? "Grown from its token address." : "The plant grows as you fill in the form. Signing settles its final shape."}</p>
-              <div className="flex h-2 gap-0.5 mt-4" aria-hidden><span className="bg-plum" style={{ width: f.kind === "fair" ? "50%" : "80%" }} /><span className="bg-[#5a4865] flex-1" /></div>
-              <div className="flex justify-between text-[13px] mt-1.5"><span className="text-plum">{f.kind === "fair" ? "50% sold as shares" : "80% sold on the curve"}</span><span className="text-soft">{f.kind === "fair" ? "50%" : "20%"} for the pool</span></div>
-              <dl className="mt-3 text-[14px] divide-y divide-line">
-                {([["Total supply", "1,000,000,000"], ["Raise target", `${amount(target)} ${q.symbol}`], ["Trading fee until graduation", "1%"], ["Tax after graduation", f.kind === "taxed" ? `${f.buyTaxPct}% buy, ${f.sellTaxPct}% sell` : "None"], ["Listing fee", "None"], ["Permit", "ML-DSA-65"]]).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-soft">{k}</dt><dd className="font-medium text-right">{v}</dd></div>)}
+          <section className="card overflow-hidden lg:sticky lg:top-16" aria-label="Launch preview" data-testid="preview">
+            <div className="p-4">
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium text-[15px] leading-tight break-words">{f.name || "Your launch"}</p><p className="text-soft text-[13px]">{f.symbol || "Ticker"}</p></div><KindTag kind={f.kind} /></div>
+              <div className="flex h-0.5 gap-0.5 mt-4" aria-hidden><span className="bg-accent" style={{ width: f.kind === "fair" ? "50%" : "80%" }} /><span className="bg-[#3a414d] flex-1" /></div>
+              <div className="flex justify-between text-[13px] mt-1.5"><span className="text-accent">{f.kind === "fair" ? "50% sold as shares" : "80% sold on the curve"}</span><span className="text-soft">{f.kind === "fair" ? "50%" : "20%"} for the pool</span></div>
+              <dl className="mt-3 text-[13px] divide-y divide-line">
+                {([["Total supply", "1,000,000,000"], ["Raise target", `${amount(target)} ${q.symbol}`], ["Trading fee until graduation", "1%"], ["Tax after graduation", f.kind === "taxed" ? `${f.buyTaxPct}% buy, ${f.sellTaxPct}% sell` : "None"], ["Listing fee", "None"], ["Permit", "ML-DSA-65"]]).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-1.5"><dt className="text-soft">{k}</dt><dd className="font-medium text-right">{v}</dd></div>)}
               </dl>
               <div className="grid gap-3 mt-3 empty:hidden">
           {error && stage === "edit" && <Notice tone="bad">{error}</Notice>}
           {cfg.mode === "chain" && acct.wrongNetwork && <Notice tone="warn">Switch your wallet to {cfg.chainName} first.</Notice>}
           {(stage === "edit" || stage === "signing") && <button form="launch-form" className="btn btn-primary w-full" disabled={stage === "signing" || (cfg.mode === "chain" && acct.wrongNetwork)}>{stage === "signing" ? "Signing your terms" : acct.address ? "Request permit" : "Connect wallet to continue"}</button>}
-          {touched && !parsed.success && stage === "edit" && <p className="text-rust text-[14px]">Fix the fields marked above to continue.</p>}
+          {touched && !parsed.success && stage === "edit" && <p className="text-rust text-[13px]">Fix the fields marked above to continue.</p>}
               </div>
             </div>
           </section>
         </div>
       </div>
 
-      <section ref={review} className="card p-5 mt-4 scroll-mt-20" aria-labelledby="permit-status" data-testid="permit-status">
-        <h2 id="permit-status" className="text-[20px] mb-5">Permit status</h2>
+      <section ref={review} className="card p-4 mt-4 scroll-mt-16" aria-labelledby="permit-status" data-testid="permit-status">
+        <h2 id="permit-status" className="text-[15px] mb-5">Permit status</h2>
         <PermitFlow config={cfg} states={[...flow]} />
         {permit && (
           <div className="grid gap-6 md:grid-cols-2 mt-7 pt-6 border-t border-line">
             <div>
-              <dl className="text-[14px] grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
+              <dl className="text-[13px] grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
                 <dt className="text-soft">Terms</dt><dd>{f.name} ({f.symbol}), {KIND_LABEL[f.kind]}{f.kind === "taxed" ? `, ${f.buyTaxPct}% buy and ${f.sellTaxPct}% sell tax` : ""}{f.kind === "fair" && f.walletLimitShares ? `, ${f.walletLimitShares} shares per wallet` : ""}, priced in {f.quote}</dd>
                 <dt className="text-soft">Token address</dt><dd className="font-mono text-[13px] break-all">{permit.token}</dd>
                 <dt className="text-soft">Signed digest</dt><dd className="font-mono text-[13px] break-all">{permit.digest}</dd>
                 <dt className="text-soft">Expires</dt><dd>{stage === "done" ? "Used" : expired ? "Expired" : `in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</dd>
               </dl>
-              <p className="text-soft text-[14px] mt-3">Editing any field above discards this permit.</p>
+              <p className="text-soft text-[13px] mt-3">Editing any field above discards this permit.</p>
               <div className="mt-4 grid gap-3">
                 {verified === false && <Notice tone="bad">This permit failed verification, so it was not sent. Request a new one.</Notice>}
                 {error && stage !== "edit" && <Notice tone="bad">{error}</Notice>}
@@ -205,5 +200,5 @@ export default function Create() {
 }
 function Field({ label, error, note, children }: { label: string; error?: string; note?: string; children: (p: { "aria-invalid": boolean; "aria-describedby": string | undefined }) => React.ReactNode }) {
   const id = `e-${label.replace(/\W/g, "")}`;
-  return <label className="block min-w-0"><span className="flex justify-between text-[14px] mb-1"><span className="font-medium">{label}</span>{note && <span className="text-soft">{note}</span>}</span>{children({ "aria-invalid": !!error, "aria-describedby": error ? id : undefined })}{error && <span id={id} className="text-rust text-[14px] block mt-1">{error}</span>}</label>;
+  return <label className="block min-w-0"><span className="flex justify-between text-[13px] mb-1"><span className="font-medium">{label}</span>{note && <span className="text-soft">{note}</span>}</span>{children({ "aria-invalid": !!error, "aria-describedby": error ? id : undefined })}{error && <span id={id} className="text-rust text-[13px] block mt-1">{error}</span>}</label>;
 }

@@ -1,8 +1,8 @@
-# Trellis
+# Ratify
 
 A launchpad for token projects on X Layer. Every launch needs a platform permit signed with ML-DSA-65 (NIST FIPS 204), and the launch contract checks that signature against the exact terms before it creates anything.
 
-"Trellis" is a working name. Change it with `NEXT_PUBLIC_APP_NAME` or in `src/lib/brand.ts`.
+"Ratify" is a working name. Change it with `NEXT_PUBLIC_APP_NAME` or in `src/lib/brand.ts`.
 
 This is testnet software. The contracts are unaudited, and the app and deploy script refuse X Layer mainnet.
 
@@ -78,8 +78,6 @@ Every setting is described in [.env.example](.env.example).
 **Dividends.** Collected tax is converted to the pricing token during sells, at most 0.5% of the pool at a time, and shared by balance. Holders claim from the Rewards page.
 
 **Addresses.** Token addresses end in `D565`, found by searching for a CREATE2 salt.
-
-**Plants.** ML-DSA is built on lattices, so each launch is drawn as a plant on one. `src/lib/plant.ts` grows it from the token address, so its shape never changes. Height is the share sold, flowers mean graduated, fruit means taxed, and a Fair Launch has two equal stems. The same facts are always written next to the drawing.
 
 ### Layout
 

@@ -89,18 +89,18 @@ export function TradePanel({ t }: { t: TokenDetail }) {
 
   return (
     <section className="card p-4" aria-label="Trade" data-testid="trade-panel">
-      <div className="grid grid-cols-2 gap-1 p-1 bg-sunken rounded-[6px] mb-4" role="group" aria-label="Side">
-        {(["buy", "sell"] as const).map((k) => <button key={k} aria-pressed={side === k} onClick={() => { setSide(k); setText(""); reset(); }} className={`min-h-[38px] rounded-[4px] font-semibold ${side === k ? (k === "buy" ? "bg-leaf text-void" : "bg-rust text-void") : ""}`}>{k === "buy" ? "Buy" : "Sell"}</button>)}
+      <div className="grid grid-cols-2 border-b border-line mb-4" role="group" aria-label="Side">
+        {(["buy", "sell"] as const).map((k) => <button key={k} aria-pressed={side === k} onClick={() => { setSide(k); setText(""); reset(); }} className={`min-h-9 -mb-px border-b ${side === k ? (k === "buy" ? "border-leaf text-leaf" : "border-rust text-rust") : "border-transparent text-soft hover:text-ink"}`}>{k === "buy" ? "Buy" : "Sell"}</button>)}
       </div>
       <label className="block">
-        <span className="flex justify-between text-[14px] mb-1"><span className="font-medium">{byShare ? `Shares to ${side}` : `Amount in ${unit}`}</span>
+        <span className="flex justify-between text-[13px] mb-1"><span className="font-medium">{byShare ? `Shares to ${side}` : `Amount in ${unit}`}</span>
           {acct.address && bal.data && <span className="text-soft">You have {byShare && !buy ? `${heldShares} shares` : `${fmt(toNum(buy ? quoteBal : tokenBal))} ${buy ? t.quote : t.symbol}`}</span>}</span>
-        <input className="field text-[18px]" inputMode={byShare ? "numeric" : "decimal"} value={text} placeholder="0" aria-invalid={!!problem} aria-describedby="trade-problem" onChange={(e) => { setText(e.target.value); reset(); }} data-testid="trade-amount" />
+        <input className="field text-[15px]" inputMode={byShare ? "numeric" : "decimal"} value={text} placeholder="0" aria-invalid={!!problem} aria-describedby="trade-problem" onChange={(e) => { setText(e.target.value); reset(); }} data-testid="trade-amount" />
       </label>
       <div className="flex gap-1.5 mt-2">{presets.map(([label, v]) => <button key={label} className="btn btn-quiet btn-small flex-1 !px-1" disabled={v === "0"} onClick={() => { setText(v); reset(); }}>{label}</button>)}</div>
-      <p id="trade-problem" className="text-rust text-[14px] mt-2 empty:hidden">{problem}</p>
+      <p id="trade-problem" className="text-rust text-[13px] mt-2 empty:hidden">{problem}</p>
       {est && !problem && (
-        <dl className="mt-4 text-[14px] grid gap-1.5" data-testid="estimate">
+        <dl className="mt-4 text-[13px] grid gap-1.5" data-testid="estimate">
           <Row k={buy ? "You pay" : "You sell"} v={buy ? `${fmt(toNum(est.quote))} ${t.quote}` : `${fmt(toNum(est.tokens))} ${t.symbol}`} />
           <Row k="You receive about" v={buy ? `${fmt(toNum(est.tokens))} ${t.symbol}` : `${fmt(toNum(est.quote))} ${t.quote}`} strong />
           {est.tokens > 0n && <Row k="Average price" v={`${price(toNum(est.quote) / toNum(est.tokens))} ${t.quote}`} />}
@@ -108,13 +108,13 @@ export function TradePanel({ t }: { t: TokenDetail }) {
           {est.refund > 0n && <Row k="Not needed, stays with you" v={`${fmt(toNum(est.refund))} ${t.quote}`} />}
         </dl>
       )}
-      {!byShare && <div className="flex items-center gap-1.5 mt-4 text-[14px]"><span className="text-soft mr-auto">Slippage limit (%)</span>{["1", "3", "5"].map((v) => <button key={v} aria-label={`${v}% slippage`} aria-pressed={slip === v} className={`min-h-[34px] px-2.5 rounded-[5px] border ${slip === v ? "border-plum bg-plum-tint text-plum" : "border-line hover:border-soft"}`} onClick={() => { setSlip(v); reset(); }}>{v}</button>)}<input aria-label="Slippage limit (%)" className="field !w-16 !min-h-[34px] !py-1 text-right" inputMode="decimal" value={slip} onChange={(e) => { setSlip(e.target.value); reset(); }} /></div>}
+      {!byShare && <div className="flex items-center gap-1.5 mt-4 text-[13px]"><span className="text-soft mr-auto">Slippage limit (%)</span>{["1", "3", "5"].map((v) => <button key={v} aria-label={`${v}% slippage`} aria-pressed={slip === v} className={`min-h-7 pointer-coarse:min-h-11 px-2 rounded-[4px] border ${slip === v ? "border-accent bg-accent-tint text-accent" : "border-line hover:border-soft"}`} onClick={() => { setSlip(v); reset(); }}>{v}</button>)}<input aria-label="Slippage limit (%)" className="field !w-16 !min-h-7 !py-1 text-right" inputMode="decimal" value={slip} onChange={(e) => { setSlip(e.target.value); reset(); }} /></div>}
 
-      {review && buy && <div className="mt-4 border-t border-line pt-3"><h3 className="text-[15px] mb-1">Check before you buy</h3><SafetyList items={t.safety} /></div>}
+      {review && buy && <div className="mt-4 border-t border-line pt-3"><h3 className="text-[14px] mb-1">Check before you buy</h3><SafetyList items={t.safety} /></div>}
       {error && <div className="mt-3"><Notice tone="bad">{error}</Notice></div>}
       <div className="mt-4 grid gap-2">
         {!acct.address ? <button className="btn btn-primary w-full" onClick={() => acct.setConnectOpen(true)}>Connect wallet to trade</button>
-          : cfg.mode === "chain" && acct.wrongNetwork ? <p className="text-amber text-[14px]">Switch to {cfg.chainName} to trade.</p>
+          : cfg.mode === "chain" && acct.wrongNetwork ? <p className="text-amber text-[13px]">Switch to {cfg.chainName} to trade.</p>
           : buy && !review ? <button className="btn btn-primary w-full" disabled={!est || !!problem} onClick={() => setReview(true)}>Review buy</button>
           : <button className="btn btn-primary w-full" disabled={!est || !!problem || busy} onClick={submit}>{busy ? (acct.kind === "wallet" ? "Check your wallet" : "Working") : buy ? "Confirm buy" : "Sell"}</button>}
         {cfg.mode === "chain" && quoteInfo?.mock && !quoteInfo.native && acct.address && <button className="btn btn-quiet w-full" onClick={async () => { try { await faucet(quoteInfo.address); toast(`Added 100 test ${t.quote}.`, "good"); } catch (e) { toast(errorText(e), "bad"); } }}>Get test {t.quote}</button>}
@@ -122,4 +122,4 @@ export function TradePanel({ t }: { t: TokenDetail }) {
     </section>
   );
 }
-const Row = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => <div className="flex justify-between gap-4"><dt className="text-soft">{k}</dt><dd className={`text-right break-all ${strong ? "font-semibold" : ""}`}>{v}</dd></div>;
+const Row = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => <div className="flex justify-between gap-4"><dt className="text-soft">{k}</dt><dd className={`text-right break-all ${strong ? "font-medium" : ""}`}>{v}</dd></div>;

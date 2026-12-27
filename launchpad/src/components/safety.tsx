@@ -12,7 +12,7 @@ export function SafetyList({ items }: { items: SafetyItem[] }) {
           return (
             <li key={i.id} className="py-2.5 flex gap-3">
               <svg width="18" height="18" viewBox="0 0 16 16" className={`${tone} shrink-0 mt-0.5`} aria-hidden><circle cx="8" cy="8" r="7.300" fill="none" stroke="currentColor" strokeWidth="1.100" /><path d={d} fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinecap="round" /></svg>
-              <div className="min-w-0"><p className="font-medium text-[14px]">{i.label} <span className={`font-normal ${tone}`}>({word.toLowerCase()})</span></p><p className="text-soft text-[13px]">{i.detail}</p></div>
+              <div className="min-w-0"><p className="font-medium text-[13px]">{i.label} <span className={`font-normal ${tone}`}>({word.toLowerCase()})</span></p><p className="text-soft text-[13px]">{i.detail}</p></div>
             </li>
           );
         })}

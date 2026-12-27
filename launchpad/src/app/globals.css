@@ -3,70 +3,52 @@
 @theme {
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, monospace;
-  --color-page: #110b15;
-  --color-surface: #19111e;
-  --color-sunken: #251a2c;
-  --color-ink: #f4edf5;
-  --color-soft: #ab9db1;
-  --color-line: #36293e;
-  --color-plum: #f3a1c3;
-  --color-plum-deep: #ffc2da;
-  --color-plum-tint: #3a2034;
-  --color-leaf: #7ed3a2;
-  --color-leaf-tint: #16332a;
-  --color-rust: #ff927c;
-  --color-rust-tint: #3d1d1b;
-  --color-amber: #ecc873;
-  --color-amber-tint: #33280f;
-  --color-field-plum: #471040;
-  --color-field-green: #0d4a42;
-  --color-field-blue: #2a2f70;
-  --color-bloom: #f3a1c3;
-  --color-void: #0a060d;
-  --radius-card: 6px;
+  --color-page: #0a0b0d;
+  --color-surface: #0a0b0d;
+  --color-sunken: #15181c;
+  --color-ink: #e9edf2;
+  --color-soft: #929cab;
+  --color-line: #20242b;
+  --color-edge: #3a414d;
+  --color-accent: #7cc4ff;
+  --color-accent-hi: #a6d7ff;
+  --color-accent-tint: #0f1d2a;
+  --color-leaf: #5fd39a;
+  --color-leaf-tint: #10271d;
+  --color-rust: #ff8b80;
+  --color-rust-tint: #2c1514;
+  --color-amber: #e6c26a;
+  --color-amber-tint: #241d0d;
+  --color-void: #06121d;
+  --radius-card: 4px;
 }
 
 @layer base {
   html { color-scheme: dark; color: var(--color-ink); background: var(--color-page); -webkit-text-size-adjust: 100%; }
-  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; overflow-x: clip; }
-  h1, h2, h3 { font-weight: 650; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
+  body { font-family: var(--font-sans); font-size: 14px; line-height: 1.45; overflow-x: clip; }
+  h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
   button, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--color-plum); outline-offset: 2px; }
-  ::selection { background: var(--color-plum); color: var(--color-void); }
-}
-
-/* The lattice: progress is drawn as diamonds filling a trellis. */
-.lattice {
-  --d: 9px;
-  height: var(--d);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .6 11.4 6 6 11.4.6 6z'/%3E%3C/svg%3E") left center / var(--d) var(--d) round no-repeat;
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  ::selection { background: var(--color-accent); color: var(--color-void); }
 }
 
 @layer components {
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 5px; font-weight: 600; white-space: nowrap; transition: background-color .12s, border-color .12s; }
-  .btn-primary { background: var(--color-plum); color: var(--color-void); }
-  .btn-primary:hover:not(:disabled) { background: var(--color-plum-deep); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 4px; font-weight: 500; white-space: nowrap; transition: background-color .12s, border-color .12s; }
+  .btn-primary { background: var(--color-accent); color: var(--color-void); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-accent-hi); }
   .btn-quiet { background: var(--color-surface); border: 1px solid var(--color-line); }
   .btn-quiet:hover:not(:disabled) { border-color: var(--color-ink); }
-  .btn-small { min-height: 34px; padding: 0 12px; font-size: 14px; }
+  .btn-small { min-height: 28px; padding: 0 10px; font-size: 13px; }
   .btn:disabled { opacity: .5; }
-  .field { width: 100%; min-height: 42px; padding: 8px 12px; background: var(--color-page); border: 1px solid #5a4865; border-radius: 5px; }
-  .field::placeholder { color: #948699; }
+  .field { width: 100%; min-height: 34px; padding: 5px 10px; background: transparent; border: 1px solid var(--color-edge); border-radius: 4px; }
+  .field::placeholder { color: #7f8998; }
   .field[aria-invalid="true"] { border-color: var(--color-rust); }
   .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-line); }
   .link:hover { text-decoration-color: currentColor; }
 }
-/* Launches drawn as plants. Colours assume one of the dark fields behind them. */
-.plant { --plant-grid: rgb(255 255 255 / .1); --plant-stem: #d9efc4; --plant-leaf: #9fd6a5; --plant-leaf-2: #6fbf9b; --plant-bloom: #f7a9c9; --plant-fruit: #ff8a63; display: block; pointer-events: none; }
-.plant-stem { fill: none; stroke: var(--plant-stem); stroke-linecap: round; transition: stroke .5s; }
-.plant-leaf { fill: var(--plant-leaf); transition: fill .5s; }
-.plant-leaf-2 { fill: var(--plant-leaf-2); transition: fill .5s; }
-.plant-drop { transition: transform .9s cubic-bezier(.5, 0, .8, .6); }
-.plant-wilt { --plant-stem: #a5788f; --plant-leaf: #c9693f; --plant-leaf-2: #a54f30; --plant-bloom: #b98a6b; --plant-fruit: #8c4a3a; }
-.plant-wilt .plant-drop { transform: translate(var(--drift), var(--fall)) rotate(var(--turn)); }
-@keyframes climb { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes sprout { from { transform: scale(0); } }
-
+select.field { background: var(--color-page); }
+/* Slim controls are for a pointer. Fingers get taller ones, and 16px fields so phones do not zoom in. */
+@media (pointer: coarse) { .btn, .btn-small, .field { min-height: 42px; } .field { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

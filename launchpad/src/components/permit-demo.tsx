@@ -5,7 +5,6 @@ import type { Hex } from "viem";
 import type { PermitDomain } from "@/lib/permit";
 import type { TermsJson } from "@/lib/types";
 import { api } from "./providers";
-import { Plant } from "./plant";
 import { Notice } from "./ui";
 
 interface Sample { terms: TermsJson; permitId: Hex; expiresAt: number; signature: Hex; publicKey: Hex; domain: PermitDomain }
@@ -29,27 +28,15 @@ export function PermitDemo() {
     return () => { live = false; };
   }, [s, sell]);
   if (q.error) return <Notice tone="bad" action={<button className="btn btn-quiet btn-small text-ink" onClick={() => q.refetch()}>Try again</button>}>The sample permit could not be loaded.</Notice>;
-  if (!s || !res) return <div className="min-h-[330px]" role="status" aria-label="Loading" />;
+  if (!s || !res) return <div className="min-h-[84px]" role="status" aria-label="Loading" />;
   return (
-    <div className="grid sm:grid-cols-[minmax(0,1fr)_250px] gap-x-6 sm:items-end" data-testid="permit-demo">
-      <Plant seed={s.signature.slice(0, 200)} kind="taxed" progress={1} bloom rows={15} animate wilt={!res.ok} className="w-full h-[260px] sm:h-[330px] max-sm:order-2" />
-      <div className="relative z-10 sm:py-7 sm:self-center">
-        <h2 className="text-[17px]">Try to change a signed term</h2>
-        <p className="text-white/75 text-[13px] mt-1">This plant grew from a real signature over these terms. Your browser checks it as you edit.</p>
-        <dl className="mt-3 text-[14px]">
-          {[["Supply", "1,000,000,000"], ["Launch type", "Taxed curve"], ["Buy tax", "2%"]].map(([k, v]) => <div key={k} className="flex justify-between py-1.5 border-t border-white/20"><dt className="text-white/75">{k}</dt><dd>{v}</dd></div>)}
-          <div className="flex justify-between items-center py-2 border-y border-white/20"><dt className="text-white/75">Sell tax</dt>
-            <dd className="flex items-center gap-1.5">
-              <button className="btn border border-white/40 hover:border-white !min-h-9 !px-0 w-9" aria-label="Lower sell tax" disabled={sell <= 1} onClick={() => setTax(sell - 1)}>−</button>
-              <span className="font-semibold w-9 text-center">{sell}%</span>
-              <button className="btn border border-white/40 hover:border-white !min-h-9 !px-0 w-9" aria-label="Raise sell tax" disabled={sell >= 5} onClick={() => setTax(sell + 1)}>+</button>
-            </dd></div>
-        </dl>
-        <div className="mt-2 min-h-[66px] text-[14px]">
-          <p role="status" className={`font-semibold ${res.ok ? "text-[#b9e6b5]" : "text-[#ffb59c]"}`}>{res.ok ? "Signature valid" : "Rejected: the terms no longer match the signature"} <span className="font-normal whitespace-nowrap">({res.ms.toFixed(0)} ms)</span></p>
-          {!res.ok && <button className="underline underline-offset-4 mt-1" onClick={() => setTax(null)}>Undo</button>}
-        </div>
+    <div className="text-[13px] min-h-[84px]" data-testid="permit-demo">
+      <div className="flex items-center gap-3"><h2 className="text-[13px] mr-auto">Change a signed term</h2><span className="text-soft">Sell tax</span>
+        <span className="flex items-center"><button className="btn btn-quiet btn-small !px-0 w-7 pointer-coarse:w-11" aria-label="Lower sell tax" disabled={sell <= 1} onClick={() => setTax(sell - 1)}>−</button><span className="w-9 text-center">{sell}%</span><button className="btn btn-quiet btn-small !px-0 w-7 pointer-coarse:w-11" aria-label="Raise sell tax" disabled={sell >= 5} onClick={() => setTax(sell + 1)}>+</button></span>
       </div>
+      {/* One tick per 53 bytes of the real signature. */}
+      <svg viewBox="0 0 315 20" preserveAspectRatio="none" className={`w-full h-5 my-2.5 ${res.ok ? "text-accent" : "text-rust"}`} aria-hidden>{Array.from({ length: 63 }, (_, i) => { const v = parseInt(s.signature.slice(2 + i * 106, 4 + i * 106), 16) / 255, h = 3 + v * 15; return <rect key={i} x={i * 5} y={res.ok ? 10 - h / 2 : 9.5} width="1.5" height={res.ok ? h : 1} fill="currentColor" />; })}</svg>
+      <p className="flex flex-wrap gap-x-3"><span role="status" className={res.ok ? "text-leaf" : "text-rust"}>{res.ok ? "Signature valid" : "Rejected: terms do not match the signature"}</span><span className="text-soft">{res.ms.toFixed(0)} ms</span>{!res.ok && <button className="link ml-auto" onClick={() => setTax(null)}>Undo</button>}</p>
     </div>
   );
 }
