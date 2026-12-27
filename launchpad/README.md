@@ -79,6 +79,8 @@ Every setting is described in [.env.example](.env.example).
 
 **Addresses.** Token addresses end in `D565`, found by searching for a CREATE2 salt.
 
+**Plants.** ML-DSA is built on lattices, so each launch is drawn as a plant on one. `src/lib/plant.ts` grows it from the token address, so its shape never changes. Height is the share sold, flowers mean graduated, fruit means taxed, and a Fair Launch has two equal stems. The same facts are always written next to the drawing.
+
 ### Layout
 
 | Path | Contents |

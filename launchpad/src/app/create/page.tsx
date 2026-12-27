@@ -5,6 +5,7 @@ import { Assistant } from "@/components/assistant";
 import { useActions } from "@/components/actions";
 import { PermitFlow } from "@/components/permit-flow";
 import { api, errorText, useAccountCtx, useConfig, useToast } from "@/components/providers";
+import { FIELD, Plant } from "@/components/plant";
 import { SignatureField } from "@/components/signature-field";
 import { Notice, PageHead } from "@/components/ui";
 import { KIND_LABEL } from "@/lib/brand";
@@ -84,6 +85,8 @@ export default function Create() {
     catch (e) { setStage("failed"); setError(errorText(e)); }
   };
   const apply = (s: Suggestion) => { set({ name: s.name, symbol: s.symbol, description: s.description, kind: s.launchType, quote: s.quote, ...(s.launchType === "taxed" ? { buyTaxPct: s.buyTaxPct, sellTaxPct: s.sellTaxPct } : {}), walletLimitShares: s.walletLimitShares }); setTouched(true); };
+  const filled = [f.name, f.symbol, f.description.length >= 20, f.image, touched].filter(Boolean).length;
+  const grown = stage === "done" ? 1 : permit ? 0.85 : 0.15 + filled * 0.12;
   const flow = ({ edit: ["todo", "todo", "todo", "todo"], signing: ["now", "todo", "todo", "todo"], ready: [verified ? "done" : "failed", "todo", "todo", "todo"], sending: ["done", "now", "now", "todo"], failed: ["done", "done", "failed", "todo"], done: ["done", "done", "done", "done"] } as const)[stage];
 
   return (
@@ -92,6 +95,10 @@ export default function Create() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
         <div className="lg:col-start-2 lg:row-start-1 grid gap-6">
           <Assistant draft={{ name: f.name, symbol: f.symbol, description: f.description, launchType: f.kind, quote: f.quote, buyTaxPct: f.kind === "taxed" ? f.buyTaxPct : 0, sellTaxPct: f.kind === "taxed" ? f.sellTaxPct : 0, walletLimitShares: f.kind === "fair" ? f.walletLimitShares : 0 }} onApply={apply} />
+          <figure className={`on-field ${FIELD[f.kind]} rounded-[8px] overflow-hidden transition-colors duration-500`} data-testid="preview">
+            <div className="h-56 lg:h-80 pt-6 overflow-hidden"><Plant seed={permit?.token ?? `${f.name}${f.symbol}`} kind={f.kind} progress={grown} bloom={stage === "done"} wilt={stage === "failed" || verified === false} rows={16} className="mx-auto h-full" /></div>
+            <figcaption className="relative bg-ink px-4 py-3.5"><div className="font-semibold text-[18px] break-words">{f.name || "Your launch"}</div><div className="text-soft text-[14px]">{stage === "done" ? "Issued" : permit ? "Grown from its token address" : "It grows as you fill in the form. Signing settles its final shape."}</div></figcaption>
+          </figure>
         </div>
         <form className="grid gap-7 lg:col-start-1 lg:row-start-1 min-w-0" noValidate onSubmit={(e) => { e.preventDefault(); void requestPermit(); }}>
           <fieldset disabled={locked} className="card p-5">

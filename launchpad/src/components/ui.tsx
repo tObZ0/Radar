@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { KIND_LABEL } from "@/lib/brand";
 import { amount, pct, price, short } from "@/lib/format";
 import type { TokenSummary } from "@/lib/types";
+import { FIELD, Plant } from "./plant";
 import { useConfig } from "./providers";
 
 /** Curve or sale progress, drawn as a filling lattice. */
@@ -15,20 +16,12 @@ export function Lattice({ bps, label = "Sold" }: { bps: number; label?: string }
   );
 }
 
-function hash(s: string) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
-const TINTS = [["#5e1b4b", "#e9c9dc"], ["#0b7564", "#bfe3da"], ["#23142a", "#cfc3d6"], ["#8a4b12", "#f3dcbf"], ["#2f4a7a", "#c9d6ec"]];
-/** Project image, or a lattice tile derived from the token address. */
-export function TokenImage({ token, size = 44 }: { token: { address: string; symbol: string; image: string | null }; size?: number }) {
+/** Project image, or a small cutting of the launch's own plant. */
+export function TokenImage({ token, size = 44 }: { token: { address: string; symbol: string; image: string | null; kind?: TokenSummary["kind"]; graduated?: boolean }; size?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (token.image) return <img src={`/api/images/${token.image}`} alt="" width={size} height={size} className="shrink-0 rounded-[6px] object-cover bg-sunken" style={{ width: size, height: size }} />;
-  const h = hash(token.address.toLowerCase());
-  const [bg, fg] = TINTS[h % TINTS.length];
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0 rounded-[6px]" style={{ background: bg }}>
-      {Array.from({ length: 13 }, (_, i) => { const row = Math.floor((i * 2) / 5), col = (i * 2) % 5; return (h >>> i) & 1 ? <path key={i} transform={`translate(${col * 8} ${row * 8})`} d="M4 0 8 4 4 8 0 4z" fill={fg} /> : null; })}
-      <path d="M4 20 20 4l16 16-16 16z" fill="none" stroke={fg} strokeWidth="1.2" opacity=".7" />
-    </svg>
-  );
+  const kind = token.kind ?? "taxed";
+  return <span className={`shrink-0 rounded-[6px] overflow-hidden ${FIELD[kind]}`} style={{ width: size, height: size }}><Plant seed={token.address} kind={kind} progress={1} bloom={token.graduated} rows={12} className="w-full h-full origin-bottom scale-[1.9]" /></span>;
 }
 
 export function KindTag({ kind }: { kind: TokenSummary["kind"] }) {
@@ -38,24 +31,19 @@ export function KindTag({ kind }: { kind: TokenSummary["kind"] }) {
 
 export function TokenCard({ t }: { t: TokenSummary }) {
   return (
-    <Link href={`/token/${t.address}`} className="card flex flex-col gap-4 p-4 hover:border-plum transition-colors" data-testid="token-card">
-      <div className="flex items-start gap-3 min-w-0">
-        <TokenImage token={t} />
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold truncate">{t.name}</div>
-          <div className="flex items-center gap-3 text-[14px]"><span className="text-soft truncate">{t.symbol}</span><KindTag kind={t.kind} /></div>
-        </div>
+    <Link href={`/token/${t.address}`} className="card group flex flex-col overflow-hidden hover:border-ink transition-colors" data-testid="token-card">
+      <div className={`${FIELD[t.kind]} on-field relative h-44 sm:h-52 overflow-hidden`}>
+        <Plant seed={t.address} kind={t.kind} progress={t.progressBps / 10_000} bloom={t.graduated} rows={16} className="absolute inset-x-0 bottom-0 mx-auto h-[150px] sm:h-[182px] w-[137px] origin-bottom transition-transform duration-500 group-hover:scale-[1.06]" />
+        <span className={`absolute left-4 top-3 text-[14px] font-semibold ${t.graduated ? "text-bloom" : ""}`}>{t.graduated ? "Graduated" : `${pct(t.progressBps)} sold`}</span>
+        {t.image && <span className="absolute right-3 top-3"><TokenImage token={t} /></span>}
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-[14px]">
-        <div><dt className="text-soft text-[13px]">Market cap</dt><dd className="font-medium">{amount(t.marketCap)} {t.quote}</dd></div>
-        <div><dt className="text-soft text-[13px]">24h volume</dt><dd className="font-medium">{amount(t.volume24h)} {t.quote}</dd></div>
-      </dl>
-      <div className="mt-auto">
-        <Lattice bps={t.progressBps} />
-        <div className="flex justify-between gap-2 text-[13px] mt-1.5">
-          <span className={`whitespace-nowrap ${t.graduated ? "text-leaf font-medium" : ""}`}>{t.graduated ? "Graduated" : `${pct(t.progressBps)} sold`}</span>
-          {t.kind === "taxed" && <span className="text-soft text-right">Pool tax {t.buyTaxBps / 100}% buy, {t.sellTaxBps / 100}% sell</span>}
-        </div>
+      <div className="p-4 grid gap-3 flex-1 content-start">
+        <div className="min-w-0"><div className="font-semibold text-[18px] leading-tight truncate">{t.name}</div><div className="flex items-center gap-3 text-[14px] mt-0.5"><span className="text-soft truncate">{t.symbol}</span><KindTag kind={t.kind} /></div></div>
+        <dl className="grid grid-cols-2 gap-3 text-[14px]">
+          <div><dt className="text-soft text-[13px]">Market cap</dt><dd className="font-medium">{amount(t.marketCap)} {t.quote}</dd></div>
+          <div><dt className="text-soft text-[13px]">24h volume</dt><dd className="font-medium">{amount(t.volume24h)} {t.quote}</dd></div>
+        </dl>
+        {t.kind === "taxed" && <p className="text-soft text-[13px]">Pool tax {t.buyTaxBps / 100}% buy, {t.sellTaxBps / 100}% sell</p>}
       </div>
     </Link>
   );
@@ -73,7 +61,7 @@ export function QueryState({ q, rows, children }: { q: { isPending: boolean; err
   if (q.error) return <Notice tone="bad" action={<button className="btn btn-quiet btn-small text-ink" onClick={() => q.refetch()}>Try again</button>}>{q.error.message}</Notice>;
   return <>{children}</>;
 }
-export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) { return <div className="mb-7"><h1 className="text-[32px] sm:text-[38px]">{title}</h1>{children && <p className="text-soft mt-2 max-w-2xl">{children}</p>}</div>; }
+export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) { return <div className="mb-7"><h1 className="text-[36px] sm:text-[48px]">{title}</h1>{children && <p className="text-soft mt-2 max-w-2xl">{children}</p>}</div>; }
 export function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) { return <div className="min-w-0"><dt className="text-soft text-[13px]">{label}</dt><dd className="font-semibold text-[17px] break-words">{value}</dd>{note && <dd className="text-soft text-[13px]">{note}</dd>}</div>; }
 
 export function Tabs<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, string])[]; label: string }) {

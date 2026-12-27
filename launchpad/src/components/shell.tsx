@@ -16,7 +16,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [path]);
-  const links = NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`py-2 lg:py-1 text-[15px] ${path === href ? "font-semibold underline underline-offset-[6px] decoration-2 decoration-plum" : "hover:text-plum"}`}>{label}</Link>);
+  const links = NAV.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`py-2 lg:py-1 text-[15px] ${path === href ? "font-semibold underline underline-offset-[6px] decoration-2 decoration-bloom" : "text-white/85 hover:text-white"}`}>{label}</Link>);
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Skip to content</a>
@@ -25,17 +25,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {cfg.mode === "demo" ? <><strong>Demo mode.</strong> Projects, prices and volumes are example data. Nothing here is on-chain or a real market price.</> : <><strong>{cfg.chainName}.</strong> Test network. Tokens here have no real value.</>}
         </p>
       </div>
-      <header className="border-b border-line bg-page">
+      <header className="on-field bg-field-plum">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 h-16 flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-[19px] tracking-tight">
-            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden><path d="M16 3 29 16 16 29 3 16ZM9.500 9.500l13 13M22.500 9.500l-13 13" fill="none" stroke="#5e1b4b" strokeWidth="2.6" /></svg>{APP_NAME}
+            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden><path d="M16 3 29 16 16 29 3 16ZM9.500 9.500l13 13M22.500 9.500l-13 13" fill="none" stroke="#ffb067" strokeWidth="2.6" /></svg>{APP_NAME}
           </Link>
           <nav aria-label="Main" className="hidden lg:flex gap-5 ml-2">{links}</nav>
           <div className="ml-auto flex items-center gap-2"><Bell /><WalletButton />
             <button className="btn btn-quiet btn-small lg:hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>Menu</button>
           </div>
         </div>
-        {menu && <nav id="menu" aria-label="Main" className="lg:hidden border-t border-line px-4 sm:px-6 py-3 grid grid-cols-2 gap-x-6">{links}</nav>}
+        {menu && <nav id="menu" aria-label="Main" className="lg:hidden border-t border-white/20 px-4 sm:px-6 py-3 grid grid-cols-2 gap-x-6">{links}</nav>}
       </header>
       <NetworkPrompt />
       <main id="main" className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 sm:py-10 min-h-[70vh]">{children}</main>

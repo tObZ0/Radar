@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: { default: `${APP_NAME}: post-quantum token launches on X Layer`, template: `%s | ${APP_NAME}` },
   description: "Launch a fixed-supply token on X Layer. Every launch needs a single-use ML-DSA-65 permit, verified against the exact launch terms.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f4f2f5" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#471040" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

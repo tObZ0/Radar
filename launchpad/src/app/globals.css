@@ -18,12 +18,16 @@
   --color-rust-tint: #fbeae3;
   --color-amber: #7d5600;
   --color-amber-tint: #fbf0d6;
+  --color-field-plum: #471040;
+  --color-field-green: #0d4a42;
+  --color-field-blue: #2a2f70;
+  --color-bloom: #ffb067;
   --radius-card: 6px;
 }
 
 @layer base {
   html { color: var(--color-ink); background: var(--color-page); -webkit-text-size-adjust: 100%; }
-  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; overflow-x: clip; }
   h1, h2, h3 { font-weight: 650; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
   button, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -53,4 +57,25 @@
   .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-line); }
   .link:hover { text-decoration-color: currentColor; }
 }
+/* Launches drawn as plants. Colours assume one of the dark fields behind them. */
+.plant { --plant-grid: rgb(255 255 255 / .1); --plant-stem: #d9efc4; --plant-leaf: #9fd6a5; --plant-leaf-2: #6fbf9b; --plant-bloom: #ffb067; --plant-fruit: #ff7f57; display: block; }
+.plant-stem { fill: none; stroke: var(--plant-stem); stroke-linecap: round; transition: stroke .5s; }
+.plant-leaf { fill: var(--plant-leaf); transition: fill .5s; }
+.plant-leaf-2 { fill: var(--plant-leaf-2); transition: fill .5s; }
+.plant-drop { transition: transform .9s cubic-bezier(.5, 0, .8, .6); }
+.plant-wilt { --plant-stem: #a5788f; --plant-leaf: #c9693f; --plant-leaf-2: #a54f30; --plant-bloom: #b98a6b; --plant-fruit: #8c4a3a; }
+.plant-wilt .plant-drop { transform: translate(var(--drift), var(--fall)) rotate(var(--turn)); }
+@keyframes climb { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sprout { from { transform: scale(0); } }
+
+/* Full-width coloured bands inside the page column. */
+.bleed { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 596px)); }
+@media (min-width: 640px) { .bleed { padding-inline: max(24px, calc(50vw - 596px)); } }
+.on-field { color: white; }
+.on-field .text-soft:not(dialog *) { color: rgb(255 255 255 / .76); }
+.on-field .btn-primary:not(dialog *) { background: var(--color-bloom); color: var(--color-ink); }
+.on-field .btn-primary:hover:not(:disabled, dialog *) { background: #ffc48d; }
+.on-field .btn-quiet:not(dialog *) { background: transparent; color: white; border-color: rgb(255 255 255 / .42); }
+.on-field .btn-quiet:hover:not(:disabled, dialog *) { border-color: white; }
+.on-field :focus-visible:not(dialog *) { outline-color: var(--color-bloom); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

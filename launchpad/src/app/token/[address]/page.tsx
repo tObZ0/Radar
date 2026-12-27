@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { PriceChart } from "@/components/chart";
 import { api, useAccountCtx, useConfig } from "@/components/providers";
+import { FIELD, Plant } from "@/components/plant";
 import { SafetyList } from "@/components/safety";
 import { AlertForm, UpdateForm, WatchButton } from "@/components/token-extras";
 import { TradePanel } from "@/components/trade-panel";
@@ -27,20 +28,25 @@ function Token({ t }: { t: TokenDetail }) {
   const tabs = [["trades", "Trades"], ["holders", `Holders (${t.holders})`], ["updates", `Updates (${t.updates.length})`], ...(t.kind === "taxed" ? [["dividends", "Dividends"] as const] : [])] as [typeof tab, string][];
   return (
     <div className="grid gap-6 grid-cols-[minmax(0,1fr)]">
-      <div className="flex flex-wrap items-start gap-4 justify-between">
-        <div className="flex gap-4 min-w-0"><TokenImage token={t} size={64} />
-          <div className="min-w-0"><h1 className="text-[28px] sm:text-[34px] break-words">{t.name}</h1><div className="flex flex-wrap items-center gap-x-4 gap-y-1"><span className="font-medium">{t.symbol}</span><KindTag kind={t.kind} />{t.isExample && <span className="text-[13px] text-soft">Example project</span>}</div></div>
-        </div>
-        <WatchButton token={t.address} />
-      </div>
-      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] items-start">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 min-w-0 lg:col-start-1 lg:row-start-1">
+      <section className={`bleed on-field ${FIELD[t.kind]} -mt-8 sm:-mt-10 mb-2 overflow-hidden grid gap-x-10 md:grid-cols-[minmax(0,1fr)_280px]`}>
+        <div className="py-8 sm:py-10 min-w-0 grid gap-8 content-between">
+          <div className="flex flex-wrap items-start gap-4 justify-between">
+            <div className="flex gap-4 min-w-0">{t.image && <TokenImage token={t} size={72} />}
+              <div className="min-w-0"><h1 className="text-[40px] sm:text-[60px] !leading-none break-words">{t.name}</h1><div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3"><span className="font-medium">{t.symbol}</span><KindTag kind={t.kind} />{t.isExample && <span className="text-[13px] text-soft">Example project</span>}</div></div>
+            </div>
+            <WatchButton token={t.address} />
+          </div>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <Stat label="Price" value={<Price v={t.price} quote={t.quote} />} />
             <Stat label="Market cap" value={`${amount(t.marketCap)} ${t.quote}`} note={rate ? `About $${amount(t.marketCap * rate)} at ${cfg.mode === "demo" ? "an example" : "a set"} rate` : undefined} />
             <Stat label="24h volume" value={`${amount(t.volume24h)} ${t.quote}`} />
             <Stat label="Holders" value={t.holders.toLocaleString("en")} />
           </dl>
+        </div>
+        <div className="hidden md:block pt-8 self-end"><Plant seed={t.address} kind={t.kind} progress={t.progressBps / 10_000} bloom={t.graduated} rows={16} animate className="w-full h-[300px]" /></div>
+      </section>
+      <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 min-w-0 lg:col-start-1 lg:row-start-1">
           <section className="card p-4" aria-label="Graduation status" data-testid="status">
             <div className="flex justify-between gap-4 mb-2"><h2 className="text-[17px]">{t.graduated ? "Graduated" : `${pct(t.progressBps)} sold`}</h2><span className="text-soft text-[14px] text-right">{t.graduated ? `${t.graduatedAt ? ago(t.graduatedAt) : ""}` : `${amount(raised)} of ${amount(target)} ${t.quote} raised`}</span></div>
             <Lattice bps={t.progressBps} />
