@@ -58,7 +58,7 @@
   .link:hover { text-decoration-color: currentColor; }
 }
 /* Launches drawn as plants. Colours assume one of the dark fields behind them. */
-.plant { --plant-grid: rgb(255 255 255 / .1); --plant-stem: #d9efc4; --plant-leaf: #9fd6a5; --plant-leaf-2: #6fbf9b; --plant-bloom: #ffb067; --plant-fruit: #ff7f57; display: block; }
+.plant { --plant-grid: rgb(255 255 255 / .1); --plant-stem: #d9efc4; --plant-leaf: #9fd6a5; --plant-leaf-2: #6fbf9b; --plant-bloom: #ffb067; --plant-fruit: #ff7f57; display: block; pointer-events: none; }
 .plant-stem { fill: none; stroke: var(--plant-stem); stroke-linecap: round; transition: stroke .5s; }
 .plant-leaf { fill: var(--plant-leaf); transition: fill .5s; }
 .plant-leaf-2 { fill: var(--plant-leaf-2); transition: fill .5s; }
