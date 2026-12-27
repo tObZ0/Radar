@@ -34,7 +34,7 @@ function Token({ t }: { t: TokenDetail }) {
         <WatchButton token={t.address} />
       </div>
       <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] items-start">
-        <div className="grid gap-6 min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 min-w-0 lg:col-start-1 lg:row-start-1">
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <Stat label="Price" value={<Price v={t.price} quote={t.quote} />} />
             <Stat label="Market cap" value={`${amount(t.marketCap)} ${t.quote}`} note={rate ? `About $${amount(t.marketCap * rate)} at ${cfg.mode === "demo" ? "an example" : "a set"} rate` : undefined} />
@@ -50,7 +50,7 @@ function Token({ t }: { t: TokenDetail }) {
           </section>
           <PriceChart series={t.series} quote={t.quote} startedAt={t.createdAt} example={cfg.mode === "demo"} />
         </div>
-        <aside className="grid gap-6 min-w-0 lg:col-start-2 lg:row-span-2">
+        <aside className="grid grid-cols-[minmax(0,1fr)] gap-6 min-w-0 lg:col-start-2 lg:row-span-2">
           <TradePanel key={t.address} t={t} />
           <section className="card p-4"><h2 className="text-[17px]">Launch checks</h2><SafetyList items={t.safety} /></section>
           <AlertForm t={t} />

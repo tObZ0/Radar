@@ -32,6 +32,13 @@ const browse = async () => {
     await page.getByLabel("Search").fill("no such project"); await page.getByText("No projects match").waitFor();
   });
   await step("leaderboards rank tokens and creators", async () => { await page.goto(`${a.url}/leaderboards`); await page.getByText("Top by 24h volume").waitFor(); await page.getByText(/^\d+ graduated$/).first().waitFor(); });
+  await step("no page scrolls sideways on a phone", async () => {
+    const { items } = await get(page, "/api/tokens?filter=graduated"); await page.setViewportSize({ width: 360, height: 780 });
+    for (const path of ["/", "/discover", "/create", "/leaderboards", "/portfolio", "/watchlist", ...items.map((t) => `/token/${t.address}`)]) {
+      await page.goto(a.url + path); await page.waitForLoadState("networkidle");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
+    }
+  });
   assert.deepEqual(errors, []);
 };
 const assistant = async () => {
