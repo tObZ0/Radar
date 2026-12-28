@@ -206,7 +206,7 @@ footer{position:relative;color:var(--ink);background:linear-gradient(115deg,var(
 .coin p{font-weight:500;font-size:17px}
 .ca{display:flex;align-items:center;gap:14px;min-height:64px;border:2px dashed var(--ink);border-radius:99px;padding:8px 26px}
 .ca b{flex:none;font:400 20px var(--title)}
-.ca .link{margin-inline-start:auto;color:var(--ink)}
+.ca .link{flex:none;white-space:nowrap;margin-inline-start:auto;color:var(--ink)}
 footer .btn.main{background:var(--ink);border-color:var(--ink);color:#fff;min-height:64px;padding-inline:30px;font-size:17px}
 .fine{padding-block:0 30px;font-size:14px;font-weight:500}
 .toast{position:fixed;z-index:50;inset-inline:0;bottom:24px;margin:auto;width:fit-content;max-width:90vw;background:#fff;color:var(--ink);padding:14px 24px;border-radius:99px;font-weight:700;box-shadow:0 10px 30px #0006}
@@ -274,7 +274,7 @@ footer .btn.main{background:var(--ink);border-color:var(--ink);color:#fff;min-he
 <footer>
   <svg class="drip" viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V34C1160 34 1150 20 1118 20 1086 20 1090 78 1066 78 1042 78 1048 30 1010 30 950 30 930 46 880 46 840 46 846 24 806 24 772 24 778 100 752 100 726 100 732 34 694 34 640 34 620 22 560 22 500 22 500 52 452 52 420 52 420 26 384 26 352 26 358 66 334 66 310 66 316 28 276 28 210 28 190 48 140 48 100 48 104 90 82 90 60 90 64 36 30 36 14 36 10 30 0 30Z" fill="var(--ink)"/></svg>
   <div class="wrap coin">
-    <div><h2 data-ticker>$INKER</h2><p><span data-name>Inker</span> is meant to launch on Hookit, paired with ETH.</p></div>
+    <div><h2 data-ticker>$INKER</h2><p><span data-name>Inker</span> <span id="castate">is meant to launch on Hookit, paired with ETH.</span></p></div>
     <div class="ca" id="ca"><b>CA</b></div>
     <a class="btn main" id="launch" target="_blank" rel="noopener">Launch on Hookit</a>
   </div>
@@ -987,7 +987,8 @@ document.addEventListener("click", e => {
 document.querySelectorAll("[data-name]").forEach(n => n.textContent = CONFIG.name);
 document.querySelectorAll("[data-ticker]").forEach(n => n.textContent = CONFIG.ticker);
 $("#launch").href = CONFIG.launchUrl;
-if (CONFIG.ca) { $("#ca").innerHTML = `<b>CA</b><span class="addr">${esc(CONFIG.ca)}</span><button class="link">Copy</button>`; $("#ca button").onclick = () => copy(CONFIG.ca, "Address copied"); }
+if (CONFIG.ca) { $("#ca").innerHTML = `<b>CA</b><span class="addr">${esc(CONFIG.ca)}</span><button class="link">Copy</button>`; $("#ca button").onclick = () => copy(CONFIG.ca, "Address copied");
+  $("#castate").innerHTML = `is live on Hookit, paired with ETH. This is the only official address. <a href="${CONFIG.site}/token/${esc(CONFIG.ca)}" target="_blank" rel="noopener">See it on Hookit</a>`; }
 
 const closeFind = suggest($("#find"), $("#q"), t => { $("#q").value = ""; $("#q").blur(); go("#/token/" + t.address); });
 $("#find").onsubmit = e => {
