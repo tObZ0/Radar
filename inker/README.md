@@ -15,11 +15,8 @@ other pages read its token list, but not its quote prices, ETH price or explore 
 
 ## Put it online
 
-**Vercel (the live site):** https://useinker.xyz is the Vercel project `inker`, built from this folder (root directory
-`inker`, no framework, no build command). `api/hookit.mjs` becomes the `/api/hookit` function by itself.
-
-**Fly.io through GitHub:** run `.github/workflows/deploy-inker-fly.yml` by hand from the Actions tab. It uses the
-repository secret `FLY_API_TOKEN` and needs a free machine on your Fly plan.
+**Fly.io through GitHub:** every push that changes this folder runs `.github/workflows/deploy-inker-fly.yml`, which
+publishes to https://useinker.xyz (also https://inker-hookit.fly.dev). It uses the repository secret `FLY_API_TOKEN`.
 
 **Fly.io by hand:** install [flyctl](https://fly.io/docs/flyctl/install/), then from this folder:
 
@@ -27,6 +24,8 @@ repository secret `FLY_API_TOKEN` and needs a free machine on your Fly plan.
     fly launch --copy-config --ha=false --yes
 
 If the name `inker-hookit` is taken, change `app` in `fly.toml` first. After later edits, run `fly deploy`.
+
+**Vercel:** deploy this folder as its own project (root directory `inker`, no framework, no build command).
 
 A host that only serves static files will behave like the double-clicked page.
 
