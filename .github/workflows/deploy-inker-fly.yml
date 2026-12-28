@@ -1,12 +1,8 @@
 name: Deploy Inker to Fly.io
 
+# Inker now runs on Vercel at https://useinker.xyz. This is a manual fallback.
 # Uses the repository secret FLY_API_TOKEN. The app name is in inker/fly.toml.
 on:
-  push:
-    branches: [main, claude/inker-token-launch-browser-po45zm]
-    paths:
-      - inker/**
-      - .github/workflows/deploy-inker-fly.yml
   workflow_dispatch:
 
 permissions: { contents: read }
@@ -33,12 +29,6 @@ jobs:
         run: flyctl status --app "$APP" >/dev/null 2>&1 || flyctl apps create "$APP" --org personal
       - name: Deploy
         run: flyctl deploy --app "$APP" --remote-only --ha=false
-      - name: Connect the domain
-        run: |
-          for d in useinker.xyz www.useinker.xyz; do
-            flyctl certs show "$d" --app "$APP" >/dev/null 2>&1 || flyctl certs add "$d" --app "$APP"
-            flyctl certs check "$d" --app "$APP" || true
-          done
       - name: Check the live site
         run: |
           for i in $(seq 1 20); do
