@@ -1,0 +1,23 @@
+name: Take Stein offline (one-off)
+on:
+  push:
+    branches: [claude/inker-token-launch-browser-po45zm]
+    paths: [.github/workflows/inker-free-slot.yml]
+permissions: { contents: read }
+jobs:
+  free:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: stein-reader
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: |
+          set -euo pipefail
+          m=$(flyctl machine list -a "$APP" --json)
+          [ "$(jq length <<<"$m")" = 1 ] || { echo "RESULT expected one machine, stopping"; exit 1; }
+          [ "$(jq '.[0].config.mounts // [] | length' <<<"$m")" = 0 ] || { echo "RESULT has storage, stopping"; exit 1; }
+          flyctl machine destroy "$(jq -r '.[0].id' <<<"$m")" -a "$APP" --force
+          sleep 4
+          echo "RESULT machines left in $APP: $(flyctl machine list -a "$APP" --json | jq length)"
