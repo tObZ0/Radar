@@ -12,6 +12,6 @@ export default function Terms() {
     ["Your designs", ["You are responsible for the tokens you design and launch, including following the laws where you live and having the right to use the names and ideas you enter. By listing a token, you allow Sprylo to show its name, story, avatar and agent on the site and when it is shared."]],
     ["Removals", ["Sprylo can hide any token or limit access at any time, for example after a report. Hiding a token here doesn't remove it from the blockchain or from Pons."]],
     ["No guarantees", ["Sprylo is provided as it is. It may change, make mistakes or be unavailable. As far as the law allows, Sprylo isn't responsible for losses that come from using the site, a token or another service it links to."]],
-    ["Changes and contact", ["These terms may change, and the date above will show when. For questions, message Sprylo's account on X. To report a token, use the Report link on its page."]],
+    ["Changes and contact", ["These terms may change, and the date above will show when. For questions, message @sprylo_ai on X. To report a token, use the Report link on its page."]],
   ]} />;
 }

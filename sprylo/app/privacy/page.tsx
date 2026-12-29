@@ -11,6 +11,6 @@ export default function Privacy() {
     ["Who else handles it", ["The site and its database are hosted by Fly.io in the United States.", "When live AI is on, your chat messages are sent to Anthropic so its AI can reply. Descriptions of avatars may be sent to an image service. When you connect a wallet, your wallet app and Robinhood Chain's network handle that connection.", "Sprylo doesn't sell your data."]],
     ["How long it is kept", ["You can delete a draft yourself on the Create page, and its chat goes with it. Other chats and listed tokens are kept until Sprylo removes them. Clearing your cookies disconnects you from your drafts and chats but doesn't delete them."]],
     ["Please don't share secrets", ["Don't type personal details, passwords, seed phrases or private keys into a chat."]],
-    ["Changes and contact", ["This page may change, and the date above will show when. To ask about your data or have it deleted, message Sprylo's account on X."]],
+    ["Changes and contact", ["This page may change, and the date above will show when. To ask about your data or have it deleted, message @sprylo_ai on X."]],
   ]} />;
 }

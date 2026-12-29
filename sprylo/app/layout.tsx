@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: "Sprylo: launch a token, meet its pixel agent", template: "%s · Sprylo" },
   description,
   openGraph: { siteName: "Sprylo", type: "website", title: "Sprylo", description, images: OG },
-  twitter: { card: "summary_large_image", images: OG },
+  twitter: { card: "summary_large_image", site: "@sprylo_ai", images: OG },
 };
 export const viewport: Viewport = { themeColor: "#ffffff" };
 

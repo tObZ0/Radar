@@ -24,8 +24,8 @@ export const LIMITS = {
 /** A token counts as "New" for this long after it is published. */
 export const NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Optional. Set when they exist: the site's X account, and the $SPRYLO contract after launch. */
-export const X_URL = process.env.NEXT_PUBLIC_X_URL || "";
+/** The site's X account, and (optional, set after launch) the $SPRYLO contract. */
+export const X_URL = process.env.NEXT_PUBLIC_X_URL || "https://x.com/sprylo_ai";
 export const SPRYLO_ADDRESS = process.env.NEXT_PUBLIC_SPRYLO_ADDRESS || "";
 
 export const REPORT_REASONS = ["Copies a real person, company or token", "Scam or false promises", "Hateful, sexual or harmful", "This is my token, and I didn't list it", "Something else"] as const;
