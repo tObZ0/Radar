@@ -1,4 +1,5 @@
 /** Public constants. Nothing secret belongs in this file. */
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 export const PONS_URL = "https://ponsfamily.com/launchpad";
 export const PONS_LAUNCH_URL = process.env.NEXT_PUBLIC_PONS_LAUNCH_URL || `${PONS_URL}/create`;
 
@@ -22,6 +23,12 @@ export const LIMITS = {
 
 /** A token counts as "New" for this long after it is published. */
 export const NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Optional. Set when they exist: the site's X account, and the $SPRYLO contract after launch. */
+export const X_URL = process.env.NEXT_PUBLIC_X_URL || "";
+export const SPRYLO_ADDRESS = process.env.NEXT_PUBLIC_SPRYLO_ADDRESS || "";
+
+export const REPORT_REASONS = ["Copies a real person, company or token", "Scam or false promises", "Hateful, sexual or harmful", "This is my token, and I didn't list it", "Something else"] as const;
 
 export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const isNew = (createdAt: number, now = Date.now()) => now - createdAt < NEW_WINDOW_MS;

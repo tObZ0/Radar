@@ -53,4 +53,23 @@ export const MIGRATIONS: string[][] = [
       count INTEGER NOT NULL
     )`,
   ],
+  [
+    `CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY,
+      token_id TEXT NOT NULL,
+      session_id TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      details TEXT NOT NULL,
+      closed INTEGER NOT NULL DEFAULT 0,
+      created_at BIGINT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS reports_token_idx ON reports (token_id, closed)`,
+    `CREATE TABLE IF NOT EXISTS draft_moves (
+      key_hash TEXT PRIMARY KEY,
+      draft_id TEXT NOT NULL,
+      expires_at BIGINT NOT NULL
+    )`,
+  ],
+  // The wallet that proved it launched the token. Empty for examples.
+  [`ALTER TABLE tokens ADD COLUMN owner TEXT`],
 ];

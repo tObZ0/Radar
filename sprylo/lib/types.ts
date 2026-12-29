@@ -44,6 +44,8 @@ export type Token = Launch & {
   id: string;
   slug: string;
   address: string;
+  /** The wallet that proved it launched the token. */
+  owner: string | null;
   isExample: boolean;
   featured: boolean;
   createdAt: number;

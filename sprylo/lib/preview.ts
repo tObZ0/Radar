@@ -1,4 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { SITE_URL } from "./config";
+import { matchesHash } from "./gate";
 import { spriteRuns } from "./sprite-gen";
 import { TEMPLATES } from "./sprites";
 
@@ -10,11 +11,9 @@ import { TEMPLATES } from "./sprites";
 export const PREVIEW_COOKIE = "sprylo_preview";
 export const previewLocked = () => Boolean(process.env.PREVIEW_PASSWORD_SHA256);
 
-export function passwordOk(password: string | undefined) {
-  const want = Buffer.from(process.env.PREVIEW_PASSWORD_SHA256 ?? "", "hex");
-  const got = createHash("sha256").update(password ?? "").digest();
-  return want.length === got.length && timingSafeEqual(want, got);
-}
+export const passwordOk = (password: string | undefined) => matchesHash(password, process.env.PREVIEW_PASSWORD_SHA256);
+
+const DESCRIPTION = "Every token gets a story, a pixel avatar and its own AI agent. Coming soon to Robinhood Chain.";
 
 const tile = (name: "frog" | "rocket" | "ghost" | "moon" | "robot" | "cat") => {
   const s = TEMPLATES[name];
@@ -22,7 +21,7 @@ const tile = (name: "frog" | "rocket" | "ghost" | "moon" | "robot" | "cat") => {
   return `<i style="background:${s.bg}"><svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">${spriteRuns(s).map((r) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="1" fill="${r.fill}"/>`).join("")}</svg></i>`;
 };
 
-export const comingSoon = (wrong: boolean) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sprylo: coming soon</title><link rel="icon" href="/icon.svg"><style>
+export const comingSoon = (wrong: boolean) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sprylo: coming soon</title><meta name="description" content="${DESCRIPTION}"><meta property="og:type" content="website"><meta property="og:site_name" content="Sprylo"><meta property="og:title" content="Sprylo: coming soon"><meta property="og:description" content="${DESCRIPTION}"><meta property="og:image" content="${SITE_URL}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE_URL}/og.png"><link rel="icon" href="/icon.svg"><style>
 @font-face{font-family:G;src:url(/fonts/geist.woff2);font-weight:100 900;font-display:swap}@font-face{font-family:P;src:url(/fonts/pixelify.woff2);font-display:swap}
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#f5f6fa;color:#11131c;font-family:G,system-ui,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 20px}

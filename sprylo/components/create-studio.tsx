@@ -33,8 +33,8 @@ function Steps({ current }: { current: number }) {
   );
 }
 
-export function CreateStudio({ start, missing }: { start: HostChatStart; missing: boolean }) {
-  const chat = useHostChat(start);
+export function CreateStudio({ start, missing, demo }: { start: HostChatStart; missing: boolean; demo: boolean }) {
+  const chat = useHostChat(start, demo);
   const { draft, load } = chat;
   const [mode, setMode] = useState<PanelMode>("review");
   const [saved, setSaved] = useState<Draft[]>([]);
@@ -82,7 +82,7 @@ export function CreateStudio({ start, missing }: { start: HostChatStart; missing
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
         <section aria-label="Chat with Sprylo" className="card flex h-[min(690px,calc(100dvh-110px))] min-h-[520px] min-w-0 flex-col shadow-card">
           <div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:px-5">
-            <div className="flex items-center gap-3"><HostAvatar className="size-[46px] rounded-[14px]" /><div><h2 className="font-semibold">Sprylo</h2><p className="flex items-center gap-1.5 text-[13px] text-muted"><Dot /> AI host agent · online</p></div></div>
+            <div className="flex items-center gap-3"><HostAvatar className="size-[46px] rounded-[14px]" /><div><h2 className="font-semibold">Sprylo</h2><p className="flex items-center gap-1.5 text-[13px] text-muted"><Dot className={chat.demo ? "bg-violet" : undefined} /> AI host agent · {chat.demo ? "preview" : "online"}</p></div></div>
             <button type="button" onClick={startOver} disabled={chat.pending || !chat.messages.length} className="btn btn-light px-3.5 py-2 text-sm">Start over</button>
           </div>
           <Thread watch={`${draftId}${chat.messages.length}${chat.pending}`} className="flex-1 p-4 sm:p-5">
@@ -104,7 +104,7 @@ export function CreateStudio({ start, missing }: { start: HostChatStart; missing
           <div className="flex flex-col gap-3 p-4 pt-2 sm:px-4.5 sm:pb-4.5">
             {chat.error && <ChatNote tone="error">{chat.error}</ChatNote>}
             {chat.notice && <ChatNote>{chat.notice}</ChatNote>}
-            {chat.demo && <ChatNote>{DEMO_NOTE}</ChatNote>}
+            {chat.demo && chat.messages.length > 0 && <ChatNote>{DEMO_NOTE}</ChatNote>}
             {!published && !chat.quickReplies.length && (launch || !chat.messages.length) && <Chips items={launch ? CHANGES : IDEAS} onPick={chat.send} disabled={chat.pending} />}
             <Composer placeholder={published ? "This token is published" : launch ? "Ask Sprylo to change something…" : "Describe your token idea…"} pending={chat.pending} disabled={published} onSend={chat.send} />
           </div>

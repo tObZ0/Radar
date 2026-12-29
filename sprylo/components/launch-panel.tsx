@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useConnection, useSignMessage } from "wagmi";
 import { LIMITS, PONS_LAUNCH_URL } from "@/lib/config";
 import { CATEGORIES, type Category, type Draft, type Launch } from "@/lib/types";
 import { api } from "./api";
 import { PixelTag } from "./bits";
 import { ChatNote } from "./chat";
-import { CopyButton } from "./copy-button";
+import { CopyButton, copyText } from "./copy-button";
 import { Icon } from "./icons";
 import { Avatar, HostAvatar } from "./sprite";
+import { WalletButton } from "./wallet";
 
 export type PanelMode = "review" | "edit" | "launch";
 type Props = { draft: Draft | null; mode: PanelMode; setMode: (m: PanelMode) => void; onDraft: (d: Draft) => void; busy: boolean; onStartOver: () => void };
@@ -141,17 +143,41 @@ function EditForm({ draft, launch, onDone }: { draft: Draft; launch: Launch; onD
 function LaunchSteps({ draft, launch, onBack, onDraft }: { draft: Draft; launch: Launch; onBack: () => void; onDraft: (d: Draft) => void }) {
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<"check" | "sign" | null>(null);
+  const [link, setLink] = useState<{ note: string; url?: string } | null>(null);
+  const { address: wallet } = useConnection();
+  const { mutateAsync: signMessage } = useSignMessage();
+  // Wallets exist only in the browser, so wait for mount to match the server's HTML.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const connected = mounted && Boolean(wallet);
   const publish = async (e: FormEvent) => {
     e.preventDefault();
-    setSending(true);
+    setSending("check");
     setError(null);
     try {
-      const { slug } = await api<{ slug: string }>(`/api/drafts/${draft.id}/publish`, { body: { address } });
+      const send = (signature?: string) => api<{ slug?: string; sign?: string }>(`/api/drafts/${draft.id}/publish`, { body: { address, wallet, signature } });
+      let res = await send();
+      if (res.sign) {
+        setSending("sign");
+        const signature = await signMessage({ message: res.sign }).catch(() => { throw new Error("The signature was declined or didn't finish. Nothing was listed. Try again when you're ready."); });
+        setSending("check");
+        res = await send(signature);
+      }
+      const slug = res.slug!;
       onDraft({ ...draft, status: "published", tokenSlug: slug, updatedAt: Date.now() });
     } catch (err) {
       setError((err as Error).message);
-      setSending(false);
+      setSending(null);
+    }
+  };
+  const moveLink = async () => {
+    try {
+      const { key } = await api<{ key: string }>(`/api/drafts/${draft.id}/move`, { method: "POST" });
+      const url = `${window.location.origin}/create?move=${key}`;
+      setLink((await copyText(url)) ? { note: "Link copied. Open it in your wallet app's browser within 15 minutes. It works once." } : { note: "Copy this link and open it in your wallet app's browser within 15 minutes. It works once.", url });
+    } catch (err) {
+      setLink({ note: (err as Error).message });
     }
   };
   const row = (label: string, text: string, mono?: boolean) => (
@@ -182,14 +208,20 @@ function LaunchSteps({ draft, launch, onBack, onDraft }: { draft: Draft; launch:
           <a href={PONS_LAUNCH_URL} target="_blank" rel="noopener noreferrer" className="btn btn-dark py-3 text-[15px]">Open Pons <Icon name="out" size={16} /></a>
         </div>
         <form onSubmit={publish} className="flex flex-col gap-2.5">
-          {num(3, "Paste the contract address")}
+          {num(3, "List it on Sprylo")}
           <label className="sr-only" htmlFor="address">Contract address</label>
           <input id="address" className="field font-mono text-sm" placeholder="0x…" autoComplete="off" spellCheck={false} required value={address} onChange={(e) => setAddress(e.target.value)} aria-describedby="address-help" />
-          <p id="address-help" className="text-[13px] leading-5 text-muted">Sprylo checks the contract on Robinhood Chain, then lists the token on Explore. A published token can&apos;t be edited.</p>
+          <p id="address-help" className="text-[13px] leading-5 text-muted">Paste the token&apos;s contract address from Pons. A listed token can&apos;t be edited.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-[#fbfbfd] p-3">
+            <p className="min-w-0 flex-1 basis-48 text-[13px] leading-5 text-body">{connected ? "You'll sign a free message to prove you launched it. It is not a transaction." : "Connect the wallet you launched with. This stops anyone else from listing your token."}</p>
+            <WalletButton className="px-3.5! py-2! text-sm!" />
+          </div>
+          {!connected && <p className="text-[13px] leading-5 text-muted">Wallet in a phone app? <button type="button" onClick={moveLink} className="font-semibold text-body underline underline-offset-2">Copy a link to finish there</button></p>}
+          {link && <ChatNote>{link.note}{link.url && <span className="mt-1 block select-all font-mono text-xs [overflow-wrap:anywhere]">{link.url}</span>}</ChatNote>}
           {error && <ChatNote tone="error">{error}</ChatNote>}
-          <button type="submit" disabled={sending || !address.trim()} className="btn btn-lime py-3">{sending ? "Checking the contract…" : "Publish to Explore"}</button>
+          <button type="submit" disabled={Boolean(sending) || !address.trim() || !connected} className="btn btn-lime py-3">{sending === "sign" ? "Sign in your wallet…" : sending ? "Checking the contract…" : "Publish to Explore"}</button>
         </form>
-        <button type="button" onClick={onBack} disabled={sending} className="text-sm font-semibold text-body underline-offset-4 hover:underline">Back to review</button>
+        <button type="button" onClick={onBack} disabled={Boolean(sending)} className="text-sm font-semibold text-body underline-offset-4 hover:underline">Back to review</button>
       </div>
     </Shell>
   );

@@ -5,6 +5,7 @@ import { HowItWorks } from "@/components/how-it-works";
 import { Icon } from "@/components/icons";
 import { PixelSprite } from "@/components/sprite";
 import { SmallCard } from "@/components/token-card";
+import { aiEnabled } from "@/lib/server/ai";
 import { listTokens } from "@/lib/server/repo";
 import { TEMPLATES } from "@/lib/sprites";
 
@@ -18,6 +19,7 @@ const STEPS = [
 
 export default async function Home() {
   const { tokens } = await listTokens({ limit: 4 });
+  const live = tokens.some((t) => !t.isExample);
   return (
     <div className="relative overflow-x-clip">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(420px_360px_at_0%_48%,#e3dfff_0%,transparent_100%),radial-gradient(520px_420px_at_98%_12%,#e2f6b8_0%,transparent_100%)]" />
@@ -45,14 +47,14 @@ export default async function Home() {
             </ol>
           </div>
           <div className="relative min-w-0">
-            <HeroChat />
+            <HeroChat demo={!aiEnabled()} />
             <span aria-hidden className="absolute -right-5 -top-6 hidden items-center gap-2.5 rounded-2xl border border-line bg-white py-2.5 pl-3 pr-3 text-[13px] font-semibold shadow-float motion-safe:animate-bob xl:flex"><PixelSprite sprite={TEMPLATES.ghost} className="size-8" /> Boo Bot says hi</span>
             <span aria-hidden className="absolute -bottom-5 -left-12 hidden items-center gap-2.5 rounded-2xl border border-line bg-white py-2.5 pl-3 pr-3 text-[13px] font-semibold shadow-float motion-safe:animate-bob xl:flex" style={{ animationDelay: "-1.6s" }}><PixelSprite sprite={TEMPLATES.cat} className="size-8" /> Pixel avatar ready</span>
           </div>
         </section>
         <section aria-labelledby="fresh" className="pt-4">
           <div className="flex items-end justify-between gap-4">
-            <div><h2 id="fresh" className="text-[28px] font-semibold tracking-tight">Fresh launches</h2><p className="mt-1 text-[15px] text-muted">Every token here came with its own pixel agent.</p></div>
+            <div><h2 id="fresh" className="text-[28px] font-semibold tracking-tight">{live ? "Fresh launches" : "See what Sprylo makes"}</h2><p className="mt-1 text-[15px] text-muted">{live ? "Every token here came with its own pixel agent." : "Examples to try. None of these were launched, but their agents love a chat."}</p></div>
             <Link href="/explore" className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold hover:underline">View all <Icon name="arrow" size={17} /></Link>
           </div>
           {tokens.length ? <div className="mt-4 grid gap-4.5 sm:grid-cols-2 xl:grid-cols-4">{tokens.map((t) => <SmallCard key={t.id} token={t} />)}</div>

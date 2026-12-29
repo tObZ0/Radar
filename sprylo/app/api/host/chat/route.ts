@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { launchIssue } from "@/lib/policy";
+import { isAdmin } from "@/lib/server/admin";
 import { aiEnabled, askHost } from "@/lib/server/ai";
 import { makeAvatar } from "@/lib/server/avatar";
 import { ApiError, readBody, route } from "@/lib/server/http";
@@ -24,7 +26,10 @@ export const POST = route(async (req) => {
   const history = existing ? await getMessages({ draftId: existing.id }, 24) : [];
   // Keep the first turn from the creator after trimming.
   while (history[0]?.role === "assistant") history.shift();
-  const turn = await askHost(history, existing?.launch ?? null, message);
+  const admin = await isAdmin();
+  const turn = await askHost(history, existing?.launch ?? null, message, admin);
+  const issue = turn.launch && !admin ? launchIssue(turn.launch) : null;
+  if (issue) Object.assign(turn, { launch: null, redraw: false, quickReplies: [], reply: issue });
 
   let draft = existing ?? (await createDraft(session));
   let notice: string | null = null;

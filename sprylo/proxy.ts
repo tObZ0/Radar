@@ -9,4 +9,4 @@ export function proxy(req: NextRequest) {
 }
 
 // Everything except what the "Coming soon" page and the deploy check need.
-export const config = { matcher: ["/((?!_next/static/|fonts/|logo\\.svg$|icon\\.svg$|apple-icon\\.png$|unlock$|api/status$).*)"] };
+export const config = { matcher: ["/((?!_next/static/|fonts/|logo\\.svg$|og\\.png$|icon\\.svg$|apple-icon\\.png$|unlock$|api/status$).*)"] };

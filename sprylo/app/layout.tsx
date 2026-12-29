@@ -1,19 +1,23 @@
+import Link from "next/link";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
+import { SITE_URL, X_URL } from "@/lib/config";
 import "./globals.css";
 
-const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 const description = "Describe a token idea to Sprylo. It writes the name and story, draws a pixel avatar and creates an AI agent anyone can chat with. Then launch it on Pons.";
 
+const OG = [{ url: "/og.png", width: 1200, height: 630, alt: "Every token gets a story. Every story gets a pixel agent." }];
+
 export const metadata: Metadata = {
-  metadataBase: new URL(site),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Sprylo: launch a token, meet its pixel agent", template: "%s · Sprylo" },
   description,
-  openGraph: { siteName: "Sprylo", type: "website", title: "Sprylo", description },
+  openGraph: { siteName: "Sprylo", type: "website", title: "Sprylo", description, images: OG },
+  twitter: { card: "summary_large_image", images: OG },
 };
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
@@ -27,6 +31,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           <main id="main" className="flex-1">{children}</main>
           <footer className="mx-auto w-full max-w-[1392px] px-4 pb-8 pt-14 text-[13px] leading-5 text-muted sm:px-8">
             Sprylo designs tokens and their agents. Launches happen on Pons, a separate service. Agents are AI characters, and nothing here is financial advice.
+            <nav aria-label="Footer" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-medium text-body">
+              <Link href="/terms" className="py-1 hover:underline">Terms</Link>
+              <Link href="/privacy" className="py-1 hover:underline">Privacy</Link>
+              {X_URL && <a href={X_URL} target="_blank" rel="noopener noreferrer" className="py-1 hover:underline">Sprylo on X</a>}
+            </nav>
           </footer>
         </Providers>
       </body>

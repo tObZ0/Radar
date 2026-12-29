@@ -9,6 +9,7 @@ import { EXAMPLES } from "@/lib/server/seed";
 import { generateSprite } from "@/lib/sprite-gen";
 import { TEMPLATES } from "@/lib/sprites";
 import type { Launch, Sprite, Token } from "@/lib/types";
+import { ideaIssue, launchIssue } from "@/lib/policy";
 import { addressSchema, editSchema, messageSchema, tidyLaunch } from "@/lib/validate";
 
 function checkSprite(s: Sprite) {
@@ -105,8 +106,43 @@ describe("scripted fallback", () => {
     const { launch } = scriptedHost([say(idea)], null, "Surprise me");
     if (launch) { expect(launch.name.length).toBeGreaterThan(0); expect(launch.ticker).toMatch(/^[A-Z0-9]{2,10}$/); }
   });
+  it("answers questions and greetings instead of turning them into tokens", () => {
+    const q = scriptedHost([], null, "what is pons?");
+    expect(q.launch).toBeNull();
+    expect(q.reply).toMatch(/separate launchpad/);
+    const made = scriptedHost([say("hello"), say("what is pons?"), say("a sleepy bear")], null, "Surprise me");
+    expect(made.launch!.name).toBe("Sleepy Bear");
+    expect(scriptedHost([], null, "make me something funny").reply).toMatch(/character to start from/);
+    expect(scriptedHost([], null, "can you make a token about frogs?").reply).toMatch(/How should its agent sound/);
+  });
+  it("asks for a name when the idea isn't in Latin letters", () => {
+    expect(scriptedHost([], null, "\u4e00\u53ea\u732b").reply).toMatch(/What should I call/);
+    expect(scriptedHost([say("\u4e00\u53ea\u732b")], null, "\u5c0f\u732b").launch).toBeNull();
+    expect(scriptedHost([say("\u4e00\u53ea\u732b")], null, "Xiao Mao").launch!.name).toBe("Xiao Mao");
+  });
+  it("tells different stories", () => {
+    const ends = ["a lazy panda", "a brave teapot", "a football club", "a shy whale", "a tiny dragon", "a jazz owl"].map((i) => scriptedHost([say(i)], null, "Silly and chaotic").launch!.story.split(". ").at(-1));
+    expect(new Set(ends).size).toBeGreaterThan(2);
+  });
+  it("recovers after a refused idea", () => {
+    const no = scriptedHost([], null, "Elon Musk coin");
+    expect(no.launch).toBeNull();
+    expect(scriptedHost([say("Elon Musk coin")], null, "a clockwork snail").reply).toMatch(/How should its agent sound/);
+    expect(scriptedHost([say("Elon Musk coin"), say("a clockwork snail")], null, "Surprise me").launch!.name).toBe("Clockwork Snail");
+  });
   it("never gives financial advice", () => {
     const token = { ...EXAMPLES[1], id: "x", isExample: true } as unknown as Token;
     expect(scriptedAgent(token, [], "should I buy?")).toMatch(/not a financial advisor/);
+  });
+});
+
+describe("names and claims", () => {
+  const l = (o: object) => launchIssue({ name: "Pond Wizard", ticker: "PONDW", story: "A frog who brews spells.", ...o });
+  it.each([{ name: "Elon Musk" }, { name: "Robin Hood Cat" }, { name: "R0binhood" }, { name: "Official Frog" }, { name: "Tesla Frog" }, { ticker: "BTC" }, { story: "Guaranteed profits." }, { story: "Join for 100x returns" }])("refuses %o", (o) => expect(l(o)).not.toBeNull());
+  it.each([{}, { name: "Melon Dog" }, { name: "Trumpet Mouse" }, { name: "Muskrat Joe" }, { name: "Response Owl" }, { story: "It guarantees a nap." }, { story: "It has 2x the naps of a cat." }])("allows %o", (o) => expect(l(o)).toBeNull());
+  it("lets people name the chain", () => {
+    expect(ideaIssue("a frog wizard on Robinhood Chain")).toBeNull();
+    expect(ideaIssue("hi Sprylo, a frog to launch on Pons")).toBeNull();
+    expect(ideaIssue("launch the official Robinhood token")).not.toBeNull();
   });
 });

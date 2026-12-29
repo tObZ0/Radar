@@ -32,14 +32,17 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
         <SortSelect q={q} filter={filter} sort={sort} />
       </div>
       {featured || grid.length ? (
+        <>
+        <h2 className="sr-only">Tokens</h2>
         <div className="mt-5 grid gap-4.5 sm:grid-cols-2 xl:grid-cols-4">
           {featured && <FeaturedCard token={featured} />}
           {grid.map((t) => <TokenCard key={t.id} token={t} />)}
         </div>
+        </>
       ) : (
         <div className="card mt-5 flex flex-col items-center gap-4 px-6 py-16 text-center">
           <h2 className="text-xl font-semibold">{q ? `Nothing matches “${q}”` : filter === "chatted" ? "No chats yet" : "Nothing here yet"}</h2>
-          <p className="max-w-md text-body">{q ? "Check the spelling, or search by ticker instead." : filter === "chatted" ? "Talk to any token's agent and it will show up here." : "Be the first to design a token for this category."}</p>
+          <p className="max-w-md text-body">{q ? "Check the spelling, or search by ticker instead." : filter === "chatted" ? "Talk to any token's agent and it will show up here." : filter === "new" ? "New tokens appear here once their creators launch them." : "Be the first to design a token for this category."}</p>
           <Link href={filter === "chatted" || q ? "/explore" : "/create"} className="btn btn-dark px-5 py-2.5">{filter === "chatted" || q ? "See all tokens" : "Create a token"}</Link>
         </div>
       )}

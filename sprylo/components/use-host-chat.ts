@@ -5,14 +5,14 @@ import { api } from "./api";
 
 export type HostChatStart = { draft: Draft | null; messages: ChatMessage[] };
 
-export function useHostChat(start: HostChatStart = { draft: null, messages: [] }) {
+export function useHostChat(start: HostChatStart = { draft: null, messages: [] }, preview = false) {
   const [messages, setMessages] = useState(start.messages);
   const [draft, setDraft] = useState(start.draft);
   const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [demo, setDemo] = useState(false);
+  const [demo, setDemo] = useState(preview);
 
   const load = useCallback((next: HostChatStart) => {
     setMessages(next.messages);
@@ -52,4 +52,4 @@ export function useHostChat(start: HostChatStart = { draft: null, messages: [] }
   return { messages, draft, setDraft, quickReplies, pending, error, notice, demo, send, load };
 }
 
-export const DEMO_NOTE = "Demo replies: no AI key is set on this server, so Sprylo is using built-in answers.";
+export const DEMO_NOTE = "Preview: Sprylo is using simple built-in replies for now.";

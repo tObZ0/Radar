@@ -74,7 +74,9 @@ Put the server behind a proxy that sets `X-Real-IP` to the visitor's address and
 - Set a spending limit in your Anthropic and image API accounts. `AI_DAILY_LIMIT` and `IMAGE_DAILY_LIMIT` also cap calls from this site.
 - The default Claude model needs 30-day data retention on your Anthropic account. If your organization uses zero data retention, set `ANTHROPIC_MODEL=claude-opus-5-5`.
 - Use your own `ROBINHOOD_RPC_URL`. The public one is rate-limited.
-- Decide who removes bad listings. To hide a token: `UPDATE tokens SET hidden = 1 WHERE slug = '...'`. To change the featured token, set `featured = 1` on one row and `0` on the rest.
+- Set `ADMIN_PASSWORD_SHA256` and check `/admin` often. Reported tokens come first, and you can hide or feature any token. Nothing alerts you to a new report. Signing in there also lifts the name rules for your browser, so you can list your own token.
+- Read `/terms` and `/privacy`. They are plain drafts, not legal advice.
+- `lib/policy.ts` holds the names and claims Sprylo refuses. It catches obvious cases only.
 
 ## How it works
 
@@ -86,7 +88,7 @@ Put the server behind a proxy that sets `X-Real-IP` to the visitor's address and
 
 Pons also has an official [Launch API](https://docs.ponsfamily.com/launch-api/overview). Sprylo doesn't use it, because every token launched with an API key pays its creator fees to the wallet that owns the key. One key for the whole site would send every creator's fees to the site's owner.
 
-**Publishing.** The creator pastes the contract address. The server reads the contract on Robinhood Chain (chain ID 4663) and requires its name and ticker to match the draft. This does not prove that the person publishing is the one who launched it, or that the launch went through Pons.
+**Publishing.** The creator pastes the contract address. The server reads the contract on Robinhood Chain (chain ID 4663) and requires its name and ticker to match the draft. It then reads the Pons factories' own launch record and asks for a free signature from the wallet that launched the token or earns its fees. Tokens Pons did not launch are refused. A draft can be moved to a wallet app's browser with a one-time link.
 
 **Token agents.** The agent's instructions are built on the server from the token's story and personality. It is told not to give financial advice, quote prices or ask for secrets.
 

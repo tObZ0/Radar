@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { robinhood } from "viem/chains";
 import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
 import { shortAddress } from "@/lib/config";
@@ -20,6 +20,7 @@ export function WalletButton({ className = "" }: { className?: string }) {
   const disconnect = useDisconnect();
   const switchChain = useSwitchChain();
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   // Wallets exist only in the browser, so wait for mount to match the server's HTML.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -39,11 +40,11 @@ export function WalletButton({ className = "" }: { className?: string }) {
         <Icon name="wallet" size={17} />
         {wrongChain ? "Switch network" : connected ? <span className="font-mono text-sm">{shortAddress(address)}</span> : "Connect wallet"}
       </button>
-      <dialog ref={dialog} aria-labelledby="wallet-title" onClick={(e) => e.target === dialog.current && dialog.current.close()}
+      <dialog ref={dialog} aria-labelledby={titleId} onClick={(e) => e.target === dialog.current && dialog.current.close()}
         className="w-[min(400px,calc(100vw-32px))] rounded-[26px] border border-line bg-white p-0 text-ink shadow-card backdrop:bg-ink/40">
         <div className="flex flex-col gap-4 p-6">
           <div className="flex items-center justify-between">
-            <h2 id="wallet-title" className="text-lg font-semibold">{connected ? "Your wallet" : "Connect a wallet"}</h2>
+            <h2 id={titleId} className="text-lg font-semibold">{connected ? "Your wallet" : "Connect a wallet"}</h2>
             <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="rounded-lg p-1.5 hover:bg-mist"><Icon name="close" /></button>
           </div>
           {connected ? (
@@ -58,7 +59,7 @@ export function WalletButton({ className = "" }: { className?: string }) {
             </>
           ) : wallets.length ? (
             <>
-              <p className="text-sm text-body">You don&apos;t need a wallet to browse or chat.</p>
+              <p className="text-sm text-body">You need a wallet to list a token you launched. Browsing, chatting and designing work without one.</p>
               {wallets.map((c) => (
                 <button key={c.uid} type="button" disabled={connect.isPending} className="flex items-center gap-3 rounded-2xl border border-line px-4 py-3 text-left font-semibold hover:border-violet disabled:opacity-60"
                   onClick={() => connect.mutate({ connector: c }, { onSuccess: (r) => { if (r.chainId !== robinhood.id) toRobinhood(); else dialog.current?.close(); } })}>
@@ -70,7 +71,7 @@ export function WalletButton({ className = "" }: { className?: string }) {
               {connect.isPending && <p role="status" className="text-sm text-muted">Check your wallet to continue.</p>}
             </>
           ) : (
-            <p className="text-sm leading-6 text-body">No wallet was found in this browser. Install an EVM wallet extension, or open Sprylo inside your wallet app&apos;s browser on your phone. You can browse, chat and design tokens without one.</p>
+            <p className="text-sm leading-6 text-body">No wallet was found in this browser. Install an EVM wallet extension, or open Sprylo in your wallet app&apos;s own browser on a phone. You only need one to list a token you launched.</p>
           )}
           {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
         </div>

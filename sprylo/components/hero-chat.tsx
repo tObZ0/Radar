@@ -29,8 +29,8 @@ function Result({ launch, href }: { launch: Pick<Launch, "name" | "ticker" | "st
   );
 }
 
-export function HeroChat() {
-  const chat = useHostChat();
+export function HeroChat({ demo }: { demo: boolean }) {
+  const chat = useHostChat(undefined, demo);
   const started = chat.messages.length > 0;
   const launch = chat.draft?.launch;
   return (
@@ -38,7 +38,7 @@ export function HeroChat() {
       <div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:px-5">
         <div className="flex items-center gap-3">
           <HostAvatar className="size-[46px] rounded-[14px]" />
-          <div><p className="font-semibold">Sprylo</p><p className="flex items-center gap-1.5 text-[13px] text-muted"><Dot /> AI host agent · online</p></div>
+          <div><p className="font-semibold">Sprylo</p><p className="flex items-center gap-1.5 text-[13px] text-muted"><Dot className={chat.demo ? "bg-violet" : undefined} /> AI host agent · {chat.demo ? "preview" : "online"}</p></div>
         </div>
         <span className="rounded-full bg-mist px-3 py-1 text-[13px] font-medium text-body">{chat.pending ? "Designing a launch" : started ? "Your launch" : "Example"}</span>
       </div>
@@ -61,7 +61,7 @@ export function HeroChat() {
       <div className="flex flex-col gap-2 p-4 pt-2 sm:px-5 sm:pb-5">
         {chat.error && <ChatNote tone="error">{chat.error}</ChatNote>}
         {chat.notice && <ChatNote>{chat.notice}</ChatNote>}
-        {chat.demo && <ChatNote>{DEMO_NOTE}</ChatNote>}
+        {chat.demo && started && <ChatNote>{DEMO_NOTE}</ChatNote>}
         <Composer placeholder={launch ? "Ask Sprylo to change something…" : started ? "Reply to Sprylo…" : "Describe your token idea…"} pending={chat.pending} onSend={chat.send} />
       </div>
     </section>

@@ -51,7 +51,7 @@ export function TokenChat({ token, history, demo }: Props) {
       <div className="flex items-center justify-between gap-3 border-b border-line p-4 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar sprite={token.sprite} className="size-[46px] rounded-[14px]" />
-          <div className="min-w-0"><p className="truncate font-semibold">{token.name}</p><p className="flex items-center gap-1.5 text-[13px] text-muted"><Dot /> Token agent · replies in character</p></div>
+          <div className="min-w-0"><p className="truncate font-semibold">{token.name}</p><p className="flex items-center gap-1.5 text-[13px] text-muted"><Dot className={demo ? "bg-violet" : undefined} /> Token agent · {demo ? "preview" : "replies in character"}</p></div>
         </div>
         <ShareButton name={token.name} />
       </div>
@@ -63,7 +63,7 @@ export function TokenChat({ token, history, demo }: Props) {
       </Thread>
       <div className="flex flex-col gap-3 p-4">
         {error && <ChatNote tone="error">{error}</ChatNote>}
-        {demo && <ChatNote>Demo replies: no AI key is set on this server, so this agent is using built-in answers.</ChatNote>}
+        {demo && <ChatNote>Preview: this agent is using simple built-in replies for now.</ChatNote>}
         <Chips items={token.suggestions} onPick={send} disabled={pending} />
         <Composer placeholder={`Message ${token.name}…`} pending={pending} onSend={send} />
       </div>

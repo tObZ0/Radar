@@ -111,8 +111,8 @@ async function checkBudget() {
   if (!(await spend("ai"))) throw new ApiError(503, "Sprylo has reached its chat limit for today. Come back tomorrow.");
 }
 
-export async function askHost(history: ChatMessage[], current: Launch | null, message: string): Promise<HostTurn> {
-  if (!aiEnabled()) return scriptedHost(history, current, message);
+export async function askHost(history: ChatMessage[], current: Launch | null, message: string, anyName = false): Promise<HostTurn> {
+  if (!aiEnabled()) return scriptedHost(history, current, message, anyName);
   await checkBudget();
   const draft = current && {
     name: current.name, ticker: current.ticker, tagline: current.tagline, story: current.story, category: current.category,

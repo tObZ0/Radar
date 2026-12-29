@@ -9,6 +9,7 @@ const PATHS = {
   wallet: "M4 6h15v13H4zM15 12.5h1",
   close: "M6 6l12 12M18 6 6 18",
   menu: "M4 7h16M4 12h16M4 17h16",
+  flag: "M6 21V4h12l-2.5 4.5L18 13H6",
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
   trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
 } as const;

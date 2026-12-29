@@ -6,8 +6,9 @@ import { Dot, ExampleTag, PixelTag, Ticker, Trait } from "@/components/bits";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icons";
 import { PixelSprite } from "@/components/sprite";
+import { ReportButton } from "@/components/report-button";
 import { TokenChat } from "@/components/token-chat";
-import { PONS_URL, ponsTokenUrl } from "@/lib/config";
+import { ponsTokenUrl, shortAddress } from "@/lib/config";
 import { aiEnabled } from "@/lib/server/ai";
 import { getMessages, getToken } from "@/lib/server/repo";
 import { readSession } from "@/lib/server/session";
@@ -19,8 +20,8 @@ const load = cache(async (slug: string) => getToken(slug));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const token = await load((await params).slug);
   if (!token) return { title: "Token not found" };
-  const images = [{ url: `/api/tokens/${token.slug}/avatar`, alt: `Pixel avatar of ${token.name}` }];
-  return { title: `${token.name} ($${token.ticker})`, description: token.tagline, openGraph: { title: `${token.name} ($${token.ticker})`, description: token.tagline, images } };
+  const images = [{ url: `/api/tokens/${token.slug}/card`, width: 1200, height: 630, alt: `${token.name}, a token with its own pixel agent` }];
+  return { title: `${token.name} ($${token.ticker})`, description: token.tagline, openGraph: { title: `${token.name} ($${token.ticker})`, description: token.tagline, images }, twitter: { card: "summary_large_image", images } };
 }
 
 export default async function TokenPage({ params }: Props) {
@@ -29,11 +30,12 @@ export default async function TokenPage({ params }: Props) {
   const session = await readSession();
   const history = session ? await getMessages({ tokenId: token.id, sessionId: session }) : [];
   const { sprite } = token;
-  const pons = token.isExample ? PONS_URL : ponsTokenUrl(token.address);
+  const demo = !aiEnabled();
   const about = [
     ["Created by", "Sprylo host, from the creator's idea"],
     ["Personality", token.personality],
     ["Avatar", token.avatarSource === "image" ? "Pixel art, generated for this token" : "Pixel art, drawn by Sprylo"],
+    ...(token.owner ? [["Listed by", `${shortAddress(token.owner)}, the wallet that launched it`]] : []),
   ];
   return (
     <div className="mx-auto max-w-[1392px] px-4 pt-6 sm:px-8">
@@ -42,7 +44,7 @@ export default async function TokenPage({ params }: Props) {
         <div className="flex min-w-0 flex-col gap-4.5">
           <article className="card overflow-hidden shadow-card">
             <div className="relative grid h-[270px] place-items-center sm:h-[330px]" style={{ background: `radial-gradient(circle at 50% 45%, ${sprite.bg}, color-mix(in oklab, ${sprite.bg} 88%, ${mainColor(sprite)}))` }}>
-              <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[13px] font-medium"><Dot /> Pixel agent online</span>
+              <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[13px] font-medium"><Dot className={demo ? "bg-violet" : undefined} /> Pixel agent {demo ? "preview" : "online"}</span>
               <PixelTag className="absolute right-4 top-4 px-2.5 py-1">Pixel agent</PixelTag>
               <div className="relative mt-6 motion-safe:animate-bob">
                 <PixelSprite sprite={sprite} label={`Pixel avatar of ${token.name}`} className="size-[190px] sm:size-[230px]" />
@@ -53,7 +55,9 @@ export default async function TokenPage({ params }: Props) {
             <div className="flex flex-col gap-4 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-3"><h1 className="text-[34px] font-semibold leading-tight tracking-[-0.035em] [overflow-wrap:anywhere] sm:text-[38px]">{token.name}</h1><Ticker className="text-sm">{token.ticker}</Ticker>{token.isExample && <ExampleTag />}</div>
-                <a href={pons} target="_blank" rel="noopener noreferrer" className="btn btn-dark px-5 py-2.5 text-[15px]">View on Pons <Icon name="out" size={16} /></a>
+                {token.isExample
+                  ? <Link href="/create" className="btn btn-dark px-5 py-2.5 text-[15px]">Make your own <Icon name="arrow" size={16} /></Link>
+                  : <a href={ponsTokenUrl(token.address)} target="_blank" rel="noopener noreferrer" className="btn btn-dark px-5 py-2.5 text-[15px]">View on Pons <Icon name="out" size={16} /></a>}
               </div>
               <p className="max-w-[640px] text-base leading-[25px] text-body [overflow-wrap:anywhere]">{token.story}</p>
               {token.isExample && <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm leading-5 text-amber-900">This is an example token. It was never launched, and its address is a placeholder. Don&apos;t send anything to it.</p>}
@@ -74,8 +78,9 @@ export default async function TokenPage({ params }: Props) {
             <h2 id="about" className="pb-3 font-semibold">About this agent</h2>
             <dl>{about.map(([k, v]) => <div key={k} className="flex justify-between gap-6 border-t border-line py-2.5 text-[15px]"><dt className="shrink-0 text-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</dl>
           </section>
+          {!token.isExample && <ReportButton slug={token.slug} name={token.name} />}
         </div>
-        <div className="min-w-0 lg:sticky lg:top-[92px]"><TokenChat token={{ slug: token.slug, name: token.name, greeting: token.greeting, suggestions: token.suggestions, sprite }} history={history} demo={!aiEnabled()} /></div>
+        <div className="min-w-0 lg:sticky lg:top-[92px]"><TokenChat token={{ slug: token.slug, name: token.name, greeting: token.greeting, suggestions: token.suggestions, sprite }} history={history} demo={demo} /></div>
       </div>
     </div>
   );

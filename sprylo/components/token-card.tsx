@@ -45,7 +45,7 @@ export function TokenCard({ token }: { token: Token }) {
       <div className="relative grid h-[150px] place-items-center" style={{ background: token.sprite.bg }}>
         <PixelSprite sprite={token.sprite} className="size-[104px]" />
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
-          {isNew(token.createdAt) && <PixelTag>New</PixelTag>}
+          {!token.isExample && isNew(token.createdAt) && <PixelTag>New</PixelTag>}
           {token.isExample && <ExampleTag />}
         </div>
         <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium"><Icon name="chat" size={14} /> Agent</span>

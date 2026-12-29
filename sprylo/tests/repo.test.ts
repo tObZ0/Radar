@@ -26,7 +26,7 @@ describe("repository", () => {
     expect(await names({ q: "'; DROP TABLE tokens; --" })).toEqual([]);
     expect(await names({ filter: "robots" })).toEqual(["Boo Bot", "Tin Tutor"]);
     expect(await names({ filter: "food" })).toEqual(["Moonbrew"]);
-    expect(await names({ filter: "new" })).toHaveLength(4);
+    expect(await names({ filter: "new" })).toHaveLength(0); // Examples are never new.
     expect((await names({ sort: "name" }))[0]).toBe("Boo Bot");
     expect(await names({ filter: "chatted" })).toEqual([]);
     expect((await repo.listTokens({ limit: 2 })).hasMore).toBe(true);
@@ -56,6 +56,33 @@ describe("repository", () => {
     const twin = await repo.createDraft("a");
     expect(await repo.publishDraft(twin.id, "a", launch, address)).toBeNull();
     expect(await repo.publishDraft(twin.id, "a", launch, `0x${"cd".repeat(20)}`)).toBe("test-toad-cdcdcd");
+  });
+
+  it("moves a draft once, and only with the key", async () => {
+    const draft = await repo.createDraft("phone");
+    await repo.addExchange({ draftId: draft.id }, "phone", "hi", "hello");
+    const key = await repo.offerDraft(draft.id);
+    expect(await repo.takeDraft("not-the-key", "wallet")).toBeNull();
+    expect(await repo.takeDraft(key, "wallet")).toBe(draft.id);
+    expect(await repo.takeDraft(key, "other")).toBeNull();
+    expect(await repo.getDraft(draft.id, "wallet")).not.toBeNull();
+    expect(await repo.getDraft(draft.id, "phone")).toBeNull();
+  });
+
+  it("collects reports and moderates", async () => {
+    const boo = (await repo.getToken("boo-bot"))!;
+    await repo.addReport(boo.id, "a", "Something else", "first");
+    await repo.addReport(boo.id, "a", "Something else", "twice from one browser");
+    await repo.addReport(boo.id, "b", "Something else", "");
+    const [top] = await repo.listForAdmin();
+    expect([top.name, top.reports.length]).toEqual(["Boo Bot", 2]);
+    expect(await repo.moderate(boo.id, "hide")).toBe(true);
+    expect(await repo.getToken("boo-bot")).toBeNull();
+    expect((await repo.listForAdmin()).find((t) => t.id === boo.id)).toMatchObject({ hidden: true, reports: [] });
+    await repo.moderate(boo.id, "show");
+    await repo.moderate(boo.id, "feature");
+    expect((await repo.getFeatured())?.name).toBe("Boo Bot");
+    expect(await repo.moderate("nope", "hide")).toBe(false);
   });
 
   it("counts requests per window", async () => {
