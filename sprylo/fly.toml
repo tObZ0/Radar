@@ -6,9 +6,6 @@ primary_region = "iad"
 [env]
   # SHA-256 of the password for /admin, where reported tokens are reviewed. Keep this line after launch.
   ADMIN_PASSWORD_SHA256 = "db8d295b39172bbe6e68d4b34d0a0253ea6a1fee676108490af56d5acd1d94b9"
-  # Private preview: visitors see "Coming soon" until they enter the password. This is its SHA-256.
-  # Delete the next line and push to launch.
-  PREVIEW_PASSWORD_SHA256 = "7750f2b2ea3f38e88be7eb9d01c0ef207709525a516abab197341c033c17c552"
 
 # SQLite lives here. Keep one machine: a volume cannot be shared.
 [[mounts]]
