@@ -10,7 +10,7 @@ import { Facts, Notice, Panel } from "@/components/ui/panel";
 import type { AlgorithmId } from "@/lib/pqc/algorithms";
 import { QryptError } from "@/lib/pqc/errors";
 import { useOperation } from "@/lib/use-operation";
-import { explorerAddress, explorerTx, xlayerTestnet } from "@/lib/xlayer/chains";
+import { explorerAddress, explorerTx, FAUCET_URL, xlayerTestnet } from "@/lib/xlayer/chains";
 import { assertChain, readClient } from "@/lib/xlayer/precompile";
 import { CONFIGURED_VERIFIER, explainTxError, isGenuineVerifier, readVerificationEvent, verifierArgs, type VerificationRecord } from "@/lib/xlayer/verifier";
 import { qryptVerifierAbi, qryptVerifierBytecode } from "@/lib/xlayer/verifier-artifact";
@@ -162,6 +162,9 @@ export function RecordTool() {
       <ToolHeader title="Record a verification">
         Have a contract on X Layer Testnet verify a signature and leave a public, timestamped event. This is a real transaction: it needs a wallet and a little test OKB for gas, and it is permanent.
       </ToolHeader>
+      <p className="-mt-2 mb-6 text-sm text-muted">
+        Need test OKB? Get some from the <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="text-ice underline underline-offset-4">official X Layer faucet</a>. It has no real value.
+      </p>
       <div className="space-y-5">
         <WalletPanel />
         <ContractPanel address={contract} onAddress={choose} />

@@ -24,6 +24,10 @@ export const xlayerTestnet = defineChain({
   testnet: true,
 });
 
+/**
+ * Mainnet is probed and reported, but never offered for verification: the precompiles answered
+ * correctly when tested on 2027-01-01, yet OKX's announcement (2026-12-14) says "testnet only".
+ */
 export const xlayerMainnet = defineChain({
   id: 196,
   name: "X Layer Mainnet",
@@ -32,12 +36,7 @@ export const xlayerMainnet = defineChain({
   blockExplorers: { default: { name: "OKX Explorer", url: "https://www.okx.com/web3/explorer/xlayer" } },
 });
 
-/**
- * Mainnet is probed and reported, but never offered for verification: the precompiles answered
- * correctly when tested on 2027-01-01, yet OKX's announcement (2026-12-14) says "testnet only".
- * Change this only once OKX documents mainnet support.
- */
-export const MAINNET_PQC_ENABLED = false;
+export const FAUCET_URL = "https://web3.okx.com/xlayer/faucet";
 
 export const explorerTx = (hash: string) => `${xlayerTestnet.blockExplorers.default.url}/tx/${hash}`;
 export const explorerAddress = (address: string) => `${xlayerTestnet.blockExplorers.default.url}/address/${address}`;

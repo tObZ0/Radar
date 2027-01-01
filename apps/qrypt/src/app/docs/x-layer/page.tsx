@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Example, Scroll } from "@/components/docs/code";
 import { ALGORITHMS } from "@/lib/pqc/algorithms";
+import { FAUCET_URL } from "@/lib/xlayer/chains";
 
 export const metadata: Metadata = { title: "X Layer integration" };
 
@@ -20,7 +21,7 @@ export default function Page() {
             <tr><th scope="row">Chain ID</th><td><code>1952</code> (<code>0x7a0</code>)</td></tr>
             <tr><th scope="row">RPC</th><td><code>https://testrpc.xlayer.tech/terigon</code></td></tr>
             <tr><th scope="row">Alternative RPC</th><td><code>https://xlayertestrpc.okx.com/terigon</code></td></tr>
-            <tr><th scope="row">Gas token</th><td>OKB (test OKB, no value)</td></tr>
+            <tr><th scope="row">Gas token</th><td>OKB (test OKB, no value), from the <a href={FAUCET_URL} target="_blank" rel="noreferrer">official faucet</a></td></tr>
           </tbody>
         </table>
       </Scroll>
