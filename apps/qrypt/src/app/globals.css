@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #08080b;
+  --color-surface: #0f0f14;
+  --color-surface-2: #17171f;
+  --color-border: #25252f;
+  --color-border-strong: #5e5e70;
+  --color-fg: #f3f4f8;
+  --color-muted: #a0a3b1;
+  --color-violet: #7447ff;
+  --color-violet-hover: #855eff;
+  --color-violet-text: #b09cff;
+  --color-ice: #a6e4ff;
+  --color-danger: #ff8a93;
+  --color-warn: #f3c87a;
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ice;
+  }
+  code,
+  pre,
+  .font-mono {
+    font-variant-ligatures: none; /* show !== as typed */
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-violet) 60%, transparent);
+  }
+  button:not(:disabled),
+  label:has(input[type="radio"]),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Fine lattice grid, faded at the edges. */
+  .lattice {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 75% 75% at 65% 25%, black, transparent);
+  }
+  .prose-docs {
+    @apply text-[15px] leading-7 text-muted;
+  }
+  .prose-docs h1 {
+    @apply mb-3 text-3xl font-semibold tracking-tight text-fg;
+  }
+  .prose-docs h2 {
+    @apply mt-12 mb-3 text-xl font-semibold text-fg;
+  }
+  .prose-docs h3 {
+    @apply mt-8 mb-2 font-semibold text-fg;
+  }
+  .prose-docs p,
+  .prose-docs ul,
+  .prose-docs ol {
+    @apply my-4 max-w-[68ch];
+  }
+  .prose-docs ul {
+    @apply list-disc space-y-2 pl-5;
+  }
+  .prose-docs ol {
+    @apply list-decimal space-y-2 pl-5;
+  }
+  .prose-docs strong {
+    @apply font-semibold text-fg;
+  }
+  .prose-docs a:not(.plain) {
+    @apply text-ice underline decoration-ice/40 underline-offset-4 hover:decoration-ice;
+  }
+  .prose-docs :not(pre) > code {
+    @apply rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.86em] break-words text-fg;
+  }
+  .prose-docs table {
+    @apply w-full min-w-[34rem] text-left text-sm;
+  }
+  .prose-docs th {
+    @apply border-b border-border py-2 pr-4 font-medium text-fg;
+  }
+  .prose-docs td {
+    @apply border-b border-border py-2 pr-4 align-top;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

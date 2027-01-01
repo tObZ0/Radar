@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @radar/web dev",
     "dev:worker": "pnpm --filter @radar/worker dev",
+    "dev:qrypt": "pnpm --filter @qrypt/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
@@ -27,7 +28,8 @@
       "deepmerge-ts@<8.0.0": "8.0.0",
       "postcss@<8.5.31": "8.5.31",
       "sharp@<0.35.5": "0.35.5",
-      "@metamask/sdk@<0.33.1": "0.33.1"
+      "@metamask/sdk@<0.33.1": "0.33.1",
+      "@wagmi/connectors@8>@walletconnect/ethereum-provider": "-"
     }
   }
 }

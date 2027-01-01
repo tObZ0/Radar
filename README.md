@@ -25,11 +25,16 @@ pnpm dev                        # web on http://localhost:3000
 pnpm dev:worker                 # indexer + alert worker (separate terminal)
 ```
 
+## QRYPT
+
+This repository also holds [QRYPT](apps/qrypt/README.md), a separate post-quantum signature lab for X Layer. It shares the workspace but no code or services with RADAR. Run it with `pnpm dev:qrypt`.
+
 ## Layout
 
 ```
 apps/web         Next.js App Router frontend + API routes (Vercel)
 apps/worker      Long-running indexer, alert evaluator, webhook delivery (persistent host)
+apps/qrypt       QRYPT, a separate product (see above)
 packages/chains  EVM chain registry and env overrides
 packages/core    RPC clients, ERC-20, DEX pricing, decoding, risk analysis, explorer adapters
 packages/db      Prisma schema, migrations, idempotent ingestion helpers

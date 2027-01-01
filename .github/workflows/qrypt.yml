@@ -1,0 +1,28 @@
+name: QRYPT
+on:
+  push:
+    paths: ["apps/qrypt/**", "packages/xlayer-pqc/**", "package.json", "pnpm-lock.yaml", ".github/workflows/qrypt.yml"]
+  pull_request:
+    paths: ["apps/qrypt/**", "packages/xlayer-pqc/**", "package.json", "pnpm-lock.yaml", ".github/workflows/qrypt.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter @qrypt/web --filter xlayer-pqc
+      - run: pnpm --filter @qrypt/web check:generated
+      - run: pnpm --filter @qrypt/web typecheck
+      - run: pnpm --filter @qrypt/web lint
+      - run: pnpm --filter xlayer-pqc test
+      - run: pnpm --filter @qrypt/web test
+      - run: pnpm --filter @qrypt/web build
+      - run: pnpm --filter @qrypt/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @qrypt/web test:e2e
+      # Depends on public endpoints, so a network outage must not fail the build.
+      - run: pnpm --filter @qrypt/web test:live
+        continue-on-error: true
