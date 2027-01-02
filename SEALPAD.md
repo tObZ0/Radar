@@ -66,7 +66,9 @@ branch or `main` changes, using the repository secret `FLY_API_TOKEN`. Published
 ## Going to mainnet
 
 Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
-`NEXT_PUBLIC_SEALPAD_MAINNET_LAUNCH=enabled`. Before setting them:
+`NEXT_PUBLIC_SEALPAD_MAINNET_LAUNCH=enabled`. Both are in `apps/sealpad/fly.toml`.
+`pnpm --filter @sealpad/web dry-run --venue pump.fun|meteora` simulates a launch on the real mainnet programs and runs
+the five checks on the result, without SOL. Before setting them:
 
 1. Launch on devnet on both venues and get `seal: valid`. The wallet file is a Solana CLI keypair holding at
    least 0.05 devnet SOL from https://faucet.solana.com:
@@ -76,8 +78,8 @@ Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
    ```
 2. Launch once from the site on devnet with a real browser wallet.
 3. Set `NEXT_PUBLIC_SEALPAD_FEE_WALLET` and review `apps/sealpad/src/lib/meteora-defaults.ts`. They are fixed per coin at launch.
-4. Set `SEALPAD_DATABASE_URL`, `SEALPAD_URL` and a private `SEALPAD_RPC_MAINNET`. Public mainnet RPC refuses
-   holder lists, which leaves the Top holders flag at Not checked.
+4. Set `SEALPAD_URL`, storage that is kept, and a private `SEALPAD_RPC_MAINNET` (on Fly, the repository secret of that
+   name). Without it the site uses public mainnet RPC, which refuses holder lists and leaves the Top holders flag at Not checked.
 5. Off Fly.io, put rate limits on `/api` at the host: the built-in ones (`src/middleware.ts`) need Fly's visitor address.
 
 ## Status
@@ -85,6 +87,6 @@ Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
 * **Done and tested:** signing (both schemes checked against NIST vectors and a second implementation), the spec, the
   five checks, every page, and publishing.
 * **Launches** have been run against the real pump.fun and Meteora programs, cloned from devnet onto a
-  local validator. On Meteora a 10 SOL buy split its fee exactly as above. Moving a full curve to its permanent pool has not been run.
+  local validator, and simulated against the live mainnet programs: both venues pass all five checks. On Meteora a 10 SOL buy split its fee exactly as above. Moving a full curve to its permanent pool has not been run.
 * **Not done: a launch on devnet itself.** The devnet RPC faucet is closed and the web faucet does not serve automated
   agents, so a person has to fund a wallet and run step 1 above. Mainnet stays off until then.

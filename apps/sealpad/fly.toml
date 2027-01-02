@@ -2,6 +2,12 @@
 app = "sealpad"
 primary_region = "lhr"
 
+# Going live on mainnet is these two lines: "mainnet" and "enabled". Only after the devnet
+# checks in SEALPAD.md have passed.
+[build.args]
+  NEXT_PUBLIC_SEALPAD_NETWORK = "devnet"
+  NEXT_PUBLIC_SEALPAD_MAINNET_LAUNCH = ""
+
 [env]
   SEALPAD_URL = "https://sealpad.fly.dev"
 

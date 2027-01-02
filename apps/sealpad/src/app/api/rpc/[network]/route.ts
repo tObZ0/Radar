@@ -1,7 +1,7 @@
 import { PROGRAMS } from '@sealpad/core';
 import { isNetwork, MAINNET_LAUNCH_ENABLED } from '@/lib/site';
 import { problem, readJson } from '@/server/http';
-import { rpcUrl } from '@/server/solana';
+import { callSolana, rpcUrls } from '@/server/rpc';
 
 /** Only what the pages use, so this is not an open relay to a paid endpoint. */
 const ALLOWED = new Set([
@@ -23,14 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ network
   if (body.method === 'sendTransaction' && network === 'mainnet' && !MAINNET_LAUNCH_ENABLED)
     return reject('Mainnet launches are turned off.');
   try {
-    const res = await fetch(rpcUrl(network), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, method: body.method, params: body.params ?? [] }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    return new Response(await res.text(), {
-      status: res.status,
+    const { status, text } = await callSolana(rpcUrls(network), body.method, body.params ?? [], body.id ?? 1);
+    return new Response(text, {
+      status,
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     });
   } catch {

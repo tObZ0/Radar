@@ -1,3 +1,4 @@
+import { callSolana } from '@/server/rpc';
 import { Limiter, visitor } from '@/server/limit';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -161,5 +162,30 @@ describe('rate limits', () => {
   it('counts an IPv6 network as one visitor', () => {
     expect(visitor('2001:db8:1:2:3:4:5:6')).toBe(visitor('2001:db8:1:2:9::1'));
     expect(visitor('1.2.3.4')).toBe('1.2.3.4');
+  });
+});
+
+describe('Solana endpoints', () => {
+  const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+  const run = async (...answers: (Response | Error)[]) => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      const a = answers.shift()!;
+      if (a instanceof Error) throw a;
+      return a;
+    });
+    const out = await callSolana(['https://a', 'https://b'], 'getBalance', []).catch((e: Error) => e.message);
+    const calls = spy.mock.calls.length;
+    spy.mockRestore();
+    return { out, calls };
+  };
+  const ok = { result: 1 };
+  it('moves on when an endpoint is busy, blocks the call or does not answer', async () => {
+    for (const first of [answer(429, { error: { code: 429 } }), answer(200, { error: { code: -32602, message: 'Request blocked' } }), new Error('down')])
+      expect(await run(first, answer(200, ok))).toEqual({ out: { status: 200, text: JSON.stringify(ok) }, calls: 2 });
+  });
+  it('does not retry a real answer, and reports when none answers', async () => {
+    const rejected = { error: { code: -32002, message: 'Transaction simulation failed' } };
+    expect(await run(answer(200, rejected))).toEqual({ out: { status: 200, text: JSON.stringify(rejected) }, calls: 1 });
+    expect(await run(new Error('x'), new Error('y'))).toEqual({ out: 'Solana could not be reached.', calls: 2 });
   });
 });

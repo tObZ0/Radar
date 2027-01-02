@@ -1,6 +1,7 @@
 name: Deploy Sealpad to Fly.io
 
 # Uses the repository secret FLY_API_TOKEN. The app name is in apps/sealpad/fly.toml.
+# Optional repository secret: SEALPAD_RPC_MAINNET, a private Solana RPC address.
 # Optional repository variable: SEALPAD_FEE_WALLET, the public address that gets Sealpad's share.
 on:
   push:
@@ -43,6 +44,11 @@ jobs:
           if [ "$(jq '[.[]? | select(.name == "sealpad_data")] | length' <<<"$volumes")" = 0 ]; then
             flyctl volumes create sealpad_data --app "$APP" --region "$REGION" --size 1 --yes
           fi
+      - name: Set the private Solana connection, if there is one
+        env:
+          RPC: ${{ secrets.SEALPAD_RPC_MAINNET }}
+        run: |
+          if [ -n "$RPC" ]; then printf 'SEALPAD_RPC_MAINNET=%s\n' "$RPC" | flyctl secrets import --app "$APP" --stage; fi
       - name: Deploy
         run: flyctl deploy . --app "$APP" --config apps/sealpad/fly.toml --dockerfile apps/sealpad/Dockerfile --remote-only --ha=false --build-arg NEXT_PUBLIC_SEALPAD_FEE_WALLET="$FEE_WALLET"
       - name: List what uses the plan's machines (read-only)

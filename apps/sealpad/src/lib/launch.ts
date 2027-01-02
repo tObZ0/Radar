@@ -21,6 +21,9 @@ import { FEE_WALLET, METEORA_DEFAULTS } from './meteora-defaults';
 // The package is CommonJS to Node and ESM to bundlers; accept either shape.
 const { PumpSdk } = (Reflect.get(pumpModule, 'default') ?? pumpModule) as typeof pumpModule;
 
+/** Micro-lamports per compute unit: a few hundredths of a cent, so that a launch lands when Solana is busy. */
+const PRIORITY = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 });
+
 const WSOL = new PublicKey('So11111111111111111111111111111111111111112');
 
 export const connectTo = (url: string) => new Connection(url, 'confirmed');
@@ -51,7 +54,7 @@ export async function prepareLaunch(
   if (record.venue === 'pump.fun') {
     transaction.add(
       ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
-      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 }),
+      PRIORITY,
       await new PumpSdk().createV2Instruction({
         mint,
         name: record.name,
@@ -80,7 +83,7 @@ export async function prepareLaunch(
         baseMint: mint,
       },
     });
-    transaction.add(...launch.instructions);
+    transaction.add(PRIORITY, ...launch.instructions);
     pool = deriveDbcPoolAddress(WSOL, mint, config.publicKey).toBase58();
   }
 

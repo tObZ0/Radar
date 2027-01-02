@@ -1,16 +1,10 @@
 import 'server-only';
 import {
-  algorithms, curveMarket, decodeBundle, dexScreener, httpRpc, readCoin, readHolders, riskFlags, runChecks,
-  type Bundle, type ChainCoin, type ChainInput, type Market, type Network, type RiskFlag, type Rpc, type SealStatus,
+  algorithms, curveMarket, decodeBundle, dexScreener, readCoin, readHolders, riskFlags, runChecks,
+  type Bundle, type ChainCoin, type ChainInput, type Market, type Network, type RiskFlag, type SealStatus,
 } from '@sealpad/core';
+import { rpcFor } from './rpc';
 import { store } from './store';
-
-export const rpcUrl = (network: Network): string =>
-  network === 'mainnet'
-    ? process.env.SEALPAD_RPC_MAINNET || 'https://api.mainnet-beta.solana.com'
-    : process.env.SEALPAD_RPC_DEVNET || 'https://api.devnet.solana.com';
-
-export const rpcFor = (network: Network): Rpc => httpRpc(rpcUrl(network));
 
 /** The endpoint may contain an API key, so errors shown to visitors never do. */
 const publicReason = (e: unknown) =>
