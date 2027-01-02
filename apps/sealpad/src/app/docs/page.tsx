@@ -19,9 +19,13 @@ export default function Docs() {
       <section className="section" id="proves">
         <h2>What a seal proves</h2>
         <p>
-          A valid seal shows that the holder of one ML-DSA-44 key signed exactly these launch terms: name,
-          ticker, supply, creator wallet and trade venue. ML-DSA-44 is a signature standard (FIPS 204) designed
-          to resist quantum computers.
+          A valid seal shows that the holder of one signing key signed exactly these launch terms: name,
+          ticker, supply, creator wallet and trade venue.
+        </p>
+        <p>
+          Each seal holds two signatures, and both must be valid. ML-DSA-44 (FIPS 204) and SLH-DSA-128s (FIPS 205)
+          are finished standards designed to resist quantum computers. The first rests on lattice problems and the
+          second only on a hash function, so a break of one is not enough to forge a seal.
         </p>
         <p>If the signer is also tied to the creator wallet, it shows that the wallet’s owner vouched for that key and for this exact contract address.</p>
         <p>A seal does not show that:</p>
@@ -35,13 +39,13 @@ export default function Docs() {
       <section className="section" id="made">
         <h2>How a seal is made</h2>
         <ol>
-          <li>The creator’s browser makes an ML-DSA-44 key pair. The private key stays in the browser; the creator can download a backup.</li>
+          <li>The creator’s browser makes a key pair for each scheme. The private keys stay in the browser; the creator can download a backup. Below, “the key” means both together.</li>
           <li>The browser writes the launch record. It leaves out the contract address, which is not known yet.</li>
-          <li>The ML-DSA-44 key signs the record.</li>
-          <li>The signature is hashed with SHA-256 and written in base58. The first six characters are the fingerprint. Base58 has no 0, O, I or lowercase l.</li>
+          <li>Both schemes sign the same record, which holds both public keys.</li>
+          <li>The two signatures are joined, hashed with SHA-256 and written in base58. The first six characters are the fingerprint. Base58 has no 0, O, I or lowercase l.</li>
           <li>The browser searches for a contract address that ends with the fingerprint.</li>
-          <li>The creator’s wallet signs a statement naming the ML-DSA-44 key and that address. This step is optional.</li>
-          <li>The coin launches at that address, and the record, signature and public key are published.</li>
+          <li>The creator’s wallet signs a statement naming the key and that address. This step is optional.</li>
+          <li>The coin launches at that address, and the record, signatures and public keys are published.</li>
         </ol>
         <p>The exact byte formats, with a worked example, are in <code>packages/sealpad-core/SPEC.md</code> in the source.</p>
       </section>
@@ -51,7 +55,7 @@ export default function Docs() {
         <p>Each step is checked separately and shows Pass, Failed or Not checked. A step that cannot be tested is Not checked and never counts as a pass.</p>
         <ol>
           <li><strong>Record.</strong> The published bytes load and are in the exact expected form.</li>
-          <li><strong>Signature.</strong> The ML-DSA-44 signature is valid for those bytes.</li>
+          <li><strong>Signature.</strong> Both signatures are valid for those bytes. If either is not, the step fails.</li>
           <li><strong>Signer.</strong> The public key is the one in the record. This step also says whether the key is tied to the creator wallet.</li>
           <li><strong>Fingerprint.</strong> The contract address ends with the fingerprint recomputed from the signature.</li>
           <li><strong>Solana.</strong> The token, name, ticker, creator, venue and supply on chain match the record.</li>

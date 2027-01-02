@@ -2,8 +2,8 @@ import { equalBytes } from './bytes';
 import type { Bundle } from './bundle';
 import type { ChainCoin } from './chain';
 import { fingerprint } from './fingerprint';
-import { PUBLIC_KEY_BYTES, SIGNATURE_BYTES, verify } from './mldsa';
 import { decodeRecord, TOKEN_DECIMALS, type LaunchRecord } from './record';
+import { ALGORITHMS, PUBLIC_KEY_BYTES, SIGNATURE_BYTES, verifyEach } from './signing';
 import { verifyWalletStatement } from './wallet-statement';
 
 export type CheckStatus = 'pass' | 'failed' | 'not-checked';
@@ -82,13 +82,17 @@ export function runChecks(input: CheckInput): CheckReport {
     recordCheck = make('record', 'failed', (e as Error).message);
   }
 
-  // 2. Signature, over the exact bytes, whatever they say
-  const signatureCheck =
-    bundle.signature.length !== SIGNATURE_BYTES || bundle.publicKey.length !== PUBLIC_KEY_BYTES
-      ? make('signature', 'failed', 'The signature or public key has the wrong length for ML-DSA-44.')
-      : verify(bundle.signature, bundle.record, bundle.publicKey)
-        ? make('signature', 'pass', 'The ML-DSA-44 signature is valid for these bytes.')
-        : make('signature', 'failed', 'The ML-DSA-44 signature is not valid for these bytes.');
+  // 2. Both signatures, over the exact bytes, whatever they say
+  let signatureCheck: Check;
+  if (bundle.signature.length !== SIGNATURE_BYTES || bundle.publicKey.length !== PUBLIC_KEY_BYTES)
+    signatureCheck = make('signature', 'failed', `The signature or public key has the wrong length for ${ALGORITHMS}.`);
+  else {
+    const results = verifyEach(bundle.signature, bundle.record, bundle.publicKey);
+    const details = results.map((r) => `${r.name}: ${r.valid ? 'valid' : 'not valid'}.`);
+    signatureCheck = results.every((r) => r.valid)
+      ? make('signature', 'pass', 'Both post-quantum signatures are valid for these bytes.', details)
+      : make('signature', 'failed', 'A seal needs two valid signatures for these bytes.', details);
+  }
 
   // 3. Signer
   let walletTie: CheckReport['walletTie'] = 'unknown';

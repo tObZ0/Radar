@@ -1,5 +1,5 @@
 export * from './bytes';
-export * from './mldsa';
+export * from './signing';
 export * from './record';
 export * from './fingerprint';
 export * from './wallet-statement';

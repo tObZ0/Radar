@@ -1,7 +1,7 @@
 import { equalBytes, fromBase64, isAddress, toBase64, utf8 } from './bytes';
-import { PUBLIC_KEY_BYTES } from './mldsa';
+import { PUBLIC_KEY_BYTES } from './signing';
 
-export const RECORD_VERSION = 'sealpad-record-v1';
+export const RECORD_VERSION = 'sealpad-record-v2';
 /** Both venues mint with 6 decimals. */
 export const TOKEN_DECIMALS = 6;
 /** pump.fun mints a fixed supply. */
@@ -20,7 +20,7 @@ export interface LaunchRecord {
   supply: string;
   /** Solana address, base58. */
   creator: string;
-  /** ML-DSA-44 public key. */
+  /** ML-DSA-44 public key, then SLH-DSA-128s public key. */
   publicKey: Uint8Array;
   venue: Venue;
 }

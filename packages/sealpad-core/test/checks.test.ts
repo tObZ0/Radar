@@ -37,6 +37,17 @@ describe('the five checks', () => {
     expect(statuses({ ...all, bundle })).toEqual({ ...PASS, signature: 'failed', solana: 'failed' });
   });
 
+  it.each([['ML-DSA-44', 5], ['SLH-DSA-128s', 5000]])('a bad %s signature alone fails the step', (name, at) => {
+    const signature = good.signature.slice();
+    signature[at]! ^= 1;
+    const bundle = { ...good, signature };
+    const m = mintFor(bundle);
+    const r = runChecks({ bundle: { ...bundle, walletSignature: tie(m) }, mint: m, chain: { kind: 'found', coin: coinFor(m) } });
+    expect(r.checks.map((c) => c.status)).toEqual(['pass', 'failed', 'pass', 'pass', 'pass']);
+    expect(r.seal).toBe('failed');
+    expect(r.checks[1]!.details.filter((d) => d.endsWith('not valid.'))).toEqual([`${name}: not valid.`]);
+  });
+
   it('a non-canonical record fails step 1 even when properly signed', () => {
     const raw = utf8(`${new TextDecoder().decode(good.record)} `);
     const s = { ...good, record: raw };

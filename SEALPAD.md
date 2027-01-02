@@ -1,7 +1,7 @@
 # Sealpad
 
-A launchpad for Solana coins whose launch terms carry a post-quantum (ML-DSA-44) signature and whose
-contract address ends with that signature's fingerprint. It shares this repository with RADAR but
+A launchpad for Solana coins whose launch terms carry two post-quantum signatures (ML-DSA-44 and
+SLH-DSA-128s) and whose contract address ends with their fingerprint. It shares this repository with RADAR but
 no code.
 
 | Path | Contents |
@@ -35,6 +35,11 @@ helper, and being luck, one search in twenty takes three times the average.
 ## Decisions on the open questions
 
 These are defaults that can be changed, not final product decisions.
+
+* **Two signatures (format version 2).** ML-DSA-44 rests on lattice problems, SLH-DSA-SHA2-128s only on SHA-256, and both
+  are finished NIST standards. A seal needs both, so a break of one scheme is not enough to forge one. The cost
+  is a record file of about 18 kB and around a second of signing. Version 1 (ML-DSA-44 only) was dropped
+  before any coin used it.
 
 * **Using Hewn's launch flow.** Sealpad runs its own search and launches on pump.fun and Meteora
   directly. Hewn's site (read on 2 January 2027) documents no API, embedding or partner terms, so embedding its flow
@@ -74,7 +79,7 @@ Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
 
 ## Status
 
-* **Done and tested:** signing (checked against NIST vectors and a second implementation), the spec, the address search, the
+* **Done and tested:** signing (both schemes checked against NIST vectors and a second implementation), the spec, the address search, the
   five checks, every page, and publishing.
 * **Launches** have been run against the real pump.fun and Meteora programs, cloned from devnet onto a
   local validator, with full six-character endings.

@@ -1,6 +1,6 @@
 import { fromBase58, fromBase64, isAddress, toBase58, toBase64 } from './bytes';
 
-export const BUNDLE_FORMAT = 'sealpad-bundle-v1';
+export const BUNDLE_FORMAT = 'sealpad-bundle-v2';
 export const NETWORKS = ['devnet', 'mainnet'] as const;
 export type Network = (typeof NETWORKS)[number];
 
@@ -35,7 +35,7 @@ export function encodeBundle(b: Bundle): string {
   );
 }
 
-export const MAX_BUNDLE_CHARS = 20_000;
+export const MAX_BUNDLE_CHARS = 40_000;
 
 export function decodeBundle(text: string): Bundle {
   if (text.length > MAX_BUNDLE_CHARS) throw new Error('This is too large to be a Sealpad record.');

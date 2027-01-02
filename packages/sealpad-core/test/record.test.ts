@@ -4,7 +4,7 @@ import {
   toBase58, utf8, verify, type LaunchRecord,
 } from '../src';
 import { record, sealed } from './helpers';
-import spec from './vectors/sealpad-v1.json';
+import spec from './vectors/sealpad-v2.json';
 
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
@@ -35,6 +35,11 @@ describe('launch record', () => {
       expect(() => decodeRecord(utf8(bad)), bad.slice(0, 40)).toThrow();
     for (const bad of ['null', '[]', '1', '{}', '']) expect(() => decodeRecord(utf8(bad))).toThrow();
     expect(() => decodeRecord(Uint8Array.of(0xff))).toThrow(/UTF-8/);
+  });
+  it('rejects a version 1 record, which has one signature only', () => {
+    const j = JSON.parse(text(encodeRecord(record)));
+    expect(() => decodeRecord(utf8(JSON.stringify({ ...j, v: 'sealpad-record-v1' })))).toThrow(/sealpad-record-v2/);
+    expect(recordErrors({ ...record, publicKey: record.publicKey.slice(0, 1312) }).publicKey).toBeTruthy();
   });
   it('refuses fields that could mislead or never match the chain', () => {
     const bad: [Partial<LaunchRecord>, keyof LaunchRecord][] = [
@@ -86,7 +91,7 @@ describe('bundle file', () => {
   it('explains what is wrong with a bad file', () => {
     expect(() => decodeBundle('hi')).toThrow(/not JSON/);
     expect(() => decodeBundle('null')).toThrow(/format/);
-    expect(() => decodeBundle(JSON.stringify({ format: 'sealpad-bundle-v1' }))).toThrow(/"record"/);
-    expect(() => decodeBundle(' '.repeat(30_000))).toThrow(/too large/);
+    expect(() => decodeBundle(JSON.stringify({ format: 'sealpad-bundle-v2' }))).toThrow(/"record"/);
+    expect(() => decodeBundle(' '.repeat(50_000))).toThrow(/too large/);
   });
 });

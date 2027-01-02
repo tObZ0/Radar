@@ -4,14 +4,17 @@
  *
  *   SEALPAD_PAYER=key.json VENUE=pump.fun npx playwright test full-launch
  *
- * with the site running on port 3100 against devnet or a local validator.
+ * Add SEARCH=helper to search with the faster command-line helper instead of the browser.
+ * Run it with the site on port 3100 against devnet or a local validator.
  */
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { Keypair } from '@solana/web3.js';
 import { installWallet } from './wallet';
 
-const { SEALPAD_PAYER, VENUE = 'pump.fun' } = process.env;
+const { SEALPAD_PAYER, VENUE = 'pump.fun', SEARCH } = process.env;
 
 test('launch a coin through the website', async ({ page }) => {
   test.skip(!SEALPAD_PAYER, 'needs SEALPAD_PAYER');
@@ -26,7 +29,15 @@ test('launch a coin through the website', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign the launch terms' }).click();
   const fingerprint = await page.getByTestId('fingerprint').innerText();
   const began = Date.now();
-  await page.getByRole('button', { name: 'Search for an address' }).click();
+  if (SEARCH === 'helper') {
+    await page.getByText('Search faster on another computer').click();
+    const [point, suffix] = (await page.getByTestId('helper-command').innerText()).split(' ').slice(-2) as [string, string];
+    const { stdout } = await promisify(execFile)('cargo', ['run', '--release', '--quiet', '--', point, suffix], {
+      cwd: new URL('../../../packages/sealpad-grind', import.meta.url),
+    });
+    await page.getByLabel('Result code').fill(stdout.trim());
+    await page.getByRole('button', { name: 'Use this result' }).click();
+  } else await page.getByRole('button', { name: 'Search for an address' }).click();
   await page.getByTestId('mint').waitFor({ timeout: 0 });
   const mint = await page.getByTestId('mint').innerText();
   console.log(fingerprint, mint, `${Math.round((Date.now() - began) / 1000)}s`);

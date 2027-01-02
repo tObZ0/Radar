@@ -1,23 +1,24 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { fromBase58, toHex, utf8 } from './bytes';
+import { ALGORITHMS } from './signing';
 
 /**
  * The text the creator wallet signs (Ed25519, `signMessage`) to tie itself to an
- * ML-DSA-44 key and to one contract address. Naming the address stops anyone from
+ * signing key and to one contract address. Naming the address stops anyone from
  * reusing a published record for a second coin with the same ending. See SPEC.md,
  * section 4.
  */
 export function walletStatement(creator: string, publicKey: Uint8Array, mint: string): string {
   return [
-    'Sealpad wallet statement v1',
+    'Sealpad wallet statement v2',
     '',
-    'I control this ML-DSA-44 signing key and used it to seal the coin below.',
+    'I control this post-quantum signing key and used it to seal the coin below.',
     'Signing this message does not move funds.',
     '',
     `Coin: ${mint}`,
     `Wallet: ${creator}`,
-    `ML-DSA-44 public key SHA-256: ${toHex(sha256(publicKey))}`,
+    `${ALGORITHMS} public key SHA-256: ${toHex(sha256(publicKey))}`,
   ].join('\n');
 }
 

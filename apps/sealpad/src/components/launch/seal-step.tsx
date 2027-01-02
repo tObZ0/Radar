@@ -1,6 +1,6 @@
 'use client';
 import {
-  encodeRecord, exportBackup, generateKey, importBackup, newSearchSecret, PUMP_SUPPLY, recordErrors, sign,
+  encodeRecord, exportBackup, generateKey, importBackup, newSearchSecret, PUBLIC_KEY_BYTES, PUMP_SUPPLY, recordErrors, sign,
   type LaunchRecord, type SigningKey, type Venue,
 } from '@sealpad/core';
 import { useState } from 'react';
@@ -20,6 +20,7 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
   const [backedUp, setBackedUp] = useState(false);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState<'key' | 'seal'>();
 
   const terms: Omit<LaunchRecord, 'publicKey'> = {
     name: name.trim().normalize('NFC'),
@@ -28,7 +29,7 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
     creator,
     venue,
   };
-  const errors = recordErrors({ ...terms, publicKey: new Uint8Array(1312) });
+  const errors = recordErrors({ ...terms, publicKey: new Uint8Array(PUBLIC_KEY_BYTES) });
   const imageError =
     image.trim() && !(URL.canParse(image.trim()) && new URL(image.trim()).protocol === 'https:')
       ? 'The image must be an https link.'
@@ -46,11 +47,24 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
     }
   }
 
+  /** Making a key and signing block the page for about a second, so show that first. */
+  async function slowly(what: 'key' | 'seal', work: () => void) {
+    setBusy(what);
+    await new Promise((r) => setTimeout(r, 50));
+    try {
+      work();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
   function seal() {
     setTouched(true);
     setError(undefined);
     if (!ready || !key) return;
-    try {
+    void slowly('seal', () => {
       const record = encodeRecord({ ...terms, publicKey: key.publicKey });
       onSealed({
         bundle: { record, signature: sign(record, key), publicKey: key.publicKey, network: DEFAULT_NETWORK },
@@ -59,9 +73,7 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
         description: description.trim(),
         image: image.trim(),
       });
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    });
   }
 
   const showError = (m?: string) => touched && m && <p className="field-error" role="alert">{m}</p>;
@@ -120,8 +132,8 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
       <section className="section">
         <h2>3. Signing key</h2>
         <p>
-          Your browser makes an ML-DSA-44 key. The private key is never sent anywhere and is gone when you
-          close this page, so keep a backup if you want to sign again with the same key.
+          Your browser makes a post-quantum key pair for each of two signature schemes, ML-DSA-44 and
+          SLH-DSA-128s. The private keys are never sent anywhere and are gone when you close this page, so keep a backup if you want to sign again with the same keys.
         </p>
         {key ? (
           <>
@@ -136,7 +148,12 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
           </>
         ) : (
           <div className="row">
-            <button className="primary" onClick={() => { setKey(generateKey()); setBackedUp(false); }}>Create a key</button>
+            <button
+              className="primary" disabled={Boolean(busy)}
+              onClick={() => { setError(undefined); void slowly('key', () => { setKey(generateKey()); setBackedUp(false); }); }}
+            >
+              {busy === 'key' ? 'Creating…' : 'Create a key'}
+            </button>
             <label className="button">
               Use a backup
               <input type="file" accept=".json,application/json" hidden onChange={(e) => void importKey(e.target.files?.[0])} />
@@ -147,11 +164,13 @@ export function SealStep({ creator, onSealed }: { creator: string; onSealed: (d:
 
       <section className="section">
         <h2>4. Seal</h2>
-        <p>Your browser signs the terms above with the key. Nothing is sent to Solana yet.</p>
+        <p>Your browser signs the terms above with both schemes. This takes a few seconds on a slow device. Nothing is sent to Solana yet.</p>
         {key && !backedUp && <p className="notice">You have not downloaded a backup of this key.</p>}
         {error && <p className="notice bad" role="alert">{error}</p>}
         <p>
-          <button className="primary" disabled={!key} onClick={seal}>Sign the launch terms</button>
+          <button className="primary" disabled={!key || Boolean(busy)} onClick={seal}>
+            {busy === 'seal' ? 'Signing…' : 'Sign the launch terms'}
+          </button>
         </p>
       </section>
     </>
