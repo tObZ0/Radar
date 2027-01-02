@@ -1,9 +1,9 @@
 export const VERTEX = `attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 
-/** A wax seal, a stack of coins and glass beads, marched through distance fields. The seal is about 2.4 units wide. */
+/** A wax seal, a volcano of wax and the drops it throws, marched through distance fields. The seal is about 2.4 units wide. */
 export const FRAGMENT = `
 precision highp float;
-uniform vec2 size,at,turn;uniform float time,view,stack,emblem;uniform vec3 wax;
+uniform vec2 size,at,turn;uniform float time,view,volcano,emblem;uniform vec3 wax;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -29,17 +29,28 @@ float seal(vec3 p){
   d=smin(d,max(abs(l-.72)-.018,abs(p.z-.11)-.03)-.012,.03);
   return smin(d,max(mark(p.xy),abs(p.z-.11)-.07)-.02,.05);
 }
-float coins(vec3 p){
-  p.y+=1.52;float i=clamp(floor(-p.y/.3+.5),0.,9.);
-  p.y+=i*.3;p.x-=.07*sin(i*2.4+.5);p.z-=.07*cos(i*3.1);
-  float l=length(p.xz),a=atan(p.z,p.x)+i;
-  float d=disc(l,p.y,1.5+.012*cos(a*110.)*smoothstep(.11,.05,abs(p.y)),.142,.035);
-  return i<.5?smax(d,-disc(l,p.y-.2,1.3,.09,.03),.02):d;
+// How far the wax has run down the mountain at this angle, as a soft edge
+float poured(vec3 p){
+  float a=atan(p.z,p.x),d=-1.2-p.y;
+  float run=.55+.42*sin(a*3.+3.4)+.55*sin(a*7.+1.9)+.45*sin(a*11.+4.4)+.2*sin(a*17.);
+  return smoothstep(-.02,.16,max(run,.16)*1.25-d);
 }
-vec3 bead(float i){return vec3((mod(i,2.)*2.-1.)*(1.42+.24*fract(i*.618)),-.75+1.75*fract(i*.381+.2)+.1*sin(time*.8+i*2.),.5*sin(i*4.));}
-float beads(vec3 p){float d=9.;for(int k=0;k<6;k++){float i=float(k);d=min(d,length(p-bead(i))-(.07+.1*fract(i*.73+.1)));}return d;}
+float mountain(vec3 p){
+  float d=max(-1.2-p.y,0.),a=atan(p.z,p.x),l=length(p.xz);
+  float ridge=(.018+.075*d)*(.6*sin(a*7.+.5+d*.4)+.35*sin(a*13.+2.-d*.9)+.22*sin(a*24.+d*2.));
+  float r=.74+.30*d+.27*d*d+ridge+.03*noise(vec2(a*9.,p.y*7.))*d+.085*poured(p);
+  float q=(l-r)*(.86-.2*min(d,1.6));
+  q=smax(q,p.y+1.2,.12);
+  return smax(q,-(length((p-vec3(0.,-1.12,0.))*vec3(1.,2.6,1.))-.60)*.45,.07);
+}
+// Drops of wax thrown up from the crater
+vec3 drop(float i){
+  float up=fract(time*.045+i*.381);
+  return vec3((mod(i,2.)*2.-1.)*(1.12+.5*fract(i*.618))*(.55+.45*sqrt(up)),-1.5+3.1*up,.45*sin(i*4.));
+}
+float drops(vec3 p){float d=9.;for(int k=0;k<7;k++){float i=float(k),up=fract(time*.045+i*.381);d=min(d,length(p-drop(i))-(.045+.075*fract(i*.73+.1))*smoothstep(0.,.1,up)*smoothstep(1.,.85,up));}return d;}
 vec2 near(vec2 a,vec2 b){return a.x<b.x?a:b;}
-vec2 map(vec3 p){vec2 r=near(vec2(seal(p),1.),vec2(beads(p),3.));if(stack>.5)r=near(r,vec2(coins(p),2.));return r;}
+vec2 map(vec3 p){vec2 r=near(vec2(seal(p),1.),vec2(drops(p),3.));if(volcano>.5)r=near(r,vec2(mountain(p),2.));return r;}
 vec3 normal(vec3 p){vec2 e=vec2(.0015,-.0015);return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
 // A dark studio with a window, a blue side light and a thin strip
 vec3 env(vec3 d){
@@ -50,14 +61,23 @@ vec3 env(vec3 d){
 }
 void main(){
   vec2 st=gl_FragCoord.xy/size,uv=(st-vec2(at.x,1.-at.y))*vec2(size.x/size.y,1.);
-  vec3 bg=mix(vec3(.020,.085,.38),vec3(.002,.005,.022),smoothstep(.0,.95,st.y));
+  vec3 bg=mix(vec3(.016,.055,.27),vec3(.002,.004,.018),smoothstep(-.05,.75,st.y));
   bg*=.85+.35*noise(vec2(uv.x*2.+time*.03,uv.y*3.));
-  bg+=mix(wax,vec3(.1,.2,.6),.35)*exp(-dot(uv,uv)*6.)*.30;
-  vec3 ro=vec3(uv*view,5.),rd=vec3(0.,0.,-1.);mat2 C=rot(-.24);ro.yz=C*ro.yz;rd.yz=C*rd.yz;
+  // Light from the crater on the smoke above it, and sparks
+  vec3 hot=wax*1.6+vec3(.42,.20,.03)*max(wax.r,.3);
+  vec2 g=uv*view;vec2 m=g+.35*vec2(noise(g*1.7-vec2(0.,time*.3)),noise(g*1.7+7.));float smoke=0.,amp=.5;
+  for(int k=0;k<4;k++){smoke+=amp*noise(m*1.1-vec2(0.,time*.22));m=rot(.65)*m*1.9+3.;amp*=.52;}
+  bg+=hot*exp(-length(g*vec2(.8,.55)-vec2(0.,.1))*1.15)*(.22+1.15*smoke*smoke);
+  for(int k=0;k<2;k++){
+    float i=float(k);vec2 q=vec2(g.x+.12*sin(g.y*2.+time+i),g.y-time*(.35+.2*i))*(2.6+1.5*i),id=floor(q),c=fract(q)-.5;
+    float n=hash(id+i*9.);c+=.35*vec2(n-.5,fract(n*23.)-.5);
+    bg+=(hot*2.+.25)*step(.72,n)*smoothstep(.05,0.,length(c))*exp(-abs(g.x)*.75)*smoothstep(-1.8,-.9,g.y)*(.5+.5*sin(time*3.+n*40.));
+  }
+  vec3 ro=vec3(uv*view,9.),rd=vec3(0.,0.,-1.);mat2 C=rot(-.24);ro.yz=C*ro.yz;rd.yz=C*rd.yz;
   vec3 L=normalize(vec3(-.5,.8,.6)),col=bg;
-  float t=1.5;vec2 h;
-  for(int i=0;i<90;i++){h=map(ro+rd*t);if(h.x<.0015||t>9.)break;t+=h.x*.85;}
-  if(t<9.){
+  float t=2.;vec2 h;
+  for(int i=0;i<120;i++){h=map(ro+rd*t);if(h.x<.0015||t>16.)break;t+=h.x*.8;}
+  if(t<16.){
     vec3 p=ro+rd*t,n=normal(p);float s=.03,sh=1.;
     for(int i=0;i<18;i++){float g=map(p+L*s).x;sh=min(sh,9.*g/s);s+=clamp(g,.03,.25);}sh=clamp(sh,0.,1.);
     float ao=clamp(.35+map(p+n*.12).x/.12*.65,0.,1.),d=max(dot(n,L),0.);
@@ -65,10 +85,18 @@ void main(){
     vec3 r=reflect(rd,n);float fr=pow(1.-abs(dot(n,rd)),4.),spec=pow(max(dot(r,L),0.),38.);
     if(h.y<1.5)col=wax*(1.9*d*sh+.28*ao)+wax*.3*pow(1.-d,2.)*ao+env(r)*(.05+.5*fr)*ao*mix(.4,1.,sh)+spec*.55*sh;
     else if(h.y<2.5){
-      vec3 e=env(r);e=mix(e,vec3(dot(e,vec3(.4,.4,.2))),.85)+.10;
-      col=e*mix(vec3(1.,.50,.10),vec3(1.,.85,.6),fr)*ao*mix(.45,1.,sh)+vec3(.55,.24,.035)*d*sh*.9+wax*.10*ao*smoothstep(-2.,-1.4,p.y);
-      col=mix(col,bg,smoothstep(-1.7,-3.6,p.y)*.9);
-    }else col=bg*.5+env(r)*(.12+.9*fr)+env(refract(rd,n,.75))*.35+wax*.08+spec*.9;
+      float depth=-1.2-p.y,w=poured(p),rim=length(p.xz);
+      float pool=smoothstep(.66,.5,rim)*step(-1.42,p.y),heat=max(exp(-max(depth,0.)*1.7)*w,pool);
+      // Rock: dark, with a cool sheen. Wax: as on the seal, brighter where it is hot.
+      vec3 rn=normalize(n+.35*(vec3(noise(p.xy*14.),noise(p.zy*14.),noise(p.xz*14.))-.5)),rr=reflect(rd,rn);
+      vec3 rock=vec3(.020,.022,.036)*(1.6*max(dot(rn,L),0.)*sh+.5*ao)+env(rr)*(.012+.30*fr)*ao+hot*.05*exp(-max(depth,0.)*.9);
+      vec3 run=wax*(1.7*d*sh+.30*ao)+env(r)*(.05+.5*fr)*ao*mix(.4,1.,sh)+spec*.6*sh;
+      run+=hot*heat*(.60+.5*noise(vec2(atan(p.z,p.x)*6.,p.y*5.+time*.5)))+vec3(1.,.55,.2)*max(wax.r,.3)*pool*.7;
+      col=mix(rock,run,smoothstep(.25,.6,w));
+      col=mix(col,bg,smoothstep(-2.5,-4.6,p.y)*.8);
+    }else col=wax*(1.6*d+.5)+hot*.35+env(r)*(.06+.6*fr)+spec*.7;
+    // The crater lights the seal from below
+    if(volcano>.5&&h.y<1.5)col+=hot*exp(-(p.y+1.25)*2.3)*(.35+.5*max(-n.y,0.));
   }
   col+=(hash(gl_FragCoord.xy)-.5)*.004;
   gl_FragColor=vec4(pow(max(col/(1.+col*.25),0.),vec3(.4545)),1.);

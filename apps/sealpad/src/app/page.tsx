@@ -79,7 +79,7 @@ export default function Home() {
       <section className="band tank-band">
         <div className="wrap">
           <div className="split">
-            <h2>Watertight, or not.</h2>
+            <h2>Full means valid.</h2>
             <p>Each tank fills to the share of its latest sealed coins that pass all five checks.</p>
           </div>
           <Tanks />

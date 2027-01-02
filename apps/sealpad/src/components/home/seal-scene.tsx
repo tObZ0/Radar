@@ -12,11 +12,11 @@ export type Look = keyof typeof LOOKS;
 
 /**
  * A wax seal behind a section, in the middle of that section's [data-seal] box, with or
- * without the stack of coins under it. It turns towards the pointer, and spins once when its look changes.
+ * without the volcano under it. It turns towards the pointer, and spins once when its look changes.
  * Visitors who prefer less motion get a still picture, slow devices a lower resolution
  * and then the same. Without WebGL the section keeps its gradient.
  */
-export function SealScene({ look: wanted = 'both', stack = false }: { look?: Look; stack?: boolean }) {
+export function SealScene({ look: wanted = 'both', volcano = false }: { look?: Look; volcano?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const change = useRef({ look: wanted, wake: () => {} });
 
@@ -82,10 +82,10 @@ export function SealScene({ look: wanted = 'both', stack = false }: { look?: Loo
       const ease = spin * spin * (3 - 2 * spin);
       set('size', pw, ph);
       set('time', clock);
-      set('stack', stack ? 1 : 0);
+      set('volcano', volcano ? 1 : 0);
       set('emblem', LOOKS[shown].emblem);
       set('wax', ...LOOKS[shown].wax);
-      // Screen heights to units: the seal and its beads fill the box.
+      // Screen heights to units: the seal and the drops around it fill the box.
       set('view', h / Math.min(r.width / 3.7, r.height / 2.9));
       set('turn', 0.42 + 0.16 * Math.sin(clock * 0.5) - look[0]! * 0.35 + ease * Math.PI * 2, 0.06 - look[1]! * 0.2);
       set('at', (r.left - own.left + r.width / 2) / w, (r.top - own.top + r.height / 2) / h);
@@ -148,7 +148,7 @@ export function SealScene({ look: wanted = 'both', stack = false }: { look?: Loo
       resize.disconnect();
       removeEventListener('pointermove', move);
     };
-  }, [stack]);
+  }, [volcano]);
 
   return <canvas ref={ref} className="scene" aria-hidden="true" />;
 }

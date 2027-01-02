@@ -4,7 +4,7 @@
 .split { display: grid; grid-template-columns: 2.2fr 1fr; gap: 1.25rem 3rem; align-items: end; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
 .split p { font-size: 1.0625rem; max-width: 38ch; margin-bottom: 0.5rem; }
 
-.hero, .closing { position: relative; isolation: isolate; overflow: hidden; color: var(--snow); background: linear-gradient(#050a1c, #1d4592); }
+.hero, .closing { position: relative; isolation: isolate; overflow: hidden; color: var(--snow); background: linear-gradient(#050818, #1b3a7c); }
 .hero { min-height: clamp(44rem, 100svh, 60rem); display: flex; flex-direction: column; justify-content: center; margin-top: -4.5rem; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .hero .wrap, .closing .wrap { width: 100%; }
@@ -103,7 +103,7 @@
 .questions summary::-webkit-details-marker { display: none; }
 .questions summary::after { content: '+'; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--color-surface); display: grid; place-items: center; font-size: 1.25rem; transition: rotate 0.2s; } .questions [open] summary::after { rotate: 45deg; }
 
-.closing { background: linear-gradient(#050a1c, #1d4592); min-height: 42rem; display: flex; align-items: center; }
+.closing { background: linear-gradient(#050818, #1b3a7c); min-height: 42rem; display: flex; align-items: center; }
 .closing .hero-grid { grid-template-columns: 1fr 1fr; padding-block: 4rem; } .closing h2 { margin-bottom: 1.75rem; } .closing [data-seal] { height: 30rem; }
 
 @media (max-width: 860px) {

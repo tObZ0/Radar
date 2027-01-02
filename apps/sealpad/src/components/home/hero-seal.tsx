@@ -9,7 +9,7 @@ export function HeroSeal({ children }: { children: ReactNode }) {
   const [look, setLook] = useState<Look>('both');
   return (
     <>
-      <SealScene look={look} stack />
+      <SealScene look={look} volcano />
       <div className="wrap hero-foot">
         <div>{children}</div>
         <div className="switch" role="group" aria-label="Seal shown">
