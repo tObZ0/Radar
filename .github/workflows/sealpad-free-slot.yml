@@ -1,0 +1,35 @@
+name: Take Sprylo offline to make room for Sealpad (one-off)
+
+# Removes Sprylo's machine only. Its app, secrets, certificates and data volume stay.
+on:
+  push:
+    branches: [claude/sealpad-post-quantum-d8wlno]
+    paths: [.github/workflows/sealpad-free-slot.yml]
+permissions: { contents: read }
+jobs:
+  free:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: sprylo
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: |
+          set -euo pipefail
+          machine=$(flyctl machine list -a "$APP" --json | jq -er 'if length == 1 then .[0].id else error("expected one machine") end')
+          volume=$(flyctl volumes list -a "$APP" --json | jq -er '[.[] | select(.name == "sprylo_data")] | if length == 1 then .[0].id else error("expected one volume") end')
+          # Stopped first, so the backup is of a closed database
+          flyctl machine stop "$machine" -a "$APP" --wait-timeout 60s
+          before=$(flyctl volumes snapshots list "$volume" --json | jq '[.[]? | select(.status == "created")] | length')
+          flyctl volumes snapshots create "$volume"
+          for i in $(seq 30); do
+            after=$(flyctl volumes snapshots list "$volume" --json | jq '[.[]? | select(.status == "created")] | length')
+            [ "$after" -gt "$before" ] && break
+            sleep 6
+          done
+          flyctl volumes snapshots list "$volume"
+          [ "$after" -gt "$before" ] || { echo "::error::No new backup, so nothing was removed"; flyctl machine start "$machine" -a "$APP"; exit 1; }
+          flyctl machine destroy "$machine" -a "$APP"
+          echo "MACHINES LEFT $(flyctl machine list -a "$APP" --json | jq length)"
+          flyctl volumes list -a "$APP" --json | jq -ec --arg v "$volume" '.[] | select(.id == $v) | {name, state, region, size_gb}'
