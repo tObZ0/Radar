@@ -30,9 +30,9 @@ importers:
 
   apps/sealpad:
     dependencies:
-      '@fontsource-variable/bricolage-grotesque':
-        specifier: 6.0.3
-        version: 6.0.3
+      '@fontsource-variable/anybody':
+        specifier: 6.0.2
+        version: 6.0.2
       '@fontsource-variable/instrument-sans':
         specifier: 6.0.1
         version: 6.0.1
@@ -708,8 +708,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/bricolage-grotesque@6.0.3':
-    resolution: {integrity: sha512-vaPBb1TRsju5c9G6yrDN/ALR3qn3TTZYCl7SqBS0Z8kxi4Fok8N8UQWs6kPwExitAiYR+T6Mjz7RzxmQ2nUntg==}
+  '@fontsource-variable/anybody@6.0.2':
+    resolution: {integrity: sha512-U3IZnkA1LXKJSDf0ztdbavw5qaU8PRsdgvWJfaLbQRiBuPsroRdH0jNYHfi/2xeKM08d+D3TMdS+unRnDDLAsQ==}
 
   '@fontsource-variable/instrument-sans@6.0.1':
     resolution: {integrity: sha512-ocgEPLQhB7DOhRef2dcpiYK53HbBRkQHb7FAEpQFsJYyzqiFUzeKQoynfO0wMUUlgY9iRV3blS8AzhKXQWXacA==}
@@ -4454,7 +4454,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/bricolage-grotesque@6.0.3': {}
+  '@fontsource-variable/anybody@6.0.2': {}
 
   '@fontsource-variable/instrument-sans@6.0.1': {}
 

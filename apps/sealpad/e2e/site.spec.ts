@@ -144,3 +144,27 @@ test('pages fit a phone without sideways scrolling', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);
   }
 });
+
+test('each fake on the home page is caught by its own check', async ({ page }) => {
+  await page.goto('/');
+  const gauge = page.getByRole('navigation', { name: 'The five checks' });
+  const shown = () => gauge.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('data-status')));
+  const [pass, failed, no] = ['pass', 'failed', 'not-checked'];
+  const all = [pass, pass, pass, pass, pass];
+  const fakes: [string, () => Promise<void>, string[]][] = [
+    ['record', () => page.getByRole('button', { name: 'Slip in a space' }).click(), [failed, failed, no, no, no]],
+    ['signature', () => page.getByLabel('Change the ticker').fill('FAKE'), [pass, failed, pass, pass, pass]],
+    ['signer', () => page.getByRole('button', { name: 'Sign with a stranger' }).click(), [pass, pass, failed, pass, pass]],
+    ['address', () => page.getByRole('button', { name: 'Stick it on a copycat' }).click(), [pass, pass, pass, failed, pass]],
+    ['solana', () => page.getByRole('button', { name: 'Secretly mint' }).click(), [pass, pass, pass, pass, failed]],
+  ];
+  // The gauge comes into view below the surface.
+  await page.getByRole('link', { name: 'Dive in' }).click();
+  await expect.poll(shown).toEqual(all);
+  for (const [id, fake, expected] of fakes) {
+    await fake();
+    await expect.poll(shown, id).toEqual(expected);
+    await page.locator(`#${id}`).getByRole('button', { name: 'Put it back' }).click();
+    await expect.poll(shown, id).toEqual(all);
+  }
+});

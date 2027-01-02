@@ -1,29 +1,30 @@
 /*
  * The theme. Every colour, size and font in the site comes from this file;
- * the one exception is the 3D scene in components/home/seal-scene.tsx, which
- * repeats the palette in its shader.
+ * the one exception is the 3D scene in components/dive/ocean-shader.ts, which
+ * has its own copy of the palette.
  */
 :root {
   color-scheme: light;
-  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-display: 'Anybody Variable', system-ui, sans-serif;
   --font-body: 'Instrument Sans Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --ink: #121a24;
-  --sun: #ffc629;
-  --coral: #ff5d47;
-  --sea: #0b5f63;
-  --ice: #c5e8f1;
-  --blush: #ffb5d0;
-  --snow: #fff;
+  /* From the sky down. */
+  --sky: #ffc98f;
+  --coral: #ff5630;
+  --shallow: #4cc9b4;
+  --deep: #0d3f93;
+  --abyss: #08112e;
+  --foam: #eef8f2;
+  --glow: #7df5c0;
 
-  --color-bg: #edf3f5;
-  --color-surface: #e1eaed;
-  --color-text: var(--ink);
-  --color-muted: #50606b;
-  --color-border: #c3d0d6;
-  --color-action: var(--ink);
-  --color-action-text: var(--snow);
+  --color-bg: var(--foam);
+  --color-surface: #dcebe5;
+  --color-text: var(--abyss);
+  --color-muted: #44566b;
+  --color-border: #b3c8c2;
+  --color-action: var(--coral);
+  --color-action-text: var(--abyss);
   /* Status is always shown in words too; these only support the words. */
   --color-good: #0d6b43;
   --color-good-bg: #c9f0da;
@@ -34,6 +35,5 @@
   --color-none-bg: #dde5e8;
   --space: 1rem;
   --radius: 14px;
-  --radius-big: 32px;
   --page-width: 80rem;
 }

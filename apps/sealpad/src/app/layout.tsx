@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { SiteNav } from '@/components/site-nav';
 import { DEFAULT_NETWORK } from '@/lib/site';
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/anybody/wdth.css';
 import '@fontsource-variable/instrument-sans';
 import '@/styles/tokens.css';
 import '@/styles/layout.css';
