@@ -30,6 +30,8 @@ jobs:
           done
           flyctl volumes snapshots list "$volume"
           [ "$after" -gt "$before" ] || { echo "::error::No new backup, so nothing was removed"; flyctl machine start "$machine" -a "$APP"; exit 1; }
-          flyctl machine destroy "$machine" -a "$APP"
+          # A visit starts the machine again, so close the database cleanly right before removing it
+          flyctl machine stop "$machine" -a "$APP" --wait-timeout 60s
+          flyctl machine destroy "$machine" -a "$APP" --force
           echo "MACHINES LEFT $(flyctl machine list -a "$APP" --json | jq length)"
           flyctl volumes list -a "$APP" --json | jq -ec --arg v "$volume" '.[] | select(.id == $v) | {name, state, region, size_gb}'
