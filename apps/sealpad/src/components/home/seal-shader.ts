@@ -1,9 +1,12 @@
 export const VERTEX = `attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 
-/** A wax seal, a volcano of wax and the drops it throws, marched through distance fields. The seal is about 2.4 units wide. */
+/**
+ * A rocket with a wax seal on its side, gold coins around it and smoke below, marched
+ * through distance fields. The rocket is about 2.9 units tall and points up at rest.
+ */
 export const FRAGMENT = `
 precision highp float;
-uniform vec2 size,at,turn;uniform float time,view,volcano,emblem;uniform vec3 wax;
+uniform vec2 size,at,turn;uniform float time,view,ground,emblem,lift;uniform vec3 wax;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -19,38 +22,67 @@ float mark(vec2 p){
   d=min(d,min(length(q-vec2(.39,-.32)),length(q-vec2(.12,-.32)))-.07);
   return min(d,min(seg(q,vec2(0.,.34),vec2(.25,0.)),min(seg(q,vec2(.25,0.),vec2(.39,-.32)),seg(q,vec2(.25,0.),vec2(.12,-.32))))-.028);
 }
-vec3 local(vec3 p){p.y-=.05*sin(time*1.1);p.xz=rot(turn.x)*p.xz;p.yz=rot(turn.y)*p.yz;p.xy=rot(.12)*p.xy;return p;}
-float seal(vec3 p){
-  p=local(p);float a=atan(p.y,p.x),l=length(p.xy);
-  if(length(p)>1.6)return length(p)-1.4;
-  float d=disc(l,p.z,1.17+.05*sin(a*3.+.6)+.045*sin(a*5.+2.)+.022*sin(a*9.+1.),.17,.16);
-  d=smin(d,length(vec2(l-(.98+.02*sin(a*4.)),p.z-.13))-.125,.12);
+// The rocket's own space: lifted, leaning, turned about its length
+vec3 local(vec3 p){p.y-=.22+lift+.05*sin(time*1.1);p.xy=rot(ground>.5?.16:-.62)*p.xy;p.yz=rot(turn.y)*p.yz;p.xz=rot(turn.x)*p.xz;return p;}
+vec3 onSeal(vec3 q){q-=vec3(0.,.06,.625);q.yz=rot(-.03)*q.yz;return q/.36;}
+float seal(vec3 q){
+  vec3 p=onSeal(q);float a=atan(p.y,p.x),l=length(p.xy);
+  if(length(p)>1.7)return (length(p)-1.5)*.36;
+  float d=disc(l,p.z,1.15+.05*sin(a*3.+.6)+.04*sin(a*5.+2.)+.02*sin(a*9.+1.),.17,.16);
+  d=smin(d,length(vec2(l-.98,p.z-.13))-.125,.12);
   d=smax(d,-disc(l,p.z-.27,.86,.16,.05),.05);
-  d=smin(d,max(abs(l-.72)-.018,abs(p.z-.11)-.03)-.012,.03);
-  return smin(d,max(mark(p.xy),abs(p.z-.11)-.07)-.02,.05);
+  return smin(d,max(mark(p.xy),abs(p.z-.11)-.08)-.02,.05)*.36;
 }
-// How far the wax has run down the mountain at this angle, as a soft edge
-float poured(vec3 p){
-  float a=atan(p.z,p.x),d=-1.2-p.y;
-  float run=.55+.42*sin(a*3.+3.4)+.55*sin(a*7.+1.9)+.45*sin(a*11.+4.4)+.2*sin(a*17.);
-  return smoothstep(-.02,.16,max(run,.16)*1.25-d);
+float body(vec3 q){
+  float l=length(q.xz),d=length(vec2(l+1.42,q.y))-2.04;
+  d=smax(d,-(q.y+.98),.06);
+  // Grooves under the nose and above the engine
+  return d+.014*smoothstep(.03,0.,abs(q.y-.74))+.014*smoothstep(.03,0.,abs(q.y+.66));
 }
-float mountain(vec3 p){
-  float d=max(-1.2-p.y,0.),a=atan(p.z,p.x),l=length(p.xz);
-  float ridge=(.018+.075*d)*(.6*sin(a*7.+.5+d*.4)+.35*sin(a*13.+2.-d*.9)+.22*sin(a*24.+d*2.));
-  float r=.74+.30*d+.27*d*d+ridge+.03*noise(vec2(a*9.,p.y*7.))*d+.085*poured(p);
-  float q=(l-r)*(.86-.2*min(d,1.6));
-  q=smax(q,p.y+1.2,.12);
-  return smax(q,-(length((p-vec3(0.,-1.12,0.))*vec3(1.,2.6,1.))-.60)*.45,.07);
+float fins(vec3 q){
+  float a=atan(q.z,q.x),s=6.2831/3.,c=floor((a-.5236)/s+.5)*s+.5236;
+  q.xz=rot(c)*q.xz;vec2 p=q.xy;
+  // Swept back, with a straight outer edge
+  float d=max(max(dot(p-vec2(.5,-.28),normalize(vec2(1.05,.72))),p.x-1.02),dot(p-vec2(.5,-1.0),normalize(vec2(-.52,-1.))));
+  d=smax(d,-p.x+.2,.02);
+  vec2 w=vec2(d+.07,abs(q.z)-.015);return (min(max(w.x,w.y),0.)+length(max(w,0.))-.06)*.9;
 }
-// Drops of wax thrown up from the crater
-vec3 drop(float i){
-  float up=fract(time*.045+i*.381);
-  return vec3((mod(i,2.)*2.-1.)*(1.12+.5*fract(i*.618))*(.55+.45*sqrt(up)),-1.5+3.1*up,.45*sin(i*4.));
+float engine(vec3 q){float l=length(q.xz);return max(l-(.24-.28*(q.y+1.)),abs(q.y+1.06)-.13)*.9-.015;}
+float flame(vec3 q){
+  float y=-1.2-q.y,n=.5+.5*sin(time*19.)*sin(time*13.7),len=1.0+.14*n+lift*.7,k=clamp(y/len,0.,1.);
+  float w=.27*sqrt(max(k+.1,0.))*(1.-k)*2.1+.02*sin(y*16.+time*26.)*k;
+  return (length(vec2(length(q.xz),max(max(-y,y-len),0.)))-w)*.55;
 }
-float drops(vec3 p){float d=9.;for(int k=0;k<7;k++){float i=float(k),up=fract(time*.045+i*.381);d=min(d,length(p-drop(i))-(.045+.075*fract(i*.73+.1))*smoothstep(0.,.1,up)*smoothstep(1.,.85,up));}return d;}
+vec3 money(float i){return vec3((mod(i,2.)*2.-1.)*(1.22+.26*fract(i*.618)),-.95+2.2*fract(i*.381+.3)+.09*sin(time*.7+i*2.),.5*sin(i*4.));}
+float coins(vec3 p,out vec3 q){
+  float d=abs(p.x)-2.;if(d>.3)return d;d=9.;
+  for(int k=0;k<5;k++){
+    float i=float(k),r=.15+.10*fract(i*.73+.2);vec3 c=p-money(i);
+    c.xz=rot(time*.5+i*1.9)*c.xz;c.yz=rot(.5+.4*sin(time*.4+i))*c.yz;
+    float e=disc(length(c.xy),c.z,r,r*.2,.012);e=smax(e,-disc(length(c.xy),abs(c.z)-r*.24,r*.78,r*.10,.01),.01);
+    if(e<d){d=e;q=c/r;}
+  }
+  return d;
+}
+float smoke(vec3 p){
+  if(p.y>-1.3)return p.y+1.6;
+  float d=9.;
+  for(int k=0;k<11;k++){
+    float i=float(k),x=(i-5.)*.46;
+    vec3 c=vec3(x+.14*sin(i*3.),-2.62-.11*x*x+.16*sin(i*2.3)+.07*sin(time*.9+i*1.7),.55*sin(i*4.1));
+    d=smin(d,length(p-c)-(.50+.20*fract(i*.618)+.03*sin(time*1.3+i)),.13);
+  }
+  return d;
+}
 vec2 near(vec2 a,vec2 b){return a.x<b.x?a:b;}
-vec2 map(vec3 p){vec2 r=near(vec2(seal(p),1.),vec2(drops(p),3.));if(volcano>.5)r=near(r,vec2(mountain(p),2.));return r;}
+vec2 map(vec3 p){
+  vec3 q=local(p),c;
+  vec2 r=vec2(length(q-vec3(0.,-.4,0.))-2.3,0.);
+  if(r.x<.3){r=near(vec2(body(q),1.),vec2(fins(q),2.));r=near(r,vec2(seal(q),3.));r=near(r,vec2(engine(q),4.));r=near(r,vec2(flame(q),5.));}
+  r=near(r,vec2(coins(p,c),6.));
+  if(ground>.5)r=near(r,vec2(smoke(p),7.));
+  return r;
+}
 vec3 normal(vec3 p){vec2 e=vec2(.0015,-.0015);return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
 // A dark studio with a window, a blue side light and a thin strip
 vec3 env(vec3 d){
@@ -60,43 +92,48 @@ vec3 env(vec3 d){
   return c+vec3(1.5,1.1,.7)*smoothstep(.06,0.,abs(d.y-.12))*smoothstep(-.2,.4,d.z);
 }
 void main(){
-  vec2 st=gl_FragCoord.xy/size,uv=(st-vec2(at.x,1.-at.y))*vec2(size.x/size.y,1.);
-  vec3 bg=mix(vec3(.016,.055,.27),vec3(.002,.004,.018),smoothstep(-.05,.75,st.y));
-  bg*=.85+.35*noise(vec2(uv.x*2.+time*.03,uv.y*3.));
-  // Light from the crater on the smoke above it, and sparks
-  vec3 hot=wax*1.6+vec3(.42,.20,.03)*max(wax.r,.3);
-  vec2 g=uv*view;vec2 m=g+.35*vec2(noise(g*1.7-vec2(0.,time*.3)),noise(g*1.7+7.));float smoke=0.,amp=.5;
-  for(int k=0;k<4;k++){smoke+=amp*noise(m*1.1-vec2(0.,time*.22));m=rot(.65)*m*1.9+3.;amp*=.52;}
-  bg+=hot*exp(-length(g*vec2(.8,.55)-vec2(0.,.1))*1.15)*(.22+1.15*smoke*smoke);
+  vec2 st=gl_FragCoord.xy/size,uv=(st-vec2(at.x,1.-at.y))*vec2(size.x/size.y,1.),g=uv*view;
+  vec3 hot=wax*1.5+vec3(.45,.20,.03)*max(wax.r,.3);
+  vec3 bg=mix(vec3(.022,.075,.40),vec3(.002,.004,.020),smoothstep(-.05,.9,st.y));
+  bg+=mix(wax,vec3(.10,.22,.75),.55)*exp(-length(g*vec2(.75,.6))*1.1)*.55;
+  // Stars, fewer towards the ground
   for(int k=0;k<2;k++){
-    float i=float(k);vec2 q=vec2(g.x+.12*sin(g.y*2.+time+i),g.y-time*(.35+.2*i))*(2.6+1.5*i),id=floor(q),c=fract(q)-.5;
-    float n=hash(id+i*9.);c+=.35*vec2(n-.5,fract(n*23.)-.5);
-    bg+=(hot*2.+.25)*step(.72,n)*smoothstep(.05,0.,length(c))*exp(-abs(g.x)*.75)*smoothstep(-1.8,-.9,g.y)*(.5+.5*sin(time*3.+n*40.));
+    float i=float(k);vec2 s=gl_FragCoord.xy/size.y*(13.+12.*i),id=floor(s),c=fract(s)-.5;
+    float n=hash(id+i*17.);c+=.7*vec2(n-.5,fract(n*37.)-.5);
+    bg+=vec3(.8,.9,1.)*step(.80,n)*smoothstep(.055,0.,length(c))*smoothstep(.15,.8,st.y)*(.55+.45*sin(time*1.5+n*60.));
   }
-  vec3 ro=vec3(uv*view,9.),rd=vec3(0.,0.,-1.);mat2 C=rot(-.24);ro.yz=C*ro.yz;rd.yz=C*rd.yz;
-  vec3 L=normalize(vec3(-.5,.8,.6)),col=bg;
-  float t=2.;vec2 h;
-  for(int i=0;i<120;i++){h=map(ro+rd*t);if(h.x<.0015||t>16.)break;t+=h.x*.8;}
-  if(t<16.){
-    vec3 p=ro+rd*t,n=normal(p);float s=.03,sh=1.;
-    for(int i=0;i<18;i++){float g=map(p+L*s).x;sh=min(sh,9.*g/s);s+=clamp(g,.03,.25);}sh=clamp(sh,0.,1.);
+  vec3 ro=vec3(g,9.),rd=vec3(0.,0.,-1.);mat2 C=rot(-.16);ro.yz=C*ro.yz;rd.yz=C*rd.yz;
+  vec3 L=normalize(vec3(-.55,.75,.65)),col=bg;
+  float t=5.;vec2 h;
+  for(int i=0;i<100;i++){h=map(ro+rd*t);if(h.x<.0015||t>14.)break;t+=h.x*.9;}
+  // Where the flame meets the smoke
+  vec3 fire=vec3(-.25,-1.75,.2);
+  if(t<14.){
+    vec3 p=ro+rd*t,n=normal(p),q=local(p);
+    float s=.06+.07*hash(gl_FragCoord.xy),sh=1.;
+    for(int i=0;i<16;i++){float d=map(p+L*s).x;sh=min(sh,6.*d/s);s+=clamp(d*.8,.03,.25);}sh=smoothstep(0.,.8,sh);
     float ao=clamp(.35+map(p+n*.12).x/.12*.65,0.,1.),d=max(dot(n,L),0.);
-    if(h.y<1.5){vec3 q=local(p)*7.;n=normalize(n+.05*(vec3(noise(q.xy),noise(q.yx+9.),.5)-.5));}
-    vec3 r=reflect(rd,n);float fr=pow(1.-abs(dot(n,rd)),4.),spec=pow(max(dot(r,L),0.),38.);
-    if(h.y<1.5)col=wax*(1.9*d*sh+.28*ao)+wax*.3*pow(1.-d,2.)*ao+env(r)*(.05+.5*fr)*ao*mix(.4,1.,sh)+spec*.55*sh;
-    else if(h.y<2.5){
-      float depth=-1.2-p.y,w=poured(p),rim=length(p.xz);
-      float pool=smoothstep(.66,.5,rim)*step(-1.42,p.y),heat=max(exp(-max(depth,0.)*1.7)*w,pool);
-      // Rock: dark, with a cool sheen. Wax: as on the seal, brighter where it is hot.
-      vec3 rn=normalize(n+.35*(vec3(noise(p.xy*14.),noise(p.zy*14.),noise(p.xz*14.))-.5)),rr=reflect(rd,rn);
-      vec3 rock=vec3(.020,.022,.036)*(1.6*max(dot(rn,L),0.)*sh+.5*ao)+env(rr)*(.012+.30*fr)*ao+hot*.05*exp(-max(depth,0.)*.9);
-      vec3 run=wax*(1.7*d*sh+.30*ao)+env(r)*(.05+.5*fr)*ao*mix(.4,1.,sh)+spec*.6*sh;
-      run+=hot*heat*(.60+.5*noise(vec2(atan(p.z,p.x)*6.,p.y*5.+time*.5)))+vec3(1.,.55,.2)*max(wax.r,.3)*pool*.7;
-      col=mix(rock,run,smoothstep(.25,.6,w));
-      col=mix(col,bg,smoothstep(-2.5,-4.6,p.y)*.8);
-    }else col=wax*(1.6*d+.5)+hot*.35+env(r)*(.06+.6*fr)+spec*.7;
-    // The crater lights the seal from below
-    if(volcano>.5&&h.y<1.5)col+=hot*exp(-(p.y+1.25)*2.3)*(.35+.5*max(-n.y,0.));
+    vec3 r=reflect(rd,n);float fr=pow(1.-abs(dot(n,rd)),4.),spec=pow(max(dot(r,L),0.),60.);
+    vec3 sky=vec3(.16,.26,.62),paint;float tick;
+    if(h.y<4.5){
+      paint=h.y<1.5?(q.y>.74?wax:vec3(.80,.82,.86)):h.y<3.5?wax:vec3(.05,.055,.08);
+      if(h.y>1.5&&h.y<2.5)paint*=.92;
+      if(h.y>2.5&&h.y<3.5){vec3 w=onSeal(q);tick=smoothstep(.02,-.01,mark(w.xy))*step(.1,w.z);w*=7.;n=normalize(n+.05*(vec3(noise(w.xy),noise(w.yx+9.),.5)-.5));paint=mix(wax*.9,vec3(.9,.88,.84),tick);}
+      col=paint*(1.55*d*sh+sky*(.45+.35*n.y)*ao+.10*ao)+env(r)*(.045+.55*fr)*ao*mix(.5,1.,sh)+spec*.7*sh;
+      // Light from the engine
+      col+=paint*hot*1.3*smoothstep(-.2,-1.25,q.y)*(.35+.65*max(-n.y,0.));
+    }else if(h.y<5.5){
+      float core=pow(abs(dot(n,rd)),1.4)*smoothstep(-2.3,-1.25,q.y);
+      col=mix(hot*1.5,vec3(1.9,1.55,.85)+wax*.3,core);
+    }else if(h.y<6.5){
+      vec3 e=env(r);e=mix(e,vec3(dot(e,vec3(.4,.4,.2))),.85)+.12;
+      col=e*mix(vec3(1.,.50,.10),vec3(1.,.85,.6),fr)*ao+vec3(.95,.48,.07)*d*sh*.75+vec3(.20,.09,.01)*ao;
+    }else{
+      float near0=exp(-length((p-fire)*vec3(.8,1.,.8))*1.15);
+      col=vec3(.46,.52,.72)*(.95*d*mix(.35,1.,sh)+sky*(.75+.5*n.y)*ao+.04);
+      col+=hot*near0*(1.1+.9*max(dot(n,normalize(fire-p)),0.))*1.5;
+      col=mix(col,bg,max(smoothstep(-2.45,-3.15,p.y),smoothstep(1.5,3.,abs(p.x))*.75));
+    }
   }
   col+=(hash(gl_FragCoord.xy)-.5)*.004;
   gl_FragColor=vec4(pow(max(col/(1.+col*.25),0.),vec3(.4545)),1.);

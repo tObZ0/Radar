@@ -11,12 +11,12 @@ export const LOOKS = {
 export type Look = keyof typeof LOOKS;
 
 /**
- * A wax seal behind a section, in the middle of that section's [data-seal] box, with or
- * without the volcano under it. It turns towards the pointer, and spins once when its look changes.
+ * The sealed rocket behind a section, in the middle of that section's [data-seal] box: lifting off
+ * with smoke below it, or already in space. It turns towards the pointer, and spins once when its look changes.
  * Visitors who prefer less motion get a still picture, slow devices a lower resolution
  * and then the same. Without WebGL the section keeps its gradient.
  */
-export function SealScene({ look: wanted = 'both', volcano = false }: { look?: Look; volcano?: boolean }) {
+export function SealScene({ look: wanted = 'both', launch = false }: { look?: Look; launch?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const change = useRef({ look: wanted, wake: () => {} });
 
@@ -63,7 +63,7 @@ export function SealScene({ look: wanted = 'both', volcano = false }: { look?: L
     let last = 0;
     let slow = 0;
     let shown = change.current.look;
-    // A turn in progress, from 0 to 1. The look changes a quarter of the way, when the seal is edge-on.
+    // A turn in progress, from 0 to 1. The look changes a quarter of the way, when the seal is out of sight.
     let spin = 1;
     const target = [0, 0];
     const look = [0, 0];
@@ -82,22 +82,23 @@ export function SealScene({ look: wanted = 'both', volcano = false }: { look?: L
       const ease = spin * spin * (3 - 2 * spin);
       set('size', pw, ph);
       set('time', clock);
-      set('volcano', volcano ? 1 : 0);
+      set('ground', launch ? 1 : 0);
+      set('lift', 0.55 * Math.sin(Math.PI * ease));
       set('emblem', LOOKS[shown].emblem);
       set('wax', ...LOOKS[shown].wax);
-      // Screen heights to units: the seal and the drops around it fill the box.
+      // Screen heights to units: the rocket and the coins around it fill the box.
       set('view', h / Math.min(r.width / 3.7, r.height / 2.9));
-      set('turn', 0.42 + 0.16 * Math.sin(clock * 0.5) - look[0]! * 0.35 + ease * Math.PI * 2, 0.06 - look[1]! * 0.2);
+      set('turn', (launch ? 0.16 : -0.1) + 0.14 * Math.sin(clock * 0.5) - look[0]! * 0.35 + ease * Math.PI * 2, -0.04 - look[1]! * 0.15);
       set('at', (r.left - own.left + r.width / 2) / w, (r.top - own.top + r.height / 2) / h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const loop = (now: number) => {
       const gap = last ? now - last : 16;
       last = now;
-      slow = gap > 45 ? slow + 1 : 0;
+      slow = gap > 250 ? slow + 5 : gap > 45 ? slow + 1 : 0;
       if (slow > 8) {
         slow = 0;
-        if (density > 0.6) density = Math.max(0.6, density * 0.7);
+        if (density > 0.5) density = gap > 250 ? 0.5 : Math.max(0.5, density * 0.7);
         else {
           still = true;
           spin = 1;
@@ -148,7 +149,7 @@ export function SealScene({ look: wanted = 'both', volcano = false }: { look?: L
       resize.disconnect();
       removeEventListener('pointermove', move);
     };
-  }, [volcano]);
+  }, [launch]);
 
   return <canvas ref={ref} className="scene" aria-hidden="true" />;
 }

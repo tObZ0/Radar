@@ -109,7 +109,7 @@
 @media (max-width: 860px) {
   .split, .questions, .receipt-split, .hero-grid, .closing .hero-grid, .facts-row { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .hero { margin-top: -8rem; min-height: 0; } .hero-grid { padding-top: 9.5rem; }
-  .hero [data-seal] { height: 18rem; margin: 0 0 9rem; order: 3; } .hero-foot { justify-content: center; } .hero-foot > :first-child { display: none; }
+  .hero [data-seal] { height: 18rem; margin: 2.5rem 0 9rem; order: 3; } .hero-foot { justify-content: center; } .hero-foot > :first-child { display: none; }
   .fresh article { grid-template-columns: 1fr; gap: 0.5rem; min-height: 31rem; } .fresh article > :last-child { padding: 1rem 0.5rem 0.5rem; }
   .closing [data-seal] { height: 19rem; }
   .blocks { grid-template-columns: 1fr; } .blocks article { min-height: 30rem; } .blocks svg { max-width: 22rem; margin: auto; }
