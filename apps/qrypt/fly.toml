@@ -1,0 +1,23 @@
+# The app name becomes the address: https://<app>.fly.dev
+# Deploy from the repository root:
+#   flyctl deploy . --config apps/qrypt/fly.toml --dockerfile apps/qrypt/Dockerfile --remote-only --ha=false
+app = "qrypt-lab"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Sleeps when nobody is visiting, wakes on the next request.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    path = "/"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

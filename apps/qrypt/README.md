@@ -63,6 +63,12 @@ The script refuses any chain other than 1952. After deploying, it checks the con
 
 On Vercel, create a project from this repository with **Root Directory** set to `apps/qrypt`. The Next.js defaults work. Add variables from `.env.example` only if you need them.
 
+On Fly.io, from the repository root (app name and size are in `apps/qrypt/fly.toml`):
+
+```bash
+flyctl deploy . --config apps/qrypt/fly.toml --dockerfile apps/qrypt/Dockerfile --remote-only --ha=false
+```
+
 On any Node.js host:
 
 ```bash
