@@ -1,8 +1,12 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   transpilePackages: ['@sealpad/core'],
   poweredByHeader: false,
+  // A small self-contained server for the Docker image.
+  output: process.env.SEALPAD_STANDALONE ? 'standalone' : undefined,
+  outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   async headers() {
     const dev = process.env.NODE_ENV !== 'production';
     return [

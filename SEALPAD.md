@@ -56,6 +56,13 @@ logo, colours and words are Sealpad's own. The receipt lets visitors try to fake
 
 The font is Instrument Sans (OFL), served by the site.
 
+## Hosting
+
+`.github/workflows/deploy-sealpad-fly.yml` puts the site on Fly.io (app name in `apps/sealpad/fly.toml`) when this
+branch or `main` changes, using the repository secret `FLY_API_TOKEN`. Published records are files on the
+`sealpad_data` volume, so keep it to one machine, or set `SEALPAD_DATABASE_URL`. The repository variable
+`SEALPAD_FEE_WALLET` sets the fee wallet on the next deploy.
+
 ## Going to mainnet
 
 Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
@@ -71,7 +78,7 @@ Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
 3. Set `NEXT_PUBLIC_SEALPAD_FEE_WALLET` and review `apps/sealpad/src/lib/meteora-defaults.ts`. They are fixed per coin at launch.
 4. Set `SEALPAD_DATABASE_URL`, `SEALPAD_URL` and a private `SEALPAD_RPC_MAINNET`. Public mainnet RPC refuses
    holder lists, which leaves the Top holders flag at Not checked.
-5. Put rate limits on `/api` at the host. The app has none of its own.
+5. Off Fly.io, put rate limits on `/api` at the host: the built-in ones (`src/middleware.ts`) need Fly's visitor address.
 
 ## Status
 

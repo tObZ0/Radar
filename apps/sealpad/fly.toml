@@ -1,0 +1,28 @@
+# Deployed by .github/workflows/deploy-sealpad-fly.yml
+app = "sealpad"
+primary_region = "lhr"
+
+[env]
+  SEALPAD_URL = "https://sealpad.fly.dev"
+
+# Published records live here. One machine only: a volume is not shared.
+[[mounts]]
+  source = "sealpad_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3100
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    path = "/docs"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

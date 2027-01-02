@@ -1,3 +1,4 @@
+import { Limiter, visitor } from '@/server/limit';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -149,5 +150,16 @@ describe.runIf(process.env.SEALPAD_TEST_DATABASE_URL)('Postgres store', () => {
     } finally {
       delete process.env.SEALPAD_DATABASE_URL;
     }
+  });
+});
+
+describe('rate limits', () => {
+  it('stops a visitor at the limit, and only that visitor, until the window ends', () => {
+    const l = new Limiter(2, 1000);
+    expect([l.take('a', 0), l.take('a', 1), l.take('a', 2), l.take('b', 2), l.take('a', 1000)]).toEqual([0, 0, 1, 0, 0]);
+  });
+  it('counts an IPv6 network as one visitor', () => {
+    expect(visitor('2001:db8:1:2:3:4:5:6')).toBe(visitor('2001:db8:1:2:9::1'));
+    expect(visitor('1.2.3.4')).toBe('1.2.3.4');
   });
 });

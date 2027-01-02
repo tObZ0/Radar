@@ -1,5 +1,6 @@
 import 'server-only';
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Network } from '@sealpad/core';
 import { Pool } from 'pg';
@@ -14,7 +15,7 @@ export interface Store {
   putMetadata(id: string, json: string): Promise<void>;
 }
 
-/** One file per record. For local use: most hosts discard the disk. */
+/** One file per record. Needs a disk that is kept, such as a Fly volume, and only one server. */
 class FileStore implements Store {
   constructor(private readonly root: string) {}
   private async read(...p: string[]) {
@@ -27,7 +28,10 @@ class FileStore implements Store {
   }
   private async write(dir: string, file: string, text: string) {
     await mkdir(path.join(this.root, dir), { recursive: true });
-    await writeFile(path.join(this.root, dir, file), text);
+    // Written aside first, so a restart cannot leave half a record
+    const draft = path.join(this.root, dir, `${file}.${randomUUID()}.tmp`);
+    await writeFile(draft, text);
+    await rename(draft, path.join(this.root, dir, file));
   }
   getRecord = (network: Network, mint: string) => this.read(network, `${mint}.json`);
   putRecord = (network: Network, mint: string, bundle: string) =>
