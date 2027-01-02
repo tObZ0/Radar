@@ -1,6 +1,6 @@
 import 'server-only';
 import {
-  curveMarket, decodeBundle, dexScreener, httpRpc, readCoin, readHolders, riskFlags, runChecks,
+  algorithms, curveMarket, decodeBundle, dexScreener, httpRpc, readCoin, readHolders, riskFlags, runChecks,
   type Bundle, type ChainCoin, type ChainInput, type Market, type Network, type RiskFlag, type Rpc, type SealStatus,
 } from '@sealpad/core';
 import { store } from './store';
@@ -35,8 +35,8 @@ export interface CoinSummary {
   ticker?: string;
   venue?: string;
   seal: SealStatus | 'none';
-  /** How many of the five checks pass. */
-  passed: number;
+  /** Signature schemes of the published record. */
+  signedWith?: string;
   market?: Market;
   marketProblem?: string;
   flags: RiskFlag[];
@@ -63,7 +63,7 @@ function summarize(
     ticker: coin?.ticker ?? report?.record?.ticker,
     venue: coin?.venue ?? report?.record?.venue,
     seal: report?.seal ?? 'none',
-    passed: report?.checks.filter((c) => c.status === 'pass').length ?? 0,
+    signedWith: bundle && algorithms(bundle.publicKey),
     market,
     marketProblem: market ? undefined : (marketProblem ?? 'No market data for this coin yet.'),
     flags: riskFlags(coin, market, holders),

@@ -44,16 +44,17 @@ These are defaults that can be changed, not final product decisions.
 
 ## Design
 
-The home page is one dive from the sky to the seabed. At each depth visitors can try to fake an example coin, and the
-real checks from `@sealpad/core` catch it. The other pages each have a depth: darker water and narrower titles further down.
+The layout follows the kind of page Oathpad has: a 3D hero, colour blocks, a card pile, tanks and a receipt. The artwork,
+logo, colours and words are Sealpad's own. The receipt lets visitors try to fake an example coin; the real checks from
+`@sealpad/core` catch it.
 
-* `apps/sealpad/src/styles/tokens.css`: colours and fonts. `layout.css`: shared structure. `dive.css`: the home page.
-* `src/components/dive/ocean-shader.ts`: sea and seal, one shader with its own copy of the palette. `ocean.tsx` places them
-  from the page's own elements, so moving text moves the seal too.
+* `apps/sealpad/src/styles/tokens.css`: colours and font. `layout.css`: shared structure. `home.css`: the home page.
+* `src/components/home/seal-shader.ts`: sea and seal, one shader with its own copy of the palette. `seal-scene.tsx` puts
+  the seal in the middle of its section's `[data-seal]` box.
 * `public/example.json`: the signed example coin, made with the test key in the core package's vectors. It is not a real coin.
 * `src/components/logo.tsx` and `src/app/icon.svg`: the logo.
 
-Artwork and logo are original. Fonts are Anybody and Instrument Sans (OFL), served by the site.
+The font is Instrument Sans (OFL), served by the site.
 
 ## Going to mainnet
 

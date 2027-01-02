@@ -15,7 +15,7 @@ export function SiteNav() {
   // Coin pages sit under the Screener.
   const here = path.startsWith('/coin/') ? '/screener' : path;
   return (
-    <nav className="site-nav" aria-label="Main">
+    <nav className="site-nav pill" aria-label="Main">
       {PAGES.map(([href, label]) => (
         <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>
           {label}

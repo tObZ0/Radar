@@ -3,8 +3,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { SiteNav } from '@/components/site-nav';
-import { DEFAULT_NETWORK } from '@/lib/site';
-import '@fontsource-variable/anybody/wdth.css';
 import '@fontsource-variable/instrument-sans';
 import '@/styles/tokens.css';
 import '@/styles/layout.css';
@@ -21,9 +19,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip" href="#main">Skip to content</a>
         <header className="site-header">
           <div>
-            <Link href="/" className="logo"><Logo /></Link>
+            <Link href="/" className="logo pill"><Logo /></Link>
             <SiteNav />
-            <span className="network-note">Launches on {DEFAULT_NETWORK}</span>
+            <Link href="/verify" className="button">Check a coin</Link>
           </div>
         </header>
         <main id="main" className="wrap">{children}</main>

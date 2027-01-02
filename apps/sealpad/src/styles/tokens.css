@@ -1,30 +1,28 @@
 /*
  * The theme. Every colour, size and font in the site comes from this file;
- * the one exception is the 3D scene in components/dive/ocean-shader.ts, which
+ * the one exception is the 3D scene in components/home/seal-shader.ts, which
  * has its own copy of the palette.
  */
 :root {
   color-scheme: light;
-  --font-display: 'Anybody Variable', system-ui, sans-serif;
+  --font-display: 'Instrument Sans Variable', system-ui, sans-serif;
   --font-body: 'Instrument Sans Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* From the sky down. */
-  --sky: #ffc98f;
+  --ink: #09142e;
   --coral: #ff5630;
-  --shallow: #4cc9b4;
-  --deep: #0d3f93;
-  --abyss: #08112e;
-  --foam: #eef8f2;
-  --glow: #7df5c0;
+  --blue: #1f4fd8;
+  --mint: #7cead0;
+  --butter: #ffd866;
+  --snow: #fff;
 
-  --color-bg: var(--foam);
-  --color-surface: #dcebe5;
-  --color-text: var(--abyss);
-  --color-muted: #44566b;
-  --color-border: #b3c8c2;
-  --color-action: var(--coral);
-  --color-action-text: var(--abyss);
+  --color-bg: #f2f4f1;
+  --color-surface: #e3e8e6;
+  --color-text: var(--ink);
+  --color-muted: #50606b;
+  --color-border: #c3d0d6;
+  --color-action: var(--ink);
+  --color-action-text: var(--snow);
   /* Status is always shown in words too; these only support the words. */
   --color-good: #0d6b43;
   --color-good-bg: #c9f0da;
@@ -35,5 +33,6 @@
   --color-none-bg: #dde5e8;
   --space: 1rem;
   --radius: 14px;
+  --radius-big: 26px;
   --page-width: 80rem;
 }
