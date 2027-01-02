@@ -2,19 +2,28 @@
 import { useEffect, useRef } from 'react';
 import { FRAGMENT, VERTEX } from './seal-shader';
 
-/** What the camera sees, in screen heights below the surface. */
-const PLACES = {
-  sea: { scroll: 1.25, seabed: 9, angle: 0.9, width: 3.9 },
-  seabed: { scroll: 3.1, seabed: 3.93, angle: Math.PI - 0.2, width: 5 },
-};
+/** What is pressed into the wax, and its colour in linear light. */
+export const LOOKS = {
+  both: { emblem: 0, wax: [0.72, 0.035, 0.018] },
+  lattice: { emblem: 1, wax: [0.03, 0.13, 0.78] },
+  tree: { emblem: 2, wax: [0.015, 0.4, 0.24] },
+} as const;
+export type Look = keyof typeof LOOKS;
 
 /**
- * A swimming seal behind a section, in the middle of that section's [data-seal] box.
- * It looks towards the pointer. Visitors who prefer less motion get a still picture,
- * slow devices a lower resolution and then the same. Without WebGL the section keeps its gradient.
+ * A wax seal behind a section, in the middle of that section's [data-seal] box, with or
+ * without the stack of coins under it. It turns towards the pointer, and spins once when its look changes.
+ * Visitors who prefer less motion get a still picture, slow devices a lower resolution
+ * and then the same. Without WebGL the section keeps its gradient.
  */
-export function SealScene({ place }: { place: keyof typeof PLACES }) {
+export function SealScene({ look: wanted = 'both', stack = false }: { look?: Look; stack?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const change = useRef({ look: wanted, wake: () => {} });
+
+  useEffect(() => {
+    change.current.look = wanted;
+    change.current.wake();
+  }, [wanted]);
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -41,12 +50,11 @@ export function SealScene({ place }: { place: keyof typeof PLACES }) {
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
     const set = (name: string, ...v: number[]) => {
       const at = gl.getUniformLocation(program, name);
-      if (v.length === 2) gl.uniform2f(at, v[0]!, v[1]!);
+      if (v.length === 3) gl.uniform3f(at, v[0]!, v[1]!, v[2]!);
+      else if (v.length === 2) gl.uniform2f(at, v[0]!, v[1]!);
       else gl.uniform1f(at, v[0]!);
     };
 
-    const { scroll, seabed, angle, width } = PLACES[place];
-    const side = Math.sign(Math.cos(angle));
     let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let density = Math.min(devicePixelRatio, 1.5);
     let visible = false;
@@ -54,8 +62,9 @@ export function SealScene({ place }: { place: keyof typeof PLACES }) {
     let clock = 5.3;
     let last = 0;
     let slow = 0;
-    // 0 just outside the picture, 1 in place: it swims in when first seen.
-    let arrived = still ? 1 : 0;
+    let shown = change.current.look;
+    // A turn in progress, from 0 to 1. The look changes a quarter of the way, when the seal is edge-on.
+    let spin = 1;
     const target = [0, 0];
     const look = [0, 0];
 
@@ -70,25 +79,16 @@ export function SealScene({ place }: { place: keyof typeof PLACES }) {
       gl.viewport(0, 0, pw, ph);
       const own = canvas.getBoundingClientRect();
       const r = box.getBoundingClientRect();
-      // The picture's width in the seal's own units; its middle is a little ahead of its belly.
-      const scale = Math.min(0.17, r.width / width / h);
-      const a = angle + look[1]! * 0.22 * side;
-      const away = (1 - arrived) ** 3 * (w / h);
+      const ease = spin * spin * (3 - 2 * spin);
       set('size', pw, ph);
       set('time', clock);
-      set('scroll', scroll);
-      set('waterline', 0);
-      set('seabed', seabed);
-      set('fake', 0);
-      set('scale', scale);
-      set('angle', a);
-      // Belly down whichever way it faces.
-      set('roll', side > 0 ? 0.2 - look[0]! * 0.25 : Math.PI - 0.2 - look[0]! * 0.25);
-      set(
-        'at',
-        (r.left - own.left + r.width / 2) / h - 0.35 * scale * Math.cos(a) - away * Math.cos(angle),
-        (r.top - own.top + r.height / 2) / h - 0.35 * scale * Math.sin(a) - away * Math.sin(angle) + Math.sin(clock * 1.1) * 0.01,
-      );
+      set('stack', stack ? 1 : 0);
+      set('emblem', LOOKS[shown].emblem);
+      set('wax', ...LOOKS[shown].wax);
+      // Screen heights to units: the seal and its beads fill the box.
+      set('view', h / Math.min(r.width / 3.7, r.height / 2.9));
+      set('turn', 0.42 + 0.16 * Math.sin(clock * 0.5) - look[0]! * 0.35 + ease * Math.PI * 2, 0.06 - look[1]! * 0.2);
+      set('at', (r.left - own.left + r.width / 2) / w, (r.top - own.top + r.height / 2) / h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const loop = (now: number) => {
@@ -100,18 +100,24 @@ export function SealScene({ place }: { place: keyof typeof PLACES }) {
         if (density > 0.6) density = Math.max(0.6, density * 0.7);
         else {
           still = true;
-          arrived = 1;
+          spin = 1;
+          shown = change.current.look;
         }
       }
       const dt = Math.min(gap, 60) / 1000;
       clock += dt;
-      arrived = Math.min(1, arrived + dt / 1.8);
+      if (shown !== change.current.look && spin === 1) spin = 0;
+      spin = Math.min(1, spin + dt / 0.9);
+      if (spin >= 0.25) shown = change.current.look;
       for (const i of [0, 1]) look[i]! += (target[i]! - look[i]!) * 0.05;
       draw();
       frame = visible && !still ? requestAnimationFrame(loop) : 0;
     };
     const play = () => {
-      if (still) draw();
+      if (still) {
+        shown = change.current.look;
+        draw();
+      }
       else if (visible && !frame) {
         last = 0;
         frame = requestAnimationFrame(loop);
@@ -129,6 +135,7 @@ export function SealScene({ place }: { place: keyof typeof PLACES }) {
         frame = 0;
       }
     });
+    change.current.wake = play;
     const resize = new ResizeObserver(play);
     watch.observe(canvas);
     resize.observe(canvas);
@@ -136,11 +143,12 @@ export function SealScene({ place }: { place: keyof typeof PLACES }) {
     addEventListener('pointermove', move, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      change.current.wake = () => {};
       watch.disconnect();
       resize.disconnect();
       removeEventListener('pointermove', move);
     };
-  }, [place]);
+  }, [stack]);
 
   return <canvas ref={ref} className="scene" aria-hidden="true" />;
 }

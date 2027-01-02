@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { CoinLookup } from '@/components/home/coin-lookup';
-import { LatestCoins, Pile, SealCount, Tanks } from '@/components/home/live-sections';
+import { FreshSeals, LatestCoins, Pile, SealCount, Tanks } from '@/components/home/live-sections';
 import { Receipt } from '@/components/home/receipt';
 import { HashTree, Lattice, PenStroke } from '@/components/home/scheme-art';
+import { HeroSeal } from '@/components/home/hero-seal';
 import { SealScene } from '@/components/home/seal-scene';
 import { FEE_SPLIT, METEORA_DEFAULTS } from '@/lib/meteora-defaults';
 import '@/styles/home.css';
@@ -25,7 +26,6 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero">
-        <SealScene place="sea" />
         <div className="wrap hero-grid">
           <div>
             <h1>Coins, signed <br />and sealed</h1>
@@ -42,7 +42,7 @@ export default function Home() {
             <CoinLookup />
           </div>
         </div>
-        <div className="wrap hero-foot"><SealCount /></div>
+        <HeroSeal><SealCount /></HeroSeal>
       </section>
 
       <section className="band">
@@ -88,6 +88,8 @@ export default function Home() {
 
       <section className="band receipt-band"><Receipt /></section>
 
+      <FreshSeals />
+
       <section className="band launch-band">
         <div className="wrap">
           <div className="split">
@@ -121,10 +123,10 @@ export default function Home() {
       </section>
 
       <section className="closing">
-        <SealScene place="seabed" />
+        <SealScene />
         <div className="wrap hero-grid">
           <div>
-            <h2>Get to the bottom of any coin.</h2>
+            <h2>Look at the seal before you buy.</h2>
             <div className="row">
               <Link className="button plain" href="/verify">Check a coin</Link>
               <Link className="button glass" href="/screener">Browse coins</Link>

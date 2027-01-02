@@ -49,7 +49,7 @@ logo, colours and words are Sealpad's own. The receipt lets visitors try to fake
 `@sealpad/core` catch it.
 
 * `apps/sealpad/src/styles/tokens.css`: colours and font. `layout.css`: shared structure. `home.css`: the home page.
-* `src/components/home/seal-shader.ts`: sea and seal, one shader with its own copy of the palette. `seal-scene.tsx` puts
+* `src/components/home/seal-shader.ts`: the 3D wax seal, its coins and beads, one shader with its own colours. `seal-scene.tsx` puts
   the seal in the middle of its section's `[data-seal]` box.
 * `public/example.json`: the signed example coin, made with the test key in the core package's vectors. It is not a real coin.
 * `src/components/logo.tsx` and `src/app/icon.svg`: the logo.

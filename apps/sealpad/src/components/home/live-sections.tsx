@@ -104,3 +104,32 @@ export function SealCount() {
     </p>
   );
 }
+
+/** The newest coins with a valid seal, as cards that stack while scrolling. Not shown while there are none. */
+export function FreshSeals() {
+  const valid = useCoins()?.filter((c) => c.seal === 'valid').slice(0, 3);
+  if (!valid?.length) return null;
+  return (
+    <section className="band fresh">
+      <div className="wrap">
+        <div className="split">
+          <h2>Newly sealed.</h2>
+          <p>The latest coins that pass all five checks. That says who signed them, not whether they are a good buy.</p>
+        </div>
+        {valid.map((c, i) => (
+          <article key={c.mint} data-look={i}>
+            <div className="medal" aria-hidden="true">{(c.ticker ?? '?')[0]}</div>
+            <div>
+              <h3>{c.name ?? shortAddress(c.mint)}</h3>
+              <p>Signed with {c.signedWith}, on {c.venue ?? 'a venue that could not be read'}.</p>
+              <p className="row">
+                <Status value={sealLabel(c.seal)} />
+                <Link className="button primary" href={coinPath(c.mint, DEFAULT_NETWORK)}>Open {c.ticker ?? 'the coin'}</Link>
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
