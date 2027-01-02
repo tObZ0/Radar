@@ -43,7 +43,7 @@ export function CoinView({ mint, network }: { mint: string; network: Network }) 
         <h1>{name ?? 'Coin'} {ticker && <span className="muted">{ticker}</span>}</h1>
         <p className="mono">{mint}</p>
         <p data-testid="seal">
-          {report ? <Status value={sealLabel(hasRecord ? report.seal : 'none', report.walletTie)} /> : 'Checking the seal…'}
+          {report ? <Status value={sealLabel(hasRecord ? report.seal : 'none')} /> : 'Checking the seal…'}
           <span className="muted"> · Solana {network}{summary?.venue && ` · ${summary.venue}`}</span>
         </p>
       </section>

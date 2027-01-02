@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curveMarket, findPda, fromBase58, parseMint, PROGRAMS, readCoin, riskFlags, toBase64, utf8, type Rpc } from '../src';
-import { addressEnding, coinFor, creator } from './helpers';
+import { coinFor, creator, mint } from './helpers';
 
-const mint = addressEnding('abcdef');
 const owner = creator;
 const u32 = (n: number) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24];
 const u64 = (n: bigint) => [...new Uint8Array(new BigUint64Array([n]).buffer)];

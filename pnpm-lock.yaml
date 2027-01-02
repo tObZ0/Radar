@@ -30,6 +30,12 @@ importers:
 
   apps/sealpad:
     dependencies:
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: 6.0.3
+        version: 6.0.3
+      '@fontsource-variable/instrument-sans':
+        specifier: 6.0.1
+        version: 6.0.1
       '@meteora-ag/dynamic-bonding-curve-sdk':
         specifier: 1.5.13
         version: 1.5.13(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.2)(utf-8-validate@6.0.3)
@@ -220,7 +226,7 @@ importers:
         version: 4.20.5
       viem:
         specifier: 2.37.0
-        version: 2.37.0(bufferutil@4.0.7)(typescript@5.9.2)(utf-8-validate@6.0.3)(zod@3.25.76)
+        version: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@6.0.3)(zod@3.25.76)
       zod:
         specifier: 3.25.76
         version: 3.25.76
@@ -261,7 +267,7 @@ importers:
         version: link:../chains
       viem:
         specifier: 2.37.0
-        version: 2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@6.0.3)(zod@3.25.76)
+        version: 2.37.0(bufferutil@4.0.7)(typescript@5.9.2)(utf-8-validate@6.0.3)(zod@3.25.76)
       zod:
         specifier: 3.25.76
         version: 3.25.76
@@ -701,6 +707,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource-variable/bricolage-grotesque@6.0.3':
+    resolution: {integrity: sha512-vaPBb1TRsju5c9G6yrDN/ALR3qn3TTZYCl7SqBS0Z8kxi4Fok8N8UQWs6kPwExitAiYR+T6Mjz7RzxmQ2nUntg==}
+
+  '@fontsource-variable/instrument-sans@6.0.1':
+    resolution: {integrity: sha512-ocgEPLQhB7DOhRef2dcpiYK53HbBRkQHb7FAEpQFsJYyzqiFUzeKQoynfO0wMUUlgY9iRV3blS8AzhKXQWXacA==}
 
   '@gemini-wallet/core@0.2.0':
     resolution: {integrity: sha512-vv9aozWnKrrPWQ3vIFcWk7yta4hQW1Ie0fsNNPeXnjAxkbXr2hqMagEptLuMxpEP2W3mnRu05VDNKzcvAuuZDw==}
@@ -4441,6 +4453,10 @@ snapshots:
       react-dom: 19.1.1(react@19.1.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource-variable/bricolage-grotesque@6.0.3': {}
+
+  '@fontsource-variable/instrument-sans@6.0.1': {}
 
   '@gemini-wallet/core@0.2.0(viem@2.37.0(bufferutil@4.1.0)(typescript@5.9.2)(utf-8-validate@5.0.7)(zod@3.25.76))':
     dependencies:

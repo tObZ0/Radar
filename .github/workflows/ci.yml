@@ -39,7 +39,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: cargo test --release --locked
-        working-directory: packages/sealpad-grind
       - run: pnpm --filter @sealpad/web exec playwright install --with-deps chromium
       - run: pnpm --filter @sealpad/web test:e2e

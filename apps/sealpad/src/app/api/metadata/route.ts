@@ -34,7 +34,6 @@ export async function POST(req: Request) {
     sealpad: {
       format: 'sealpad-metadata-v1',
       recordSha256: toHex(createHash('sha256').update(bundle.record).digest()),
-      fingerprint: report.fingerprint,
     },
   });
   const id = createHash('sha256').update(json).digest('hex');

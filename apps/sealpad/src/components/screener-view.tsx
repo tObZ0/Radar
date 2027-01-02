@@ -81,7 +81,7 @@ export function ScreenerView({ network }: { network: Network }) {
                       <div className="small mono" title={c.mint}>{shortAddress(c.mint)}</div>
                       {extra && <div className="small"><Status value={['High risk', 'bad']} />: {extra}</div>}
                     </td>
-                    <td><Status value={sealLabel(c.seal, c.walletTie)} /></td>
+                    <td><Status value={sealLabel(c.seal)} /></td>
                     <td className="num">{usd(c.market?.priceUsd) ?? sol(c.market?.priceSol) ?? '–'}</td>
                     <td className="num">{usd(c.market?.marketCapUsd) ?? sol(c.market?.marketCapSol) ?? '–'}</td>
                     <td className="num">{usd(c.market?.volume24hUsd) ?? '–'}</td>

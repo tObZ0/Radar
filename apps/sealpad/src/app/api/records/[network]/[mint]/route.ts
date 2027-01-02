@@ -26,7 +26,7 @@ export async function GET(_: Request, { params }: Context) {
 
 /**
  * Publish. No account is needed: a record is accepted only if it checks out
- * against a coin that already exists, so a stranger can at most publish the true one.
+ * in full against a coin that already exists, and only its creator wallet can make one.
  */
 export async function PUT(req: Request, { params }: Context) {
   const { network, mint } = await params;
@@ -42,21 +42,20 @@ export async function PUT(req: Request, { params }: Context) {
   const failed = report.checks.find((c) => c.status === 'failed');
   if (failed) return problem(422, `${failed.title}: ${failed.summary}`);
   if (chain.kind !== 'found') return problem(503, 'Solana could not be read, so the record was not published. Try again.');
+  // Above all the creator: if the venue no longer shows it, anyone could claim the coin.
+  const open = report.checks.find((c) => c.status !== 'pass');
+  if (open) return problem(422, `${open.title}: ${open.details[0] ?? open.summary}`);
 
   const saved = await store().getRecord(network, mint);
-  if (saved) {
-    // First one wins, except that proof from the creator wallet beats none.
-    const old = decodeBundle(saved);
-    const upgrade = !old.walletSignature && report.walletTie === 'tied';
-    if (!upgrade)
-      return equalBytes(old.signature, bundle.signature)
-        ? Response.json({ published: true })
-        : problem(409, 'A different record is already published for this address.');
-  }
+  // First one wins: a published seal is not replaced.
+  if (saved)
+    return equalBytes(decodeBundle(saved).signature, bundle.signature)
+      ? Response.json({ published: true })
+      : problem(409, 'A different record is already published for this address.');
   await store().putRecord(
     network,
     mint,
     encodeBundle({ ...bundle, mint, network, pool: chain.coin.venue === 'meteora' ? chain.coin.curve?.address : undefined }),
   );
-  return Response.json({ published: true }, { status: saved ? 200 : 201 });
+  return Response.json({ published: true }, { status: 201 });
 }

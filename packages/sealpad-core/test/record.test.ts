@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  decodeBundle, decodeRecord, encodeBundle, encodeRecord, fingerprint, fromHex, keyFromSeed, recordErrors,
-  toBase58, utf8, verify, type LaunchRecord,
+  decodeBundle, decodeRecord, encodeBundle, encodeRecord, fromHex, keyFromSeed, mintKeyFrom, newMintKey, recordErrors,
+  utf8, verify, verifyWalletStatement, walletStatement, type LaunchRecord,
 } from '../src';
 import { record, sealed } from './helpers';
-import spec from './vectors/sealpad-v2.json';
+import spec from './vectors/sealpad-v3.json';
 
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
@@ -14,9 +14,9 @@ describe('launch record', () => {
     const odd = { ...record, name: 'Señor "Ñ" \\ 🐸' };
     expect(decodeRecord(encodeRecord(odd))).toEqual(odd);
   });
-  it('does not mention a mint', () => {
+  it('has exactly the published fields', () => {
     expect(Object.keys(JSON.parse(text(encodeRecord(record))))).toEqual(
-      ['v', 'name', 'ticker', 'supply', 'creator', 'publicKey', 'venue'],
+      ['v', 'name', 'ticker', 'supply', 'creator', 'mint', 'publicKey', 'venue'],
     );
   });
   it('rejects bytes that mean the same but are not canonical', () => {
@@ -29,17 +29,16 @@ describe('launch record', () => {
       t.replace('"name":', '"name": '),
       t.replace('Test', '\\u0054est'),
       t.replace('{"v"', '{"name":"Other","v"'),
-      JSON.stringify({ ...j, mint: 'x' }),
+      JSON.stringify({ ...j, extra: 'x' }),
       JSON.stringify({ name: j.name, ...j }),
     ])
       expect(() => decodeRecord(utf8(bad)), bad.slice(0, 40)).toThrow();
     for (const bad of ['null', '[]', '1', '{}', '']) expect(() => decodeRecord(utf8(bad))).toThrow();
     expect(() => decodeRecord(Uint8Array.of(0xff))).toThrow(/UTF-8/);
   });
-  it('rejects a version 1 record, which has one signature only', () => {
-    const j = JSON.parse(text(encodeRecord(record)));
-    expect(() => decodeRecord(utf8(JSON.stringify({ ...j, v: 'sealpad-record-v1' })))).toThrow(/sealpad-record-v2/);
-    expect(recordErrors({ ...record, publicKey: record.publicKey.slice(0, 1312) }).publicKey).toBeTruthy();
+  it('rejects records from earlier versions', () => {
+    const { mint: _, ...old } = JSON.parse(text(encodeRecord(record)));
+    expect(() => decodeRecord(utf8(JSON.stringify({ ...old, v: 'sealpad-record-v2' })))).toThrow(/sealpad-record-v3/);
   });
   it('refuses fields that could mislead or never match the chain', () => {
     const bad: [Partial<LaunchRecord>, keyof LaunchRecord][] = [
@@ -58,6 +57,8 @@ describe('launch record', () => {
       [{ supply: '5' }, 'supply'],
       [{ supply: '18446744073710', venue: 'meteora' }, 'supply'],
       [{ creator: 'abc' }, 'creator'],
+      [{ mint: 'abc' }, 'mint'],
+      [{ publicKey: new Uint8Array(1343) }, 'publicKey'],
       [{ venue: 'raydium' as never }, 'venue'],
     ];
     for (const [patch, field] of bad)
@@ -66,18 +67,22 @@ describe('launch record', () => {
   });
 });
 
-describe('fingerprint', () => {
-  it('matches the published vector in SPEC.md', () => {
-    const sig = fromHex(spec.signatureHex);
+describe('published test vector', () => {
+  it('matches SPEC.md', () => {
     const bytes = utf8(spec.record);
-    expect(text(encodeRecord(decodeRecord(bytes)))).toBe(spec.record);
-    expect(toBase58(decodeRecord(bytes).publicKey)).toBe(toBase58(keyFromSeed(fromHex(spec.seedHex)).publicKey));
-    expect(verify(sig, bytes, decodeRecord(bytes).publicKey)).toBe(true);
-    expect(fingerprint(sig)).toBe(spec.fingerprint);
+    const r = decodeRecord(bytes);
+    expect(r.publicKey).toEqual(keyFromSeed(fromHex(spec.seedHex)).publicKey);
+    expect(verify(fromHex(spec.signatureHex), bytes, r.publicKey)).toBe(true);
+    expect(walletStatement(r)).toBe(spec.walletStatement);
+    expect(verifyWalletStatement(fromHex(spec.walletSignatureHex), r)).toBe(true);
   });
-  it('is six characters Solana addresses can contain', () => {
-    for (let i = 0; i < 300; i++)
-      expect(fingerprint(Uint8Array.of(i, i >> 8))).toMatch(/^[1-9A-HJ-NP-Za-km-z]{6}$/);
+});
+
+describe('mint key', () => {
+  it('is random and restores from its secret', () => {
+    const k = newMintKey();
+    expect(newMintKey().address).not.toBe(k.address);
+    expect(mintKeyFrom(k.secret)).toEqual(k);
   });
 });
 
@@ -91,7 +96,7 @@ describe('bundle file', () => {
   it('explains what is wrong with a bad file', () => {
     expect(() => decodeBundle('hi')).toThrow(/not JSON/);
     expect(() => decodeBundle('null')).toThrow(/format/);
-    expect(() => decodeBundle(JSON.stringify({ format: 'sealpad-bundle-v2' }))).toThrow(/"record"/);
+    expect(() => decodeBundle(JSON.stringify({ format: 'sealpad-bundle-v3' }))).toThrow(/"record"/);
     expect(() => decodeBundle(' '.repeat(50_000))).toThrow(/too large/);
   });
 });

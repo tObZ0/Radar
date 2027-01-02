@@ -13,6 +13,8 @@
     "rehearse": "tsx scripts/launch.ts"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.3",
+    "@fontsource-variable/instrument-sans": "6.0.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",
     "@noble/curves": "2.5.2",
     "@pump-fun/pump-sdk": "4.3.2",

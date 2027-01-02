@@ -1,10 +1,12 @@
 import {
   ActivationType,
   BaseFeeMode,
-  buildCurveWithMarketCap,
+  buildCurve,
   CollectFeeMode,
+  DammV2DynamicFeeMode,
   deriveDbcPoolAddress,
   DynamicBondingCurveClient,
+  MigratedCollectFeeMode,
   MigrationFeeOption,
   MigrationOption,
   TokenAuthorityOption,
@@ -12,9 +14,9 @@ import {
   TokenType,
 } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import * as pumpModule from '@pump-fun/pump-sdk';
-import { type LaunchRecord, type MintKey } from '@sealpad/core';
+import { fromHex, type LaunchRecord, type MintKey } from '@sealpad/core';
 import { ComputeBudgetProgram, Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
-import { METEORA_DEFAULTS } from './meteora-defaults';
+import { FEE_WALLET, METEORA_DEFAULTS } from './meteora-defaults';
 
 // The package is CommonJS to Node and ESM to bundlers; accept either shape.
 const { PumpSdk } = (Reflect.get(pumpModule, 'default') ?? pumpModule) as typeof pumpModule;
@@ -38,7 +40,9 @@ export async function prepareLaunch(
   mintKey: MintKey,
   uri: string,
 ): Promise<PreparedLaunch> {
-  const mint = new PublicKey(mintKey.publicKey);
+  const mintSigner = Keypair.fromSeed(fromHex(mintKey.secret));
+  const mint = mintSigner.publicKey;
+  if (mint.toBase58() !== record.mint) throw new Error('This address key is not for the sealed coin.');
   const creator = new PublicKey(record.creator);
   const transaction = new Transaction();
   let config: Keypair | undefined;
@@ -60,11 +64,12 @@ export async function prepareLaunch(
     );
   } else {
     config = Keypair.generate();
+    const partner = FEE_WALLET ? new PublicKey(FEE_WALLET) : creator;
     const launch = await new DynamicBondingCurveClient(connection, 'confirmed').partner.createConfigAndPool({
       ...meteoraCurve(Number(record.supply)),
       config: config.publicKey,
-      feeClaimer: creator,
-      leftoverReceiver: creator,
+      feeClaimer: partner,
+      leftoverReceiver: partner,
       quoteMint: WSOL,
       payer: creator,
       preCreatePoolParam: {
@@ -89,17 +94,17 @@ export async function prepareLaunch(
     // Wallets may add instructions (spending guards, priority fees) before they
     // sign, so our signatures must cover the message the wallet returned.
     cosign: (signed) => {
-      if (config) signed.partialSign(config);
-      signed.addSignature(mint, Buffer.from(mintKey.sign(signed.serializeMessage())));
+      signed.partialSign(mintSigner, ...(config ? [config] : []));
       return signed;
     },
   };
 }
 
 export function meteoraCurve(supply: number) {
-  return buildCurveWithMarketCap({
-    initialMarketCap: METEORA_DEFAULTS.startMarketCapSol,
-    migrationMarketCap: METEORA_DEFAULTS.endMarketCapSol,
+  const { creatorPercent, tradingFeeBps } = METEORA_DEFAULTS;
+  return buildCurve({
+    percentageSupplyOnMigration: METEORA_DEFAULTS.poolSupplyPercent,
+    migrationQuoteThreshold: METEORA_DEFAULTS.curveFullAtSol,
     activationType: ActivationType.Timestamp,
     token: {
       tokenType: TokenType.SPLToken,
@@ -113,28 +118,34 @@ export function meteoraCurve(supply: number) {
       baseFeeParams: {
         baseFeeMode: BaseFeeMode.FeeSchedulerLinear,
         feeSchedulerParam: {
-          startingFeeBps: METEORA_DEFAULTS.tradingFeeBps,
-          endingFeeBps: METEORA_DEFAULTS.tradingFeeBps,
+          startingFeeBps: tradingFeeBps,
+          endingFeeBps: tradingFeeBps,
           numberOfPeriod: 0,
           totalDuration: 0,
         },
       },
       dynamicFeeEnabled: false,
       collectFeeMode: CollectFeeMode.QuoteToken,
-      creatorTradingFeePercentage: 0,
+      creatorTradingFeePercentage: creatorPercent,
       poolCreationFee: 0,
       enableFirstSwapWithMinFee: false,
     },
     migration: {
       migrationOption: MigrationOption.MET_DAMM_V2,
-      migrationFeeOption: MigrationFeeOption.FixedBps100,
+      migrationFeeOption: MigrationFeeOption.Customizable,
       migrationFee: { feePercentage: 0, creatorFeePercentage: 0 },
+      // The pool charges the same as the curve.
+      migratedPoolFee: {
+        poolFeeBps: tradingFeeBps,
+        collectFeeMode: MigratedCollectFeeMode.QuoteToken,
+        dynamicFee: DammV2DynamicFeeMode.Disabled,
+      },
     },
     // Liquidity stays locked for good, so it cannot be pulled after migration.
     liquidityDistribution: {
-      partnerPermanentLockedLiquidityPercentage: 0,
+      partnerPermanentLockedLiquidityPercentage: 100 - creatorPercent,
       partnerLiquidityPercentage: 0,
-      creatorPermanentLockedLiquidityPercentage: 100,
+      creatorPermanentLockedLiquidityPercentage: creatorPercent,
       creatorLiquidityPercentage: 0,
     },
     lockedVesting: {

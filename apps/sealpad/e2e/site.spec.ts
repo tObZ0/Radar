@@ -110,7 +110,7 @@ test('a coin with no record shows no seal and nothing passes', async ({ page }) 
   expect((await page.goto('/coin/not-an-address'))!.status()).toBe(404);
 });
 
-test('sealing and the address search run in the browser, and survive a reload', async ({ page }) => {
+test('sealing runs in the browser, and survives a reload', async ({ page }) => {
   const posted: string[] = [];
   page.on('request', (r) => r.method() !== 'GET' && posted.push(`${r.url()} ${r.postData()}`));
   await installWallet(page, Keypair.generate());
@@ -128,18 +128,10 @@ test('sealing and the address search run in the browser, and survive a reload', 
   await page.getByLabel('Ticker').fill('BRWSR');
   await page.getByRole('button', { name: 'Sign the launch terms' }).click();
 
-  const fp = await page.getByTestId('fingerprint').innerText();
-  expect(fp).toMatch(/^[1-9A-HJ-NP-Za-km-z]{6}$/);
-  await page.getByRole('button', { name: 'Search for an address' }).click();
-  await expect(page.getByText(/million addresses per second/)).toBeVisible();
-  await page.getByRole('button', { name: 'Stop searching' }).click();
-  await page.getByText('Search faster on another computer').click();
-  await page.getByLabel('Result code').fill('abc');
-  await page.getByRole('button', { name: 'Use this result' }).click();
-  await expect(page.getByText('That is not a search result code.')).toBeVisible();
-
+  const mint = await page.getByTestId('mint').innerText();
+  expect(mint).toMatch(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
   await page.reload();
-  await expect(page.getByTestId('fingerprint')).toHaveText(fp);
+  await expect(page.getByTestId('mint')).toHaveText(mint);
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
   expect(stored).not.toContain(seed);
   expect(posted.join()).not.toContain(seed);

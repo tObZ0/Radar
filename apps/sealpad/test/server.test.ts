@@ -68,12 +68,21 @@ describe('publishing a record', () => {
     expect(res.status).toBe(503);
     expect(await res.text()).not.toContain('secret-key');
   });
-  it('lets wallet proof replace a record without it, never the reverse', async () => {
-    expect((await put(without('walletSignature'))).status).toBe(201);
-    expect((await put(text)).status).toBe(200);
-    expect(decodeBundle((await store().getRecord('devnet', mint))!).walletSignature).toBeDefined();
-    await put(without('walletSignature'));
-    expect(decodeBundle((await store().getRecord('devnet', mint))!).walletSignature).toBeDefined();
+  it('refuses one the creator wallet did not vouch for', async () => {
+    expect((await put(without('walletSignature'))).status).toBe(422);
+  });
+  it('refuses when Solana does not show the creator, and never replaces a published record', async () => {
+    const curve = Object.keys(accounts).find((k) => k !== mint)!;
+    const saved = accounts[curve];
+    accounts[curve] = null;
+    const res = await put(text);
+    accounts[curve] = saved;
+    expect(res.status).toBe(422);
+    expect((await put(text)).status).toBe(201);
+    const first = await store().getRecord('devnet', mint);
+    await store().putRecord('devnet', mint, encodeBundle({ ...good, signature: good.signature.map((b) => b ^ 1) }));
+    expect((await put(text)).status).toBe(409);
+    await store().putRecord('devnet', mint, first!);
   });
 });
 
@@ -115,7 +124,7 @@ describe('screener', () => {
     await put(text);
     const { coins: list } = await (await coins(new Request('http://x/'), { params: Promise.resolve({ network: 'devnet' }) })).json();
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ mint, seal: 'valid', walletTie: 'tied', venue: 'pump.fun' });
+    expect(list[0]).toMatchObject({ mint, seal: 'valid', venue: 'pump.fun' });
     const level = (id: string) => list[0].flags.find((f: { id: string }) => f.id === id).level;
     expect(level('mint-authority')).toBe('ok');
     expect(level('top-holders')).toBe('not-checked');

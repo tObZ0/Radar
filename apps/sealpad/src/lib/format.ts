@@ -8,11 +8,11 @@ export const CHECK_LABEL: Record<CheckStatus, [string, Tone]> = {
   'not-checked': ['Not checked', 'none'],
 };
 
-export function sealLabel(seal: SealStatus | 'none', walletTie: string): [string, Tone] {
+export function sealLabel(seal: SealStatus | 'none'): [string, Tone] {
   if (seal === 'none') return ['No seal', 'none'];
   if (seal === 'failed') return ['Seal failed', 'bad'];
   if (seal === 'incomplete') return ['Not fully checked', 'warn'];
-  return walletTie === 'tied' ? ['Valid seal', 'good'] : ['Valid seal, signer not tied to wallet', 'warn'];
+  return ['Valid seal', 'good'];
 }
 
 export const RISK_LABEL: Record<RiskLevel, [string, Tone]> = {
@@ -32,12 +32,5 @@ export const usd = (x?: number) =>
 export const sol = (x?: number) =>
   x === undefined ? undefined : `${x.toLocaleString('en-US', digits(x))} SOL`;
 export const percent = (x?: number) => (x === undefined ? undefined : `${x > 0 ? '+' : ''}${x.toFixed(1)}%`);
-
-export function duration(seconds: number): string {
-  if (!Number.isFinite(seconds)) return 'unknown';
-  if (seconds < 90) return `${Math.max(1, Math.round(seconds))} seconds`;
-  if (seconds < 5400) return `${Math.round(seconds / 60)} minutes`;
-  return `${(seconds / 3600).toFixed(1)} hours`;
-}
 
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-6)}`;

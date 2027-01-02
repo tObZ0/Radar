@@ -106,7 +106,7 @@ export function VerifyView() {
         <div className="field">
           <label htmlFor="address">Contract address{mode === 'record' && ' (optional)'}</label>
           <input id="address" className="mono" value={address} onChange={(e) => { edited(); setAddress(e.target.value); }} autoComplete="off" spellCheck={false} />
-          {mode === 'record' && <p className="hint">Without it, the Fingerprint and Solana steps stay not checked.</p>}
+          {mode === 'record' && <p className="hint">Without it, the Address and Solana steps stay not checked.</p>}
         </div>
         <div className="field">
           <label htmlFor="network">Network</label>
@@ -128,7 +128,7 @@ export function VerifyView() {
       <section aria-live="polite">
         {result && (
           <>
-            <h2><Status value={sealLabel(result.hasRecord ? result.report.seal : 'none', result.report.walletTie)} /></h2>
+            <h2><Status value={sealLabel(result.hasRecord ? result.report.seal : 'none')} /></h2>
             {result.report.record && (
               <p>
                 {result.report.record.name} ({result.report.record.ticker}), {BigInt(result.report.record.supply).toLocaleString('en-US')} tokens
@@ -136,9 +136,6 @@ export function VerifyView() {
               </p>
             )}
             <CheckList report={result.report} />
-            <p className="hint">
-              The address ending is only a short fingerprint. The full signature check is the real proof.
-            </p>
           </>
         )}
       </section>

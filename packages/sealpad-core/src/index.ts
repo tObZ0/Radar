@@ -1,7 +1,6 @@
 export * from './bytes';
 export * from './signing';
 export * from './record';
-export * from './fingerprint';
 export * from './wallet-statement';
 export * from './mint-key';
 export * from './bundle';

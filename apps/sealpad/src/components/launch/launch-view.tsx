@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { loadDraft, saveDraft, type Draft } from '@/lib/draft';
 import { DEFAULT_NETWORK } from '@/lib/site';
-import { AddressStep } from './address-step';
 import { PublishStep } from './publish-step';
 import { SealStep } from './seal-step';
 import { useWallet, WalletPicker, WalletProvider } from './wallet';
@@ -34,7 +33,7 @@ function Steps() {
 
   return (
     <>
-      <section className="section">
+      <section className="section step">
         <h2>1. Creator wallet</h2>
         <WalletPicker />
       </section>
@@ -42,12 +41,11 @@ function Steps() {
         address && <SealStep key={address} creator={address} onSealed={update} />
       ) : (
         <>
-          <AddressStep draft={draft} onChange={update} />
-          {(draft.mintSecret || draft.launchedMint) && <PublishStep draft={draft} onChange={update} />}
-          {!draft.launchedMint && (
+          <PublishStep draft={draft} onChange={update} />
+          {(!draft.launched || !draft.mintSecret) && (
             <button
               onClick={() => {
-                if (confirm('Discard this seal and the address search?')) update(undefined);
+                if (confirm('Discard this seal?')) update(undefined);
               }}
             >
               Discard and start over

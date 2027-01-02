@@ -1,6 +1,6 @@
 import { fromBase58, fromBase64, isAddress, toBase58, toBase64 } from './bytes';
 
-export const BUNDLE_FORMAT = 'sealpad-bundle-v2';
+export const BUNDLE_FORMAT = 'sealpad-bundle-v3';
 export const NETWORKS = ['devnet', 'mainnet'] as const;
 export type Network = (typeof NETWORKS)[number];
 
@@ -10,7 +10,7 @@ export interface Bundle {
   record: Uint8Array;
   signature: Uint8Array;
   publicKey: Uint8Array;
-  /** Ed25519 signature by the creator wallet over the wallet statement. */
+  /** Ed25519 signature by the creator wallet over the wallet statement. A seal is not valid without it. */
   walletSignature?: Uint8Array;
   /** Unsigned hints: where to look, never evidence. */
   mint?: string;

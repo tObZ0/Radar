@@ -19,11 +19,10 @@ const config: NextConfig = {
             // use an RPC address the visitor types in.
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ''}`,
+              `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
               `connect-src 'self' https:${dev ? ' ws: http://localhost:*' : ''}`,
-              "worker-src 'self' blob:",
               "object-src 'none'",
               "base-uri 'self'",
               "frame-ancestors 'none'",

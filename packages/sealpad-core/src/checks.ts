@@ -1,13 +1,12 @@
 import { equalBytes } from './bytes';
 import type { Bundle } from './bundle';
 import type { ChainCoin } from './chain';
-import { fingerprint } from './fingerprint';
 import { decodeRecord, TOKEN_DECIMALS, type LaunchRecord } from './record';
-import { ALGORITHMS, PUBLIC_KEY_BYTES, SIGNATURE_BYTES, verifyEach } from './signing';
+import { verifyEach } from './signing';
 import { verifyWalletStatement } from './wallet-statement';
 
 export type CheckStatus = 'pass' | 'failed' | 'not-checked';
-export type CheckId = 'record' | 'signature' | 'signer' | 'fingerprint' | 'solana';
+export type CheckId = 'record' | 'signature' | 'signer' | 'address' | 'solana';
 
 export interface Check {
   id: CheckId;
@@ -38,16 +37,13 @@ export interface CheckReport {
   seal: SealStatus;
   checks: Check[];
   record?: LaunchRecord;
-  fingerprint?: string;
-  /** `invalid`: a wallet signature is present but wrong. */
-  walletTie: 'tied' | 'not-tied' | 'invalid' | 'unknown';
 }
 
 const TITLES: Record<CheckId, string> = {
   record: 'Record',
   signature: 'Signature',
   signer: 'Signer',
-  fingerprint: 'Fingerprint',
+  address: 'Address',
   solana: 'Solana',
 };
 
@@ -65,7 +61,6 @@ export function runChecks(input: CheckInput): CheckReport {
     const why = input.bundleMissing ?? 'No record was loaded.';
     return {
       seal: 'incomplete',
-      walletTie: 'unknown',
       checks: (Object.keys(TITLES) as CheckId[]).map((id) =>
         make(id, 'not-checked', id === 'record' ? why : 'Needs a published record.'),
       ),
@@ -82,56 +77,50 @@ export function runChecks(input: CheckInput): CheckReport {
     recordCheck = make('record', 'failed', (e as Error).message);
   }
 
-  // 2. Both signatures, over the exact bytes, whatever they say
-  let signatureCheck: Check;
-  if (bundle.signature.length !== SIGNATURE_BYTES || bundle.publicKey.length !== PUBLIC_KEY_BYTES)
-    signatureCheck = make('signature', 'failed', `The signature or public key has the wrong length for ${ALGORITHMS}.`);
-  else {
-    const results = verifyEach(bundle.signature, bundle.record, bundle.publicKey);
-    const details = results.map((r) => `${r.name}: ${r.valid ? 'valid' : 'not valid'}.`);
-    signatureCheck = results.every((r) => r.valid)
-      ? make('signature', 'pass', 'Both post-quantum signatures are valid for these bytes.', details)
-      : make('signature', 'failed', 'A seal needs two valid signatures for these bytes.', details);
-  }
+  // 2. Every signature the key calls for, over the exact bytes, whatever they say
+  const results = verifyEach(bundle.signature, bundle.record, bundle.publicKey);
+  const details = results.map((r) => `${r.name}: ${r.valid ? 'valid' : 'not valid'}.`);
+  const signatureCheck = !results.length
+    ? make('signature', 'failed', 'The signature or public key has the wrong length.')
+    : results.every((r) => r.valid)
+      ? make(
+          'signature',
+          'pass',
+          results.length > 1
+            ? 'Both post-quantum signatures are valid for these bytes.'
+            : 'The post-quantum signature is valid for these bytes.',
+          details,
+        )
+      : make('signature', 'failed', 'Not every signature is valid for these bytes.', details);
 
   // 3. Signer
-  let walletTie: CheckReport['walletTie'] = 'unknown';
   let signerCheck: Check;
   if (!record) signerCheck = make('signer', 'not-checked', 'Needs a readable record.');
-  else {
-    walletTie = !bundle.walletSignature
-      ? 'not-tied'
-      : !mint
-        ? 'unknown'
-        : verifyWalletStatement(bundle.walletSignature, record.creator, record.publicKey, mint)
-          ? 'tied'
-          : 'invalid';
-    const tieText = {
-      tied: 'Tied to the creator wallet: the wallet signed a statement naming this key and this contract address.',
-      'not-tied':
-        'Not tied to the creator wallet: no wallet statement was published, so anyone could have made this key and named that wallet, or reused this record for another coin.',
-      invalid: 'The published wallet statement is not a valid signature by the creator wallet for this key and contract address.',
-      unknown: 'Tie to the creator wallet: not checked, because no contract address was given.',
-    }[walletTie];
-    if (!equalBytes(bundle.publicKey, record.publicKey))
-      signerCheck = make('signer', 'failed', 'The published public key is not the one in the record.', [tieText]);
-    else if (walletTie === 'invalid') signerCheck = make('signer', 'failed', tieText);
-    else signerCheck = make('signer', 'pass', 'The public key matches the record.', [tieText]);
-  }
+  else if (!equalBytes(bundle.publicKey, record.publicKey))
+    signerCheck = make('signer', 'failed', 'The published public key is not the one in the record.');
+  else if (!bundle.walletSignature)
+    signerCheck = make('signer', 'failed', 'The creator wallet did not vouch for this key, so anyone could have made it.');
+  else if (!verifyWalletStatement(bundle.walletSignature, record))
+    signerCheck = make('signer', 'failed', 'The wallet statement is not a valid signature by the creator wallet for this key and coin.');
+  else
+    signerCheck = make('signer', 'pass', 'The creator wallet vouched for this key and this coin.', [
+      `Wallet: ${record.creator}`,
+    ]);
 
-  // 4. Fingerprint
-  const fp = fingerprint(bundle.signature);
-  const fingerprintCheck = !mint
-    ? make('fingerprint', 'not-checked', 'No contract address was given.', [`Fingerprint: ${fp}`])
-    : mint.endsWith(fp)
-      ? make('fingerprint', 'pass', `The contract address ends with ${fp}.`)
-      : make('fingerprint', 'failed', `The contract address ends with ${mint.slice(-fp.length)}, not ${fp}.`);
+  // 4. Address
+  const addressCheck = !record
+    ? make('address', 'not-checked', 'Needs a readable record.')
+    : !mint
+      ? make('address', 'not-checked', 'No contract address was given.', [`The record is for ${record.mint}.`])
+      : mint === record.mint
+        ? make('address', 'pass', 'The record names this contract address.')
+        : make('address', 'failed', `The record is for another coin: ${record.mint}.`);
 
   const checks = [
     recordCheck,
     signatureCheck,
     signerCheck,
-    fingerprintCheck,
+    addressCheck,
     solanaCheck(make, record, mint, input.chain),
   ];
   const seal: SealStatus = checks.some((c) => c.status === 'failed')
@@ -139,7 +128,7 @@ export function runChecks(input: CheckInput): CheckReport {
     : checks.every((c) => c.status === 'pass')
       ? 'valid'
       : 'incomplete';
-  return { seal, checks, record, fingerprint: fp, walletTie };
+  return { seal, checks, record };
 }
 
 // 5. Solana

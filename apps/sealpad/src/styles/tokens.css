@@ -1,38 +1,39 @@
 /*
- * PLACEHOLDER THEME. No visual design has been chosen.
- * Every colour, size and font in the site comes from this file. Replace it to
- * restyle the site; layout.css and the components name no colours of their own.
+ * The theme. Every colour, size and font in the site comes from this file;
+ * the one exception is the 3D scene in components/home/seal-scene.tsx, which
+ * repeats the palette in its shader.
  */
 :root {
-  color-scheme: light dark;
-  --font-body: system-ui, sans-serif;
-  --font-mono: ui-monospace, monospace;
-  --color-bg: #fff;
-  --color-surface: #f4f4f4;
-  --color-text: #1a1a1a;
-  --color-muted: #595959;
-  --color-border: #c4c4c4;
-  --color-action: #1a1a1a;
-  --color-action-text: #fff;
+  color-scheme: light;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-body: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --ink: #121a24;
+  --sun: #ffc629;
+  --coral: #ff5d47;
+  --sea: #0b5f63;
+  --ice: #c5e8f1;
+  --blush: #ffb5d0;
+  --snow: #fff;
+
+  --color-bg: #edf3f5;
+  --color-surface: #e1eaed;
+  --color-text: var(--ink);
+  --color-muted: #50606b;
+  --color-border: #c3d0d6;
+  --color-action: var(--ink);
+  --color-action-text: var(--snow);
   /* Status is always shown in words too; these only support the words. */
-  --color-good: #1b6e33;
-  --color-warn: #7a5200;
-  --color-bad: #a51d1d;
+  --color-good: #0d6b43;
+  --color-good-bg: #c9f0da;
+  --color-warn: #754b00;
+  --color-warn-bg: #ffe9ad;
+  --color-bad: #a8200f;
+  --color-bad-bg: #ffd8d1;
+  --color-none-bg: #dde5e8;
   --space: 1rem;
-  --radius: 4px;
-  --page-width: 64rem;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #161616;
-    --color-surface: #222;
-    --color-text: #ededed;
-    --color-muted: #ababab;
-    --color-border: #4a4a4a;
-    --color-action: #ededed;
-    --color-action-text: #161616;
-    --color-good: #7fd197;
-    --color-warn: #e3b55c;
-    --color-bad: #f29191;
-  }
+  --radius: 14px;
+  --radius-big: 32px;
+  --page-width: 80rem;
 }
