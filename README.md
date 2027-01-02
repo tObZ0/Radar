@@ -25,6 +25,8 @@ pnpm dev                        # web on http://localhost:3000
 pnpm dev:worker                 # indexer + alert worker (separate terminal)
 ```
 
+This repository also holds **Sealpad**, a separate Solana launchpad. See [SEALPAD.md](SEALPAD.md).
+
 ## Layout
 
 ```

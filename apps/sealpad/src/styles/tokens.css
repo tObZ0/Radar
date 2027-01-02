@@ -1,0 +1,38 @@
+/*
+ * PLACEHOLDER THEME. No visual design has been chosen.
+ * Every colour, size and font in the site comes from this file. Replace it to
+ * restyle the site; layout.css and the components name no colours of their own.
+ */
+:root {
+  color-scheme: light dark;
+  --font-body: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --color-bg: #fff;
+  --color-surface: #f4f4f4;
+  --color-text: #1a1a1a;
+  --color-muted: #595959;
+  --color-border: #c4c4c4;
+  --color-action: #1a1a1a;
+  --color-action-text: #fff;
+  /* Status is always shown in words too; these only support the words. */
+  --color-good: #1b6e33;
+  --color-warn: #7a5200;
+  --color-bad: #a51d1d;
+  --space: 1rem;
+  --radius: 4px;
+  --page-width: 64rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #161616;
+    --color-surface: #222;
+    --color-text: #ededed;
+    --color-muted: #ababab;
+    --color-border: #4a4a4a;
+    --color-action: #ededed;
+    --color-action-text: #161616;
+    --color-good: #7fd197;
+    --color-warn: #e3b55c;
+    --color-bad: #f29191;
+  }
+}

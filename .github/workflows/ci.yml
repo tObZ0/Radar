@@ -31,3 +31,15 @@ jobs:
         env: { LIVE_RPC: "1" }
       - run: pnpm audit --prod --audit-level high
         continue-on-error: true
+  sealpad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: cargo test --release --locked
+        working-directory: packages/sealpad-grind
+      - run: pnpm --filter @sealpad/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @sealpad/web test:e2e
