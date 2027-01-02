@@ -1,0 +1,48 @@
+name: Deploy QRYPT to Fly.io
+
+# Uses the repository secret FLY_API_TOKEN. The app name is in apps/qrypt/fly.toml.
+on:
+  push:
+    branches: [main, claude/qrypt-pqc-platform-2po153]
+    paths:
+      - apps/qrypt/**
+      - packages/xlayer-pqc/**
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/deploy-qrypt-fly.yml
+  workflow_dispatch:
+
+permissions: { contents: read }
+concurrency: { group: deploy-qrypt-fly, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Fly token
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Add a FLY_API_TOKEN repository secret (Settings, Secrets and variables, Actions), then run this again."
+            exit 1
+          fi
+          echo "APP=$(sed -n 's/^app = "\(.*\)"/\1/p' apps/qrypt/fly.toml)" >> "$GITHUB_ENV"
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Create the app if it does not exist
+        run: flyctl status --app "$APP" >/dev/null 2>&1 || flyctl apps create "$APP" --org personal
+      - name: Deploy
+        run: flyctl deploy . --app "$APP" --config apps/qrypt/fly.toml --dockerfile apps/qrypt/Dockerfile --remote-only --ha=false
+      - name: Check the live site
+        run: |
+          url="https://$APP.fly.dev"
+          for i in $(seq 1 20); do
+            if curl -fsS "$url/" | grep -q "QRYPT"; then ok=1; break; fi
+            sleep 6
+          done
+          [ "$ok" ] || { echo "::error::$url did not respond"; exit 1; }
+          for p in /lab/keys /lab/sign /lab/verify /xlayer /xlayer/record /docs /security; do curl -fsSL -o /dev/null -w "$p %{http_code}\n" "$url$p"; done
+          curl -fsSI "$url/" | grep -i '^content-security-policy:'
+          echo "### QRYPT is live at $url" >> "$GITHUB_STEP_SUMMARY"
