@@ -1,0 +1,27 @@
+name: Remove the Pumps game machine (one-off)
+on:
+  push:
+    branches: [claude/qrypt-pqc-platform-2po153]
+    paths: [.github/workflows/remove-pumps-machine.yml]
+permissions: { contents: read }
+jobs:
+  remove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP: pumps-game
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: |
+          set -euo pipefail
+          for a in $(flyctl apps list --json | jq -r '.[].Name'); do
+            echo "APP $a $(flyctl machine list -a "$a" --json | jq -c '[.[]|{id,state,mounts:((.config.mounts//[])|length)}]')"
+          done
+          m=$(flyctl machine list -a "$APP" --json)
+          v=$(flyctl volumes list -a "$APP" --json)
+          jq -c '.[]|{id,image:.config.image}' <<<"$m"
+          [ "$(jq length <<<"$m")" = 1 ] || { echo "::error::Expected exactly one machine"; exit 1; }
+          [ "$(jq '[.[].config.mounts//[]|length]|add' <<<"$m")" = 0 ] && [ "$(jq length <<<"$v")" = 0 ] || { echo "::error::It has stored data, leaving it alone"; exit 1; }
+          flyctl machine destroy "$(jq -r '.[0].id' <<<"$m")" -a "$APP" --force
+          echo "left in $APP: $(flyctl machine list -a "$APP" --json | jq length)"
