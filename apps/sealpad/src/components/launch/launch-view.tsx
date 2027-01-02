@@ -43,8 +43,8 @@ function Steps() {
       ) : (
         <>
           <AddressStep draft={draft} onChange={update} />
-          {draft.mintSecret && <PublishStep draft={draft} onChange={update} />}
-          {!draft.transaction && (
+          {(draft.mintSecret || draft.launchedMint) && <PublishStep draft={draft} onChange={update} />}
+          {!draft.launchedMint && (
             <button
               onClick={() => {
                 if (confirm('Discard this seal and the address search?')) update(undefined);

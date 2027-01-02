@@ -14,7 +14,8 @@ export interface Draft {
   mintSecret?: string;
   description: string;
   image: string;
-  transaction?: string;
+  /** Set once the coin exists, whoever launched it. */
+  launchedMint?: string;
 }
 
 const KEY = 'sealpad-launch-v1';

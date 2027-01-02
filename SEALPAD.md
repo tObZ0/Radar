@@ -36,9 +36,12 @@ helper, and being luck, one search in twenty takes three times the average.
 
 These are defaults that can be changed, not final product decisions.
 
-* **Using Hewn's launch flow.** Not settled. Sealpad runs its own search and launches on pump.fun and Meteora
-  directly. The search takes a public point and an ending and returns a result code, so a Hewn search
-  could replace it in `apps/sealpad/src/components/launch/address-step.tsx` if Hewn agrees.
+* **Using Hewn's launch flow.** Sealpad runs its own search and launches on pump.fun and Meteora
+  directly. Hewn's site (read on 2 January 2027) documents no API, embedding or partner terms, so embedding its flow
+  needs Hewn's agreement. Creators can still combine the two today: on a mainnet site the Launch page offers
+  "Launch on Hewn instead", which gives them the ending to search for on Hewn's public site, then
+  checks and publishes the coin they launched there. Hewn's search takes up to 6 characters at the end with
+  Match case, which is exactly what a fingerprint needs, and coins launched there are readable by all the checks.
 * **Wallet statement.** Yes, on by default, and it names the contract address as well as the key. Without it
   anyone could make a key and name someone else's wallet, or reuse a published record on a second address with the same ending.
   The Signer step says whether a coin is tied.
@@ -71,4 +74,9 @@ Launching is devnet-only until `NEXT_PUBLIC_SEALPAD_NETWORK=mainnet` **and**
 
 ## Status
 
-STATUS_PLACEHOLDER
+* **Done and tested:** signing (checked against NIST vectors and a second implementation), the spec, the address search, the
+  five checks, every page, and publishing.
+* **Launches** have been run against the real pump.fun and Meteora programs, cloned from devnet onto a
+  local validator, with full six-character endings.
+* **Not done: a launch on devnet itself.** The devnet RPC faucet is closed and the web faucet does not serve automated
+  agents, so a person has to fund a wallet and run step 1 above. Mainnet stays off until then.

@@ -17,8 +17,13 @@ export function PublishStep({ draft: saved, onChange }: { draft: Draft; onChange
   const [tie, setTie] = useState(true);
   const [error, setError] = useState<string>();
   const record = useMemo(() => decodeRecord(saved.bundle.record), [saved.bundle]);
-  const mintKey = useMemo(() => MintKey.importScalar(saved.mintSecret!), [saved.mintSecret]);
-  const mint = mintKey.address;
+  const mintKey = useMemo(
+    () => (saved.mintSecret ? MintKey.importScalar(saved.mintSecret) : undefined),
+    [saved.mintSecret],
+  );
+  const mint = (saved.launchedMint ?? mintKey?.address)!;
+  const launched = Boolean(saved.launchedMint);
+  const needsTie = tie && !saved.bundle.walletSignature;
   const rightWallet = address === record.creator;
 
   async function publish(d: Draft) {
@@ -42,7 +47,7 @@ export function PublishStep({ draft: saved, onChange }: { draft: Draft; onChange
   }
 
   async function tieWallet(d: Draft): Promise<Draft> {
-    if (!tie || d.bundle.walletSignature) return d;
+    if (!needsTie) return d;
     if (!signMessage)
       throw new Error('This wallet cannot sign messages. Untick the wallet statement or use another wallet.');
     setBusy('Sign the statement in your wallet…');
@@ -58,12 +63,13 @@ export function PublishStep({ draft: saved, onChange }: { draft: Draft; onChange
   async function launch() {
     setError(undefined);
     try {
-      if (saved.transaction) return await publish(saved);
       const draft = await tieWallet(saved);
+      if (launched) return await publish(draft);
+      if (!mintKey) throw new Error('The address key is missing. Start over.');
       setBusy('Preparing the launch…');
       // An earlier attempt may have landed after the page lost track of it.
       if ((await readCoin(siteRpc(draft.network), mint)).kind === 'found') {
-        const d = { ...draft, transaction: 'found on chain' };
+        const d = { ...draft, launchedMint: mint };
         onChange(d);
         return await publish(d);
       }
@@ -87,10 +93,10 @@ export function PublishStep({ draft: saved, onChange }: { draft: Draft; onChange
       setBusy('Approve the launch in your wallet…');
       const signed = prepared.cosign(await signTransaction(prepared.transaction));
       setBusy('Waiting for Solana to confirm…');
-      const transaction = await sendAndConfirm(connection, signed, prepared.lastValidBlockHeight);
+      await sendAndConfirm(connection, signed, prepared.lastValidBlockHeight);
       const done: Draft = {
         ...draft,
-        transaction,
+        launchedMint: mint,
         bundle: { ...draft.bundle, mint, pool: prepared.pool },
       };
       onChange(done);
@@ -105,15 +111,15 @@ export function PublishStep({ draft: saved, onChange }: { draft: Draft; onChange
   return (
     <section className="section">
       <h2>6. Launch and publish</h2>
-      {saved.transaction ? (
-        <p>The coin is live at this address. Publish its record so that others can check it.</p>
+      {launched ? (
+        <p>The coin is live at <span className="mono">{mint}</span>. Publish its record so that others can check it.</p>
       ) : (
         <p>
           Your wallet will ask you to approve one transaction that creates {record.ticker} on {record.venue},
           Solana {saved.network}. It pays Solana’s account and network fees. Sealpad adds no fee.
         </p>
       )}
-      {!saved.transaction && (
+      {!saved.bundle.walletSignature && (
         <label className="check-label section">
           <input type="checkbox" checked={tie} onChange={(e) => setTie(e.target.checked)} />
           <span>
@@ -122,13 +128,13 @@ export function PublishStep({ draft: saved, onChange }: { draft: Draft; onChange
           </span>
         </label>
       )}
-      {!rightWallet && !saved.transaction && (
+      {!rightWallet && (!launched || needsTie) && (
         <p className="notice">Connect the creator wallet named in the record: <span className="mono">{record.creator}</span></p>
       )}
       {error && <p className="notice bad" role="alert">{error}</p>}
       <div className="row">
-        <button className="primary" disabled={Boolean(busy) || (!rightWallet && !saved.transaction)} onClick={() => void launch()}>
-          {busy ?? (saved.transaction ? 'Publish the record' : 'Launch the coin')}
+        <button className="primary" disabled={Boolean(busy) || (!rightWallet && (!launched || needsTie))} onClick={() => void launch()}>
+          {busy ?? (launched ? 'Publish the record' : 'Launch the coin')}
         </button>
         <button onClick={() => download(`${mint}.sealpad.json`, encodeBundle({ ...saved.bundle, mint }))}>Download record</button>
       </div>

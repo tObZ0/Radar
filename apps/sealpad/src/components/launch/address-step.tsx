@@ -1,6 +1,7 @@
 'use client';
 import { decodeRecord, fingerprint, MintKey, parseResultCode, searchSecretFrom, type SearchResult } from '@sealpad/core';
 import { useMemo, useState } from 'react';
+import { HewnOption } from './hewn-option';
 import type { Draft } from '@/lib/draft';
 import { duration } from '@/lib/format';
 import { useSearch } from '@/lib/use-search';
@@ -13,6 +14,7 @@ export function AddressStep({ draft, onChange }: { draft: Draft; onChange: (d: D
     () => (draft.mintSecret ? MintKey.importScalar(draft.mintSecret).address : undefined),
     [draft.mintSecret],
   );
+  const found = mint ?? draft.launchedMint;
   const cores = typeof navigator === 'undefined' ? 4 : navigator.hardwareConcurrency || 4;
   const [threads, setThreads] = useState(Math.max(1, cores - 1));
   const [code, setCode] = useState('');
@@ -35,15 +37,15 @@ export function AddressStep({ draft, onChange }: { draft: Draft; onChange: (d: D
     <section className="section">
       <h2>5. Contract address</h2>
       <p>
-        {record.name} ({record.ticker}) is sealed. Its fingerprint is{' '}
+        Steps 2 to 4 are done: {record.name} ({record.ticker}) is sealed. Its fingerprint is{' '}
         <strong className="mono" data-testid="fingerprint">{suffix}</strong>.
       </p>
       <details className="section">
         <summary>Show the signed record</summary>
         <pre>{new TextDecoder().decode(draft.bundle.record)}</pre>
       </details>
-      {mint ? (
-        <p>Address found: <strong className="mono" data-testid="mint">{mint}</strong></p>
+      {found ? (
+        <p>Address found: <strong className="mono" data-testid="mint">{found}</strong></p>
       ) : (
         <>
           <p>
@@ -96,6 +98,13 @@ export function AddressStep({ draft, onChange }: { draft: Draft; onChange: (d: D
               Use this result
             </button>
           </details>
+          <HewnOption
+            record={record} suffix={suffix} network={draft.network}
+            onLaunched={(launchedMint, pool) => {
+              stop();
+              onChange({ ...draft, launchedMint, bundle: { ...draft.bundle, mint: launchedMint, pool } });
+            }}
+          />
         </>
       )}
     </section>
