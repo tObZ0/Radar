@@ -45,6 +45,12 @@ jobs:
           fi
       - name: Deploy
         run: flyctl deploy . --app "$APP" --config apps/sealpad/fly.toml --dockerfile apps/sealpad/Dockerfile --remote-only --ha=false --build-arg NEXT_PUBLIC_SEALPAD_FEE_WALLET="$FEE_WALLET"
+      - name: List what uses the plan's machines (read-only)
+        if: failure()
+        run: |
+          for a in $(flyctl apps list --json | jq -r '.[].Name'); do
+            echo "APP $a $(flyctl machine list -a "$a" --json | jq -c '[.[] | {state, created_at, updated_at, storage: ((.config.mounts // []) | length)}]')"
+          done
       - name: Check the live site
         run: |
           url="https://$APP.fly.dev"
