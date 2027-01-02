@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { Keypair } from '@solana/web3.js';
 import { installWallet } from './wallet';
 
-// A real launch, made by scripts/launch.ts against the real pump.fun program on a
+// A real launch, made through the site (full-launch.spec.ts) against the real pump.fun program on a
 // local validator, with the accounts it created.
 const fixture = (f: string) => readFileSync(new URL(`../test/fixtures/${f}`, import.meta.url), 'utf8');
 const bundleText = fixture('pump.bundle.json');
@@ -61,7 +61,7 @@ test('a record can be uploaded as a file', async ({ page }) => {
 
 test('a changed record fails, and an edit clears the old result', async ({ page }) => {
   await serveChain(page);
-  const record = Buffer.from(bundle.record, 'base64').toString().replace('"name":"S', '"name":"Z');
+  const record = Buffer.from(bundle.record, 'base64').toString().replace('"name":"W', '"name":"Z');
   await verifyPasted(page, JSON.stringify({ ...bundle, record: Buffer.from(record).toString('base64') }));
   await expect(page.getByRole('heading', { name: 'Seal failed' })).toBeVisible();
   expect(await statuses(page)).toEqual(['pass', 'failed', 'pass', 'pass', 'failed']);
